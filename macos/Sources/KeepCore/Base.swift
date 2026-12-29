@@ -51,7 +51,7 @@ public struct Base: Codable, Equatable, Sendable {
         guard walls.allSatisfy(Base.isLand), (1...Rules.top).contains(wallLevel), walls.count <= 400, buildings.count <= 100,
               Set(buildings.map(\.id)).count == buildings.count, count(.keep) == 1 else { return false }
         for b in buildings {
-            guard b.kind != .wall, (1...Rules.top).contains(b.level) else { return false }
+            guard b.kind != .wall, (1...Rules.top).contains(b.level), Base.isLand(b.at) else { return false }
             for s in b.spots { guard Base.isLand(s), taken.insert(s).inserted else { return false } }
         }
         return true

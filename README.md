@@ -28,13 +28,23 @@ All rules are in [docs/design.md](docs/design.md).
 | 1 to 8 | choose a troop |
 | 9, 0, - | choose Balm, Ward, Roots |
 | Space or P | pause, go on |
-| B, T, L | build, troops, plan the layout |
+| B, T, S, L | build, troops, Smithy, plan the layout |
+| in a list | arrows choose, ↩ builds, trains or makes better, Delete sends a troop home |
+| R, M | raise, move the chosen building |
+| A | the same army as last time |
+| W, U | in a plan: buildings or walls, use it |
+| X, H | in a battle: speed, call home |
+| ← → | in a replay: five seconds back or forth |
+| ⌘← ⌘→ | on the Raids page: the village before, the next one |
+| V | watch the newest battle |
 | Delete | take the chosen wall away |
 | Esc | put away, close, leave |
 | ⌘Z and ⇧⌘Z | undo and redo in a plan |
 | ⌘+, ⌘-, ⌘0 | larger, smaller, show everything |
 | ⌘1 to ⌘4, and ⌘, | Village, Raids, Battles, How to Play, Settings |
 | ⌃⌘F | full screen |
+
+To reach the buttons and settings on the other pages with Tab, switch on Keyboard navigation in System Settings, Keyboard.
 
 Two fingers move the field, a pinch makes it larger. Hold the mouse button to land one troop after another.
 

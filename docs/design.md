@@ -43,7 +43,7 @@ Level *n* has 100 % + 22 % · (*n* − 1) of the strength of level 1, for buildi
 | Spearfolk | 1 | nearest building | cheap, sturdy for its size | must come close |
 | Slinger | 1 | nearest building | shoots over walls | falls quickly |
 | Magpie | 1 | stores and mines | very fast, three times the harm to them | useless against defences |
-| Ram Crew | 2 | the wall in its way | opens walls at one blow, once | then it is gone |
+| Ram Crew | 2 | the wall in its way | opens walls of its own rank at one blow, once | then it is gone |
 | Bullhide | 5 | defences | takes very much | hits softly, slow; the Sunglass melts it |
 | Herbalist | 4 | follows a friend | heals those around the friend | cannot fight |
 | Owl Rider | 4 | nearest building | flies over walls | Kite Lances |
@@ -115,8 +115,8 @@ The raiders' plan is worked out when they come, and then watched like a replay; 
 Saving writes a new file beside the old one, brings it to the disk, and swaps it.
 
 - **Damaged** (not readable, or not possible by the rules): the file is renamed, never deleted, and the newest older copy that is sound is taken. The app says so.
-- **Newer version**: the file is not touched. This version keeps its own beside it, `village v1.json`, and says so.
-- **Cannot be read or saved**: the app says so; play goes on.
+- **Newer version**, or a file that cannot be read: it is not touched. This version keeps its own beside it, `village v1.json`, beginning with the newest sound older copy, and says so.
+- **Cannot be saved**: the app says so; play goes on.
 - A second copy of the app on the same data brings the first to the front and ends.
 
 ## Look
@@ -131,7 +131,7 @@ Saving writes a new file beside the old one, brings it to the disk, and swaps it
 
 ## For everybody
 
-Mouse, trackpad (two fingers move, pinch makes larger) and keyboard: arrows move a place over the field, Return picks or lands, Tab goes to the next building, 1 to 8 choose a troop, 9, 0 and - a help, Space pauses. While a battle is paused, a click only lets it go on. VoiceOver: buildings are buttons with name, level and place; in battle there are eight landing places round the village and a spoken summary.
+Mouse, trackpad (two fingers move, pinch makes larger) and keyboard: arrows move a place over the field, Return picks or lands, Tab goes to the next building, 1 to 8 choose a troop, 9, 0 and - a help, Space pauses. In the lists for building, troops and Smithy the arrows choose a row, Return does it and Delete sends a troop home; R raises and M moves the chosen building. While a battle is paused, a click only lets it go on. VoiceOver: buildings are buttons with name, level and place; in battle there are eight landing places round the village and a spoken summary.
 The lesson has four short battles.
 
 ## Later

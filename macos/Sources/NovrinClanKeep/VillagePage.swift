@@ -40,8 +40,8 @@ struct VillagePage: View {
             Spacer(minLength: 4)
             ToolButton(title: "Build", icon: "house.fill", help: "New buildings and walls (B)", isOn: model.panel == .build) { model.panel = model.panel == .build ? nil : .build }
             ToolButton(title: "Troops \(r.army.room)/\(r.troopRoom)", icon: "figure.walk", help: "Train troops and helps (T)", isOn: model.panel == .army) { model.panel = model.panel == .army ? nil : .army }
-            if r.level(.smithy) > 0 { ToolButton(title: "Smithy", icon: "wrench.adjustable.fill", help: "Make troops better", isOn: model.panel == .smithy) { model.panel = model.panel == .smithy ? nil : .smithy } }
-            ToolButton(title: "Plan", icon: "square.grid.3x3.square", help: "Try another layout (L)") { model.startPlan() }
+            if r.level(.smithy) > 0 { ToolButton(title: "Smithy", icon: "wrench.adjustable.fill", help: "Make troops better (S)", isOn: model.panel == .smithy) { model.panel = model.panel == .smithy ? nil : .smithy } }
+            ToolButton(title: "Plan", icon: "square.grid.3x3.square", help: "Try another layout (L)") { model.startPlan() }.disabled(model.areRaidersNear)
             Menu {
                 Button("Practice with your own troops") { model.practise() }
                 Button("Call raiders now") { model.meetRaiders() }
@@ -108,7 +108,7 @@ struct VillagePage: View {
             Text("Welcome to the Fells").font(.system(size: 28, weight: .light)).accessibilityAddTraits(.isHeader)
             Text("You lead a small clan. Cut stone, gather honey, build round your Keep, and raid thirty villages between the reed shore and the snow. Nobody gets hurt: whoever is beaten runs home, and a raided village stands again at once.").font(.system(size: 14)).foregroundStyle(Tone.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
-                Button("Look round first") { model.hidesWelcome = true }.buttonStyle(.chip)
+                Button("Look round first") { model.hidesWelcome = true }.buttonStyle(.chip).keyboardShortcut(.cancelAction)
                 Button("Play the short lesson") { model.startLesson(1) }.buttonStyle(.chip).keyboardShortcut(.defaultAction)
             }
         }
@@ -161,13 +161,13 @@ struct PickedCard: View {
             VStack(alignment: .trailing, spacing: 7) {
                 if let job { ProgressView(value: job.part).frame(width: 150).tint(Tone.warning); Text("Ready in \(Goods.time(max(1, Int(job.left.rounded(.up)))))").font(.system(size: 12, weight: .medium)).monospacedDigit() } else if isTop { Text("As high as it goes").font(.system(size: 12)).foregroundStyle(Tone.secondary) } else {
                     b.kind.price(b.level + 1).view(r, hasTimes: model.settings.hasTimes)
-                    Button("Raise to level \(b.level + 1)") { model.raise(b.id) }.buttonStyle(.chip).disabled(why != nil)
+                    Button("Raise to level \(b.level + 1)") { model.raise(b.id) }.buttonStyle(.chip).help("Raise it (R)").disabled(why != nil)
                     if let why { Text(why.text).font(.system(size: 11)).foregroundStyle(Tone.warning).multilineTextAlignment(.trailing).frame(width: 200, alignment: .trailing).fixedSize(horizontal: false, vertical: true) }
                 }
                 HStack(spacing: 8) {
                     if b.kind == .green || b.kind == .drill || b.kind == .hut { Button("Troops") { model.panel = .army }.buttonStyle(.chip) }
                     if b.kind == .smithy { Button("Make troops better") { model.panel = .smithy }.buttonStyle(.chip) }
-                    Button("Move") { model.startMoving(b.id) }.buttonStyle(.chip)
+                    Button("Move") { model.startMoving(b.id) }.buttonStyle(.chip).help("Another place (M)")
                 }
             }
         }
@@ -215,7 +215,9 @@ struct SidePanel: View {
                 Button { model.panel = nil } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).frame(width: 28, height: 28).background(.white.opacity(0.12), in: .circle).contentShape(Circle()) }.buttonStyle(.plain).help("Close (Esc)").accessibilityLabel("Close")
             }
             .padding(.horizontal, 14).padding(.top, 14)
-            switch panel { case .build: build; case .army: army; case .smithy: smithy }
+            ScrollViewReader { reader in
+                Group { switch panel { case .build: build; case .army: army; case .smithy: smithy } }.onChange(of: model.row) { if let r = model.row { reader.scrollTo(r) } }
+            }
         }
         .foregroundStyle(.white).frame(width: 350).frame(maxHeight: .infinity, alignment: .top)
         .background(Color(hex: 0x0C1C24, opacity: 0.95), in: .rect(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.2)))
@@ -224,7 +226,7 @@ struct SidePanel: View {
     private var build: some View {
         SteadyScroll(margin: 14) { _ in
             VStack(spacing: 8) {
-                ForEach([Kind.wall] + Kind.buildings.filter { $0 != .keep }, id: \.self) { k in
+                ForEach(AppModel.buildRows, id: \.self) { k in
                     let why = r.whyNotBuild(k), have = r.base.count(k), most = k.count(keep: r.level)
                     Button { model.choose(k) } label: {
                         HStack(spacing: 10) {
@@ -237,7 +239,7 @@ struct SidePanel: View {
                         }
                         .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(why == nil ? 0.12 : 0.05), in: .rect(cornerRadius: 12)).opacity(why == nil ? 1 : 0.75).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.plain).modifier(Row(number: AppModel.buildRows.firstIndex(of: k)!, now: model.row))
                     .accessibilityLabel("\(k.name), \(have) of \(most). \(why?.text ?? k.about)")
                 }
             }
@@ -255,12 +257,12 @@ struct SidePanel: View {
                 VStack(spacing: 8) {
                     ForEach(Troop.allCases, id: \.self) { t in
                         TrainRow(name: t.name, image: Thumbs.troop(t), count: r.army[t], price: t.price, note: r.knows(t) ? "\(t.strong) Weak: \(t.weak)" : Realm.Refusal.yard(t.yard).text, about: "Goes for: \(t.goesFor). Rank \(r.ranks[t.number]), strength \(t.health(r.ranks[t.number])), \(t == .herb ? "heals" : t == .ram ? "one blow of" : "harm") \(t.harm(r.ranks[t.number]))\(t == .ram ? "" : " a second"). Takes room for \(t.room).",
-                                 isKnown: r.knows(t), canAdd: r.whyNotTrain(t) == nil, canTake: r.army[t] > 0 && r.raid == nil) { model.train(t) } take: { model.dismiss(t) }
+                                 isKnown: r.knows(t), canAdd: r.whyNotTrain(t) == nil, canTake: r.army[t] > 0 && r.raid == nil) { model.train(t) } take: { model.dismiss(t) }.modifier(Row(number: t.number, now: model.row))
                     }
                     Text("Helps: \(r.army.helpRoom) of \(r.helpRoom)").font(.system(size: 13, weight: .medium)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
                     if r.helpRoom == 0 { Text("A Herb Hut brings Balm, Ward and Roots. It needs a Keep of level \(Kind.hut.first).").font(.system(size: 11)).foregroundStyle(Tone.secondary).frame(maxWidth: .infinity, alignment: .leading) }
                     ForEach(Help.allCases, id: \.self) { h in
-                        TrainRow(name: h.name, image: Thumbs.help(h), count: r.army[h], price: h.price, note: h.about, about: h.about, isKnown: r.helpRoom > 0, canAdd: r.whyNotTrain(h) == nil, canTake: r.army[h] > 0 && r.raid == nil) { model.train(h) } take: { model.dismiss(h) }
+                        TrainRow(name: h.name, image: Thumbs.help(h), count: r.army[h], price: h.price, note: h.about, about: h.about, isKnown: r.helpRoom > 0, canAdd: r.whyNotTrain(h) == nil, canTake: r.army[h] > 0 && r.raid == nil) { model.train(h) } take: { model.dismiss(h) }.modifier(Row(number: 8 + h.number, now: model.row))
                     }
                 }
             }
@@ -284,12 +286,17 @@ struct SidePanel: View {
                             Spacer(minLength: 0)
                             Button("Better") { model.raise(t) }.buttonStyle(.chip).disabled(why != nil).accessibilityLabel("Make \(t.name) better")
                         }
-                        .padding(8).background(.white.opacity(0.07), in: .rect(cornerRadius: 12))
+                        .padding(8).background(.white.opacity(0.07), in: .rect(cornerRadius: 12)).modifier(Row(number: t.number, now: model.row))
                     }
                 }
             }
         }
     }
+}
+/// A row of a list, with a frame when the keys have chosen it.
+private struct Row: ViewModifier {
+    let number: Int, now: Int?
+    func body(content: Content) -> some View { content.overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: now == number ? 2.5 : 0)).id(number) }
 }
 private struct TrainRow: View {
     let name: String, image: CGImage, count: Int, price: Int, note: String, about: String, isKnown: Bool, canAdd: Bool, canTake: Bool, add: () -> Void, take: () -> Void

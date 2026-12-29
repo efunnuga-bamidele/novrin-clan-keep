@@ -38,5 +38,5 @@ public struct Chronicle: Codable, Equatable, Sendable {
         entries.insert(Entry(id: r.id, target: r.target, replay: replay, outcome: r.outcome, date: date), at: 0)
         entries = Array(entries.prefix(Self.most))
     }
-    public var isSound: Bool { entries.count <= 100 && entries.allSatisfy { $0.replay.isSound && $0.date.isFinite && (0...100).contains($0.outcome.share) } }
+    public var isSound: Bool { entries.count <= 100 && entries.allSatisfy { $0.target.isSound && $0.replay.isSound && $0.date.isFinite && (0...100).contains($0.outcome.share) } }
 }

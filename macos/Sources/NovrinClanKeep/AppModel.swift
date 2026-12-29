@@ -11,7 +11,13 @@ typealias Settings = KeepCore.Settings
     enum Hand: Equatable { case placing(Kind), moving(Int) }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
-        let start: Base
+        private(set) var start: Base
+        /// What was raised in the meantime is raised in the plan, too.
+        mutating func follow(_ now: Base) {
+            func fresh(_ b: Base) -> Base { var b = b; b.wallLevel = now.wallLevel; for n in b.buildings.indices { if let l = now.building(b.buildings[n].id)?.level { b.buildings[n].level = l } }; return b }
+            base = fresh(base); start = fresh(start); undo = undo.map(fresh); redo = redo.map(fresh)
+        }
+        init(_ b: Base) { base = b; start = b }
         var inHand: Int { start.walls.count - base.walls.count }
         mutating func change(_ work: (inout Base) -> Void) { var b = base; work(&b); guard b != base else { return }; undo.append(base); redo = []; base = b }
     }
@@ -20,7 +26,9 @@ typealias Settings = KeepCore.Settings
     private(set) var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil }; if panel != oldValue { row = nil }; refresh() } }
+    /// The row of the open list that the keys have chosen.
+    private(set) var row: Int?
     private(set) var picked: FieldLook.Pick?
     private(set) var hand: Hand?
     private(set) var plan: Plan?
@@ -92,7 +100,8 @@ typealias Settings = KeepCore.Settings
             if let older { return file + " The app goes on from “\(older)”, so your last steps may be missing." }
             return file + (isNew ? " The app begins a new one." : "")
         case .newer: return "Your \(what) was saved by a newer version of this app. That file stays untouched; this version keeps its own beside it."
-        case .unreadable(let why): return "The file with your \(what) cannot be read, and was not touched. \(why)"
+        case .unreadable(let why): return "The file with your \(what) cannot be read, and was not touched. \(why)" + (isNew ? " The app begins a new one beside it." : "")
+        case .older(let name): return "The app goes on from “\(name)”, so your last steps may be missing."
         }
     }
 
@@ -226,6 +235,7 @@ typealias Settings = KeepCore.Settings
         if !realm.jobs.isEmpty || !p.done.isEmpty, isVillageShown { refresh() }
     }
     private func done(_ what: [Realm.Job.What]) {
+        plan?.follow(realm.base)
         for w in what {
             switch w {
             case .building(let id): if let b = realm.base.building(id) { say("\(b.kind.name) is now level \(b.level).", .done) }
@@ -351,8 +361,9 @@ typealias Settings = KeepCore.Settings
     // MARK: Planning
 
     func startPlan() {
+        guard !areRaidersNear, plan == nil else { return }
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil
-        plan = Plan(base: realm.base, start: realm.base)
+        plan = Plan(realm.base)
         sound(.tap); refresh(); takeKeys()
     }
     func planUndo() { guard plan != nil, let b = plan!.undo.popLast() else { return }; plan!.redo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
@@ -561,11 +572,47 @@ typealias Settings = KeepCore.Settings
         switch f.kind { case .lesson(let n): startLesson(n); case .practice: practise(); default: break }
     }
 
+    // MARK: Lists by keys
+
+    static let buildRows = [Kind.wall] + Kind.buildings.filter { $0 != .keep }
+    private func moveRow(_ d: Int) {
+        guard let panel else { return }
+        let most = switch panel { case .build: Self.buildRows.count; case .army: Troop.allCases.count + Help.allCases.count; case .smithy: Troop.allCases.count }
+        let n = row.map { ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
+        row = n
+        switch panel {
+        case .build: let k = Self.buildRows[n]; announce("\(k.name), \(realm.base.count(k)) of \(k.count(keep: realm.level)). \(realm.whyNotBuild(k)?.text ?? "")")
+        case .army: if n < 8 { let t = Troop.allCases[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - 8]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
+        case .smithy: let t = Troop.allCases[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
+        }
+    }
+    private func useRow() {
+        guard let n = row else { moveRow(1); return }
+        switch panel {
+        case .build: choose(Self.buildRows[n])
+        case .army: if n < 8 { train(Troop.allCases[n]) } else { train(Help.allCases[n - 8]) }
+        case .smithy: raise(Troop.allCases[n])
+        case nil: break
+        }
+    }
+    private func takeRow() { guard panel == .army, let n = row else { return }; if n < 8 { dismiss(Troop.allCases[n]) } else { dismiss(Help.allCases[n - 8]) } }
+    func raisePicked() { switch picked { case .building(let id): raise(id); case .wall: raiseWalls(); case nil: break } }
+    func movePicked() { if case .building(let id)? = picked { startMoving(id) } }
+    /// The next village on the raid page that is open.
+    func nextTarget(_ d: Int) {
+        var n = 1
+        if case .village(let now) = target { n = min(Campaign.villages.count, max(1, now + d)) } else { n = realm.nextVillage ?? 30 }
+        guard realm.isOpen(n) else { return }
+        target = .village(n); sound(.tap)
+        announce("\(Self.title(target)), \(realm.starCount(n)) of 3 stars")
+    }
+
     // MARK: The field's mouse and keys
 
     private func takeKeys() { DispatchQueue.main.async { [field] in field.window?.makeFirstResponder(field) } }
     private func wire() {
         field.field.onFrame = { [weak self] in self?.frame($0) }
+        field.field.onDressed = { [weak self] in if let self, let f = self.shownBattle { self.field.field.draw(f.battle, before: f.before, part: f.part) } }
         field.onPress = { [weak self] in self?.press($0, $1) ?? .pan }
         field.onDrag = { [weak self] in self?.drag($0, $1) }
         field.onRelease = { [weak self] in self?.release($0, $1, $2) }
@@ -642,6 +689,16 @@ typealias Settings = KeepCore.Settings
     private func key(_ k: FieldView.Key) -> Bool {
         if question != nil { if case .escape = k { question = nil; return true }; return false }
         let f = shownBattle
+        if f == nil, panel != nil, plan == nil {
+            switch k {
+            case .arrow(_, let d) where d != 0: moveRow(d); return true
+            case .tab(let d): moveRow(d); return true
+            case .enter: useRow(); return true
+            case .delete, .number(11): takeRow(); return true
+            default: break
+            }
+        }
+        if let f, case .replay = f.kind, case .arrow(let d, _) = k { if d != 0 { seek(min(f.length, max(0, f.battle.step + d * 5 * Rules.second))) }; return true }
         switch k {
         case .arrow(let dx, let dy):
             let c = cursor ?? spot ?? Spot(f == nil ? 14 : 2, f == nil ? 20 : 16), n = Spot(min(31, max(0, c.x + dx)), min(31, max(0, c.y + dy)))

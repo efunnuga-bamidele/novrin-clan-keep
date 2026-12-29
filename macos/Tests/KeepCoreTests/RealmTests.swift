@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import KeepCore
 
+private var sorted: JSONEncoder { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; return e }
 private func placed(_ r: Realm, _ k: Kind) -> Spot? { Base.land.lazy.flatMap { y in Base.land.lazy.map { Spot($0, y) } }.first { r.base.fits(k, at: $0) } }
 private extension Realm {
     /// Lets time pass until the stores are full and nobody works.
@@ -133,7 +134,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         try r.take(plan: plan)
         #expect(r.base.buildings == plan.buildings && r.stone == stone + Realm.wallPrice)
         let good = r
-        for spoil in [{ (b: inout Base) in b.buildings[0].level = 5 }, { $0.buildings.removeLast() }, { $0.buildings[1].at = Spot(14, 14) }, { $0.walls = [Spot(4, 9), Spot(4, 10)] }, { $0.wallLevel = 1; $0.buildings[1].id = 77 }] as [(inout Base) -> Void] {
+        for spoil in [{ (b: inout Base) in _ = b.buildings.removeLast() }, { $0.buildings[0].kind = .hive }, { $0.buildings[1].at = Spot(14, 14) }, { $0.walls = [Spot(4, 9), Spot(4, 10)] }, { $0.wallLevel = 1; $0.buildings[1].id = 77 }] as [(inout Base) -> Void] {
             var p = r.base
             spoil(&p)
             refused(Realm.Refusal.unknown) { try r.take(plan: p) }
@@ -143,7 +144,32 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         walled.wallLevel = 8
         try r.take(plan: walled)
         #expect(r.base.wallLevel == 1)
+        // Levels are not places: what was raised meanwhile stays as it is, and a plan raises nothing
+        var other = r.base
+        other.buildings[0].level = 5
+        try r.take(plan: other)
+        #expect(r.level == 1)
     }
+    /// Numbers that no game writes are damage, not a crash.
+    @Test func oddNumbersInAFileAreDamage() throws {
+        var r = Realm()
+        try r.train(.spear)
+        let b = Battle(r.setup(.village(1))!)
+        let isBegun = r.begin(.village(1), b)
+        #expect(isBegun)
+        let good = String(decoding: try sorted.encode(r), as: UTF8.self)
+        func isTaken(_ from: String, _ to: String) -> Bool {
+            let text = good.replacingOccurrences(of: from, with: to, options: .regularExpression)
+            #expect(text != good, "\(from)")
+            return (try? JSONDecoder().decode(Realm.self, from: Data(text.utf8))).map(\.isSound) ?? false
+        }
+        #expect((try? JSONDecoder().decode(Realm.self, from: Data(good.utf8)))?.isSound == true)
+        for n in [Int.max, Int.min, -1, 1 << 40] {
+            for key in ["x", "y", "held", "fell", "stone", "honey", "level", "wallLevel", "step", "might", "helpLevel", "battles", "nextID"] where good.contains("\"\(key)\":") { #expect(!isTaken("\"\(key)\":-?[0-9]+", "\"\(key)\":\(n)"), "\(key) \(n)") }
+            #expect(!Realm.Target.village(n).isSound && !Realm.Target.endless(number: n, strength: 1).isSound && Realm().setup(.village(n)) == nil)
+        }
+    }
+    @Test func aRamOpensAWallOfItsOwnRank() { for n in 1...Rules.top { #expect(Troop.ram.harm(n) >= Kind.wall.health(n)) } }
     @Test func aRaidPaysOnceAndTroopsComeHome() throws {
         var r = Realm()
         for _ in 0..<10 { try r.train(.spear) }
@@ -163,7 +189,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         while !b.isOver { b.advance() }
         r.note(b)
         // Saved, read, and settled from the replay alone
-        var read = try JSONDecoder().decode(Realm.self, from: JSONEncoder().encode(r))
+        var read = try JSONDecoder().decode(Realm.self, from: sorted.encode(r))
         #expect(read == r && read.isSound)
         let again = read.raid!.replay.battle(at: read.raid!.replay.step), before = read
         let settled = read.settle(again), report = try #require(settled)
@@ -184,7 +210,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         for _ in 0..<137 { b.advance() }
         b.give(.land(.spear), x: 25_500, y: 8500)
         r.note(b)
-        let read = try JSONDecoder().decode(Realm.self, from: JSONEncoder().encode(r))
+        let read = try JSONDecoder().decode(Realm.self, from: sorted.encode(r))
         var on = read.raid!.replay.battle(at: read.raid!.replay.step)
         #expect(on.print == b.print && on.orders == b.orders && !on.isOver)
         while !b.isOver { b.advance(); on.advance() }
@@ -199,7 +225,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         r.begin(.village(1), b)
         let isBack = r.callBackOldRaid()
         #expect(!isBack)
-        let text = String(decoding: try JSONEncoder().encode(r), as: UTF8.self).replacingOccurrences(of: "\"rules\":\(Rules.version)", with: "\"rules\":0")
+        let text = String(decoding: try sorted.encode(r), as: UTF8.self).replacingOccurrences(of: "\"rules\":\(Rules.version)", with: "\"rules\":0")
         var old = try JSONDecoder().decode(Realm.self, from: Data(text.utf8))
         #expect(old.isSound)
         let isHome = old.callBackOldRaid()
@@ -216,7 +242,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
             #expect(twice == nil && r.isSound && r.army == before.army)
             // Left in the middle, it goes on where it was
             r.note(step: 200)
-            var read = try JSONDecoder().decode(Realm.self, from: JSONEncoder().encode(r))
+            var read = try JSONDecoder().decode(Realm.self, from: sorted.encode(r))
             #expect(read.isSound && read.raid?.replay.step == 200 && read.attack!.battle(at: 5000).print == whole.battle(at: 5000).print)
             let settled = read.settleAttack(), report = try #require(settled), again = read.settleAttack()
             #expect(report.lost.stone * 10 <= before.stone && report.lost.honey * 10 <= before.honey && read.base == before.base && again == nil && read.untilAttack >= 480)
@@ -302,7 +328,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         #expect(isDone && r.isSound, "Keep \(r.level)")
     }
     @Test func impossibleVillagesAreNotTaken() throws {
-        let good = String(decoding: try JSONEncoder().encode(Realm()), as: UTF8.self)
+        let good = String(decoding: try sorted.encode(Realm()), as: UTF8.self)
         func read(_ a: String, _ b: String) -> Bool? { #expect(good.contains(a), "\(a)"); return (try? JSONDecoder().decode(Realm.self, from: Data(good.replacingOccurrences(of: a, with: b).utf8)))?.isSound }
         #expect(read("\"stone\":320", "\"stone\":320") == true)
         #expect(read("\"stone\":320", "\"stone\":-1") == false)
@@ -359,6 +385,21 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         // Not possible by the rules counts as damaged, too
         try write(String(decoding: Data(contentsOf: folder.appendingPathComponent("village.json")), as: UTF8.self).replacingOccurrences(of: "\"heat\":55", with: "\"heat\":-5"), "village.json")
         #expect(shelf().load(isSound: \.isSound).troubles == [.damaged(kept: "village damaged 2.json", older: "village older 1.json")])
+    }
+    /// Beside a newer file, or one that cannot be read, this version goes on from its own newest copy, not from nothing.
+    @Test func olderCopiesAreUsedBesideAFileThatStays() throws {
+        defer { clean() }
+        var r = Realm()
+        try r.train(.spear)
+        let s = shelf(); _ = s.load(); try s.save(r)
+        let t = shelf(); _ = t.load(); try t.save(r)
+        try write("{\"version\":2}", "village.json")
+        try write("nonsense", "village v1.json")
+        let got = shelf().load(isSound: \.isSound)
+        #expect(got.value == r && got.troubles == [.newer, .damaged(kept: "village v1 damaged 1.json", older: "village older 1.json")])
+        #expect(try String(contentsOf: folder.appendingPathComponent("village.json"), encoding: .utf8) == "{\"version\":2}")
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("village v1 damaged 1.json"))
+        #expect(shelf().load(isSound: \.isSound).troubles == [.newer, .older("village older 1.json")])
     }
     @Test func copiesMoveOnlyAfterTenMinutes() throws {
         defer { clean() }

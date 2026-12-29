@@ -27,6 +27,8 @@ struct FieldLook: Equatable {
     private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
     var onFrame: ((Double) -> Void)?
+    /// All battle pictures are new, so troops and bars must be put in their places, even when the battle rests.
+    var onDressed: (() -> Void)?
     var isCalm: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     private var last: TimeInterval?
 
@@ -88,6 +90,7 @@ struct FieldLook: Equatable {
             works = [:]
             plant()
             dressFight()
+            if fight != nil { onDressed?() }
         }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
         if fight == nil { build() } else { shown.values.forEach { $0.node.removeFromParent() }; shown = [:]; works.values.forEach { $0.0.removeFromParent() }; works = [:] }

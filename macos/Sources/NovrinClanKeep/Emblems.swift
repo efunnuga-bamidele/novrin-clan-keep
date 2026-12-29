@@ -4,7 +4,9 @@ extension Emblem {
     private static func dot(_ x: Int, _ y: Int, _ r: Int) -> String { "M\(x) \(y - r)a\(r) \(r) 0 1 0 .1 0Z" }
     /// The Keep on its hill, with a flag.
     static let keep = Emblem(light: 0xFFD98A, middle: 0x1FA59A, dark: 0x0B4650, body: dome, marks: [
-        Mark("M72 158v-44h96v44ZM84 108l36-30 36 30Z"), Mark("M120 78V46", stroke: 7), Mark("M123 46h28l-8 9 8 9h-28Z"), Mark("M110 158v-22a10 10 0 0 1 20 0v22Z", opacity: 0.35),
+        // Below: walls with an open door under a wide roof. Above: a small storey with its own roof and the flag
+        Mark("M80 168V138H160V168H133V157A13 13 0 0 0 107 157V168Z"), Mark("M62 134L92 110H148L178 134Z"), Mark("M101 107V92H139V107Z", opacity: 0.8), Mark("M88 89L120 64 152 89Z"),
+        Mark("M120 66V42", stroke: 6), Mark("M123 41h25l-7 8 7 8h-25Z"),
     ])
     static let raids = Emblem(light: 0xFFC98A, middle: 0xD26A1D, dark: 0x5E2109, body: diamond, marks: [
         Mark("M84 156l66-72M156 156l-66-72", stroke: 11), Mark("M142 78l22-10-6 24ZM98 78l-22-10 6 24Z"), Mark(dot(84, 158, 9) + dot(156, 158, 9)),

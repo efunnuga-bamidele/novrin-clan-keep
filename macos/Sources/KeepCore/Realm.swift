@@ -25,7 +25,12 @@ public struct Realm: Codable, Equatable, Sendable {
     public private(set) var untilAttack = 600.0, heat = 55, held = 0, fell = 0
 
     /// Where a battle is fought.
-    public enum Target: Codable, Equatable, Sendable { case village(Int), endless(number: Int, strength: Int), home }
+    public enum Target: Codable, Equatable, Sendable {
+        case village(Int), endless(number: Int, strength: Int), home
+        public var isSound: Bool {
+            switch self { case .village(let n): (1...Campaign.villages.count).contains(n); case .endless(let n, let s): Endless.numbers.contains(n) && (1...Rules.top).contains(s); case .home: true }
+        }
+    }
     /// A battle that is going on.
     public struct Raid: Codable, Equatable, Sendable {
         public let id: Int, target: Target
@@ -149,7 +154,8 @@ public struct Realm: Codable, Equatable, Sendable {
     public mutating func removeWall(_ s: Spot) { if base.walls.remove(s) != nil { giveBack(stone: Self.wallPrice) } }
     /// Takes over a planned village: the same buildings at other places, and no more walls than there are.
     public mutating func take(plan: Base) throws(Refusal) {
-        func bare(_ b: Base) -> Set<Building> { Set(b.buildings.map { var c = $0; c.at = Spot(0, 0); return c }) }
+        // Only places are taken over. A building may have been raised since the plan was begun
+        func bare(_ b: Base) -> [Int: Kind] { Dictionary(b.buildings.map { ($0.id, $0.kind) }) { a, _ in a } }
         guard plan.isSound, bare(plan) == bare(base), plan.buildings.count == base.buildings.count, plan.walls.count <= base.walls.count else { throw .unknown }
         giveBack(stone: (base.walls.count - plan.walls.count) * Self.wallPrice)
         for n in base.buildings.indices { base.buildings[n].at = plan.building(base.buildings[n].id)!.at }
@@ -241,14 +247,14 @@ public struct Realm: Codable, Equatable, Sendable {
 
     public func base(of target: Target) -> Base? {
         switch target {
-        case .village(let n): Campaign.villages.indices.contains(n - 1) ? Campaign.villages[n - 1].base : nil
+        case .village(let n): target.isSound ? Campaign.villages[n - 1].base : nil
         case .endless(let n, let s): Endless.numbers.contains(n) && (1...Rules.top).contains(s) ? Endless.base(n, strength: s) : nil
         case .home: base
         }
     }
     public static func loot(_ target: Target) -> Purse {
         switch target {
-        case .village(let n): Campaign.villages.indices.contains(n - 1) ? Campaign.villages[n - 1].loot : Purse()
+        case .village(let n): target.isSound ? Campaign.villages[n - 1].loot : Purse()
         case .endless(_, let s): Village.loot(s)
         case .home: Purse()
         }
@@ -370,7 +376,7 @@ public struct Realm: Codable, Equatable, Sendable {
         guard base.isSound, base.isAllowed(keep: level), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
               stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,
               ranks.count == Troop.allCases.count, ranks.allSatisfy({ (1...max(1, topRank)).contains($0) }), army.isSound, last.isSound, army.room <= troopRoom, army.helpRoom <= helpRoom,
-              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...140).contains(heat), held >= 0, fell >= 0, seen?.isFinite ?? true
+              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...140).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true
         else { return false }
         // Troops that nobody can train yet
         guard Troop.allCases.allSatisfy({ army[$0] == 0 || knows($0) }) else { return false }
@@ -386,7 +392,7 @@ public struct Realm: Codable, Equatable, Sendable {
         if let r = raid {
             var whole = r.replay
             if r.target == .home { whole.step = Rules.longest }
-            guard whole.isSound, (0...Rules.longest).contains(r.replay.step) else { return false }
+            guard r.target.isSound, whole.isSound, (0...Rules.longest).contains(r.replay.step) else { return false }
             guard r.target == .home || (r.replay.setup.army.room + army.room <= troopRoom && r.replay.setup.army.helpRoom + army.helpRoom <= helpRoom && base(of: r.target) != nil) else { return false }
         }
         return true

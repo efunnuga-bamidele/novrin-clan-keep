@@ -6,6 +6,8 @@ public enum Trouble: Equatable, Sendable {
     case damaged(kept: String, older: String?)
     case newer
     case unreadable(String)
+    /// The file stays where it is, and this copy was taken instead.
+    case older(String)
 }
 
 /// One saved file. It never overwrites what it could not read: a damaged file is renamed, one of a newer version stays and gets a neighbour.
@@ -31,6 +33,10 @@ public final class Shelf<Value: Codable> {
             // It stays as it is; this version has a file of its own beside it
             let second = read(beside, isSound)
             file = second.isFree ? beside : nil
+            if second.value == nil, second.isFree {
+                let broken: String? = if case .damaged(let k, _)? = second.trouble { k } else { nil }
+                for n in 1..<(copies + 1) { if let v = peek(older(n), isSound) { return (v, [t, broken.map { .damaged(kept: $0, older: older(n).lastPathComponent) } ?? .older(older(n).lastPathComponent)]) } }
+            }
             return (second.value, [t] + [second.trouble].compactMap { $0 })
         }
         file = own

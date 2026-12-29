@@ -166,7 +166,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .spear: "Cheap, and sturdy for its size."
         case .slinger: "Shoots over walls."
         case .magpie: "Very fast. Three times the harm to stores, quarries and hives."
-        case .ram: "Opens walls at one blow."
+        case .ram: "Opens walls of its own rank at one blow."
         case .bull: "Takes very much, and draws the fire on itself."
         case .herb: "Heals all friends around the one it follows."
         case .owl: "Flies over walls, and hits hard."

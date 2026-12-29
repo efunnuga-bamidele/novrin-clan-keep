@@ -43,6 +43,59 @@ import Testing
         m = p.model()
         #expect(m.realm.stars == after.stars && m.realm.army == after.army && m.realm.raid == nil && m.fight == nil)
     }
+    /// A building may be ready while the player still plans. The plan stays good.
+    @Test func aPlanOutlivesTheEndOfARaise() {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(2, isFull: false))
+        let b = m.realm.base.buildings.first { m.realm.whyNotRaise($0.id) == nil && $0.kind != .keep }!
+        m.raise(b.id)
+        m.tick()
+        m.startPlan()
+        let one = m.realm.base.buildings.first { $0.kind == .quarry }!, to = m.firstPlace(.quarry)!
+        m.field.onPlace?("building \(one.id)"); m.field.onPlace?("put \(to.x) \(to.y)")
+        p.time += 400; m.tick()
+        #expect(m.realm.jobs.isEmpty && m.realm.base.building(b.id)!.level == b.level + 1 && m.plan?.base.building(b.id)?.level == b.level + 1)
+        m.endPlan(uses: true)
+        #expect(m.plan == nil && m.realm.base.building(one.id)!.at == to && m.realm.base.building(b.id)!.level == b.level + 1)
+    }
+    /// Another size makes new pictures. Whoever stands on the field is still seen, also while the battle rests.
+    @Test func troopsAreStillSeenAfterZoomingInAPause() {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(4, army: 0))
+        m.scout(.village(8)); Demo.lead(m, side: 4, seconds: 5); m.pause()
+        let before = m.field.field.fighterNodes, sharp = m.field.field.sharpness
+        for z in [2.5, 1.6] { m.field.zoom(by: z) }
+        #expect(m.field.field.sharpness != sharp && before > m.fight!.battle.pieces.count && m.field.field.fighterNodes >= m.fight!.battle.pieces.count { $0.kind != .wall || $0.isUp } + 2 * m.fight!.battle.fighters.count { $0.isUp })
+    }
+    /// The village without a mouse: build, train and send home, make better, raise.
+    @Test func theVillageCanBeLedByKeys() {
+        let p = Place(), m = p.model()
+        func keys(_ k: FieldView.Key...) { for x in k { _ = m.field.onKey?(x) } }
+        m.panel = .build
+        for _ in 0..<AppModel.buildRows.firstIndex(of: .nest)! + 1 { keys(.arrow(0, 1)) }
+        keys(.enter)
+        #expect(m.hand == .placing(.nest))
+        keys(.enter)
+        #expect(m.realm.base.count(.nest) == 1)
+        m.panel = .army
+        keys(.arrow(0, 1), .enter, .enter, .enter, .delete)
+        #expect(m.realm.army[.spear] == 2)
+        m.panel = nil
+        m.set(Demo.realm(3, isFull: false))
+        keys(.tab(1), .enter)
+        #expect(m.pickedBuilding != nil)
+        m.pick(.building(1)); m.raisePicked()
+        #expect(m.realm.job(1) != nil || m.realm.whyNotRaise(1) != nil)
+        p.time += 400; m.tick()
+        m.panel = .smithy
+        keys(.arrow(0, 1), .enter)
+        #expect(m.realm.troopJob?.troop == .spear || m.realm.whyNotRaise(.spear) != nil)
+        m.panel = nil
+        m.callRaiders(); m.startPlan()
+        #expect(m.plan == nil)
+        m.meetRaiders()
+        #expect(m.fight?.kind == .defence)
+    }
     /// Raiders, too: whoever quits because it goes badly finds the same attack again.
     @Test func anAttackSurvivesTheEndOfTheApp() {
         let p = Place()
