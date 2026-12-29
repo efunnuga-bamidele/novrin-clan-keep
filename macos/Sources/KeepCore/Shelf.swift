@@ -22,7 +22,9 @@ public final class Shelf<Value: Codable> {
     public private(set) var file: URL?
     private var lastCopy: Date?
     public init(folder: URL, name: String, copies: Int = 0) { self.folder = folder; self.name = name; self.copies = copies }
-    private func older(_ n: Int) -> URL { folder.appendingPathComponent("\(name) older \(n).json") }
+    /// Copies belong to one file: `village.json`, or what this version keeps beside a file that is not its own.
+    private func older(_ n: Int, of file: URL) -> URL { folder.appendingPathComponent("\(file.deletingPathExtension().lastPathComponent) older \(n).json") }
+    private func copies(of files: [URL]) -> [URL] { files.flatMap { f in (1..<(copies + 1)).map { older($0, of: f) } } }
 
     /// Reads the file, and decides where to save from now on.
     public func load(isSound: (Value) -> Bool = { _ in true }) -> (value: Value?, troubles: [Trouble]) {
@@ -35,14 +37,14 @@ public final class Shelf<Value: Codable> {
             file = second.isFree ? beside : nil
             if second.value == nil, second.isFree {
                 let broken: String? = if case .damaged(let k, _)? = second.trouble { k } else { nil }
-                for n in 1..<(copies + 1) { if let v = peek(older(n), isSound) { return (v, [t, broken.map { .damaged(kept: $0, older: older(n).lastPathComponent) } ?? .older(older(n).lastPathComponent)]) } }
+                for url in copies(of: [beside, own]) { if let v = peek(url, isSound) { return (v, [t, broken.map { .damaged(kept: $0, older: url.lastPathComponent) } ?? .older(url.lastPathComponent)]) } }
             }
             return (second.value, [t] + [second.trouble].compactMap { $0 })
         }
         file = own
         // Gone or damaged. What this version kept beside a newer file, or an older copy, is better than nothing
         let kept: String? = if case .damaged(let k, _)? = first.trouble { k } else { nil }
-        for url in [beside] + (copies > 0 ? (1...copies).map(older) : []) {
+        for url in [beside] + copies(of: [own, beside]) {
             guard let v = peek(url, isSound) else { continue }
             return (v, [.damaged(kept: kept ?? "", older: url.lastPathComponent)])
         }
@@ -95,14 +97,14 @@ public final class Shelf<Value: Codable> {
         lastCopy = Date()
         let m = FileManager.default
         guard m.fileExists(atPath: file.path) else { return }
-        if let d = (try? m.attributesOfItem(atPath: older(1).path))?[.modificationDate] as? Date, abs(d.timeIntervalSinceNow) < 600 { return }
+        if let d = (try? m.attributesOfItem(atPath: older(1, of: file).path))?[.modificationDate] as? Date, abs(d.timeIntervalSinceNow) < 600 { return }
         // First a whole copy, then the places move: whenever this stops, no copy is lost but the last
         let fresh = folder.appendingPathComponent(".\(name).copy")
         try? m.removeItem(at: fresh)
         guard (try? m.copyItem(at: file, to: fresh)) != nil else { return }
         try? m.setAttributes([.modificationDate: Date()], ofItemAtPath: fresh.path)
-        for n in stride(from: copies, to: 1, by: -1) { _ = rename(older(n - 1).path, older(n).path) }
-        _ = rename(fresh.path, older(1).path)
+        for n in stride(from: copies, to: 1, by: -1) { _ = rename(older(n - 1, of: file).path, older(n, of: file).path) }
+        _ = rename(fresh.path, older(1, of: file).path)
     }
     private static func error() -> NSError { NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
 }

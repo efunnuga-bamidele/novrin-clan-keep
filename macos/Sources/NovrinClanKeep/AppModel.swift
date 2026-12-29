@@ -26,7 +26,7 @@ typealias Settings = KeepCore.Settings
     private(set) var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil }; if panel != oldValue { row = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; hidesWelcome = true }; if panel != oldValue { row = nil }; refresh() } }
     /// The row of the open list that the keys have chosen.
     private(set) var row: Int?
     private(set) var picked: FieldLook.Pick?
@@ -224,7 +224,8 @@ typealias Settings = KeepCore.Settings
         passTime()
         // Raiders come only while nothing else is going on
         guard isVillageShown, fight == nil, plan == nil, hand == nil, !areRaidersNear, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
-        if realm.play(1) { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
+        // Not in the middle of a list or a choice: the next Return would let them in
+        if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
     }
     private func passTime() {
         let p = realm.pass(to: now())

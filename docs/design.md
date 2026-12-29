@@ -115,7 +115,7 @@ The raiders' plan is worked out when they come, and then watched like a replay; 
 Saving writes a new file beside the old one, brings it to the disk, and swaps it.
 
 - **Damaged** (not readable, or not possible by the rules): the file is renamed, never deleted, and the newest older copy that is sound is taken. The app says so.
-- **Newer version**, or a file that cannot be read: it is not touched. This version keeps its own beside it, `village v1.json`, beginning with the newest sound older copy, and says so.
+- **Newer version**, or a file that cannot be read: it is not touched. This version keeps its own beside it, `village v1.json`, beginning with the newest sound older copy, and says so. That file has older copies of its own, so those of the other version stay.
 - **Cannot be saved**: the app says so; play goes on.
 - A second copy of the app on the same data brings the first to the front and ends.
 

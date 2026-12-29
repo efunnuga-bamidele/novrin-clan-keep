@@ -52,7 +52,7 @@ import SwiftUI
 
     // MARK: Menu
 
-    enum Command: Int { case build, army, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson }
+    enum Command: Int { case build, army, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message }
     private func menu() -> NSMenu {
         func item(_ c: Command, _ title: String, _ key: String, _ flags: NSEvent.ModifierFlags = []) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: #selector(command(_:)), keyEquivalent: key)
@@ -61,8 +61,8 @@ import SwiftUI
         }
         let game = NSMenu(title: "Village"), fight = NSMenu(title: "Battle"), go = NSMenu(title: "Go"), view = NSMenu(title: "View")
         for i in [item(.build, "Build", "b"), item(.army, "Troops", "t"), item(.again, "Same Army as Last Time", "a"), item(.smithy, "Smithy", "s"), .separator(), item(.raise, "Raise What Is Chosen", "r"), item(.move, "Move What Is Chosen", "m"), .separator(),
-                  item(.plan, "Plan the Layout", "l"), item(.walls, "Plan: Buildings or Walls", "w"), item(.use, "Plan: Use It", "u"), .separator(), item(.practise, "Practice with Your Own Troops", ""), item(.raiders, "Call Raiders Now", "")] { game.addItem(i) }
-        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", "v"), item(.lesson, "Short Lesson", "")] { fight.addItem(i) }
+                  item(.plan, "Plan the Layout", "l"), item(.walls, "Plan: Buildings or Walls", "w"), item(.takeWalls, "Plan: Take Up All Walls", "k"), item(.use, "Plan: Use It", "u"), .separator(), item(.practise, "Practice with Your Own Troops", ""), item(.raiders, "Call Raiders Now", "")] { game.addItem(i) }
+        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", "v"), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
         for (title, page, key) in [("Village", AppModel.Page.village, "1"), ("Raids", .raids, "2"), ("Battles", .battles, "3"), ("How to Play", .learn, "4"), ("Settings", .settings, ",")] {
             let i = NSMenuItem(title: title, action: #selector(goTo(_:)), keyEquivalent: key); i.representedObject = page.rawValue; i.target = self; go.addItem(i)
         }
@@ -102,6 +102,9 @@ import SwiftUI
         case .newest: if let e = model.chronicle.entries.first { model.watch(e) }
         case .speed: if let f = model.shownBattle { f.speed = f.speed == 4 ? 1 : f.speed * 2 }
         case .lesson: model.startLesson(1)
+        case .takeWalls: model.planTakeAllWalls()
+        case .advice: model.follow(model.realm.advice.what)
+        case .message: model.closeTrouble()
         }
     }
     @objc func undoStep(_ sender: Any?) { model.planUndo() }
@@ -122,7 +125,10 @@ import SwiftUI
             case .again: return isHome && !model.realm.last.isEmpty && !model.isRaidOn
             case .walls: return model.page == .village && f == nil && model.plan != nil && model.question == nil
             case .use: return model.page == .village && f == nil && model.plan.map { $0.base != $0.start } == true && model.question == nil
-            case .next, .previous: return model.page == .raids && f == nil
+            case .takeWalls: return model.page == .village && f == nil && model.plan?.base.walls.isEmpty == false && model.question == nil
+            case .advice: return isHome && model.realm.advice.what != .wait
+            case .message: return !model.troubles.isEmpty
+            case .next, .previous: return !(window.firstResponder is NSText) && model.page == .raids && f == nil
             case .newest: return !model.chronicle.entries.isEmpty && !model.isRaidOn && model.plan == nil && f == nil && !model.areRaidersNear
             case .speed: return f != nil && f?.isDone == false
             case .lesson: return !model.isRaidOn && model.plan == nil && f == nil && !model.areRaidersNear

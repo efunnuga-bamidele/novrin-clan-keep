@@ -166,6 +166,9 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         #expect((try? JSONDecoder().decode(Realm.self, from: Data(good.utf8)))?.isSound == true)
         for n in [Int.max, Int.min, -1, 1 << 40] {
             for key in ["x", "y", "held", "fell", "stone", "honey", "level", "wallLevel", "step", "might", "helpLevel", "battles", "nextID"] where good.contains("\"\(key)\":") { #expect(!isTaken("\"\(key)\":-?[0-9]+", "\"\(key)\":\(n)"), "\(key) \(n)") }
+            var c = b
+            let places = [c.give(.land(.spear), x: n, y: n), c.give(.help(.balm), x: n, y: n), c.give(.land(.spear), x: 0, y: n)]
+            #expect(places[0] == .place && places[1] != nil && places[2] == .place)
             #expect(!Realm.Target.village(n).isSound && !Realm.Target.endless(number: n, strength: 1).isSound && Realm().setup(.village(n)) == nil)
         }
     }
@@ -400,6 +403,14 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         #expect(try String(contentsOf: folder.appendingPathComponent("village.json"), encoding: .utf8) == "{\"version\":2}")
         try FileManager.default.removeItem(at: folder.appendingPathComponent("village v1 damaged 1.json"))
         #expect(shelf().load(isSound: \.isSound).troubles == [.newer, .older("village older 1.json")])
+        // Playing on beside it never uses up the copies of the other version
+        let old = try Data(contentsOf: folder.appendingPathComponent("village older 1.json"))
+        for _ in 0..<5 {
+            for f in names() { try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: folder.appendingPathComponent(f).path) }
+            let u = shelf(); _ = u.load(isSound: \.isSound); try u.save(Realm())
+        }
+        #expect(names() == ["village older 1.json", "village v1 older 1.json", "village v1 older 2.json", "village v1 older 3.json", "village v1.json", "village.json"])
+        #expect(try Data(contentsOf: folder.appendingPathComponent("village older 1.json")) == old)
     }
     @Test func copiesMoveOnlyAfterTenMinutes() throws {
         defer { clean() }

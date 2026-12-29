@@ -32,7 +32,7 @@ struct TroubleBar: View {
         HStack(spacing: 14) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Tone.warning).accessibilityHidden(true)
             Text(text).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-            Button("OK", action: close).buttonStyle(.chip)
+            Button("OK", action: close).buttonStyle(.chip).help("Close (O)")
         }
         .foregroundStyle(.white).padding(14)
         .background(Color(hex: 0x1B1430, opacity: 0.97), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Tone.edge))

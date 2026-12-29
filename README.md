@@ -32,7 +32,9 @@ All rules are in [docs/design.md](docs/design.md).
 | in a list | arrows choose, ↩ builds, trains or makes better, Delete sends a troop home |
 | R, M | raise, move the chosen building |
 | A | the same army as last time |
-| W, U | in a plan: buildings or walls, use it |
+| E | follow the Elder's advice |
+| O | close a message |
+| W, K, U | in a plan: buildings or walls, take up all walls, use it |
 | X, H | in a battle: speed, call home |
 | ← → | in a replay: five seconds back or forth |
 | ⌘← ⌘→ | on the Raids page: the village before, the next one |

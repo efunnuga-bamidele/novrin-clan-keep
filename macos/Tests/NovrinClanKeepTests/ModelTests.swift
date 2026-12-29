@@ -96,6 +96,16 @@ import Testing
         m.meetRaiders()
         #expect(m.fight?.kind == .defence)
     }
+    /// Whoever trains with Return must not let raiders in with the same key.
+    @Test func raidersWaitUntilAListIsClosed() {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(3, isFull: false)); m.isWatched = true
+        m.panel = .army
+        for _ in 0..<900 { m.tick() }
+        #expect(!m.areRaidersNear && m.panel == .army)
+        m.panel = nil; m.tick()
+        #expect(m.areRaidersNear)
+    }
     /// Raiders, too: whoever quits because it goes badly finds the same attack again.
     @Test func anAttackSurvivesTheEndOfTheApp() {
         let p = Place()

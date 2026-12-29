@@ -56,7 +56,7 @@ struct VillagePage: View {
             Spacer(minLength: 4)
             ToolButton(title: "Move", icon: "hand.draw", help: "Drag buildings", isOn: model.plan?.isWalls == false) { model.planWalls(false) }
             ToolButton(title: "Walls, \(model.plan?.inHand ?? 0) in hand", icon: "square.stack.3d.up", help: "Draw walls, or click walls to take them up", isOn: model.plan?.isWalls == true) { model.planWalls(true) }
-            ToolButton(title: "Take up all walls", icon: "tray.and.arrow.up", help: "All walls into your hand") { model.planTakeAllWalls() }.disabled(model.plan?.base.walls.isEmpty != false)
+            ToolButton(title: "Take up all walls", icon: "tray.and.arrow.up", help: "All walls into your hand (K)") { model.planTakeAllWalls() }.disabled(model.plan?.base.walls.isEmpty != false)
             ToolButton(title: "Undo", icon: "arrow.uturn.backward", help: "One step back (⌘Z)", showsTitle: false) { model.planUndo() }.disabled(model.plan?.undo.isEmpty != false)
             ToolButton(title: "Redo", icon: "arrow.uturn.forward", help: "One step forth (⇧⌘Z)", showsTitle: false) { model.planRedo() }.disabled(model.plan?.redo.isEmpty != false)
             Button("Cancel") { model.endPlan(uses: false) }.buttonStyle(.chip)
@@ -88,7 +88,7 @@ struct VillagePage: View {
         return HStack(spacing: 12) {
             Image(systemName: "lightbulb.fill").foregroundStyle(Tone.warning).accessibilityHidden(true)
             Text(a.text).font(.system(size: 13, weight: .medium)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            if a.what != .wait { Button("Show me") { model.follow(a.what) }.buttonStyle(.chip) }
+            if a.what != .wait { Button("Show me") { model.follow(a.what) }.buttonStyle(.chip).help("Show me (E)") }
         }
         .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true).modifier(Pill()).accessibilityElement(children: .contain).accessibilityLabel("The Elder’s advice")
     }
