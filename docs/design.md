@@ -70,7 +70,7 @@ Training is done at once and costs honey. A troop can be sent home again for the
 
 ### Leaving in the middle of a battle
 
-Nothing is lost and nothing is won by it. Start, orders and step are saved, and the raid goes on, paused, at the same step the next time. Looking at a village before the first troop lands costs nothing.
+A battle waits whenever its page is left, the window is hidden or another app comes to the front. Nothing is lost and nothing is won by it. Start, orders and step are saved, and the raid goes on, paused, at the same step the next time. Looking at a village before the first troop lands costs nothing.
 When a later version with other rules finds such a raid, it gives all its troops back.
 
 ## Raids
@@ -88,11 +88,12 @@ once in one place, whichever of many places and armies is tried; and the strengt
 
 Raiders come after some minutes of play (only while the game is in front, only from Keep 2 on, never while something else is going on), or when asked for. The player may send them away without a loss, and the setting can be switched off.
 Holding the Keep brings a gift. When it falls, they take at most a tenth of what is in the stores. All buildings stand again at once. The raiders get a little stronger after each defence that held and weaker after each that fell.
+The raiders' plan is worked out when they come, and then watched like a replay; it can be skipped to its end. The result counts when it has been seen or skipped. Whoever quits in the middle finds the same attack again.
 **Practice**: your own troops against your own village, without cost or gain.
 
 ## Building up
 
-- Two crews build at the same time. Times go from a few seconds to two minutes and can be set to "none". A building goes on working while it is raised.
+- A new building stands at once. Only raising it takes time: from a few seconds to two and a half minutes, by two crews at the same time, and it can be set to "none". A building goes on working while it is raised.
 - Buildings cannot be sold or lost, only moved, for nothing, at any time.
 - Quarries and hives also bring something while the game is closed, until the stores are full, for at most eight hours. A Mac clock that was set back or far forward does no harm.
 - **Never stuck**: what is held can only grow, and a test buys everything there is, starting from a new village, with what fits into the stores at each time. Since no purchase ever takes away another one, this holds for every order of buying. With no honey and no troops, the first hive brings enough for a small army in about two minutes.
@@ -106,6 +107,7 @@ Holding the Keep brings a gift. When it falls, they take at most a tenth of what
 | File | Holds |
 |---|---|
 | `village.json` | everything that counts, in one file: village, stores, troops, stars, the raid that is going on. So a raid ends and its loot arrives in the same step |
+| (when it is written) | after every step, every few seconds in a battle, and when the window is left. What the quarries bring in between is worked out from the time |
 | `village older 1.json` … `3` | copies from earlier starts, at least ten minutes apart |
 | `replays.json` | the last twenty battles |
 | `settings.json` | sound, looks, times |
@@ -124,11 +126,12 @@ Saving writes a new file beside the old one, brings it to the disk, and swaps it
 - Told apart without colour: every building and troop has its own shape; allowed and forbidden places differ by a tick or a cross; bars show strength by length.
 - Reduce motion: no swaying, no shaking, no flying pieces; troops still move, since that is the battle.
 - When nothing moves, nothing is drawn.
+- Many troops can stand on the same spot in the rules. They are drawn a little apart, so that each can be seen.
 - Sounds are worked out in code, quiet, with a volume and an off switch.
 
 ## For everybody
 
-Mouse, trackpad (two fingers move, pinch makes larger) and keyboard: arrows move a place over the field, Return picks or lands, Tab goes to the next building, 1 to 8 choose a troop, 9, 0 and - a help, Space pauses. VoiceOver: buildings are buttons with name, level and place; in battle there are eight landing places round the village and a spoken summary.
+Mouse, trackpad (two fingers move, pinch makes larger) and keyboard: arrows move a place over the field, Return picks or lands, Tab goes to the next building, 1 to 8 choose a troop, 9, 0 and - a help, Space pauses. While a battle is paused, a click only lets it go on. VoiceOver: buildings are buttons with name, level and place; in battle there are eight landing places round the village and a spoken summary.
 The lesson has four short battles.
 
 ## Later

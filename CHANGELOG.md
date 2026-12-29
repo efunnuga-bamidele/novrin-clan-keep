@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+First version, for Macs with Apple silicon and macOS 14 or later.
+
+- A village with a Keep of eight levels, thirteen other kinds of buildings, walls, and a plan mode for the layout.
+- Eight troops and three helps.
+- Thirty villages to raid in five lands, and villages without end.
+- Replays of the last twenty battles.
+- Raiders at home, and practice against your own village.
+- Four short lessons, keyboard, VoiceOver, day and evening, quiet sounds.
+- Not signed, so macOS blocks it the first time; see the README.
+- Not tried on Intel or on other Macs yet.

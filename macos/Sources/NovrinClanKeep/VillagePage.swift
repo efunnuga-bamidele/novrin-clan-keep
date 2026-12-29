@@ -77,7 +77,7 @@ struct VillagePage: View {
         HStack(spacing: 14) {
             if case .placing(let k) = h {
                 Thumb(image: Thumbs.building(k, k == .wall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
-                VStack(alignment: .leading, spacing: 3) { Text(k == .wall ? "Walls: \(r.base.walls.count) of \(Kind.wall.count(keep: r.level))" : k.name).font(.system(size: 14, weight: .semibold)); k.price(1).view(r) }
+                VStack(alignment: .leading, spacing: 3) { Text(k == .wall ? "Walls: \(r.base.walls.count) of \(Kind.wall.count(keep: r.level))" : k.name).font(.system(size: 14, weight: .semibold)); k.price(1).view(r, hasTimes: false) }
             } else { Text("Choose the new place").font(.system(size: 14, weight: .semibold)) }
             Button(h == .placing(.wall) ? "Done" : "Put away") { model.letGo() }.buttonStyle(.chip)
         }
@@ -232,7 +232,7 @@ struct SidePanel: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack { Text(k.name).font(.system(size: 14, weight: .semibold)); Spacer(); Text("\(have)/\(most)").font(.system(size: 12)).monospacedDigit().foregroundStyle(Tone.secondary) }
                                 Text(why.map { if case .keep(let n) = $0 { have > 0 ? "More with a Keep of level \(n)." : $0.text } else { k.about } } ?? k.about).font(.system(size: 11)).foregroundStyle(Tone.secondary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                if most > have { k.price(1).view(r, size: 12) }
+                                if most > have { k.price(1).view(r, hasTimes: false, size: 12) }
                             }
                         }
                         .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(why == nil ? 0.12 : 0.05), in: .rect(cornerRadius: 12)).opacity(why == nil ? 1 : 0.75).contentShape(Rectangle())

@@ -171,7 +171,7 @@ import KeepCore
             m.hidesWelcome = true
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
-            if scene == "battle" { m.scout(.village(30)) }
+            if scene == "battle" { m.scout(.village(24)) }
             try? await Task.sleep(for: .seconds(3))
             if scene == "battle" {
                 for side in 0..<8 { if let p = Captain.spot(m.fight!.battle.setup.base, side * 2) { for t in Troop.allCases { for _ in 0..<4 where m.fight!.battle.left[t] > 0 { m.choose(.troop(t)); m.order(Double(p.0) / 1000, Double(p.1) / 1000) } } } }
