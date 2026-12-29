@@ -1,0 +1,419 @@
+/// Everything of the player that counts. All of it lies in one file, so nothing can be half done.
+public struct Realm: Codable, Equatable, Sendable {
+    public private(set) var stone = 320, honey = 160
+    private var stonePart = 0.0, honeyPart = 0.0
+    public private(set) var base: Base
+    private var nextID = 100
+    public struct Job: Codable, Equatable, Sendable {
+        public enum What: Codable, Equatable, Sendable { case building(Int), troop(Troop) }
+        public let what: What
+        public var left: Double
+        public let whole: Double
+        public var part: Double { whole > 0 ? min(1, max(0, 1 - left / whole)) : 1 }
+    }
+    public private(set) var jobs: [Job] = []
+    public private(set) var ranks = Troop.allCases.map { _ in 1 }
+    public private(set) var army = Army(), last = Army()
+    /// For each village of the campaign: 1 the Keep, 2 all defences, 4 everything.
+    public private(set) var stars: [Int] = []
+    public private(set) var raid: Raid?
+    /// Counts battles, so each has its own number.
+    public private(set) var battles = 0
+    /// Seconds since 1970, when time was last added up.
+    private var seen: Double?
+    /// Seconds of play until raiders come, their strength in hundredths, and how often the village held and fell.
+    public private(set) var untilAttack = 600.0, heat = 55, held = 0, fell = 0
+
+    /// Where a battle is fought.
+    public enum Target: Codable, Equatable, Sendable { case village(Int), endless(number: Int, strength: Int), home }
+    /// A battle that is going on.
+    public struct Raid: Codable, Equatable, Sendable {
+        public let id: Int, target: Target
+        public var replay: Replay
+    }
+
+    public static let crews = 2, mostAway = 8 * 3600.0, wallPrice = Kind.wall.price(1).stone, most = 1_000_000_000
+
+    /// A new village.
+    public init() {
+        base = Base(buildings: [Building(id: 1, .keep, 1, at: Spot(14, 14)), Building(id: 2, .quarry, 1, at: Spot(10, 12)), Building(id: 3, .hive, 1, at: Spot(10, 17)),
+                                Building(id: 4, .green, 1, at: Spot(20, 17)), Building(id: 5, .drill, 1, at: Spot(20, 12))])
+    }
+
+    // MARK: Looking
+
+    public var level: Int { base.keepLevel }
+    public func level(_ k: Kind) -> Int { base.buildings.filter { $0.kind == k }.map(\.level).max() ?? 0 }
+    public var stoneRoom: Int { room(.stoneyard) }
+    public var honeyRoom: Int { room(.cellar) }
+    private func room(_ store: Kind) -> Int { base.buildings.reduce(0) { $0 + ($1.kind == .keep || $1.kind == store ? Kind.holds($1.kind, $1.level) : 0) } }
+    /// A minute.
+    public var stoneFlow: Int { base.buildings.reduce(0) { $0 + ($1.kind == .quarry ? Kind.brings($1.level) : 0) } }
+    public var honeyFlow: Int { base.buildings.reduce(0) { $0 + ($1.kind == .hive ? Kind.brings($1.level) : 0) } }
+    public var troopRoom: Int { base.buildings.reduce(0) { $0 + ($1.kind == .green ? Kind.room($1.level) : 0) } }
+    public var helpRoom: Int { base.buildings.reduce(0) { $0 + ($1.kind == .hut ? Kind.helpRoom($1.level) : 0) } }
+    public func knows(_ t: Troop) -> Bool { level(.drill) >= t.yard }
+    public var topRank: Int { level(.smithy) + 1 }
+    public func job(_ id: Int) -> Job? { jobs.first { $0.what == .building(id) } }
+    public var troopJob: (troop: Troop, job: Job)? { for j in jobs { if case .troop(let t) = j.what { return (t, j) } }; return nil }
+    public var crewsFree: Int { Self.crews - jobs.count { if case .building = $0.what { true } else { false } } }
+    public func starCount(_ village: Int) -> Int { stars.indices.contains(village - 1) ? stars[village - 1].nonzeroBitCount : 0 }
+    public var allStars: Int { stars.reduce(0) { $0 + $1.nonzeroBitCount } }
+    /// The first is always open, each other one when the one before has a star.
+    public func isOpen(_ village: Int) -> Bool { village == 1 || (Campaign.villages.indices.contains(village - 1) && starCount(village - 1) > 0) }
+    public var nextVillage: Int? { Campaign.villages.first { starCount($0.id) == 0 }?.id }
+
+    // MARK: Building
+
+    public enum Refusal: Error, Equatable, Sendable {
+        case stone(Int), honey(Int), crews, smithy, keep(Int), yard(Int), forge(Int), top, place, room, unknown, count, busy
+        public var text: String {
+            switch self {
+            case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
+            case .honey(let n): "You need \(n) more honey. Hives and raids bring it."
+            case .crews: "Both crews are at work."
+            case .smithy: "The Smithy is at work on another troop."
+            case .keep(let n): "This needs a Keep of level \(n)."
+            case .yard(let n): "This needs a Drill Yard of level \(n)."
+            case .forge(let n): "This needs a Smithy of level \(n)."
+            case .top: "This is as good as it gets."
+            case .place: "There is no room here."
+            case .room: "There is no more room. Muster Greens hold troops, the Herb Hut holds helps."
+            case .unknown: "This cannot be done."
+            case .count: "Your Keep allows no more of these."
+            case .busy: "Your troops are out on a raid."
+            }
+        }
+    }
+    private func check(_ p: Kind.Price) throws(Refusal) {
+        if stone < p.stone { throw .stone(p.stone - stone) }
+        if honey < p.honey { throw .honey(p.honey - honey) }
+    }
+    private mutating func pay(_ p: Kind.Price) throws(Refusal) { try check(p); stone -= p.stone; honey -= p.honey }
+    /// What was paid comes back whole, also when the stores are full.
+    private mutating func giveBack(stone s: Int = 0, honey h: Int = 0) { stone = min(Self.most, stone + s); honey = min(Self.most, honey + h) }
+    /// What is won fills the stores and no more. Gives back what found room.
+    private mutating func store(_ p: Purse) -> Purse {
+        let s = min(p.stone, max(0, stoneRoom - stone)), h = min(p.honey, max(0, honeyRoom - honey))
+        stone += s; honey += h
+        return Purse(stone: s, honey: h)
+    }
+
+    public func whyNotBuild(_ k: Kind) -> Refusal? {
+        if k == .keep { return .count }
+        if base.count(k) >= k.count(keep: level) { return (level + 1...Rules.top + 1).first { $0 <= Rules.top && k.count(keep: $0) > base.count(k) }.map { .keep($0) } ?? .count }
+        do throws(Refusal) { try check(k.price(1)); return nil } catch { return error }
+    }
+    /// A new building stands at once.
+    @discardableResult public mutating func build(_ k: Kind, at: Spot) throws(Refusal) -> Int {
+        if let r = whyNotBuild(k) { throw r }
+        guard base.fits(k, at: at) else { throw .place }
+        try pay(k.price(1))
+        if k == .wall { base.walls.insert(at); return 0 }
+        nextID += 1
+        base.buildings.append(Building(id: nextID, k, 1, at: at))
+        return nextID
+    }
+    public func whyNotRaise(_ id: Int) -> Refusal? {
+        guard let b = base.building(id), job(id) == nil else { return .unknown }
+        guard b.level < b.kind.top(keep: Rules.top) else { return .top }
+        if b.kind != .keep, b.level >= b.kind.top(keep: level) { return .keep((level...Rules.top).first { b.kind.top(keep: $0) > b.level } ?? Rules.top) }
+        do throws(Refusal) { try check(b.kind.price(b.level + 1)) } catch { return error }
+        return crewsFree > 0 ? nil : .crews
+    }
+    /// The building goes on working while it is raised.
+    public mutating func raise(_ id: Int) throws(Refusal) {
+        if let r = whyNotRaise(id) { throw r }
+        let b = base.building(id)!, p = b.kind.price(b.level + 1)
+        try pay(p)
+        jobs.append(Job(what: .building(id), left: Double(p.time), whole: Double(p.time)))
+    }
+    public var wallPrice: Kind.Price { Kind.wallSteps[min(base.wallLevel, Rules.top - 1)] }
+    public var whyNotRaiseWalls: Refusal? {
+        guard base.wallLevel < Rules.top else { return .top }
+        guard base.wallLevel < level else { return .keep(base.wallLevel + 1) }
+        do throws(Refusal) { try check(wallPrice); return nil } catch { return error }
+    }
+    /// All of them at once.
+    public mutating func raiseWalls() throws(Refusal) {
+        if let r = whyNotRaiseWalls { throw r }
+        try pay(wallPrice)
+        base.wallLevel += 1
+    }
+    public mutating func move(_ id: Int, to: Spot) throws(Refusal) {
+        guard let n = base.buildings.firstIndex(where: { $0.id == id }) else { throw .unknown }
+        guard base.fits(base.buildings[n].kind, at: to, without: id) else { throw .place }
+        base.buildings[n].at = to
+    }
+    /// A piece of wall is taken away for its full price.
+    public mutating func removeWall(_ s: Spot) { if base.walls.remove(s) != nil { giveBack(stone: Self.wallPrice) } }
+    /// Takes over a planned village: the same buildings at other places, and no more walls than there are.
+    public mutating func take(plan: Base) throws(Refusal) {
+        func bare(_ b: Base) -> Set<Building> { Set(b.buildings.map { var c = $0; c.at = Spot(0, 0); return c }) }
+        guard plan.isSound, bare(plan) == bare(base), plan.buildings.count == base.buildings.count, plan.walls.count <= base.walls.count else { throw .unknown }
+        giveBack(stone: (base.walls.count - plan.walls.count) * Self.wallPrice)
+        for n in base.buildings.indices { base.buildings[n].at = plan.building(base.buildings[n].id)!.at }
+        base.walls = plan.walls
+    }
+
+    // MARK: Troops
+
+    public func whyNotTrain(_ t: Troop) -> Refusal? {
+        guard raid == nil else { return .busy }
+        guard knows(t) else { return .yard(t.yard) }
+        guard army.room + t.room <= troopRoom else { return .room }
+        return honey < t.price ? .honey(t.price - honey) : nil
+    }
+    public func whyNotTrain(_ h: Help) -> Refusal? {
+        guard raid == nil else { return .busy }
+        guard helpRoom > 0 else { return .keep(Kind.hut.first) }
+        guard army.helpRoom < helpRoom else { return .room }
+        return honey < h.price ? .honey(h.price - honey) : nil
+    }
+    public mutating func train(_ t: Troop) throws(Refusal) { if let r = whyNotTrain(t) { throw r }; honey -= t.price; army[t] += 1 }
+    public mutating func train(_ h: Help) throws(Refusal) { if let r = whyNotTrain(h) { throw r }; honey -= h.price; army[h] += 1 }
+    public mutating func dismiss(_ t: Troop) { if raid == nil, army[t] > 0 { army[t] -= 1; giveBack(honey: t.price) } }
+    public mutating func dismiss(_ h: Help) { if raid == nil, army[h] > 0 { army[h] -= 1; giveBack(honey: h.price) } }
+    /// Trains what is missing of the army of the last raid, as far as room and honey allow. Gives back how many came.
+    @discardableResult public mutating func trainAgain() -> Int {
+        var came = 0
+        for t in Troop.allCases { while army[t] < last[t], (try? train(t)) != nil { came += 1 } }
+        for h in Help.allCases { while army[h] < last[h], (try? train(h)) != nil { came += 1 } }
+        return came
+    }
+    public func whyNotRaise(_ t: Troop) -> Refusal? {
+        guard knows(t) else { return .yard(t.yard) }
+        let r = ranks[t.number]
+        guard r < Rules.top else { return .top }
+        guard level(.smithy) > 0, r < topRank else { return .forge(r) }
+        guard troopJob == nil else { return .smithy }
+        do throws(Refusal) { try check(Troop.rankPrice(r + 1)); return nil } catch { return error }
+    }
+    public mutating func raise(_ t: Troop) throws(Refusal) {
+        if let r = whyNotRaise(t) { throw r }
+        let p = Troop.rankPrice(ranks[t.number] + 1)
+        try pay(p)
+        jobs.append(Job(what: .troop(t), left: Double(p.time), whole: Double(p.time)))
+    }
+
+    // MARK: Time
+
+    public struct Passed: Equatable, Sendable {
+        public var done: [Job.What] = [], stone = 0, honey = 0, seconds = 0.0
+        public init() {}
+    }
+    /// Adds up what happened since the last time. A clock that was set back changes nothing, one that was set forward brings at most eight hours.
+    @discardableResult public mutating func pass(to now: Double) -> Passed {
+        var out = Passed()
+        guard now.isFinite else { return out }
+        defer { seen = now }
+        guard let seen, now > seen else { return out }
+        let t = min(now - seen, Self.mostAway)
+        out.seconds = t
+        func bring(_ flow: Int, _ part: inout Double, _ have: inout Int, _ room: Int) -> Int {
+            guard have < room else { part = 0; return 0 }
+            let all = part + Double(flow) * t / 60, whole = min(Int(all), room - have)
+            part = have + whole >= room ? 0 : all - Double(Int(all))
+            have += whole
+            return whole
+        }
+        out.stone = bring(stoneFlow, &stonePart, &stone, stoneRoom)
+        out.honey = bring(honeyFlow, &honeyPart, &honey, honeyRoom)
+        for n in jobs.indices { jobs[n].left -= t }
+        out.done = finish { $0.left <= 0 }
+        return out
+    }
+    /// Without waiting.
+    @discardableResult public mutating func finishJobs() -> [Job.What] { finish { _ in true } }
+    private mutating func finish(_ isDone: (Job) -> Bool) -> [Job.What] {
+        let done = jobs.filter(isDone).map(\.what)
+        jobs.removeAll(where: isDone)
+        for d in done {
+            switch d {
+            case .building(let id): if let n = base.buildings.firstIndex(where: { $0.id == id }) { base.buildings[n].level += 1 }
+            case .troop(let t): ranks[t.number] += 1
+            }
+        }
+        return done
+    }
+
+    // MARK: Raids
+
+    public func base(of target: Target) -> Base? {
+        switch target {
+        case .village(let n): Campaign.villages.indices.contains(n - 1) ? Campaign.villages[n - 1].base : nil
+        case .endless(let n, let s): Endless.numbers.contains(n) && (1...Rules.top).contains(s) ? Endless.base(n, strength: s) : nil
+        case .home: base
+        }
+    }
+    public static func loot(_ target: Target) -> Purse {
+        switch target {
+        case .village(let n): Campaign.villages.indices.contains(n - 1) ? Campaign.villages[n - 1].loot : Purse()
+        case .endless(_, let s): Village.loot(s)
+        case .home: Purse()
+        }
+    }
+    /// A battle with the army as it stands. Against the own village it is practice.
+    public func setup(_ target: Target) -> Setup? {
+        guard let b = base(of: target) else { return nil }
+        return Setup(base: b, army: army, ranks: ranks, helpLevel: max(1, level(.hut)), loot: Self.loot(target))
+    }
+    /// The first troop has landed: now the army is away. From here on the raid is saved.
+    @discardableResult public mutating func begin(_ target: Target, _ battle: Battle) -> Bool {
+        // A rank may have risen while the player was looking round, but the army must be the one that is here
+        guard raid == nil, target != .home, !army.isEmpty, battle.setup.army == army, battle.setup.might == 100, battle.setup.base == base(of: target) else { return false }
+        battles += 1
+        last = army
+        army = Army()
+        raid = Raid(id: battles, target: target, replay: Replay(battle))
+        return true
+    }
+    public mutating func note(_ battle: Battle) { if raid?.replay.setup == battle.setup, raid?.target != .home { raid?.replay = Replay(battle) } }
+    /// How far the player has watched raiders at home.
+    public mutating func note(step: Int) { if raid?.target == .home { raid?.replay.step = min(max(0, step), Rules.longest) } }
+
+    public struct Report: Equatable, Sendable {
+        public var id: Int, target: Target, outcome: Outcome
+        /// What found room, what did not, and gifts for new stars or for holding out. For raiders at home: what they took.
+        public var won = Purse(), left = Purse(), gift = Purse(), lost = Purse()
+        public var newStars = 0
+        public var home = Army()
+        public var isDefence: Bool { target == .home }
+    }
+    /// Ends the raid that is going on: loot, stars and troops come home in one step. Nothing happens a second time.
+    public mutating func settle(_ battle: Battle) -> Report? {
+        guard let r = raid, r.target != .home, battle.isOver, battle.setup == r.replay.setup else { return nil }
+        raid = nil
+        let o = battle.outcome
+        var report = Report(id: r.id, target: r.target, outcome: o)
+        report.home = battle.home
+        army = army + battle.home
+        report.won = store(o.loot)
+        report.left = Purse(stone: o.loot.stone - report.won.stone, honey: o.loot.honey - report.won.honey)
+        if case .village(let n) = r.target, Campaign.villages.indices.contains(n - 1) {
+            while stars.count < n { stars.append(0) }
+            let now = (o.keep ? 1 : 0) | (o.defences ? 2 : 0) | (o.all ? 4 : 0), new = now & ~stars[n - 1]
+            stars[n - 1] |= now
+            report.newStars = new.nonzeroBitCount
+            let g = Campaign.villages[n - 1].gift
+            report.gift = Purse(stone: g.stone * report.newStars, honey: g.honey * report.newStars)
+            giveBack(stone: report.gift.stone, honey: report.gift.honey)
+        }
+        return report
+    }
+    /// A raid that was fought by other rules cannot go on. All its troops come home.
+    public mutating func callBackOldRaid() -> Bool {
+        guard let r = raid, !r.replay.isCurrent else { return false }
+        if r.target != .home { army = army + r.replay.setup.army }
+        raid = nil
+        return true
+    }
+
+    // MARK: Raiders at home
+
+    /// Time in which the player really plays. True when raiders should come now.
+    public mutating func play(_ seconds: Double) -> Bool {
+        guard seconds.isFinite, seconds > 0, level >= 2 else { return false }
+        untilAttack = max(0, untilAttack - min(seconds, 60))
+        return untilAttack == 0
+    }
+    private mutating func planAttack(_ dice: inout Dice) { untilAttack = Double(480 + dice.below(300)) }
+    public mutating func sendRaidersAway(_ start: UInt64) { var d = Dice(start); planAttack(&d) }
+    /// The whole attack is worked out here; the player watches it.
+    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, _ start: UInt64) -> Battle {
+        var d = Dice(start)
+        let f = Force(keep: base.keepLevel), mix = d.below(Force.mixes.count)
+        let s = Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: heat)
+        return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
+    }
+    public mutating func beginAttack(_ start: UInt64) -> Replay? {
+        guard raid == nil else { return nil }
+        let b = Self.attack(on: base, stone: stone, honey: honey, heat: heat, start)
+        var d = Dice(start &+ 1)
+        planAttack(&d)
+        battles += 1
+        var whole = Replay(b)
+        whole.step = 0
+        // Orders of the whole attack; the step only says how far it was watched
+        raid = Raid(id: battles, target: .home, replay: whole)
+        whole.step = b.step
+        return whole
+    }
+    /// The whole attack that is going on, from its start.
+    public var attack: Replay? { guard let r = raid, r.target == .home else { return nil }; var w = r.replay; w.step = Rules.longest; return w }
+    public mutating func settleAttack() -> Report? {
+        guard let r = raid, let whole = attack, r.replay.isCurrent else { return nil }
+        raid = nil
+        let o = whole.battle(at: Rules.longest).outcome
+        var report = Report(id: r.id, target: .home, outcome: o)
+        if o.keep {
+            fell += 1
+            heat = max(25, heat - 12)
+            report.lost = Purse(stone: min(stone, o.loot.stone), honey: min(honey, o.loot.honey))
+            stone -= report.lost.stone
+            honey -= report.lost.honey
+        } else {
+            held += 1
+            heat = min(140, heat + 6)
+            let l = Village.loot(level)
+            report.gift = Purse(stone: l.stone / 4, honey: l.honey / 4)
+            giveBack(stone: report.gift.stone, honey: report.gift.honey)
+        }
+        return report
+    }
+
+    // MARK: Is it possible?
+
+    public var isSound: Bool {
+        func isTime(_ t: Double) -> Bool { t.isFinite && (0...1e6).contains(t) }
+        let ids = Set(base.buildings.map(\.id))
+        guard base.isSound, base.isAllowed(keep: level), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
+              stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,
+              ranks.count == Troop.allCases.count, ranks.allSatisfy({ (1...max(1, topRank)).contains($0) }), army.isSound, last.isSound, army.room <= troopRoom, army.helpRoom <= helpRoom,
+              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...140).contains(heat), held >= 0, fell >= 0, seen?.isFinite ?? true
+        else { return false }
+        // Troops that nobody can train yet
+        guard Troop.allCases.allSatisfy({ army[$0] == 0 || knows($0) }) else { return false }
+        var busy = Set<Int>(), troops = 0
+        for j in jobs {
+            guard isTime(j.whole), j.left.isFinite, j.left <= j.whole else { return false }
+            switch j.what {
+            case .building(let id): guard let b = base.building(id), busy.insert(id).inserted, b.level < (b.kind == .keep ? Rules.top : b.kind.top(keep: level)) else { return false }
+            case .troop(let t): troops += 1; guard knows(t), ranks[t.number] < topRank else { return false }
+            }
+        }
+        guard busy.count <= Self.crews, troops <= 1 else { return false }
+        if let r = raid {
+            var whole = r.replay
+            if r.target == .home { whole.step = Rules.longest }
+            guard whole.isSound, (0...Rules.longest).contains(r.replay.step) else { return false }
+            guard r.target == .home || (r.replay.setup.army.room + army.room <= troopRoom && r.replay.setup.army.helpRoom + army.helpRoom <= helpRoom && base(of: r.target) != nil) else { return false }
+        }
+        return true
+    }
+
+    // MARK: The Elder
+
+    public enum Advice: Equatable, Sendable {
+        case build(Kind), raise(Int), walls, train, raid(Int), smith, wait
+    }
+    /// One sensible next step.
+    public var advice: (what: Advice, text: String) {
+        func can(_ k: Kind) -> Bool { whyNotBuild(k) == nil }
+        if base.count(.nest) == 0 { return can(.nest) ? (.build(.nest), "Build an Arrow Nest, so that the village can defend itself.") : (.wait, "Save \(Kind.nest.price(1).stone) stone for an Arrow Nest.") }
+        if army.canFight == false, honey >= Troop.spear.price { return (.train, "Train some troops at the Muster Green. A raid brings more than any quarry.") }
+        for k in [Kind.stoneyard, .cellar, .smithy, .hut, .green, .thrower, .quarry, .hive, .nest, .bramble, .sunglass, .kite] where can(k) { return (.build(k), "Your Keep allows a new \(k.name). \(k.about)") }
+        if base.walls.count + 8 <= Kind.wall.count(keep: level), stone >= 40 { return (.build(.wall), "Set some walls. They keep walkers under your nests for longer.") }
+        // The Drill Yard and greens first, then what is lowest; the Keep when most is done
+        let raisable = base.buildings.filter { $0.kind != .keep && whyNotRaise($0.id) == nil }
+        let waiting = base.buildings.filter { b in b.kind != .keep && b.level < b.kind.top(keep: level) && job(b.id) == nil }
+        if let b = raisable.first(where: { $0.kind == .drill }) ?? raisable.first(where: { $0.kind == .green }) { return (.raise(b.id), "Raise the \(b.kind.name) to level \(b.level + 1).") }
+        if whyNotRaiseWalls == nil, base.walls.count > 10 { return (.walls, "Raise your walls to level \(base.wallLevel + 1).") }
+        if let t = Troop.allCases.first(where: { whyNotRaise($0) == nil && army[$0] > 0 }) { return (.smith, "The Smithy can make your \(t.name) better.") }
+        if waiting.count * 2 <= base.buildings.count, let k = base.buildings.first(where: { $0.kind == .keep }), whyNotRaise(k.id) == nil { return (.raise(k.id), "Raise the Keep to level \(k.level + 1). It opens new buildings.") }
+        if let b = raisable.min(by: { ($0.level, $0.kind.isDefence ? 0 : 1, $0.id) < ($1.level, $1.kind.isDefence ? 0 : 1, $1.id) }) { return (.raise(b.id), "Raise the \(b.kind.name) to level \(b.level + 1).") }
+        if let n = nextVillage, army.canFight { return (.raid(n), "Raid \(Campaign.villages[n - 1].name). \(Campaign.villages[n - 1].word)") }
+        if army.canFight { return (.raid(0), "Raid a village without end. The loot builds the rest.") }
+        return (.wait, "Quarries and hives are at work. Have a look round.")
+    }
+}

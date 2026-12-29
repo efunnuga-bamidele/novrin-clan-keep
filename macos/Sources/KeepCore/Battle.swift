@@ -1,0 +1,499 @@
+/// What there is to win.
+public struct Purse: Codable, Equatable, Sendable {
+    public var stone: Int, honey: Int
+    public init(stone: Int = 0, honey: Int = 0) { self.stone = stone; self.honey = honey }
+    public static func + (a: Purse, b: Purse) -> Purse { Purse(stone: a.stone + b.stone, honey: a.honey + b.honey) }
+    public var isEmpty: Bool { stone == 0 && honey == 0 }
+}
+
+/// All that decides a battle, apart from the orders.
+public struct Setup: Codable, Equatable, Sendable {
+    public var base: Base, army: Army
+    /// Of each kind of troop, and of the Herb Hut.
+    public var ranks: [Int], helpLevel: Int
+    public var loot: Purse
+    /// Strength of the attackers, in hundredths.
+    public var might: Int
+    public init(base: Base, army: Army, ranks: [Int], helpLevel: Int, loot: Purse = Purse(), might: Int = 100) {
+        self.base = base; self.army = army; self.ranks = ranks; self.helpLevel = helpLevel; self.loot = loot; self.might = might
+    }
+    public var isSound: Bool {
+        base.isSound && army.isSound && army.count <= 400 && ranks.count == Troop.allCases.count && ranks.allSatisfy { (1...Rules.top).contains($0) } && (1...Rules.top).contains(helpLevel)
+            && (0...1_000_000).contains(loot.stone) && (0...1_000_000).contains(loot.honey) && (10...1000).contains(might)
+    }
+}
+
+/// Something the attacker does. Places are in thousandths of a square.
+public struct Order: Codable, Equatable, Sendable {
+    public enum What: Codable, Equatable, Sendable { case land(Troop), help(Help), home }
+    /// Done before the step after this one.
+    public var step: Int, what: What, x: Int, y: Int
+    public init(step: Int, _ what: What, x: Int = 0, y: Int = 0) { self.step = step; self.what = what; self.x = x; self.y = y }
+}
+
+public struct Outcome: Codable, Equatable, Sendable {
+    /// Each star for itself.
+    public var keep = false, defences = false, all = false
+    /// Buildings that fell, in hundredths.
+    public var share = 0
+    public var loot = Purse(), steps = 0
+    public init() {}
+    public var stars: Int { (keep ? 1 : 0) + (defences ? 1 : 0) + (all ? 1 : 0) }
+    public var isWin: Bool { stars > 0 }
+}
+
+/// A battle in fixed steps. The same setup and orders always give the same battle.
+public struct Battle: Sendable {
+    public struct Piece: Sendable {
+        /// The number of the building; walls have none.
+        public let id: Int?, kind: Kind, level: Int, at: Spot, most: Int
+        public internal(set) var health: Int
+        var wait = 0, target = -1, heat = 0
+        public var isUp: Bool { health > 0 }
+        /// For the Sunglass: 0 cold, 1 as hot as it gets.
+        public var glow: Double { Double(heat) / 80 }
+        public internal(set) var aims: Int?
+        var midX: Int { (at.x * 2 + kind.size) * 500 }
+        var midY: Int { (at.y * 2 + kind.size) * 500 }
+    }
+    public struct Fighter: Sendable {
+        public let troop: Troop, rank: Int, most: Int
+        public internal(set) var x: Int, y: Int, health: Int
+        /// Where it goes or strikes, for drawing.
+        public internal(set) var lookX: Int, lookY: Int
+        public internal(set) var isMoving = false
+        /// The step of its last blow.
+        public internal(set) var struck = -100
+        var target = -1, friend = -1, wait = 6
+        /// The square it walks to, and the exact place in it.
+        var goalX = -1, goalY = -1, offX: Int, offY: Int
+        var slowed = 0
+        public var isUp: Bool { health > 0 }
+        var cell: Int { (y / 1000) * Rules.side + x / 1000 }
+    }
+    public struct Shot: Sendable {
+        public enum Kind: Sendable { case arrow, boulder, lance, stone, storm }
+        public let kind: Kind, fromX: Int, fromY: Int, start: Int, end: Int
+        public internal(set) var toX: Int, toY: Int
+        /// A fighter when a building shot, a piece when a troop did. -1: only a place.
+        var target: Int, harm: Int, splash: Int, isAttack: Bool
+    }
+    public struct Circle: Sendable {
+        public let help: Help, x: Int, y: Int, start: Int, end: Int, level: Int
+    }
+    /// For sounds and flying pieces. Forgotten at the next step.
+    public enum Event: Sendable { case landed(Int), fell(Int), beaten(Int), shot(Kind, Int), blow(Int), burst(x: Int, y: Int), help(Help, x: Int, y: Int), heal(Int) }
+
+    public let setup: Setup
+    public private(set) var pieces: [Piece], fighters: [Fighter] = [], shots: [Shot] = [], circles: [Circle] = []
+    public private(set) var step = 0, left: Army
+    public private(set) var orders: [Order] = []
+    public private(set) var isOver = false, outcome = Outcome()
+    public private(set) var events: [Event] = []
+    public let landing: [Bool]
+    /// Which piece stands on a square, or -1.
+    private var solid: [Int]
+    private var ways: [Int: Way] = [:]
+    private let defenders: [Int], buildingCount: Int, defenceCount: Int
+    private let lootShare: [Kind: Int]
+
+    public init(_ setup: Setup) {
+        self.setup = setup
+        left = setup.army
+        // Always in the same order, whatever order the walls come in
+        pieces = setup.base.buildings.sorted { $0.id < $1.id }.map { Piece(id: $0.id, kind: $0.kind, level: $0.level, at: $0.at, most: $0.kind.health($0.level), health: $0.kind.health($0.level)) }
+        let wall = Kind.wall.health(setup.base.wallLevel)
+        pieces += setup.base.walls.sorted().map { Piece(id: nil, kind: .wall, level: setup.base.wallLevel, at: $0, most: wall, health: wall) }
+        solid = Array(repeating: -1, count: Rules.side * Rules.side)
+        for (n, p) in pieces.enumerated() { for s in Building.spots(p.kind, p.at) where s.isOnField { solid[s.index] = n } }
+        landing = setup.base.landing
+        let armed = pieces.enumerated().filter { $1.kind.isDefence }.map(\.offset)
+        defenders = armed
+        buildingCount = setup.base.buildings.count
+        defenceCount = armed.count
+        var share: [Kind: Int] = [:]
+        for k in [Kind.keep, .quarry, .hive, .stoneyard, .cellar] { share[k] = setup.base.count(k) }
+        lootShare = share
+    }
+
+    public var secondsLeft: Double { Double(Rules.longest - step) / Double(Rules.second) }
+
+    // MARK: Orders
+
+    public func canLand(x: Int, y: Int) -> Bool {
+        guard x >= 0, y >= 0, x < Rules.side * 1000, y < Rules.side * 1000 else { return false }
+        return landing[Spot(x / 1000, y / 1000).index]
+    }
+    /// Nil when it was done, otherwise why not.
+    public enum Refusal: Sendable { case over, none, place }
+    @discardableResult public mutating func give(_ what: Order.What, x: Int = 0, y: Int = 0) -> Refusal? {
+        guard !isOver else { return .over }
+        switch what {
+        case .land(let t):
+            guard left[t] > 0 else { return Refusal.none }
+            guard canLand(x: x, y: y) else { return .place }
+            left[t] -= 1
+            let rank = setup.ranks[t.number], health = max(1, t.health(rank) * setup.might / 100), n = fighters.count
+            // Everybody walks a little beside the others
+            fighters.append(Fighter(troop: t, rank: rank, most: health, x: x, y: y, health: health, lookX: 16_000, lookY: 16_000, offX: (n * 211) % 520 - 260, offY: (n * 347) % 520 - 260))
+            events.append(.landed(n))
+        case .help(let h):
+            guard left[h] > 0 else { return Refusal.none }
+            guard x >= 0, y >= 0, x < Rules.side * 1000, y < Rules.side * 1000 else { return .place }
+            left[h] -= 1
+            circles.append(Circle(help: h, x: x, y: y, start: step, end: step + h.lasts, level: setup.helpLevel))
+            events.append(.help(h, x: x, y: y))
+            if h == .roots {
+                for n in pieces.indices where pieces[n].kind == .wall && pieces[n].isUp && Self.square(pieces[n].midX - x, pieces[n].midY - y) <= h.reach * h.reach { hurt(piece: n, Rules.grown(Help.rootsHarm, setup.helpLevel)) }
+            }
+        case .home:
+            finish()
+        }
+        orders.append(Order(step: step, what, x: x, y: y))
+        return nil
+    }
+
+    // MARK: One step
+
+    public mutating func advance() {
+        guard !isOver else { return }
+        events.removeAll(keepingCapacity: true)
+        step += 1
+        land()
+        circles.removeAll { $0.end <= step }
+        for c in circles where c.help == .balm && (step - c.start) % 10 == 0 {
+            for n in fighters.indices where fighters[n].isUp && Self.square(fighters[n].x - c.x, fighters[n].y - c.y) <= c.help.reach * c.help.reach { heal(n, Rules.grown(Help.balmHeals, c.level)) }
+        }
+        for n in fighters.indices where fighters[n].isUp { act(n) }
+        for n in defenders where pieces[n].isUp { defend(n) }
+        look()
+    }
+    private mutating func look() {
+        var canFight = false, isWaiting = false
+        for f in fighters where f.isUp && f.troop != .herb { canFight = true; break }
+        if !canFight { isWaiting = left.canFight || shots.contains { $0.isAttack } }
+        if outcome.all || step >= Rules.longest || (!canFight && !isWaiting) { finish() }
+    }
+    private mutating func finish() {
+        isOver = true
+        outcome.steps = step
+    }
+    private static func square(_ x: Int, _ y: Int) -> Int { x * x + y * y }
+
+    // MARK: Harm
+
+    private mutating func hurt(piece n: Int, _ harm: Int) {
+        guard pieces[n].isUp else { return }
+        pieces[n].health = max(0, pieces[n].health - harm)
+        guard !pieces[n].isUp else { return }
+        pieces[n].aims = nil
+        let p = pieces[n]
+        for s in Building.spots(p.kind, p.at) { solid[s.index] = -1 }
+        ways.removeAll(keepingCapacity: true)
+        events.append(.fell(n))
+        guard p.kind != .wall else { return }
+        let fallen = pieces.prefix(buildingCount).count { !$0.isUp }
+        outcome.share = fallen * 100 / buildingCount
+        if p.kind == .keep { outcome.keep = true }
+        if fallen == buildingCount { outcome.all = true }
+        // Without any defence this star comes with the last building
+        if defenceCount > 0 ? !defenders.contains(where: { pieces[$0].isUp }) : outcome.all { outcome.defences = true }
+        outcome.loot = loot
+    }
+    /// Three tenths in the Keep, half in the stores, two tenths in the mines; what has no place lies in the Keep.
+    private var loot: Purse {
+        func part(_ total: Int, _ store: Kind, _ mine: Kind) -> Int {
+            let s = lootShare[store] ?? 0, m = lootShare[mine] ?? 0
+            let inStore = s > 0 ? total / 2 / s : 0, inMine = m > 0 ? total / 5 / m : 0
+            let inKeep = total - inStore * s - inMine * m
+            return pieces.prefix(buildingCount).reduce(0) { $1.isUp ? $0 : $0 + ($1.kind == .keep ? inKeep : $1.kind == store ? inStore : $1.kind == mine ? inMine : 0) }
+        }
+        return Purse(stone: part(setup.loot.stone, .stoneyard, .quarry), honey: part(setup.loot.honey, .cellar, .hive))
+    }
+    private mutating func hurt(fighter n: Int, _ harm: Int) {
+        guard fighters[n].isUp else { return }
+        var h = harm
+        if circles.contains(where: { $0.help == .ward && Self.square(fighters[n].x - $0.x, fighters[n].y - $0.y) <= $0.help.reach * $0.help.reach }) { h = max(1, h / 3) }
+        fighters[n].health = max(0, fighters[n].health - h)
+        if !fighters[n].isUp { events.append(.beaten(n)) }
+    }
+    private mutating func heal(_ n: Int, _ by: Int) {
+        guard fighters[n].isUp, fighters[n].health < fighters[n].most else { return }
+        fighters[n].health = min(fighters[n].most, fighters[n].health + by)
+        events.append(.heal(n))
+    }
+    /// The square of the distance from a place to the edge of a piece.
+    private func far(_ x: Int, _ y: Int, _ n: Int) -> Int {
+        let p = pieces[n], w = p.kind.size * 1000, left = p.at.x * 1000, up = p.at.y * 1000
+        let dx = x < left ? left - x : x > left + w ? x - left - w : 0, dy = y < up ? up - y : y > up + w ? y - up - w : 0
+        return dx * dx + dy * dy
+    }
+
+    // MARK: Shots
+
+    private mutating func land() {
+        var n = 0
+        while n < shots.count {
+            let s = shots[n]
+            guard s.end <= step else { n += 1; continue }
+            shots.remove(at: n)
+            if s.isAttack {
+                if s.splash > 0 { strike(x: s.toX, y: s.toY, s.splash, s.harm, but: s.target) }
+                if s.target >= 0 { hurt(piece: s.target, s.harm) }
+            } else if s.splash > 0 {
+                // A boulder falls where the group was; a lance bursts at its target
+                let x = s.target >= 0 ? fighters[s.target].x : s.toX, y = s.target >= 0 ? fighters[s.target].y : s.toY, isAir = s.target >= 0
+                events.append(.burst(x: x, y: y))
+                for f in fighters.indices where fighters[f].isUp && fighters[f].troop.flies == isAir && Self.square(fighters[f].x - x, fighters[f].y - y) <= s.splash * s.splash { hurt(fighter: f, s.harm) }
+            } else if s.target >= 0 { hurt(fighter: s.target, s.harm) }
+        }
+        // Drawn towards where their target is now
+        for i in shots.indices where !shots[i].isAttack && shots[i].target >= 0 { shots[i].toX = fighters[shots[i].target].x; shots[i].toY = fighters[shots[i].target].y }
+    }
+    /// Half the harm for everything near, apart from the target itself.
+    private mutating func strike(x: Int, y: Int, _ reach: Int, _ harm: Int, but: Int) {
+        for n in pieces.indices where n != but && pieces[n].isUp && far(x, y, n) <= reach * reach { hurt(piece: n, harm / 2) }
+    }
+
+    // MARK: Defences
+
+    private mutating func defend(_ n: Int) {
+        let p = pieces[n], a = p.kind.arms!, x = p.midX, y = p.midY
+        if pieces[n].wait > 0 { pieces[n].wait -= 1 }
+        func reaches(_ f: Fighter) -> Bool {
+            guard f.isUp, f.troop.flies ? a.air : a.ground else { return false }
+            let d = Self.square(f.x - x, f.y - y)
+            return d <= a.reach * a.reach && d >= a.blind * a.blind
+        }
+        if p.kind == .bramble {
+            guard pieces[n].wait == 0 else { return }
+            let near = fighters.indices.filter { reaches(fighters[$0]) }
+            guard !near.isEmpty else { return }
+            pieces[n].wait = a.every
+            events.append(.shot(.bramble, n))
+            for f in near { hurt(fighter: f, Rules.grown(a.harm, p.level)); fighters[f].slowed = step + a.every + 2 }
+            return
+        }
+        if p.target < 0 || !reaches(fighters[p.target]) {
+            var best = Int.max, found = -1
+            for f in fighters.indices where reaches(fighters[f]) {
+                let d = Self.square(fighters[f].x - x, fighters[f].y - y)
+                if d < best { best = d; found = f }
+            }
+            pieces[n].target = found
+            pieces[n].heat = 0
+        }
+        let t = pieces[n].target
+        pieces[n].aims = t < 0 ? nil : t
+        guard t >= 0 else { return }
+        if p.kind == .sunglass, pieces[n].heat < 80 { pieces[n].heat += 1 }
+        guard pieces[n].wait == 0 else { return }
+        pieces[n].wait = a.every
+        let harm = Rules.grown(a.harm, p.level)
+        if p.kind == .sunglass {
+            hurt(fighter: t, harm * (10 + pieces[n].heat * 7 / 8) / 10)
+        } else {
+            let f = fighters[t]
+            events.append(.shot(p.kind, n))
+            shots.append(Shot(kind: p.kind == .nest ? .arrow : p.kind == .kite ? .lance : .boulder, fromX: x, fromY: y, start: step, end: step + a.flight, toX: f.x, toY: f.y,
+                              target: p.kind == .thrower ? -1 : t, harm: harm, splash: a.splash, isAttack: false))
+        }
+    }
+
+    // MARK: Troops
+
+    private func choose(_ n: Int) -> Int {
+        let f = fighters[n]
+        func nearest(_ isWanted: (Kind) -> Bool) -> Int {
+            var best = Int.max, found = -1
+            for i in 0..<buildingCount where pieces[i].isUp && isWanted(pieces[i].kind) { let d = far(f.x, f.y, i); if d < best { best = d; found = i } }
+            return found
+        }
+        switch f.troop {
+        case .magpie: let t = nearest(\.isStore); return t >= 0 ? t : nearest { _ in true }
+        case .bull: let t = nearest(\.isDefence); return t >= 0 ? t : nearest { _ in true }
+        default: return nearest { _ in true }
+        }
+    }
+    private mutating func act(_ n: Int) {
+        if fighters[n].wait > 0 { fighters[n].wait -= 1 }
+        fighters[n].isMoving = false
+        if fighters[n].troop == .herb { tend(n); return }
+        if fighters[n].target < 0 || !pieces[fighters[n].target].isUp {
+            fighters[n].target = choose(n)
+            guard fighters[n].target >= 0 else { return }
+        }
+        let t = fighters[n].target, a = fighters[n].troop.arms
+        if far(fighters[n].x, fighters[n].y, t) <= a.reach * a.reach { attack(n, t); return }
+        if a.reach > 0, fighters[n].troop.flies { fly(n, t); return }
+        if let block = walk(n, to: t) { attack(n, block) }
+    }
+    private mutating func attack(_ n: Int, _ t: Int) {
+        let f = fighters[n], a = f.troop.arms, p = pieces[t]
+        // To the middle of its nearest side, so a fighter looks at what it strikes
+        fighters[n].lookX = p.midX
+        fighters[n].lookY = p.midY
+        guard f.wait == 0 else { return }
+        fighters[n].wait = a.every
+        fighters[n].struck = step
+        var harm = Rules.grown(a.harm, f.rank) * setup.might / 100
+        events.append(.blow(n))
+        switch f.troop {
+        case .ram:
+            // Everything for walls, a tenth for buildings
+            fighters[n].health = 0
+            events.append(.burst(x: f.x, y: f.y))
+            events.append(.beaten(n))
+            let x = min(max(f.x, p.at.x * 1000), (p.at.x + p.kind.size) * 1000), y = min(max(f.y, p.at.y * 1000), (p.at.y + p.kind.size) * 1000)
+            for i in pieces.indices where pieces[i].isUp && far(x, y, i) <= a.splash * a.splash { hurt(piece: i, pieces[i].kind == .wall ? harm : harm / 10) }
+        case .magpie:
+            if p.kind.isStore { harm *= 3 }
+            hurt(piece: t, harm)
+        case .owl:
+            strike(x: f.x, y: f.y, a.splash, harm, but: t)
+            hurt(piece: t, harm)
+        default:
+            if a.flight > 0 {
+                shots.append(Shot(kind: f.troop == .storm ? .storm : .stone, fromX: f.x, fromY: f.y, start: step, end: step + a.flight, toX: p.midX, toY: p.midY, target: t, harm: harm, splash: a.splash, isAttack: true))
+            } else { hurt(piece: t, harm) }
+        }
+    }
+    private func pace(_ n: Int) -> Int { let p = fighters[n].troop.arms.pace; return fighters[n].slowed > step ? p * 3 / 5 : p }
+    /// Moves straight to a place. True on arrival.
+    private mutating func go(_ n: Int, _ x: Int, _ y: Int) -> Bool {
+        let dx = x - fighters[n].x, dy = y - fighters[n].y, v = pace(n), d = Int(Double(dx * dx + dy * dy).squareRoot())
+        fighters[n].lookX = x
+        fighters[n].lookY = y
+        fighters[n].isMoving = true
+        if d <= v { fighters[n].x = x; fighters[n].y = y; return true }
+        fighters[n].x += dx * v / d
+        fighters[n].y += dy * v / d
+        return false
+    }
+    private mutating func fly(_ n: Int, _ t: Int) { _ = go(n, pieces[t].midX, pieces[t].midY) }
+
+    /// One step on the way to a piece. Gives back what stands in the way.
+    private mutating func walk(_ n: Int, to t: Int) -> Int? {
+        if fighters[n].goalX < 0 {
+            let isRam = fighters[n].troop == .ram, key = isRam ? t + 100_000 : t
+            if ways[key] == nil { ways[key] = Way(to: Building.spots(pieces[t].kind, pieces[t].at), solid: solid, target: t, wall: isRam ? 0 : Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
+            let next = ways[key]!.next[fighters[n].cell]
+            guard next >= 0 else { return nil }
+            let s = solid[Int(next)]
+            if s >= 0, s != t { return s }
+            fighters[n].goalX = Int(next) % Rules.side * 1000 + 500 + fighters[n].offX
+            fighters[n].goalY = Int(next) / Rules.side * 1000 + 500 + fighters[n].offY
+        }
+        if go(n, fighters[n].goalX, fighters[n].goalY) { fighters[n].goalX = -1 }
+        return nil
+    }
+
+    /// The Herbalist stays near a friend and heals everybody around.
+    private mutating func tend(_ n: Int) {
+        let me = fighters[n], a = me.troop.arms
+        if me.friend < 0 || !fighters[me.friend].isUp {
+            var best = Int.max, found = -1
+            for i in fighters.indices where fighters[i].isUp && fighters[i].troop != .herb && fighters[i].troop != .ram {
+                let d = Self.square(fighters[i].x - me.x, fighters[i].y - me.y)
+                if d < best { best = d; found = i }
+            }
+            fighters[n].friend = found
+            guard found >= 0 else { return }
+        }
+        let friend = fighters[fighters[n].friend], d = Self.square(friend.x - me.x, friend.y - me.y)
+        if fighters[n].wait == 0 {
+            let hurtOnes = fighters.indices.filter { $0 != n && fighters[$0].isUp && fighters[$0].health < fighters[$0].most && Self.square(fighters[$0].x - me.x, fighters[$0].y - me.y) <= a.reach * a.reach }
+            if !hurtOnes.isEmpty {
+                fighters[n].wait = a.every
+                fighters[n].struck = step
+                for i in hurtOnes { heal(i, Rules.grown(a.harm, me.rank) * setup.might / 100) }
+            }
+        }
+        // On the friend's own way; where something blocks it, it waits until the others have opened it
+        if d > 1600 * 1600, friend.target >= 0, pieces[friend.target].isUp, far(me.x, me.y, friend.target) > 1500 * 1500 { _ = walk(n, to: friend.target) }
+    }
+
+    /// A fingerprint of everything that matters. Two battles that agree here are the same.
+    public var print: UInt64 {
+        var h: UInt64 = 0xCBF2_9CE4_8422_2325
+        func add(_ n: Int) { h = (h ^ UInt64(bitPattern: Int64(n))) &* 0x100_0000_01B3; h ^= h >> 29 }
+        add(step); add(isOver ? 1 : 0); add(outcome.share); add(outcome.stars); add(outcome.loot.stone); add(outcome.loot.honey)
+        for p in pieces { add(p.health); add(p.target); add(p.wait); add(p.heat) }
+        for f in fighters { add(f.x); add(f.y); add(f.health); add(f.target); add(f.wait) }
+        for s in shots { add(s.end); add(s.target); add(s.toX) }
+        for c in circles { add(c.x); add(c.end) }
+        for n in left.troops + left.helps { add(n) }
+        return h
+    }
+    /// What goes home: all that did not land or still stand. Helps that were not used, too.
+    public var home: Army {
+        var a = left
+        for f in fighters where f.isUp { a[f.troop] += 1 }
+        return a
+    }
+}
+
+/// The shortest way to a target from every square, worked out from the target outwards.
+struct Way: Sendable {
+    /// The next square, or -1 at the target.
+    private(set) var next: [Int16]
+    init(to target: [Spot], solid: [Int], target t: Int, wall: Int, isWall: [Bool]) {
+        let side = Rules.side, all = side * side
+        var next = [Int16](repeating: -1, count: all), cost = [Int32](repeating: .max, count: all)
+        // Buckets by cost: no step costs more than 14 + 100
+        let ring = 128
+        var buckets = [[Int16]](repeating: [], count: ring)
+        for s in target { cost[s.index] = 0; buckets[0].append(Int16(s.index)) }
+        func extra(_ c: Int) -> Int { let s = solid[c]; return s < 0 || s == t ? 0 : isWall[s] ? wall : Rules.blockCost }
+        var now = 0, waiting = target.count
+        while waiting > 0 {
+            while let c16 = buckets[now % ring].popLast() {
+                waiting -= 1
+                let c = Int(c16)
+                guard Int(cost[c]) == now else { continue }
+                let x = c % side, y = c / side, isSolid = solid[c] >= 0 && solid[c] != t
+                for dy in -1...1 {
+                    for dx in -1...1 where dx != 0 || dy != 0 {
+                        let nx = x + dx, ny = y + dy
+                        guard nx >= 0, ny >= 0, nx < side, ny < side else { continue }
+                        let m = ny * side + nx, isSlanted = dx != 0 && dy != 0
+                        if isSlanted {
+                            // Not into or out of something solid, and not between two corners
+                            let a = solid[y * side + nx], b = solid[ny * side + x]
+                            if isSolid || solid[m] >= 0 || (a >= 0 && a != t) || (b >= 0 && b != t) { continue }
+                        }
+                        // Entering `c` from `m` costs what stands on `c`
+                        let k = now + (isSlanted ? 14 : 10) + extra(c)
+                        if k < Int(cost[m]) { cost[m] = Int32(k); next[m] = Int16(c); buckets[k % ring].append(Int16(m)); waiting += 1 }
+                    }
+                }
+            }
+            now += 1
+        }
+        self.next = next
+    }
+}
+
+/// A battle that can be seen again.
+public struct Replay: Codable, Equatable, Sendable {
+    public var rules: Int, setup: Setup, orders: [Order]
+    /// Where it stands, for a raid that is going on; where it ended, for one that is over.
+    public var step: Int
+    public init(_ b: Battle) { rules = Rules.version; setup = b.setup; orders = b.orders; step = b.step }
+    public var isCurrent: Bool { rules == Rules.version }
+    public var isSound: Bool { setup.isSound && (0...Rules.longest).contains(step) && orders.count <= 2000 && orders.allSatisfy { (0...step).contains($0.step) } && zip(orders, orders.dropFirst()).allSatisfy { $0.step <= $1.step } }
+    /// The battle at a step, worked out from the start.
+    public func battle(at step: Int) -> Battle { var p = Player(self); p.go(to: step); return p.battle }
+
+    /// Plays the orders at their steps.
+    public struct Player: Sendable {
+        public private(set) var battle: Battle
+        private let orders: [Order], end: Int
+        private var given = 0
+        public init(_ r: Replay) { battle = Battle(r.setup); orders = r.orders; end = r.step; give() }
+        public var isAtEnd: Bool { battle.isOver || battle.step >= end }
+        private mutating func give() { while given < orders.count, orders[given].step <= battle.step { battle.give(orders[given].what, x: orders[given].x, y: orders[given].y); given += 1 } }
+        public mutating func advance() { guard !isAtEnd else { return }; battle.advance(); give() }
+        public mutating func go(to step: Int) { while !isAtEnd, battle.step < step { advance() } }
+    }
+}

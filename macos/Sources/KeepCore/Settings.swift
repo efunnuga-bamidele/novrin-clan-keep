@@ -1,0 +1,42 @@
+public struct Settings: Codable, Equatable, Sendable {
+    public enum Light: String, Codable, CaseIterable, Sendable { case system, light, dark }
+    public var light = Light.system
+    public var hasSound = true, volume = 0.5
+    /// Raising takes some seconds, or no time.
+    public var hasTimes = true
+    /// Raiders come by themselves now and then.
+    public var hasRaiders = true
+    /// Circles that show how far defences reach, during a raid.
+    public var showsReach = false
+    public var showsElder = true, hasSeenLesson = false
+    public var speed = 1
+    public init() {}
+    /// A setting that is missing or not known takes its usual value.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self), u = Settings()
+        func get<T: Decodable>(_ k: CodingKeys, _ usual: T) -> T { (try? c.decode(T.self, forKey: k)) ?? usual }
+        light = get(.light, u.light); hasSound = get(.hasSound, u.hasSound); hasTimes = get(.hasTimes, u.hasTimes); hasRaiders = get(.hasRaiders, u.hasRaiders)
+        showsReach = get(.showsReach, u.showsReach); showsElder = get(.showsElder, u.showsElder); hasSeenLesson = get(.hasSeenLesson, u.hasSeenLesson)
+        let v = get(.volume, u.volume)
+        volume = v.isFinite ? min(1, max(0, v)) : u.volume
+        speed = [1, 2, 4].contains(get(.speed, 1)) ? get(.speed, 1) : 1
+    }
+}
+
+/// The battles that can be seen again, the newest first.
+public struct Chronicle: Codable, Equatable, Sendable {
+    public struct Entry: Codable, Equatable, Sendable, Identifiable {
+        public let id: Int, target: Realm.Target, replay: Replay, outcome: Outcome
+        /// Seconds since 1970.
+        public let date: Double
+    }
+    public static let most = 20
+    public private(set) var entries: [Entry] = []
+    public init() {}
+    public mutating func add(_ r: Realm.Report, _ replay: Replay, date: Double) {
+        guard !entries.contains(where: { $0.id == r.id && $0.date == date }) else { return }
+        entries.insert(Entry(id: r.id, target: r.target, replay: replay, outcome: r.outcome, date: date), at: 0)
+        entries = Array(entries.prefix(Self.most))
+    }
+    public var isSound: Bool { entries.count <= 100 && entries.allSatisfy { $0.replay.isSound && $0.date.isFinite && (0...100).contains($0.outcome.share) } }
+}

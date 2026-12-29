@@ -1,0 +1,48 @@
+/// Villages without end: a number and a strength always give the same one. Never change how, or raise `Rules.version`.
+public enum Endless {
+    public static let numbers = 1...999_999
+    public static func base(_ number: Int, strength: Int) -> Base {
+        let level = min(max(strength, 1), Rules.top)
+        var dice = Dice(UInt64(max(number, 0)) &* 8 &+ UInt64(level))
+        var b = Base(wallLevel: level), id = 1
+        func put(_ k: Kind, _ at: Spot) { b.buildings.append(Building(id: id, k, min(level, Rules.top), at: at)); b.walls.subtract(Building.spots(k, at)); id += 1 }
+        put(.keep, Spot(13 + dice.below(3), 13 + dice.below(3)))
+        let k = b.buildings[0].at
+        // Rings of walls, some with courts
+        func ring(_ gap: Int) {
+            let x0 = max(4, k.x - gap), y0 = max(4, k.y - gap), x1 = min(27, k.x + 3 + gap), y1 = min(27, k.y + 3 + gap)
+            for x in x0...x1 { for y in y0...y1 where x == x0 || x == x1 || y == y0 || y == y1 { b.walls.insert(Spot(x, y)) } }
+        }
+        let inner = 1 + dice.below(2), outer = inner + 4 + dice.below(2), style = dice.below(4)
+        if level > 1 { ring(inner) }
+        if level > 2 { ring(outer) }
+        if level > 3, style > 0 {
+            for n in inner...outer {
+                if style != 2 { b.walls.insert(Spot(k.x + 1, k.y - n)); b.walls.insert(Spot(k.x + 2, k.y + 3 + n)) }
+                if style != 1 { b.walls.insert(Spot(k.x - n, k.y + 2)); b.walls.insert(Spot(k.x + 3 + n, k.y + 1)) }
+            }
+        }
+        // An open gate now and then
+        if dice.below(3) == 0, level > 2 { let gate = 1 + dice.below(2); for n in 0..<gate { b.walls.remove(Spot(k.x + 1 + n, min(27, k.y + 3 + outer))) } }
+        b.walls = b.walls.filter(Base.isLand)
+
+        /// Free, and with a path of one square to every other building.
+        func isOpen(_ kind: Kind, _ at: Spot) -> Bool {
+            guard b.fits(kind, at: at) else { return false }
+            for x in at.x - 1...at.x + kind.size { for y in at.y - 1...at.y + kind.size where b.building(at: Spot(x, y)) != nil { return false } }
+            return true
+        }
+        /// The first free place among many tries, not further from the Keep than wanted at first.
+        func place(_ kind: Kind, from near: Int, to far: Int) {
+            for tries in 0..<400 {
+                let more = tries / 40, at = Spot(Base.land.lowerBound + dice.below(Base.land.count), Base.land.lowerBound + dice.below(Base.land.count))
+                let d = max(max(k.x - (at.x + kind.size - 1), at.x - (k.x + 3)), max(k.y - (at.y + kind.size - 1), at.y - (k.y + 3)))
+                if d >= near - more, d <= far + more, isOpen(kind, at) { put(kind, at); return }
+            }
+        }
+        for kind in [Kind.sunglass, .bramble, .thrower, .kite, .nest] { for _ in 0..<kind.count(keep: level) { place(kind, from: 1, to: outer - 1) } }
+        for kind in [Kind.stoneyard, .cellar, .green] { for _ in 0..<min(2, kind.count(keep: level)) { place(kind, from: inner + 1, to: outer + 4) } }
+        for kind in [Kind.quarry, .hive] { for _ in 0..<min(3, kind.count(keep: level)) { place(kind, from: outer, to: outer + 6) } }
+        return b
+    }
+}
