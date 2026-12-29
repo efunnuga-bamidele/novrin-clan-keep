@@ -1,0 +1,109 @@
+import CoreGraphics
+import KeepCore
+
+/// The five lands: their ground, what lies round the field, and what grows there.
+enum GroundArt {
+    enum Thing: Int { case birch, oak, fir, reed, rock, heather, stone, tuft, flower, salt, snowRock, lily }
+    struct Look { let ground, spot, field, around, wave: RGB; let big: [Thing], small: [Thing]; let isWater: Bool }
+    static func look(_ l: Land) -> Look {
+        switch l {
+        case .shore: Look(ground: rgb(0xD9CB9A), spot: rgb(0xCDBB82), field: rgb(0xB9C27C), around: rgb(0x5FA9B5), wave: rgb(0x7FC3CB), big: [.reed, .reed, .lily, .rock], small: [.tuft, .tuft, .rock], isWater: true)
+        case .vale: Look(ground: rgb(0x93BE5C), spot: rgb(0x86B252), field: rgb(0xA2CB69), around: rgb(0x6D9A48), wave: rgb(0x7AA851), big: [.birch, .birch, .oak, .rock], small: [.tuft, .flower, .flower, .tuft], isWater: false)
+        case .moor: Look(ground: rgb(0xB98C68), spot: rgb(0xA97D64), field: rgb(0xC69E76), around: rgb(0x8A5E5C), wave: rgb(0x9A6B66), big: [.heather, .heather, .stone, .heather, .oak], small: [.tuft, .heather, .rock], isWater: false)
+        case .cliffs: Look(ground: rgb(0xD8D6C4), spot: rgb(0xC8CCB4), field: rgb(0xC3D0A2), around: rgb(0x4B86A8), wave: rgb(0x6FA6C2), big: [.salt, .salt, .rock], small: [.tuft, .rock, .flower], isWater: true)
+        case .fells: Look(ground: rgb(0xE6ECF2), spot: rgb(0xD6E0EA), field: rgb(0xDCE4DC), around: rgb(0xB7C8D8), wave: rgb(0xC8D6E3), big: [.fir, .fir, .snowRock, .fir], small: [.tuft, .snowRock], isWater: false)
+        }
+    }
+    static let box = CGRect(x: -1500, y: -1420, width: 3000, height: 1820)
+
+    static func ground(_ l: Land, scale: Double, isNight: Bool) -> Picture {
+        let k = look(l)
+        return Picture.draw(box, scale: scale, isNight: isNight) { g in
+            var d = Dice(UInt64(l.rawValue.utf8.reduce(7) { Int($0) &* 31 &+ Int($1) } & 0xFFFF))
+            func any(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
+            g.c.setFillColor(g.color(k.around)); g.c.fill(box)
+            for _ in 0..<420 { let w = any(20, 90); g.oval(CGPoint(x: any(-1500, 1500), y: any(-1420, 400)), w, k.isWater ? w * 0.06 : w * 0.3, k.wave, k.isWater ? 0.5 : 0.22) }
+            // The field with an uneven edge, and lighter bands where the water meets it
+            func edge(_ grow: Double, _ wild: Double, _ seed: UInt64) -> CGPath {
+                var e = Dice(seed), pts: [CGPoint] = []
+                let a = -grow, b = 32 + grow, n = 28
+                for (from, to) in [((a, a), (b, a)), ((b, a), (b, b)), ((b, b), (a, b)), ((a, b), (a, a))] {
+                    for i in 0..<n { let f = Double(i) / Double(n), r = (Double(e.below(1000)) / 1000 - 0.3) * wild, cut = i == 0 ? -grow * 0.6 : 0
+                        let x = from.0 + (to.0 - from.0) * f, y = from.1 + (to.1 - from.1) * f, ox = x - 16, oy = y - 16, s = 1 + (r + cut) / 16
+                        pts.append(Iso.point(16 + ox * s, 16 + oy * s)) }
+                }
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: (pts[0].x + pts.last!.x) / 2, y: (pts[0].y + pts.last!.y) / 2))
+                for i in pts.indices { let q = pts[(i + 1) % pts.count]; path.addQuadCurve(to: CGPoint(x: (pts[i].x + q.x) / 2, y: (pts[i].y + q.y) / 2), control: pts[i]) }
+                path.closeSubpath()
+                return path
+            }
+            if k.isWater { for (grow, a) in [(3.4, 0.25), (2.6, 0.35)] { g.c.addPath(edge(grow, 0.8, 3)); g.c.setFillColor(g.color(k.wave * 1.12, a)); g.c.fillPath() } }
+            if l == .cliffs {
+                // The land stands high above the sea
+                for n in stride(from: 34, through: 2, by: -4) { g.c.saveGState(); g.c.translateBy(x: 0, y: -Double(n)); g.c.addPath(edge(1.6, 0.7, 5)); g.c.setFillColor(g.color(rgb(0xEDEAE0) * (0.72 + 0.2 * Double(n % 8) / 8))); g.c.fillPath(); g.c.restoreGState() }
+            }
+            g.c.saveGState(); g.c.addPath(edge(1.6, 0.7, 5)); g.c.setFillColor(g.color(k.ground)); g.c.fillPath(); g.c.restoreGState()
+            g.c.saveGState(); g.c.addPath(edge(1.6, 0.7, 5)); g.c.clip()
+            for _ in 0..<520 { let x = any(0, 32), y = any(0, 32), w = any(10, 56); g.oval(Iso.point(x, y), w, w * 0.42, d.below(2) == 0 ? k.spot : k.ground * 1.05, 0.28) }
+            // Where buildings may stand
+            let path = CGMutablePath(); path.addLines(between: [Iso.point(3, 3), Iso.point(29, 3), Iso.point(29, 29), Iso.point(3, 29)]); path.closeSubpath()
+            g.c.addPath(path); g.c.setFillColor(g.color(k.field, 0.75)); g.c.setStrokeColor(g.color(k.field, 0.75)); g.c.setLineWidth(26); g.c.setLineJoin(.round); g.c.drawPath(using: .fillStroke)
+            for _ in 0..<420 { let x = any(3, 29), y = any(3, 29), w = any(8, 44); g.oval(Iso.point(x, y), w, w * 0.42, d.below(2) == 0 ? k.spot : k.field * 1.06, 0.2) }
+            g.c.restoreGState()
+        }
+    }
+    static func box(_ t: Thing) -> CGRect { switch t { case .birch, .oak, .fir: CGRect(x: -34, y: -12, width: 72, height: 104); case .reed: CGRect(x: -26, y: -10, width: 52, height: 66); default: CGRect(x: -30, y: -14, width: 62, height: 54) } }
+    static func picture(_ t: Thing, _ kind: Int, scale: Double, isNight: Bool) -> Picture { Picture.draw(box(t), scale: scale, isNight: isNight) { draw($0, t, kind) } }
+    private static func draw(_ g: Pen, _ t: Thing, _ n: Int) {
+        func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+        func shade(_ r: Double) { g.oval(at(6, -2), r, r * 0.4, rgb(0x0A1420), 0.2, lit: true) }
+        let m = Double(n)
+        switch t {
+        case .birch:
+            shade(19); g.line([at(0, 0), at(1 + m, 46)], rgb(0xEFEDE4), 5); g.line([at(0.6, 20), at(9, 36)], rgb(0xEFEDE4), 2.6); for y in [6.0, 15, 24, 33] { g.line([at(-2, y), at(1.4, y + 0.6)], rgb(0x4A4640), 1.5) }
+            for (x, y, r) in [(0.0, 52.0, 17.0), (-11, 44, 12), (12, 45, 12), (2, 66, 13)] { g.oval(at(x + m, y), r, r * 0.92, rgb(0x7FAF45) * (0.86 + y / 400)); g.oval(at(x + m - r * 0.3, y + r * 0.3), r * 0.55, r * 0.5, rgb(0xA6CB5E)) }
+        case .oak:
+            shade(24); g.line([at(0, 0), at(0, 30)], rgb(0x6A4A30), 8); g.line([at(1, 18), at(10, 32)], rgb(0x6A4A30), 4)
+            for (x, y, r) in [(-13.0, 38.0, 16.0), (13, 38, 16), (0, 48, 20), (-7, 60, 13), (9, 59, 12)] { g.oval(at(x, y), r, r * 0.9, rgb(0x4F8A3C) * (0.8 + y / 260)); g.oval(at(x - r * 0.3, y + r * 0.28), r * 0.55, r * 0.45, rgb(0x74A84C)) }
+        case .fir:
+            shade(18); g.line([at(0, 0), at(0, 14)], rgb(0x5A4030), 6)
+            for i in 0..<4 { let y = 9 + Double(i) * 17, w = 25 - Double(i) * 5.4; g.fill([at(-w, y), at(w, y), at(0, y + 31)], rgb(0x3D7060) * (0.86 + Double(i) * 0.06)); g.fill([at(w * 0.15, y), at(w, y), at(0, y + 31)], rgb(0x2A5450)); g.fill([at(-w * 0.62, y + 11.6), at(-w * 0.1, y + 13), at(w * 0.2, y + 10.6), at(0, y + 31)], rgb(0xF2F6FA)) }
+        case .reed:
+            for i in 0..<9 { let x = Double(i) * 5 - 20, h = 26 + Double((i * 7 + n * 5) % 13) * 1.8; g.line([at(x * 0.6, 0), at(x, h)], rgb(0x6F9A4A) * (i % 2 == 0 ? 1 : 0.84), 2); if i % 2 == n % 2 { g.line([at(x, h - 1), at(x + 0.6, h + 9)], rgb(0x7A4E2C), 4.4) } }
+        case .lily:
+            for (x, y, r) in [(-12.0, 4.0, 11.0), (9, -1, 9), (4, 12, 8)] { g.oval(at(x, y), r, r * 0.45, rgb(0x5E9A54)); g.line([at(x, y), at(x + r * 0.8, y + r * 0.2)], rgb(0x4A8A92), 1.6) }; g.oval(at(-10, 7), 4, 3, rgb(0xF6DCE6)); g.oval(at(-10, 8), 1.6, 1.4, rgb(0xF2C64A))
+        case .rock: shade(15); rock(g, 13 + m * 2, 13 + m, rgb(0x9C9A94))
+        case .snowRock: shade(15); rock(g, 14 + m * 2, 15, rgb(0x8E99A6)); g.fill([at(-10, 11), at(-3, 17 + m), at(6, 15), at(9, 10), at(2, 12), at(-3, 9)], rgb(0xFBFDFF))
+        case .salt: shade(17); rock(g, 17, 24 + m * 4, rgb(0xF0EEE6)); g.line([at(-9, 8), at(8, 5)], rgb(0xBDB7A4), 1.4, 0.7); g.line([at(-8, 15), at(6, 12)], rgb(0xBDB7A4), 1.4, 0.7)
+        case .stone: shade(12); g.fill([at(-8, 0), at(6, 0), at(5, 34), at(-3, 39), at(-7, 33)], rgb(0x8C8478)); g.fill([at(1, 0), at(6, 0), at(5, 34), at(0, 37)], rgb(0x6A6258)); g.line([at(-5, 14), at(-1, 18), at(-4, 23)], rgb(0xC9A25E), 1.4)
+        case .heather: g.oval(at(4, -1), 17, 6, rgb(0x0A1420), 0.16, lit: true); for i in 0..<8 { let x = Double(i) * 4.4 - 15, y = 6 + Double((i * 5 + n) % 4) * 2; g.oval(at(x, y - 2), 5.4, 5, rgb(0x6A6A4A)); g.oval(at(x, y + 3), 4.6, 4.2, [rgb(0xB05A94), rgb(0x9A4C8C), rgb(0xC878A8)][(i + n) % 3]) }
+        case .tuft: for (x, h) in [(-6.0, 8.0), (-3, 12), (0, 9), (3, 13), (6, 7)] { g.line([at(x * 0.5, 0), at(x, h * 0.8)], rgb(0x5F8A3E), 1.7, 0.8) }
+        case .flower: for (i, (x, y)) in [(-7.0, 3.0), (0, 7), (6, 2), (-1, 0)].enumerated() { g.line([at(x, y - 4), at(x, y)], rgb(0x5F8A3E), 1.2); g.oval(at(x, y + 1), 2.6, 2.3, [rgb(0xFFF3B0), rgb(0xF6B6C8), rgb(0xFFFFFF)][(i + n) % 3]); g.oval(at(x, y + 1), 0.9, 0.9, rgb(0xE59A2A)) }
+        }
+    }
+    private static func rock(_ g: Pen, _ w: Double, _ h: Double, _ k: RGB) {
+        func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+        g.fill([at(-w, 0), at(w * 0.9, -2), at(w, h * 0.45), at(w * 0.4, h), at(-w * 0.4, h * 0.95), at(-w * 0.95, h * 0.5)], k)
+        g.fill([at(w * 0.15, -2), at(w * 0.9, -2), at(w, h * 0.45), at(w * 0.4, h), at(w * 0.1, h * 0.5)], k * 0.74); g.fill([at(-w * 0.95, h * 0.5), at(-w * 0.4, h * 0.95), at(w * 0.4, h), at(w * 0.1, h * 0.55)], k * 1.08)
+    }
+
+    struct Place { let thing: Thing, kind: Int, x: Double, y: Double }
+    /// What grows there: large things only outside the field, small ones flat inside. Always the same for a land and number.
+    static func places(_ l: Land, _ seed: Int) -> (outside: [Place], inside: [Place]) {
+        let k = look(l)
+        var d = Dice(UInt64(seed &* 97 &+ 13)), out: [Place] = [], within: [Place] = []
+        func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
+        while out.count < 74 {
+            let x = f(-9, 41), y = f(-9, 41)
+            let off = max(max(-x, x - 32), max(-y, y - 32))
+            // Water plants near the shore, trees everywhere round
+            guard off > (k.isWater ? 1.9 : 1.3), off < (k.isWater ? 5 : 9), !out.contains(where: { abs($0.x - x) + abs($0.y - y) < 1.3 }) else { continue }
+            var t = k.big[d.below(k.big.count)]
+            if l == .cliffs, off < 2.4 { t = .rock }
+            out.append(Place(thing: t, kind: d.below(3), x: x, y: y))
+        }
+        for _ in 0..<64 { within.append(Place(thing: k.small[d.below(k.small.count)], kind: d.below(3), x: f(0.5, 31.5), y: f(0.5, 31.5))) }
+        return (out, within)
+    }
+}

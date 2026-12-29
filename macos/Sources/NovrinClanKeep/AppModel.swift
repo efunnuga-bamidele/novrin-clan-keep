@@ -1,0 +1,732 @@
+import AppKit
+import KeepCore
+import Observation
+
+typealias Settings = KeepCore.Settings
+
+/// Everything the window shows and every step that can be taken in it.
+@MainActor @Observable final class AppModel {
+    enum Page: String { case village, raids, battles, learn, settings }
+    enum Panel: Equatable { case build, army, smithy }
+    enum Hand: Equatable { case placing(Kind), moving(Int) }
+    struct Plan: Equatable {
+        var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
+        let start: Base
+        var inHand: Int { start.walls.count - base.walls.count }
+        mutating func change(_ work: (inout Base) -> Void) { var b = base; work(&b); guard b != base else { return }; undo.append(base); redo = []; base = b }
+    }
+
+    var page = Page.village { didSet { if page != oldValue { pageChanged() } } }
+    private(set) var realm = Realm()
+    private(set) var chronicle = Chronicle()
+    var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil }; refresh() } }
+    private(set) var picked: FieldLook.Pick?
+    private(set) var hand: Hand?
+    private(set) var plan: Plan?
+    private(set) var fight: Fight?
+    /// Raiders stand at the border and wait for an answer.
+    private(set) var areRaidersNear = false
+    /// The village the raid page shows.
+    var target = Realm.Target.village(1)
+    private(set) var notice: String?
+    private(set) var troubles: [String] = []
+    var isSystemLight = true { didSet { if isSystemLight != oldValue { refresh() } } }
+    var hidesWelcome = false
+    /// Name and level under the mouse.
+    private(set) var hover: String?
+    /// Asked before something is given up.
+    var question: Question?
+    enum Question: Equatable { case callHome, dropPlan }
+
+    @ObservationIgnored let field = FieldView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
+    @ObservationIgnored let player: Player
+    @ObservationIgnored private let villageShelf: Shelf<Realm>
+    @ObservationIgnored private let chronicleShelf: Shelf<Chronicle>
+    @ObservationIgnored private let settingShelf: Shelf<Settings>
+    @ObservationIgnored private var clock: Timer?
+    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private var noticeEnd: Task<Void, Never>?
+    @ObservationIgnored private var cannotSave: Set<String> = []
+    @ObservationIgnored private var isUnsaved = false
+    @ObservationIgnored private var isChronicleUnsaved = false
+    @ObservationIgnored private var spot: Spot?
+    @ObservationIgnored private var cursor: Spot?
+    @ObservationIgnored private var isDragging = false
+    @ObservationIgnored private var isLaying = false
+    @ObservationIgnored private var isTaking = false
+    @ObservationIgnored private var pointer: (Double, Double)?
+    @ObservationIgnored private var isHolding = false
+    @ObservationIgnored private var sinceLanding = 0.0
+    @ObservationIgnored private var heard: [Sound: Double] = [:]
+    @ObservationIgnored private var sinceNote = 0.0
+    @ObservationIgnored private var shownFight: ObjectIdentifier?
+    @ObservationIgnored var isWatched = false { didSet { if isWatched != oldValue { runClock() } } }
+    @ObservationIgnored var now: () -> Double
+    @ObservationIgnored var start: () -> UInt64 = { UInt64.random(in: .min ... .max) }
+
+    init(folder: URL, isReal: Bool, now: @escaping () -> Double = { Date().timeIntervalSince1970 }) {
+        self.now = now
+        player = Player(isReal: isReal)
+        villageShelf = Shelf(folder: folder, name: "village", copies: 3)
+        chronicleShelf = Shelf(folder: folder, name: "replays")
+        settingShelf = Shelf(folder: folder, name: "settings")
+        let v = villageShelf.load(isSound: \.isSound), c = chronicleShelf.load(isSound: \.isSound), s = settingShelf.load()
+        realm = v.value ?? Realm()
+        chronicle = c.value ?? Chronicle()
+        settings = s.value ?? Settings()
+        for t in v.troubles { troubles.append(Self.words(t, "village", isNew: v.value == nil)) }
+        for t in c.troubles { troubles.append(Self.words(t, "list of battles", isNew: c.value == nil)) }
+        for t in s.troubles { troubles.append(Self.words(t, "settings", isNew: s.value == nil)) }
+        if realm.callBackOldRaid() { troubles.append("Your last raid was fought by other rules than this version has. It was called off, and all its troops came home."); isUnsaved = true }
+        target = .village(realm.nextVillage ?? 30)
+        wire()
+        passTime()
+        resume()
+        refresh()
+    }
+    private static func words(_ t: Trouble, _ what: String, isNew: Bool) -> String {
+        switch t {
+        case .damaged(let kept, let older):
+            let file = kept.isEmpty ? "The file with your \(what) was gone." : "The file with your \(what) is damaged. It is kept as “\(kept)”."
+            if let older { return file + " The app goes on from “\(older)”, so your last steps may be missing." }
+            return file + (isNew ? " The app begins a new one." : "")
+        case .newer: return "Your \(what) was saved by a newer version of this app. That file stays untouched; this version keeps its own beside it."
+        case .unreadable(let why): return "The file with your \(what) cannot be read, and was not touched. \(why)"
+        }
+    }
+
+    // MARK: Looking
+
+    var isLight: Bool { settings.light == .system ? isSystemLight : settings.light == .light }
+    /// The battle of this page, if there is one.
+    var shownBattle: Fight? { fight?.page == page ? fight : nil }
+    /// A raid that counts is not over yet.
+    var isRaidOn: Bool { realm.raid != nil }
+    var showsWelcome: Bool { !settings.hasSeenLesson && !hidesWelcome && realm.battles == 0 && fight == nil }
+    var pickedBuilding: Building? { if case .building(let id)? = picked { realm.base.building(id) } else { nil } }
+    private var isVillageShown: Bool { page == .village && shownBattle == nil }
+
+    /// Every change of what the field shows comes through here.
+    func refresh() {
+        var l = FieldLook()
+        l.isLight = isLight
+        field.isWide = shownBattle != nil
+        if let f = shownBattle {
+            l.land = switch f.kind { case .raid(let t): Self.land(t); case .lesson: .shore; case .replay(let e): Self.land(e.target); case .practice, .defence: .vale }
+            l.base = f.battle.setup.base
+            l.isFoe = switch f.kind { case .raid, .lesson: true; case .replay(let e): e.target != .home; default: false }
+            l.showsReach = settings.showsReach || (f.isLive && !f.isBegun)
+            l.cursor = f.isLive ? cursor : nil
+            if shownFight != ObjectIdentifier(f) { field.field.end() }
+            field.show(l)
+            if shownFight != ObjectIdentifier(f) || !field.field.isFighting { field.field.begin(f.battle, isFoe: f.kind == .defence || { if case .replay(let e) = f.kind { e.target == .home } else { false } }()); shownFight = ObjectIdentifier(f) }
+            field.field.showBorder(f.isLive && !f.isDone)
+            field.field.draw(f.battle, before: f.before, part: f.part)
+        } else {
+            if shownFight != nil { field.field.end(); shownFight = nil }
+            l.base = plan?.base ?? realm.base
+            l.picked = plan == nil ? picked : nil
+            if plan == nil { for j in realm.jobs { if case .building(let id) = j.what { l.work[id] = j.part } } }
+            l.hasGrid = plan != nil || hand != nil
+            l.showsReach = plan != nil && settings.showsReach
+            l.cursor = cursor
+            if let g = ghost { l.ghost = g }
+            field.show(l)
+        }
+        field.isBusy = shownBattle?.isRunning == true
+    }
+    private var ghost: FieldLook.Ghost? {
+        guard let s = spot else { return nil }
+        let base = plan?.base ?? realm.base
+        switch hand {
+        case .placing(let k): return .init(kind: k, level: k == .wall ? realm.base.wallLevel : 1, at: s, isGood: base.fits(k, at: s) && realm.whyNotBuild(k) == nil, id: nil)
+        case .moving(let id): return base.building(id).map { .init(kind: $0.kind, level: $0.level, at: s, isGood: base.fits($0.kind, at: s, without: id), id: id) }
+        case nil: return nil
+        }
+    }
+
+    // MARK: Words and sounds
+
+    func say(_ text: String, _ sound: Sound? = nil) {
+        if let sound { self.sound(sound) }
+        notice = text
+        announce(text)
+        noticeEnd?.cancel()
+        noticeEnd = Task { [weak self] in try? await Task.sleep(for: .seconds(4.5)); if !Task.isCancelled { self?.notice = nil } }
+    }
+    func closeNotice() { noticeEnd?.cancel(); notice = nil }
+    func announce(_ text: String) { NSAccessibility.post(element: field, notification: .announcementRequested, userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
+    /// The same sound at most a few times a second.
+    func sound(_ s: Sound) {
+        let t = ProcessInfo.processInfo.systemUptime
+        guard t - (heard[s] ?? -1) > 0.07 else { return }
+        heard[s] = t
+        player.play(s, settings)
+    }
+    func closeTrouble() { if !troubles.isEmpty { troubles.removeFirst() } }
+    private func settingsChanged(_ old: Settings) {
+        do { try settingShelf.save(settings); cannotSave.remove("settings") } catch { cannot("settings", error) }
+        if !settings.hasTimes, old.hasTimes, !realm.jobs.isEmpty { done(realm.finishJobs()); saveSoon() }
+        if settings.light != old.light || settings.showsReach != old.showsReach { refresh() }
+    }
+
+    // MARK: Saving
+
+    private func cannot(_ what: String, _ error: any Error) { if cannotSave.insert(what).inserted { troubles.append("Your \(what) cannot be saved. You can go on playing, but new steps may be lost. \(error.localizedDescription)") } }
+    /// Many quick steps are saved together a moment later.
+    private func saveSoon() {
+        isUnsaved = true
+        guard saving == nil else { return }
+        saving = Task { [weak self] in try? await Task.sleep(for: .seconds(0.4)); guard !Task.isCancelled else { return }; self?.save() }
+    }
+    func save() {
+        saving?.cancel(); saving = nil
+        if isUnsaved { do { try villageShelf.save(realm); isUnsaved = false; cannotSave.remove("village") } catch { cannot("village", error) } }
+        if isChronicleUnsaved { do { try chronicleShelf.save(chronicle); isChronicleUnsaved = false; cannotSave.remove("battles") } catch { cannot("battles", error) } }
+    }
+    /// The window is left, closed, or the app ends.
+    func leave() {
+        isHolding = false
+        if let f = fight, f.isRunning { f.isPaused = true; refresh() }
+        noteRaid()
+        passTime()
+        isUnsaved = true
+        save()
+    }
+    private func noteRaid() {
+        guard let f = fight, realm.raid != nil else { return }
+        if case .raid = f.kind, f.isBegun { realm.note(f.battle); isUnsaved = true }
+        if f.kind == .defence { realm.note(step: f.battle.step); isUnsaved = true }
+    }
+
+    // MARK: Time
+
+    private func runClock() {
+        clock?.invalidate(); clock = nil
+        passTime()
+        guard isWatched else { return }
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
+        t.tolerance = 0.2
+        RunLoop.main.add(t, forMode: .common)
+        clock = t
+    }
+    func tick() {
+        passTime()
+        // Raiders come only while nothing else is going on
+        guard isVillageShown, fight == nil, plan == nil, hand == nil, !areRaidersNear, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
+        if realm.play(1) { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
+    }
+    private func passTime() {
+        let p = realm.pass(to: now())
+        if !p.done.isEmpty { done(p.done) }
+        // What the quarries bring is worked out from the time anyway, so it need not be written every second
+        if p.stone + p.honey > 0 { isUnsaved = true }
+        if !p.done.isEmpty { saveSoon() }
+        if !realm.jobs.isEmpty || !p.done.isEmpty, isVillageShown { refresh() }
+    }
+    private func done(_ what: [Realm.Job.What]) {
+        for w in what {
+            switch w {
+            case .building(let id): if let b = realm.base.building(id) { say("\(b.kind.name) is now level \(b.level).", .done) }
+            case .troop(let t): say("\(t.name): now rank \(realm.ranks[t.number]).", .done)
+            }
+        }
+        refresh()
+    }
+    private func pageChanged() {
+        closeNotice()
+        hover = nil; question = nil; isHolding = false
+        if page != .village { hand = nil; spot = nil }
+        cursor = nil
+        // A battle that nobody sees waits
+        if let f = fight, f.page != page {
+            if f.isRunning { f.isPaused = true }
+            noteRaid()
+            // Nothing is lost with these
+            if !isRaidOn { fight = nil }
+            save()
+        }
+        refresh()
+        field.fit()
+    }
+
+    // MARK: The village
+
+    private func attempt(_ sound: Sound, _ work: () throws -> Void) -> Bool {
+        do { try work() } catch { say((error as? Realm.Refusal)?.text ?? "This cannot be done.", .no); return false }
+        self.sound(sound)
+        saveSoon()
+        refresh()
+        return true
+    }
+    func choose(_ k: Kind) {
+        if let r = realm.whyNotBuild(k) { say(r.text, .no); return }
+        picked = nil
+        hand = .placing(k)
+        panel = nil
+        spot = firstPlace(k)
+        cursor = spot
+        sound(.tap)
+        say(k == .wall ? "Click or draw to set walls. Esc ends it." : "Click where the \(k.name) shall stand. Esc puts it away.")
+        refresh()
+        takeKeys()
+    }
+    /// The free place nearest to the Keep.
+    func firstPlace(_ k: Kind, without id: Int? = nil) -> Spot? { freePlaces(k, without: id).first }
+    private func freePlaces(_ k: Kind, without id: Int? = nil) -> [Spot] {
+        let base = plan?.base ?? realm.base
+        return Base.land.flatMap { y in Base.land.map { Spot($0, y) } }.filter { base.fits(k, at: $0, without: id) }.sorted { a, b in
+            func far(_ s: Spot) -> Int { let x = s.x * 2 + k.size - 32, y = s.y * 2 + k.size - 32; return x * x + y * y }
+            return (far(a), a) < (far(b), b)
+        }
+    }
+    private func put(at s: Spot) {
+        switch hand {
+        case .placing(let k):
+            let isOver = !attempt(.build) { try realm.build(k, at: s) }
+            if isOver { return }
+            // Walls go on, everything else once
+            if k == .wall { if let r = realm.whyNotBuild(.wall) { letGo(); say(r.text) } } else { hand = nil; spot = nil; cursor = nil; if let b = realm.base.building(at: s) { picked = .building(b.id) }; refresh() }
+        case .moving(let id):
+            if plan != nil {
+                guard let k = plan!.base.building(id)?.kind, plan!.base.fits(k, at: s, without: id) else { say(Realm.Refusal.place.text, .no); return }
+                plan!.change { b in if let n = b.buildings.firstIndex(where: { $0.id == id }) { b.buildings[n].at = s } }
+                sound(.build)
+            } else if !attempt(.build, { try realm.move(id, to: s) }) { return }
+            hand = nil; spot = nil
+            refresh()
+        case nil: break
+        }
+    }
+    func startMoving(_ id: Int) { hand = .moving(id); spot = realm.base.building(id)?.at; cursor = spot; sound(.tap); refresh(); say("Click where it shall stand. Esc leaves it."); takeKeys() }
+    func raise(_ id: Int) {
+        guard attempt(.build, { try realm.raise(id) }) else { return }
+        if !settings.hasTimes { done(realm.finishJobs()); saveSoon() }
+    }
+    func raiseWalls() { if attempt(.build, { try realm.raiseWalls() }) { say("All walls are now level \(realm.base.wallLevel).", .done) } }
+    func takeWall() {
+        guard case .wall(let s)? = picked else { return }
+        realm.removeWall(s)
+        picked = nil
+        sound(.tap); saveSoon(); refresh()
+    }
+    func pick(_ p: FieldLook.Pick?) {
+        guard plan == nil else { return }
+        if p != nil { panel = nil }
+        picked = p
+        if p != nil { sound(.tap) }
+        refresh()
+    }
+    /// Esc: one thing after the other.
+    func letGo() {
+        if question != nil { question = nil; return }
+        if hand != nil || isDragging { hand = nil; spot = nil; isDragging = false; cursor = nil } else if picked != nil { picked = nil } else if panel != nil { panel = nil } else if notice != nil { closeNotice() } else { cursor = nil }
+        refresh()
+    }
+    func follow(_ a: Realm.Advice) {
+        switch a {
+        case .build(let k): choose(k)
+        case .raise(let id): pick(.building(id)); if let b = realm.base.building(id) { field.reveal(b.at) }
+        case .walls: if let w = realm.base.walls.min() { pick(.wall(w)) }
+        case .train: panel = .army
+        case .smith: panel = .smithy
+        case .raid(let n): target = n > 0 ? .village(n) : .endless(number: Int(start() % 999_999) + 1, strength: realm.level); page = .raids
+        case .wait: break
+        }
+    }
+
+    // MARK: Troops
+
+    func train(_ t: Troop) { _ = attempt(.train) { try realm.train(t) } }
+    func train(_ h: Help) { _ = attempt(.train) { try realm.train(h) } }
+    func dismiss(_ t: Troop) { realm.dismiss(t); sound(.tap); saveSoon() }
+    func dismiss(_ h: Help) { realm.dismiss(h); sound(.tap); saveSoon() }
+    func trainAgain() { let n = realm.trainAgain(); if n > 0 { sound(.train); saveSoon() } else { say("Nothing more fits, or there is not enough honey.", .no) } }
+    func raise(_ t: Troop) {
+        guard attempt(.build, { try realm.raise(t) }) else { return }
+        if !settings.hasTimes { done(realm.finishJobs()); saveSoon() }
+    }
+
+    // MARK: Planning
+
+    func startPlan() {
+        panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil
+        plan = Plan(base: realm.base, start: realm.base)
+        sound(.tap); refresh(); takeKeys()
+    }
+    func planUndo() { guard plan != nil, let b = plan!.undo.popLast() else { return }; plan!.redo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
+    func planRedo() { guard plan != nil, let b = plan!.redo.popLast() else { return }; plan!.undo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
+    func planWalls(_ on: Bool) { plan?.isWalls = on; hand = nil; spot = nil; refresh() }
+    func planTakeAllWalls() { plan?.change { $0.walls = [] }; plan?.isWalls = true; sound(.tap); refresh() }
+    func endPlan(uses: Bool, isSure: Bool = false) {
+        guard let p = plan else { return }
+        if !uses, p.base != p.start, !isSure { question = .dropPlan; return }
+        question = nil
+        if uses, !attempt(.done, { try realm.take(plan: p.base) }) { return }
+        plan = nil; hand = nil; spot = nil; cursor = nil
+        if uses { say(p.inHand > 0 ? "Your village stands as planned. \(p.inHand) walls went back for \(p.inHand * Realm.wallPrice) stone." : "Your village stands as planned.") }
+        refresh()
+    }
+
+    // MARK: Battles
+
+    /// A raid that counts must end before anything else is fought.
+    private func isFree() -> Bool {
+        guard isRaidOn else { return true }
+        say("Your troops are still out on a raid. End it first.", .no)
+        return false
+    }
+    static func title(_ t: Realm.Target) -> String { switch t { case .village(let n): Campaign.villages.indices.contains(n - 1) ? Campaign.villages[n - 1].name : "Raid"; case .endless(let n, let s): "Village \(n), strength \(s)"; case .home: "Raiders at home" } }
+    /// The land a village lies in; the player's own lies in the vale.
+    static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
+    private func open(_ f: Fight) {
+        fight = f
+        closeNotice()
+        panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; question = nil
+        page = f.page
+        refresh()
+        field.fit()
+        takeKeys()
+    }
+    func scout(_ t: Realm.Target) {
+        guard isFree(), let s = realm.setup(t) else { return }
+        open(Fight(.raid(t), page: .raids, title: Self.title(t), battle: Battle(s)))
+        sound(.tap)
+        if !s.army.canFight { say("You have no troops yet. You can look round; train some in your village first.") }
+    }
+    func practise() {
+        guard isFree(), let s = realm.setup(.home) else { return }
+        guard s.army.canFight else { panel = .army; say("Train some troops first. Practice costs none of them.", .no); return }
+        open(Fight(.practice, page: .village, title: "Practice", battle: Battle(s)))
+    }
+    func startLesson(_ n: Int) {
+        guard isFree(), let l = Lesson.all.first(where: { $0.id == n }) else { return }
+        settings.hasSeenLesson = true
+        open(Fight(.lesson(n), page: .learn, title: l.title, battle: Battle(l.setup)))
+    }
+    func watch(_ e: Chronicle.Entry) {
+        guard isFree() else { return }
+        guard e.replay.isCurrent else { say("This battle was fought by older rules and cannot be shown any more.", .no); return }
+        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target), replay: e.replay)
+        f.speed = settings.speed
+        open(f)
+    }
+    func meetRaiders() {
+        guard isFree(), plan == nil else { return }
+        areRaidersNear = false
+        passTime()
+        guard let r = realm.beginAttack(start()) else { return }
+        isUnsaved = true; save()
+        open(Fight(.defence, page: .village, title: "Raiders at home", replay: r))
+        sound(.horn)
+    }
+    func sendRaidersAway() { areRaidersNear = false; realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }
+    /// A raid that was going on when the app ended.
+    private func resume() {
+        guard let r = realm.raid else { return }
+        let f: Fight
+        if r.target == .home {
+            guard let whole = realm.attack else { return }
+            f = Fight(.defence, page: .village, title: "Raiders at home", replay: whole, from: r.replay.step)
+        } else { f = Fight(.raid(r.target), page: .raids, title: Self.title(r.target), battle: r.replay.battle(at: r.replay.step)); f.isBegun = true }
+        f.isPaused = true
+        open(f)
+        if f.isAtEnd { finish() } else { notice = "This battle was going on when you left. Go on whenever you like." }
+    }
+
+    /// Where the pointer is, in the field. Does nothing for replays.
+    func order(_ x: Double, _ y: Double) {
+        guard let f = shownBattle, f.isLive, !f.isDone, question == nil else { return }
+        guard let c = f.choice else { say("Choose a troop below first.", .no); return }
+        // A click on a covered field only goes on
+        if f.isPaused { pause(); return }
+        let px = Int(x * 1000), py = Int(y * 1000), isFirst = !f.isBegun
+        // Helps make sense only once somebody is there
+        if isFirst, case .help = c { say("Land some troops first.", .no); return }
+        let r: Battle.Refusal? = switch c { case .troop(let t): f.give(.land(t), x: px, y: py); case .help(let h): f.give(.help(h), x: px, y: py) }
+        switch r {
+        case nil:
+            if case .raid(let t) = f.kind {
+                if isFirst { guard realm.begin(t, f.battle) else { fight = nil; say("Your army has changed. Look at the village again.", .no); refresh(); return }; isUnsaved = true; save() } else { realm.note(f.battle); saveSoon() }
+            }
+            switch c {
+            case .troop(let t): sound(.land); if f.battle.left[t] == 0 { nextChoice(f) }
+            case .help(let h): sound(.help); happen(f.battle.events.filter { if case .fell = $0 { true } else { false } }, f.battle); if f.battle.left[h] == 0 { nextChoice(f) }
+            }
+        case .place?: say(isHelp(c) ? "Outside the field." : "Too near to the village. Land outside the white line.", .no); isHolding = false
+        case Battle.Refusal.none?: say("None of these are left.", .no); isHolding = false; nextChoice(f)
+        case .over?: break
+        }
+        refresh()
+    }
+    private func isHelp(_ c: Fight.Choice) -> Bool { if case .help = c { true } else { false } }
+    private func nextChoice(_ f: Fight) {
+        isHolding = false
+        f.choice = Troop.allCases.first { f.battle.left[$0] > 0 }.map { .troop($0) } ?? Help.allCases.first { f.battle.left[$0] > 0 }.map { .help($0) }
+        refresh()
+    }
+    func choose(_ c: Fight.Choice) {
+        guard let f = shownBattle, f.isLive else { return }
+        let n = switch c { case .troop(let t): f.battle.left[t]; case .help(let h): f.battle.left[h] }
+        guard n > 0 else { say("None of these are left.", .no); return }
+        f.choice = c
+        sound(.tap)
+        refresh()
+        takeKeys()
+    }
+    func pause() { guard let f = shownBattle, f.isBegun, !f.isDone else { return }; f.isPaused.toggle(); if f.isPaused { noteRaid(); save() }; refresh() }
+    func callHome(isSure: Bool = false) {
+        guard let f = shownBattle, !f.isDone else { return }
+        if !f.isBegun { close(); return }
+        if !f.isLive { if f.kind == .defence { f.go(to: Rules.longest); finish() } else { close() }; return }
+        if !isSure, case .raid = f.kind { question = .callHome; f.isPaused = true; noteRaid(); refresh(); return }
+        question = nil
+        _ = f.give(.home)
+        finish()
+    }
+    func seek(_ step: Int) { guard let f = shownBattle, case .replay = f.kind else { return }; f.go(to: step); field.field.end(); refresh(); if f.isAtEnd { finish() } }
+    /// Every frame, while something moves.
+    func frame(_ seconds: Double) {
+        if let f = shownBattle, f.isRunning {
+            if isHolding, let p = pointer { sinceLanding += seconds; while sinceLanding > 0.1, isHolding { sinceLanding -= 0.1; order(p.0, p.1) } }
+            f.pass(seconds) { happen($0, $1) }
+            field.field.draw(f.battle, before: f.before, part: f.part)
+            sinceNote += seconds
+            if sinceNote > 5 { sinceNote = 0; noteRaid(); if isUnsaved { saveSoon() } }
+            if f.battle.isOver || f.isAtEnd { finish() }
+        }
+        field.rest()
+    }
+    private func happen(_ events: [Battle.Event], _ b: Battle) {
+        guard !events.isEmpty else { return }
+        field.field.happen(events, b)
+        for e in events {
+            switch e {
+            case .fell(let n): sound(b.pieces[n].kind == .wall ? .stone : .fall); if b.pieces[n].kind == .keep { announce("The Keep has fallen.") }
+            case .shot(.nest, _): sound(.shot)
+            case .shot(.thrower, _), .shot(.kite, _): sound(.stone)
+            case .burst: sound(.thud)
+            default: break
+            }
+        }
+    }
+    /// The battle is over: what was won is stored in the same step.
+    private func finish() {
+        guard let f = fight, !f.isDone else { return }
+        isHolding = false
+        switch f.kind {
+        case .raid:
+            if let r = realm.settle(f.battle) {
+                f.report = r
+                chronicle.add(r, Replay(f.battle), date: now())
+                isChronicleUnsaved = true
+                if case .village(let n) = r.target, r.newStars > 0, realm.starCount(n) == r.newStars, n < Campaign.villages.count { target = .village(n + 1) }
+            }
+            isUnsaved = true; save()
+        case .defence:
+            if let whole = f.whole, let r = realm.settleAttack() {
+                f.report = r
+                var seen = whole; seen.step = f.battle.step
+                chronicle.add(r, seen, date: now())
+                isChronicleUnsaved = true
+            }
+            isUnsaved = true; save()
+        case .practice, .lesson, .replay: break
+        }
+        f.isDone = true
+        f.isPaused = false
+        f.look()
+        question = nil
+        let o = f.battle.outcome, isGood = switch f.kind { case .defence: !o.keep; case .replay(let e): e.target == .home ? !o.keep : o.isWin; default: o.isWin }
+        if case .replay = f.kind {} else { sound(isGood ? .win : .lose) }
+        announce("The battle is over. \(o.stars) \(o.stars == 1 ? "star" : "stars"), \(o.share) percent.")
+        refresh()
+    }
+    func close() {
+        guard fight != nil, !isRaidOn else { return }
+        fight = nil
+        question = nil
+        cursor = nil
+        refresh()
+        field.fit()
+    }
+    func watchAgain() {
+        guard let f = fight, f.isDone else { return }
+        if case .replay = f.kind { f.go(to: 0); f.isPaused = false; field.field.end(); refresh(); return }
+        if let r = f.report, let e = chronicle.entries.first(where: { $0.id == r.id }) { close(); watch(e) }
+    }
+    func tryAgain() {
+        guard let f = fight, f.isDone else { return }
+        switch f.kind { case .lesson(let n): startLesson(n); case .practice: practise(); default: break }
+    }
+
+    // MARK: The field's mouse and keys
+
+    private func takeKeys() { DispatchQueue.main.async { [field] in field.window?.makeFirstResponder(field) } }
+    private func wire() {
+        field.field.onFrame = { [weak self] in self?.frame($0) }
+        field.onPress = { [weak self] in self?.press($0, $1) ?? .pan }
+        field.onDrag = { [weak self] in self?.drag($0, $1) }
+        field.onRelease = { [weak self] in self?.release($0, $1, $2) }
+        field.onHover = { [weak self] in self?.hovered($0, $1) }
+        field.onKey = { [weak self] in self?.key($0) ?? false }
+        field.places = { [weak self] in self?.places ?? [] }
+        field.onPlace = { [weak self] in self?.place($0) }
+        field.title = { [weak self] in self?.fieldTitle ?? "Field" }
+    }
+    private static func spot(_ x: Double, _ y: Double) -> Spot { Spot(Int(x.rounded(.down)), Int(y.rounded(.down))) }
+    /// The upper corner of something whose middle is under the pointer.
+    private static func corner(_ k: Kind, _ x: Double, _ y: Double) -> Spot { spot(x - Double(k.size - 1) / 2, y - Double(k.size - 1) / 2) }
+    private func handKind() -> Kind? { switch hand { case .placing(let k): k; case .moving(let id): (plan?.base ?? realm.base).building(id)?.kind; case nil: nil } }
+
+    private func press(_ x: Double, _ y: Double) -> FieldView.Press {
+        cursor = nil
+        if let f = shownBattle {
+            guard f.isLive, !f.isDone, f.choice != nil else { return .pan }
+            pointer = (x, y); sinceLanding = -0.25
+            if case .troop? = f.choice { isHolding = true }
+            order(x, y)
+            return .hold
+        }
+        guard question == nil else { return .pan }
+        let s = Self.spot(x, y)
+        if plan != nil {
+            if plan!.isWalls { isLaying = true; isTaking = plan!.base.walls.contains(s); lay(s); return .hold }
+            if hand != nil { return .pan }
+            if let b = plan!.base.building(at: s) { hand = .moving(b.id); spot = b.at; isDragging = true; refresh(); return .hold }
+            return .pan
+        }
+        if hand == .placing(.wall) { isLaying = true; isTaking = false; if realm.base.fits(.wall, at: s) { put(at: s) } else { say(Realm.Refusal.place.text, .no) }; return .hold }
+        if hand == nil, case .building(let id)? = picked, realm.base.building(id)?.covers(s) == true { isDragging = true; return .hold }
+        return .pan
+    }
+    private func lay(_ s: Spot) {
+        guard plan != nil else { return }
+        if isTaking { if plan!.base.walls.contains(s) { plan!.change { $0.walls.remove(s) }; sound(.tap) } } else if plan!.inHand > 0, plan!.base.fits(.wall, at: s) { plan!.change { $0.walls.insert(s) }; sound(.build) } else if !isDragging, plan!.inHand == 0 { say("No walls are in your hand. Click a wall to take it up.", .no); isLaying = false }
+        refresh()
+    }
+    private func drag(_ x: Double, _ y: Double) {
+        let s = Self.spot(x, y)
+        if shownBattle != nil { pointer = (x, y); return }
+        if isLaying {
+            if plan != nil { if plan!.inHand > 0 || isTaking { lay(s) } } else if hand == .placing(.wall), realm.base.fits(.wall, at: s) { put(at: s) }
+            return
+        }
+        guard isDragging else { return }
+        if hand == nil, case .building(let id)? = picked { hand = .moving(id) }
+        if let k = handKind() { let c = Self.corner(k, x, y); if c != spot { spot = c; refresh() } }
+    }
+    private func release(_ x: Double, _ y: Double, _ isClick: Bool) {
+        isHolding = false
+        defer { isLaying = false; isDragging = false }
+        if shownBattle != nil || isLaying { return }
+        let s = Self.spot(x, y)
+        if isDragging {
+            if isClick { if plan != nil { spot = nil; hand = nil }; if plan == nil { hand = nil; pick(nil) }; refresh(); return }
+            if let to = spot, hand != nil { put(at: to); hand = nil; spot = nil; refresh() }
+            return
+        }
+        guard isClick, question == nil else { return }
+        if let k = handKind() { let c = Self.corner(k, x, y); spot = c; put(at: c); refresh(); return }
+        guard plan == nil else { return }
+        if let b = realm.base.building(at: s) { pick(.building(b.id)) } else if realm.base.walls.contains(s) { pick(.wall(s)) } else { picked = nil; panel = nil; refresh() }
+    }
+    private func hovered(_ x: Double, _ y: Double) {
+        let s = Self.spot(x, y)
+        if shownBattle == nil, let k = handKind(), !isDragging { let c = Self.corner(k, x, y); if c != spot { spot = c; cursor = nil; refresh() } }
+        let base = shownBattle?.battle.setup.base ?? plan?.base ?? realm.base
+        let text = base.building(at: s).map { "\($0.kind.name), level \($0.level)" } ?? (base.walls.contains(s) ? "Wall, level \(base.wallLevel)" : nil)
+        if text != hover { hover = text }
+    }
+    private func key(_ k: FieldView.Key) -> Bool {
+        if question != nil { if case .escape = k { question = nil; return true }; return false }
+        let f = shownBattle
+        switch k {
+        case .arrow(let dx, let dy):
+            let c = cursor ?? spot ?? Spot(f == nil ? 14 : 2, f == nil ? 20 : 16), n = Spot(min(31, max(0, c.x + dx)), min(31, max(0, c.y + dy)))
+            cursor = n
+            if f == nil, hand != nil { spot = n }
+            field.reveal(n)
+            refresh()
+            if let b = (f?.battle.setup.base ?? plan?.base ?? realm.base).building(at: n) { announce("\(b.kind.name), level \(b.level)") }
+        case .enter:
+            if let f { if f.isDone { return false }; guard let c = cursor else { cursor = Spot(2, 16); refresh(); return true }; order(Double(c.x) + 0.5, Double(c.y) + 0.5); return true }
+            if hand != nil { if let s = spot { put(at: s) }; return true }
+            guard let c = cursor else { return false }
+            if plan != nil { if plan!.isWalls { isTaking = plan!.base.walls.contains(c); lay(c) } else if let b = plan!.base.building(at: c) { hand = .moving(b.id); spot = b.at; cursor = b.at; refresh() }; return true }
+            if let b = realm.base.building(at: c) { if picked == .building(b.id) { startMoving(b.id) } else { pick(.building(b.id)) } } else if realm.base.walls.contains(c) { pick(.wall(c)) }
+        case .tab(let d):
+            guard f == nil else { return false }
+            let all = (plan?.base ?? realm.base).buildings.sorted { ($0.at.x + $0.at.y, $0.at.x) < ($1.at.x + $1.at.y, $1.at.x) }, now = all.firstIndex { $0.at == cursor } ?? (d > 0 ? -1 : 0), b = all[(now + d + all.count) % all.count]
+            guard hand == nil else { return true }
+            cursor = b.at; field.reveal(b.at); refresh(); announce("\(b.kind.name), level \(b.level)")
+        case .number(let n):
+            guard let f, f.isLive else { return false }
+            if n <= 8 { choose(.troop(Troop.allCases[n - 1])) } else { choose(.help(Help.allCases[n - 9])) }
+        case .space: guard f != nil else { return false }; pause()
+        case .escape: if let f { if f.isDone { close() } else if !f.isBegun || { if case .replay = f.kind { true } else { false } }() { close() } else { return false } } else if plan != nil, hand == nil { endPlan(uses: false) } else { letGo() }
+        case .delete: guard f == nil, plan == nil, case .wall? = picked else { return false }; takeWall()
+        }
+        return true
+    }
+
+    // MARK: VoiceOver
+
+    /// Where something lies, seen from the middle.
+    static func side(_ x: Double, _ y: Double) -> String {
+        let p = Iso.point(x - 16, y - 16)
+        if hypot(p.x, p.y * 2) < 90 { return "in the middle" }
+        let n = Int((atan2(p.y * 2, p.x) / (.pi / 4)).rounded() + 8) % 8
+        return ["right", "upper right", "top", "upper left", "left", "lower left", "bottom", "lower right"][n]
+    }
+    private var fieldTitle: String {
+        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) troops on the field, \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
+        return plan != nil ? "Plan of your village" : "Your village, Keep level \(realm.level)"
+    }
+    private var places: [FieldPlace] {
+        if let f = shownBattle {
+            guard f.isLive, !f.isDone, let c = f.choice else { return [] }
+            if case .help(let h) = c {
+                guard let m = crowd(f.battle) else { return [] }
+                return [FieldPlace(id: "help", words: "Use \(h.name) on the largest group, \(Self.side(m.0, m.1))", x: m.0, y: m.1, size: 2)]
+            }
+            guard case .troop(let t) = c else { return [] }
+            return stride(from: 0, to: 16, by: 2).compactMap { d in Captain.spot(f.battle.setup.base, d).map { let x = Double($0.0) / 1000, y = Double($0.1) / 1000; return FieldPlace(id: "land \(d)", words: "Land \(t.name), \(Self.side(x, y))", x: x, y: y, size: 1.5) } }
+        }
+        let base = plan?.base ?? realm.base
+        if let k = handKind() {
+            var id: Int?
+            if case .moving(let n)? = hand { id = n }
+            var seen: [String: Spot] = [:], order: [String] = []
+            for s in freePlaces(k, without: id) { let w = Self.side(Double(s.x) + Double(k.size) / 2, Double(s.y) + Double(k.size) / 2); if seen[w] == nil { seen[w] = s; order.append(w); if order.count == 9 { break } } }
+            return order.map { w in let s = seen[w]!; return FieldPlace(id: "put \(s.x) \(s.y)", words: "Put the \(k.name) here, \(w)", x: Double(s.x) + Double(k.size) / 2, y: Double(s.y) + Double(k.size) / 2, size: Double(k.size)) }
+        }
+        return base.buildings.map { b in
+            let x = Double(b.at.x) + Double(b.kind.size) / 2, y = Double(b.at.y) + Double(b.kind.size) / 2
+            return FieldPlace(id: "building \(b.id)", words: "\(b.kind.name), level \(b.level), \(Self.side(x, y))" + (plan == nil && realm.job(b.id) != nil ? ", being raised" : "") + (picked == .building(b.id) ? ", chosen" : ""), x: x, y: y, size: Double(b.kind.size))
+        }
+    }
+    private func crowd(_ b: Battle) -> (Double, Double)? {
+        let up = b.fighters.filter(\.isUp)
+        guard let f = up.max(by: { p, q in up.count { abs($0.x - p.x) + abs($0.y - p.y) < 3000 } < up.count { abs($0.x - q.x) + abs($0.y - q.y) < 3000 } }) else { return nil }
+        return (Double(f.x) / 1000, Double(f.y) / 1000)
+    }
+    private func place(_ id: String) {
+        let w = id.split(separator: " ")
+        switch w.first {
+        case "building": if let n = Int(w[1]) { if plan != nil { hand = .moving(n); spot = plan!.base.building(n)?.at; refresh() } else { pick(.building(n)) } }
+        case "put": if let x = Int(w[1]), let y = Int(w[2]) { spot = Spot(x, y); put(at: Spot(x, y)) }
+        case "land", "help": if let p = places.first(where: { $0.id == id }) { order(p.x, p.y) }
+        default: break
+        }
+    }
+
+    #if DEBUG
+    /// Only for tests, pictures and measuring.
+    func set(_ r: Realm) { realm = r; target = .village(r.nextVillage ?? 30); refresh() }
+    func set(_ c: Chronicle) { chronicle = c }
+    func callRaiders() { areRaidersNear = true }
+    func addTrouble(_ t: String) { troubles.append(t) }
+    #endif
+}

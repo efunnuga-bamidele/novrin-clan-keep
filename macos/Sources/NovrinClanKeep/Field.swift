@@ -1,0 +1,531 @@
+import AppKit
+import KeepCore
+import SpriteKit
+
+/// What the field shows apart from a battle.
+struct FieldLook: Equatable {
+    struct Ghost: Equatable { var kind: Kind, level: Int, at: Spot, isGood: Bool, id: Int? }
+    enum Pick: Equatable { case building(Int), wall(Spot) }
+    var land = Land.vale, isLight = true, isFoe = false
+    var base = Base()
+    var picked: Pick?
+    /// Shares of the work that is done, by building.
+    var work: [Int: Double] = [:]
+    var hasGrid = false, showsReach = false
+    var ghost: Ghost?
+    var cursor: Spot?
+}
+
+/// Where SpriteKit draws. Every picture is made in code for the size it is seen at.
+@MainActor final class FieldScene: SKScene {
+    private var textures: [String: (SKTexture, CGSize, CGPoint)] = [:]
+    /// Pixels to a point of the drawings.
+    private(set) var sharpness = 2.0
+    private(set) var look = FieldLook()
+    private let lens = SKCameraNode()
+    private let ground = SKNode(), plants = SKNode(), houses = SKNode(), marks = SKNode(), action = SKNode()
+    private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
+    private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
+    var onFrame: ((Double) -> Void)?
+    var isCalm: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    private var last: TimeInterval?
+
+    override init() {
+        super.init(size: CGSize(width: 800, height: 500))
+        scaleMode = .resizeFill
+        anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        camera = lens
+        addChild(lens)
+        for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func update(_ now: TimeInterval) {
+        let t = last.map { min(0.25, max(0, now - $0)) } ?? 0
+        last = now
+        onFrame?(t)
+    }
+    func forgetTime() { last = nil }
+
+    // MARK: Camera
+
+    var zoom: Double { get { 1 / Double(lens.xScale) } set { lens.setScale(1 / newValue) } }
+    var middle: CGPoint { get { lens.position } set { lens.position = newValue } }
+
+    // MARK: Pictures
+
+    private func texture(_ key: String, _ make: () -> Picture) -> (SKTexture, CGSize, CGPoint) {
+        if let t = textures[key] { return t }
+        let p = make(), t = SKTexture(cgImage: p.image)
+        let r = (t, p.size, p.anchor)
+        textures[key] = r
+        return r
+    }
+    private func sprite(_ key: String, _ make: () -> Picture) -> SKSpriteNode { let n = SKSpriteNode(); dress(n, key, make); return n }
+    private func dress(_ n: SKSpriteNode, _ key: String, _ make: () -> Picture) {
+        let t = texture(key, make)
+        n.texture = t.0; n.size = t.1; n.anchorPoint = t.2
+    }
+    private var isNight: Bool { !look.isLight }
+    private func soft(_ name: String, _ k: RGB, _ size: Double = 32) -> SKSpriteNode {
+        sprite("soft \(name)") { Picture.draw(CGRect(x: -size, y: -size, width: size * 2, height: size * 2), scale: 1.5, isNight: false) { g in
+            let c = CGGradient(colorsSpace: nil, colors: [g.color(k, 0.95), g.color(k, 0.5), g.color(k, 0)] as CFArray, locations: [0, 0.45, 1])!
+            g.c.drawRadialGradient(c, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: size, options: [])
+        } }
+    }
+
+    // MARK: The village
+
+    /// Draws what changed. `isWhole`: everything anew, for another size, land or light.
+    func show(_ new: FieldLook, sharpness s: Double) {
+        let isWhole = new.land != look.land || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
+        look = new
+        sharpness = s
+        if isWhole {
+            textures.removeAll()
+            shown.values.forEach { $0.node.removeFromParent() }
+            shown = [:]
+            works.values.forEach { $0.0.removeFromParent() }
+            works = [:]
+            plant()
+            dressFight()
+        }
+        if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
+        if fight == nil { build() } else { shown.values.forEach { $0.node.removeFromParent() }; shown = [:]; works.values.forEach { $0.0.removeFromParent() }; works = [:] }
+        mark()
+    }
+    private func plant() {
+        backgroundColor = NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(GroundArt.look(look.land).around))!
+        ground.removeAllChildren()
+        plants.removeAllChildren()
+        let land = look.land, night = isNight, s = sharpness
+        ground.addChild(sprite("ground") { GroundArt.ground(land, scale: min(1.25, max(0.6, s)), isNight: night) })
+        let all = GroundArt.places(land, 1)
+        for p in all.inside + all.outside {
+            let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, scale: s, isNight: night) }
+            n.position = Iso.point(p.x, p.y)
+            let isInside = p.x > 0 && p.y > 0 && p.x < 32 && p.y < 32
+            if isInside { n.setScale(0.8); n.zPosition = -50 + (p.x + p.y) * 0.1; n.alpha = 0.85 } else { n.zPosition = (p.x + p.y) * 10 }
+            plants.addChild(n)
+        }
+    }
+    static func z(_ kind: Kind, _ at: Spot) -> Double { Double(at.x + at.y + kind.size) * 10 }
+    private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe; return sprite("\(k) \(level)") { BuildingArt.picture(k, level: level, isFoe: foe, scale: s, isNight: night) } }
+    private func wall(_ level: Int, _ mask: Int) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("wall \(level) \(mask)") { BuildingArt.wall(level, mask, scale: s, isNight: night) } }
+    static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }
+
+    private func build() {
+        var wanted = Set<String>()
+        func want(_ id: String, _ key: String, _ at: Spot, _ z: Double, _ make: () -> SKSpriteNode) {
+            wanted.insert(id)
+            if let n = shown[id] {
+                if n.key == key { n.node.position = Iso.point(Double(at.x), Double(at.y)); n.node.zPosition = z; return }
+                n.node.removeFromParent()
+            }
+            let n = make()
+            n.position = Iso.point(Double(at.x), Double(at.y))
+            n.zPosition = z
+            houses.addChild(n)
+            shown[id] = (key, n)
+        }
+        for b in look.base.buildings where look.ghost?.id != b.id { want("b\(b.id)", "\(b.kind) \(b.level)", b.at, Self.z(b.kind, b.at)) { house(b.kind, b.level) } }
+        let walls = look.base.walls
+        for s in walls { let m = Self.mask(s, walls.contains); want("w\(s.x).\(s.y)", "\(look.base.wallLevel) \(m)", s, Self.z(.wall, s)) { wall(look.base.wallLevel, m) } }
+        for (id, n) in shown where !wanted.contains(id) { n.node.removeFromParent(); shown[id] = nil }
+        for (id, w) in works where look.work[id] == nil || look.ghost?.id == id { w.0.removeFromParent(); works[id] = nil }
+        for (id, part) in look.work {
+            guard let b = look.base.building(id), look.ghost?.id != id else { continue }
+            if works[id] == nil {
+                let s = sharpness, night = isNight, n = sprite("scaffold \(b.kind.size)") { BuildingArt.scaffold(b.kind.size, scale: s, isNight: night) }
+                let back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.8), size: CGSize(width: 58, height: 9)), bar = SKSpriteNode(color: NSColor(srgbRed: 1, green: 0.8, blue: 0.3, alpha: 1), size: CGSize(width: 54, height: 5))
+                back.position = CGPoint(x: 0, y: Double(-b.kind.size) * 16 + 58); back.zPosition = 5000
+                bar.anchorPoint = CGPoint(x: 0, y: 0.5); bar.position = CGPoint(x: -27, y: 0); bar.zPosition = 1
+                back.addChild(bar); n.addChild(back); houses.addChild(n)
+                works[id] = (n, bar)
+            }
+            works[id]!.0.position = Iso.point(Double(b.at.x), Double(b.at.y))
+            works[id]!.0.zPosition = Self.z(b.kind, b.at) + 1
+            works[id]!.1.xScale = max(0.02, part)
+        }
+    }
+
+    // MARK: Marks
+
+    private func diamond(_ x: Double, _ y: Double, _ w: Double, _ d: Double) -> CGPath {
+        let p = CGMutablePath(); p.addLines(between: [Iso.point(x, y), Iso.point(x + w, y), Iso.point(x + w, y + d), Iso.point(x, y + d)]); p.closeSubpath(); return p
+    }
+    private func outline(_ path: CGPath, _ k: NSColor, _ width: Double, fill: NSColor = .clear, z: Double) -> SKShapeNode {
+        let n = SKShapeNode(path: path)
+        n.strokeColor = k; n.lineWidth = width / min(1, zoom); n.fillColor = fill; n.zPosition = z; n.isAntialiased = true; n.lineJoin = .round
+        return n
+    }
+    private func circle(_ x: Double, _ y: Double, _ r: Double, isDashed: Bool = false) -> CGPath {
+        let m = Iso.point(x, y), w = Iso.round(r), p = CGPath(ellipseIn: CGRect(x: m.x - w, y: m.y - w / 2, width: 2 * w, height: w), transform: nil)
+        return isDashed ? p.copy(dashingWithPhase: 0, lengths: [14, 10]) : p
+    }
+    private func reach(_ k: Kind, _ at: Spot, strong: Bool) {
+        guard let r = k.reach else { return }
+        let x = Double(at.x) + Double(k.size) / 2, y = Double(at.y) + Double(k.size) / 2
+        let color = k == .kite ? NSColor(srgbRed: 0.55, green: 0.8, blue: 1, alpha: strong ? 0.95 : 0.6) : NSColor(srgbRed: 1, green: 0.86, blue: 0.45, alpha: strong ? 0.95 : 0.55)
+        marks.addChild(outline(circle(x, y, r, isDashed: k == .kite), color, strong ? 2.4 : 1.5, fill: strong ? color.withAlphaComponent(0.08) : .clear, z: 6000))
+        if k.blind > 0 { marks.addChild(outline(circle(x, y, k.blind, isDashed: true), color, 1.5, z: 6000)) }
+    }
+    /// The line troops may not land behind.
+    private func border(_ landing: [Bool]) -> CGPath {
+        let p = CGMutablePath(), n = Rules.side
+        func free(_ x: Int, _ y: Int) -> Bool { x < 0 || y < 0 || x >= n || y >= n || landing[y * n + x] }
+        for y in 0..<n { for x in 0..<n where !free(x, y) {
+            let (a, b) = (Double(x), Double(y))
+            for (dx, dy, from, to) in [(-1, 0, (a, b), (a, b + 1)), (1, 0, (a + 1, b), (a + 1, b + 1)), (0, -1, (a, b), (a + 1, b)), (0, 1, (a, b + 1), (a + 1, b + 1))] where free(x + dx, y + dy) { p.move(to: Iso.point(from.0, from.1)); p.addLine(to: Iso.point(to.0, to.1)) }
+        } }
+        return p
+    }
+    private func mark() {
+        marks.removeAllChildren()
+        if look.hasGrid {
+            let p = CGMutablePath()
+            for n in Base.land.lowerBound...Base.land.upperBound { let v = Double(n), a = Double(Base.land.lowerBound), b = Double(Base.land.upperBound); p.move(to: Iso.point(v, a)); p.addLine(to: Iso.point(v, b)); p.move(to: Iso.point(a, v)); p.addLine(to: Iso.point(b, v)) }
+            marks.addChild(outline(p, NSColor(white: look.isLight ? 0.1 : 1, alpha: look.isLight ? 0.16 : 0.13), 1, z: -40))
+            marks.addChild(outline(diamond(3, 3, 26, 26), NSColor(white: 1, alpha: 0.6), 2, z: -39))
+        }
+        if let f = fight {
+            if f.showsBorder { marks.addChild(outline(border(f.landing), NSColor(srgbRed: 0.08, green: 0.12, blue: 0.2, alpha: 0.4), 5, z: -38.5)); marks.addChild(outline(border(f.landing), NSColor(srgbRed: 1, green: 0.95, blue: 0.85, alpha: 0.85), 2, z: -38)) }
+            if look.showsReach { for (n, b) in f.pieces.enumerated() where b.kind.isDefence && f.up[n] { reach(b.kind, b.at, strong: false) } }
+        } else if look.showsReach { for b in look.base.buildings { reach(b.kind, b.at, strong: false) } }
+        switch look.picked {
+        case .building(let id):
+            if let b = look.base.building(id), look.ghost?.id != id {
+                marks.addChild(outline(diamond(Double(b.at.x), Double(b.at.y), Double(b.kind.size), Double(b.kind.size)), .white, 3, fill: NSColor(white: 1, alpha: 0.18), z: -30))
+                reach(b.kind, b.at, strong: true)
+            }
+        case .wall(let s): marks.addChild(outline(diamond(Double(s.x), Double(s.y), 1, 1), .white, 3, fill: NSColor(white: 1, alpha: 0.25), z: 6001))
+        case nil: break
+        }
+        if let g = look.ghost {
+            let k = g.isGood ? NSColor(srgbRed: 0.45, green: 0.95, blue: 0.6, alpha: 1) : NSColor(srgbRed: 1, green: 0.4, blue: 0.35, alpha: 1), size = Double(g.kind.size)
+            marks.addChild(outline(diamond(Double(g.at.x), Double(g.at.y), size, size), k, 3, fill: k.withAlphaComponent(0.35), z: 6990))
+            let n = g.kind == .wall ? wall(g.level, Self.mask(g.at, look.base.walls.contains)) : house(g.kind, g.level)
+            n.position = Iso.point(Double(g.at.x), Double(g.at.y)); n.zPosition = 7000; n.alpha = 0.85
+            marks.addChild(n)
+            reach(g.kind, g.at, strong: true)
+            // Not by colour alone
+            let m = Iso.point(Double(g.at.x) + size, Double(g.at.y) + size), p = CGMutablePath()
+            if g.isGood { p.move(to: CGPoint(x: m.x - 9, y: m.y - 14)); p.addLine(to: CGPoint(x: m.x - 2, y: m.y - 21)); p.addLine(to: CGPoint(x: m.x + 10, y: m.y - 7)) } else { p.move(to: CGPoint(x: m.x - 8, y: m.y - 22)); p.addLine(to: CGPoint(x: m.x + 8, y: m.y - 6)); p.move(to: CGPoint(x: m.x + 8, y: m.y - 22)); p.addLine(to: CGPoint(x: m.x - 8, y: m.y - 6)) }
+            marks.addChild(outline(CGPath(ellipseIn: CGRect(x: m.x - 17, y: m.y - 31, width: 34, height: 34), transform: nil), k, 2, fill: NSColor(white: 0.08, alpha: 0.85), z: 7001)); marks.addChild(outline(p, k, 4, z: 7002))
+        }
+        if let c = look.cursor { marks.addChild(outline(diamond(Double(c.x) + 0.04, Double(c.y) + 0.04, 0.92, 0.92), NSColor(srgbRed: 1, green: 0.9, blue: 0.4, alpha: 1), 3.5, z: 7100)) }
+    }
+
+    // MARK: A battle
+
+    private struct Fighter { let node: SKSpriteNode, bar: SKSpriteNode, back: SKSpriteNode; var pose = -1, isGone = false }
+    private struct Drawn {
+        var pieces: [(kind: Kind, level: Int, at: Spot)], landing: [Bool], up: [Bool], health: [Int], isFoe: Bool
+        var showsBorder = false
+        var houses: [SKSpriteNode?] = [], bars: [SKSpriteNode?] = [], fighters: [Fighter] = [], shots: [SKSpriteNode] = [], rays: [Int: SKSpriteNode] = [:], circles: [SKShapeNode] = []
+    }
+    private var fight: Drawn?
+    var isFighting: Bool { fight != nil }
+    var fighterNodes: Int { action.children.count }
+
+    /// `isFoe`: the attackers are raiders, not the player's.
+    func begin(_ b: Battle, isFoe: Bool) {
+        end()
+        fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at) }, landing: b.landing, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
+        shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
+        works.values.forEach { $0.0.removeFromParent() }; works = [:]
+        dressFight()
+        mark()
+    }
+    func end() {
+        action.removeAllChildren()
+        fight = nil
+    }
+    func showBorder(_ on: Bool) { guard fight != nil, fight!.showsBorder != on else { return }; fight!.showsBorder = on; mark() }
+    private func dressFight() {
+        guard var f = fight else { return }
+        action.removeAllChildren()
+        f.houses = []; f.health = f.pieces.map { _ in -1 }; f.bars = f.pieces.map { _ in nil }; f.fighters = []; f.shots = []; f.rays = [:]; f.circles = []
+        fight = f
+        for n in f.pieces.indices { fight!.houses.append(nil); setPiece(n) }
+    }
+    private func setPiece(_ n: Int) {
+        guard let f = fight else { return }
+        f.houses[n]?.removeFromParent()
+        let p = f.pieces[n], node: SKSpriteNode
+        if p.kind == .wall {
+            guard f.up[n] else { fight!.houses[n] = nil; return }
+            node = wall(p.level, Self.mask(p.at) { s in f.pieces.indices.contains { f.pieces[$0].kind == .wall && f.up[$0] && f.pieces[$0].at == s } })
+        } else if f.up[n] { node = house(p.kind, p.level) } else { let s = sharpness, night = isNight; node = sprite("rubble \(p.kind.size)") { BuildingArt.rubble(p.kind.size, scale: s, isNight: night) } }
+        node.position = Iso.point(Double(p.at.x), Double(p.at.y))
+        node.zPosition = f.up[n] ? Self.z(p.kind, p.at) : -20
+        action.addChild(node)
+        fight!.houses[n] = node
+    }
+    private func puff(_ at: CGPoint, _ z: Double, _ size: Double, _ name: String = "dust", _ k: RGB = rgb(0xE8DEC8)) {
+        guard !isCalm(), action.children.count < 1500 else { return }
+        for i in 0..<4 {
+            let n = soft(name, k)
+            n.position = CGPoint(x: at.x + (Double(i) - 1.5) * size * 0.3, y: at.y + size * 0.1); n.zPosition = z; n.setScale(size / 90); n.alpha = 0.8
+            n.run(.sequence([.group([.scale(to: size / 34, duration: 0.55), .fadeOut(withDuration: 0.55), .moveBy(x: (Double(i) - 1.5) * size * 0.3, y: size * 0.3, duration: 0.55)]), .removeFromParent()]))
+            action.addChild(n)
+        }
+    }
+    func happen(_ events: [Battle.Event], _ b: Battle) {
+        guard fight != nil else { return }
+        var isChanged = false
+        for e in events {
+            switch e {
+            case .fell(let n):
+                fight!.up[n] = false
+                fight!.bars[n]?.removeFromParent(); fight!.bars[n] = nil
+                fight!.rays[n]?.removeFromParent(); fight!.rays[n] = nil
+                let p = fight!.pieces[n], s = Double(p.kind.size)
+                setPiece(n)
+                if p.kind == .wall { for m in fight!.pieces.indices where fight!.pieces[m].kind == .wall && fight!.up[m] && abs(fight!.pieces[m].at.x - p.at.x) + abs(fight!.pieces[m].at.y - p.at.y) == 1 { setPiece(m) } } else { isChanged = true }
+                puff(Iso.point(Double(p.at.x) + s / 2, Double(p.at.y) + s / 2), 5000, 26 + s * 26)
+            case .burst(let x, let y): puff(Iso.point(Double(x) / 1000, Double(y) / 1000), 5200, 46)
+            case .beaten(let n): let f = b.fighters[n]; puff(Iso.point(Double(f.x) / 1000, Double(f.y) / 1000, f.troop.flies ? 1 : 0.2), 5100, 22, "white", rgb(0xFFFFFF))
+            case .shot(.bramble, let n):
+                guard !isCalm() else { break }
+                let p = fight!.pieces[n], r = outline(circle(Double(p.at.x) + 1, Double(p.at.y) + 1, p.kind.reach ?? 1), NSColor(srgbRed: 0.75, green: 1, blue: 0.55, alpha: 0.6), 2, z: -10)
+                r.run(.sequence([.fadeOut(withDuration: 0.4), .removeFromParent()])); action.addChild(r)
+            default: break
+            }
+        }
+        if isChanged, look.showsReach { mark() }
+    }
+    /// Everything at its place between two steps. `before`: where the fighters stood one step ago.
+    func draw(_ b: Battle, before: [CGPoint], part: Double) {
+        guard fight != nil else { return }
+        for n in b.pieces.indices where b.pieces[n].health != fight!.health[n] {
+            fight!.health[n] = b.pieces[n].health
+            let p = b.pieces[n]
+            guard p.isUp, p.health < p.most else { continue }
+            if fight!.bars[n] == nil {
+                let w = p.kind == .wall ? 24.0 : 20 + Double(p.kind.size) * 14, back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.85), size: CGSize(width: w + 3, height: 7)), bar = SKSpriteNode(color: NSColor(srgbRed: 1, green: 0.78, blue: 0.3, alpha: 1), size: CGSize(width: w, height: 4))
+                back.position = Iso.point(Double(p.at.x) + Double(p.kind.size) / 2, Double(p.at.y) + Double(p.kind.size) / 2, p.kind == .wall ? 0.9 : p.kind == .keep ? 4 : 2.3); back.zPosition = 5500
+                bar.anchorPoint = CGPoint(x: 0, y: 0.5); bar.position = CGPoint(x: -w / 2, y: 0); bar.zPosition = 1
+                back.addChild(bar); action.addChild(back); fight!.bars[n] = back
+            }
+            fight!.bars[n]!.children[0].xScale = max(0.02, Double(p.health) / Double(p.most))
+        }
+        let s = sharpness, night = isNight, foe = fight!.isFoe
+        for n in b.fighters.indices {
+            let f = b.fighters[n]
+            if n >= fight!.fighters.count {
+                let node = SKSpriteNode(), back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.85), size: CGSize(width: 24, height: 5)), bar = SKSpriteNode(color: NSColor(srgbRed: 0.5, green: 0.95, blue: 0.6, alpha: 1), size: CGSize(width: 22, height: 3))
+                bar.anchorPoint = CGPoint(x: 0, y: 0.5); bar.position = CGPoint(x: -11, y: 0); bar.zPosition = 1; back.addChild(bar); back.isHidden = true
+                action.addChild(node); action.addChild(back)
+                fight!.fighters.append(Fighter(node: node, bar: bar, back: back))
+            }
+            guard f.isUp else { if !fight!.fighters[n].isGone { fight!.fighters[n].isGone = true; fight!.fighters[n].node.removeFromParent(); fight!.fighters[n].back.removeFromParent() }; continue }
+            var d = fight!.fighters[n]
+            let now = CGPoint(x: Double(f.x) / 1000, y: Double(f.y) / 1000), old = n < before.count ? before[n] : now
+            let x = old.x + (now.x - old.x) * part, y = old.y + (now.y - old.y) * part, ground = Iso.point(x, y, f.troop.flies ? 0.7 : 0), around = Double(n) * 2.4, wide = 5 + Double(n % 5) * 3.5, at = CGPoint(x: ground.x + cos(around) * wide, y: ground.y + sin(around) * wide / 2)
+            // Many stand on the same spot in the rules; drawn a little apart, each can be seen
+            let pose: TroopArt.Pose = b.step - f.struck < 6 ? .strike : f.isMoving && (b.step + n) / (f.troop == .owl ? 4 : 3) % 2 == 0 ? .step : f.troop == .owl && (b.step + n) / 5 % 2 == 0 ? .step : .stand
+            if d.pose != pose.rawValue { dress(d.node, "troop \(f.troop) \(pose) \(foe)") { TroopArt.picture(f.troop, pose, isFoe: foe, scale: s, isNight: night) }; d.pose = pose.rawValue }
+            d.node.position = at
+            d.node.zPosition = (f.troop.flies ? 4000 : 5) + (x + y) * 10 - sin(around) * wide / 32 * 10
+            let right = Double(f.lookX - f.x) - Double(f.lookY - f.y)
+            if abs(right) > 60 { d.node.xScale = right < 0 ? -1 : 1 }
+            d.back.isHidden = f.health == f.most
+            if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + (f.troop == .bull ? 62 : 52)); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
+            fight!.fighters[n] = d
+        }
+        // What flies through the air
+        for n in b.shots.indices {
+            if n >= fight!.shots.count { let node = SKSpriteNode(); action.addChild(node); fight!.shots.append(node) }
+            let h = b.shots[n], node = fight!.shots[n], t = min(1, max(0, (Double(b.step - h.start) + part) / Double(max(1, h.end - h.start))))
+            let from = Iso.point(Double(h.fromX) / 1000, Double(h.fromY) / 1000, h.kind == .arrow ? 1.8 : h.kind == .boulder ? 2 : h.kind == .lance ? 1.5 : 0.7), to = Iso.point(Double(h.toX) / 1000, Double(h.toY) / 1000, h.kind == .lance || h.kind == .stone || h.kind == .storm ? 0.9 : 0.3)
+            let high = h.kind == .boulder ? 110.0 : h.kind == .stone ? 26 : h.kind == .arrow ? 14 : 0, at = CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + sin(t * .pi) * high)
+            dress(node, "shot \(h.kind)") { Self.shot(h.kind, scale: s, isNight: night) }
+            node.isHidden = false
+            node.position = at; node.zPosition = 5300
+            node.zRotation = h.kind == .boulder || h.kind == .stone ? t * 7 : atan2(to.y - from.y + cos(t * .pi) * high * .pi, to.x - from.x)
+        }
+        for n in b.shots.count..<max(b.shots.count, fight!.shots.count) { fight!.shots[n].isHidden = true }
+        // Rays
+        for n in b.pieces.indices where b.pieces[n].kind == .sunglass {
+            let p = b.pieces[n]
+            guard p.isUp, let t = p.aims, b.fighters[t].isUp else { fight!.rays[n]?.isHidden = true; continue }
+            if fight!.rays[n] == nil { let r = SKSpriteNode(color: NSColor(srgbRed: 1, green: 0.9, blue: 0.5, alpha: 1), size: CGSize(width: 1, height: 1)); r.anchorPoint = CGPoint(x: 0, y: 0.5); r.zPosition = 5250; action.addChild(r); fight!.rays[n] = r }
+            let r = fight!.rays[n]!, a = Iso.point(Double(p.at.x) + 1, Double(p.at.y) + 1, 1.86), at = fight!.fighters[t].node.position, to = CGPoint(x: at.x, y: at.y + 14)
+            r.isHidden = false; r.position = a; r.zRotation = atan2(to.y - a.y, to.x - a.x); r.size = CGSize(width: hypot(to.x - a.x, to.y - a.y), height: 1.5 + p.glow * 6); r.alpha = 0.55 + p.glow * 0.4
+        }
+        // Helps on the ground
+        while fight!.circles.count > b.circles.count { fight!.circles.removeLast().removeFromParent() }
+        for (n, c) in b.circles.enumerated() {
+            if n >= fight!.circles.count { let node = SKShapeNode(); node.lineWidth = 3; action.addChild(node); fight!.circles.append(node) }
+            let k = c.help == .balm ? NSColor(srgbRed: 0.55, green: 0.95, blue: 0.45, alpha: 1) : c.help == .ward ? NSColor(srgbRed: 0.45, green: 0.75, blue: 1, alpha: 1) : NSColor(srgbRed: 0.8, green: 0.6, blue: 0.35, alpha: 1), node = fight!.circles[n]
+            node.path = circle(Double(c.x) / 1000, Double(c.y) / 1000, c.help.radius, isDashed: c.help == .ward); node.strokeColor = k; node.fillColor = k.withAlphaComponent(0.22); node.zPosition = -15
+        }
+    }
+    private static func shot(_ k: Battle.Shot.Kind, scale: Double, isNight: Bool) -> Picture {
+        Picture.draw(CGRect(x: -22, y: -11, width: 44, height: 22), scale: scale, isNight: isNight) { g in
+            func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+            switch k {
+            case .arrow: g.line([at(-9, 0), at(8, 0)], rgb(0x5A4028), 1.8); g.fill([at(7, 2.6), at(13, 0), at(7, -2.6)], rgb(0xE8ECF0)); g.fill([at(-11, 2.6), at(-6, 0), at(-11, -2.6)], rgb(0xF4EDDC))
+            case .boulder: g.oval(at(0, 0), 9, 8.6, rgb(0xAFA99C)); g.oval(at(-2.6, 2.6), 4, 3.2, rgb(0xDCD8CE))
+            case .lance: g.line([at(-19, 0), at(12, 0)], rgb(0x5A4028), 3.4); g.fill([at(10, 5), at(21, 0), at(10, -5)], rgb(0xE8ECF0)); g.fill([at(-21, 5), at(-13, 0), at(-21, -5)], BuildingArt.clan)
+            case .stone: g.oval(at(0, 0), 3.4, 3.2, rgb(0x8A857A))
+            case .storm: g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], rgb(0xFFF5A8), 3.2, lit: true); g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], RGB(1, 1, 1), 1.2, lit: true)
+            }
+        }
+    }
+}
+
+/// A place VoiceOver can go to and press.
+struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Double, size: Double; var isOn = true }
+
+/// The field in the window: camera, mouse, trackpad, keys and VoiceOver. What a click means is the model's business.
+@MainActor final class FieldView: SKView {
+    let field = FieldScene()
+    enum Press { case pan, hold }
+    enum Key { case arrow(Int, Int), enter, tab(Int), number(Int), space, escape, delete }
+    var onPress: ((Double, Double) -> Press)?, onDrag: ((Double, Double) -> Void)?, onRelease: ((Double, Double, Bool) -> Void)?, onHover: ((Double, Double) -> Void)?
+    var onKey: ((Key) -> Bool)?
+    var places: () -> [FieldPlace] = { [] }, onPlace: ((String) -> Void)?, title: () -> String = { "Field" }
+    private var hasOwnView = false, from: NSPoint?, isPan = false, hasMoved = false, elements: [String: FieldElement] = [:]
+    private var awakeUntil = 0.0
+    /// Something moves, so frames are needed all the time.
+    var isBusy = false { didSet { if isBusy { wake() } } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        ignoresSiblingOrder = true
+        preferredFramesPerSecond = 60
+        presentScene(field)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
+        isPaused = true
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    // MARK: Rest
+
+    /// Draws for a moment. After that nothing is drawn until the next change.
+    func wake(_ seconds: Double = 0.25) {
+        awakeUntil = max(awakeUntil, CACurrentMediaTime() + seconds)
+        if isPaused { field.forgetTime(); isPaused = false }
+    }
+    /// Asked in every frame.
+    func rest() { if !isBusy, CACurrentMediaTime() > awakeUntil, !isPaused { DispatchQueue.main.async { [weak self] in guard let self, !self.isBusy, CACurrentMediaTime() > self.awakeUntil else { return }; self.isPaused = true } } }
+
+    // MARK: Size and sharpness
+
+    private var pixel: Double { Double(window?.backingScaleFactor ?? 2) }
+    /// The step of sharpness that is enough for this size.
+    private var wanted: Double { let need = field.zoom * pixel; return [0.7, 1, 1.4, 2, 2.8, 4, 6].first { $0 >= need * 0.98 } ?? 6 }
+    /// The whole field of a battle, or a village without the meadow round it.
+    var isWide = true { didSet { if isWide != oldValue { fit() } } }
+    var fitZoom: Double { max(0.2, isWide ? min(bounds.width / 2120, bounds.height / 1130) : min(bounds.width / 1780, bounds.height / 980)) }
+    func show(_ look: FieldLook) { field.show(look, sharpness: wanted); wake(); tell() }
+    func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
+    private func settle() {
+        field.zoom = min(max(field.zoom, fitZoom * 0.9), 2.6)
+        let w = max(0, 1060 - bounds.width / 2 / field.zoom), h = max(0, 560 - bounds.height / 2 / field.zoom), m = field.middle
+        field.middle = CGPoint(x: min(max(m.x, -w), w), y: min(max(m.y, -500 - h), -500 + h))
+        if wanted != field.sharpness { field.show(field.look, sharpness: wanted) } 
+        wake()
+    }
+    func fit() { hasOwnView = false; field.zoom = fitZoom; field.middle = CGPoint(x: 0, y: -500); settle() }
+    func zoom(by f: Double, at p: NSPoint? = nil) {
+        hasOwnView = true
+        let q = p ?? NSPoint(x: bounds.midX, y: bounds.midY), before = scenePoint(q)
+        field.zoom = min(max(field.zoom * f, fitZoom * 0.9), 2.6)
+        let after = scenePoint(q)
+        field.middle = CGPoint(x: field.middle.x + before.x - after.x, y: field.middle.y + before.y - after.y)
+        settle()
+    }
+    private func pan(_ dx: Double, _ dy: Double) { hasOwnView = true; field.middle = CGPoint(x: field.middle.x - dx / field.zoom, y: field.middle.y - dy / field.zoom); settle() }
+    /// Moves the view just enough that a square can be seen.
+    func reveal(_ s: Spot) {
+        let p = Iso.point(Double(s.x) + 0.5, Double(s.y) + 0.5), w = bounds.width / 2 / field.zoom - 90, h = bounds.height / 2 / field.zoom - 90, m = field.middle
+        guard w > 0, h > 0 else { return }
+        let n = CGPoint(x: min(max(m.x, p.x - w), p.x + w), y: min(max(m.y, p.y - h), p.y + h))
+        if n != m { field.middle = n; settle() }
+    }
+    override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); if !hasOwnView { field.zoom = fitZoom; field.middle = CGPoint(x: 0, y: -500) }; settle() }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); if window != nil { settle() } }
+    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); settle() }
+
+    private func scenePoint(_ p: NSPoint) -> CGPoint { CGPoint(x: field.middle.x + (p.x - bounds.midX) / field.zoom, y: field.middle.y + (p.y - bounds.midY) / field.zoom) }
+    func ground(_ p: NSPoint) -> (Double, Double) { let g = Iso.ground(scenePoint(p)); return (g.x, g.y) }
+    func viewPoint(_ x: Double, _ y: Double, _ z: Double = 0) -> NSPoint { let p = Iso.point(x, y, z); return NSPoint(x: bounds.midX + (p.x - field.middle.x) * field.zoom, y: bounds.midY + (p.y - field.middle.y) * field.zoom) }
+
+    // MARK: Mouse and trackpad
+
+    private func place(_ e: NSEvent) -> NSPoint { convert(e.locationInWindow, from: nil) }
+    override func mouseDown(with e: NSEvent) {
+        window?.makeFirstResponder(self)
+        let p = place(e), g = ground(p)
+        from = p; hasMoved = false
+        isPan = onPress?(g.0, g.1) ?? .pan == .pan
+    }
+    override func mouseDragged(with e: NSEvent) {
+        guard let f = from else { return }
+        let p = place(e)
+        if !hasMoved, hypot(p.x - f.x, p.y - f.y) < 4 { return }
+        hasMoved = true
+        if isPan { pan(p.x - f.x, p.y - f.y); from = p } else { let g = ground(p); onDrag?(g.0, g.1) }
+    }
+    override func mouseUp(with e: NSEvent) { guard from != nil else { return }; let g = ground(place(e)); from = nil; onRelease?(g.0, g.1, !hasMoved) }
+    override func rightMouseDown(with e: NSEvent) { from = place(e) }
+    override func rightMouseDragged(with e: NSEvent) { guard let f = from else { return }; let p = place(e); pan(p.x - f.x, p.y - f.y); from = p }
+    override func rightMouseUp(with e: NSEvent) { from = nil }
+    override func mouseMoved(with e: NSEvent) { let g = ground(place(e)); onHover?(g.0, g.1) }
+    override func scrollWheel(with e: NSEvent) {
+        if e.hasPreciseScrollingDeltas, !e.modifierFlags.contains(.command) { pan(e.scrollingDeltaX, -e.scrollingDeltaY) } else { zoom(by: exp(max(-4, min(4, e.scrollingDeltaY)) * (e.hasPreciseScrollingDeltas ? 0.02 : 0.08)), at: place(e)) }
+    }
+    override func magnify(with e: NSEvent) { zoom(by: 1 + e.magnification, at: place(e)) }
+
+    // MARK: Keys
+
+    override func keyDown(with e: NSEvent) {
+        guard e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { super.keyDown(with: e); return }
+        let key: Key? = switch e.keyCode {
+        case 123: .arrow(-1, 0); case 124: .arrow(1, 0); case 125: .arrow(0, 1); case 126: .arrow(0, -1)
+        case 36, 76: .enter; case 48: .tab(e.modifierFlags.contains(.shift) ? -1 : 1); case 49: .space; case 53: .escape; case 51, 117: .delete
+        default: switch e.charactersIgnoringModifiers ?? "" {
+        case let c where c.count == 1 && "123456789".contains(c): .number(Int(c)!)
+        case "0": .number(10); case "-": .number(11)
+        case "+", "=": { zoom(by: 1.25); return nil }(); case "_": { zoom(by: 0.8); return nil }()
+        default: nil
+        } }
+        if let key, onKey?(key) == true { return }
+        if key == nil, ["+", "=", "_"].contains(e.charactersIgnoringModifiers ?? "") { return }
+        super.keyDown(with: e)
+    }
+
+    // MARK: VoiceOver
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { title() }
+    override func accessibilityChildren() -> [Any]? {
+        places().map { p in
+            let e = elements[p.id] ?? FieldElement(self, p.id)
+            elements[p.id] = e
+            e.setAccessibilityLabel(p.words)
+            e.setAccessibilityEnabled(p.isOn)
+            return e
+        }
+    }
+    fileprivate func frame(_ id: String) -> NSRect {
+        guard let window, let p = places().first(where: { $0.id == id }) else { return .zero }
+        let m = viewPoint(p.x, p.y), w = p.size * 64 * field.zoom, r = NSRect(x: m.x - w / 2, y: m.y - w / 4, width: w, height: w / 2 + 20 * field.zoom)
+        return window.convertToScreen(convert(r, to: nil))
+    }
+    fileprivate func press(_ id: String) -> Bool { guard places().contains(where: { $0.id == id && $0.isOn }) else { return false }; onPlace?(id); return true }
+}
+
+final class FieldElement: NSAccessibilityElement {
+    private weak var field: FieldView?
+    let id: String
+    init(_ f: FieldView, _ id: String) { field = f; self.id = id; super.init(); setAccessibilityRole(.button); setAccessibilityParent(f) }
+    /// AppKit asks on the main thread.
+    override func accessibilityFrame() -> NSRect { let f = field, id = id; return MainActor.assumeIsolated { f?.frame(id) ?? .zero } }
+    override func accessibilityPerformPress() -> Bool { let f = field, id = id; return MainActor.assumeIsolated { f?.press(id) ?? false } }
+}

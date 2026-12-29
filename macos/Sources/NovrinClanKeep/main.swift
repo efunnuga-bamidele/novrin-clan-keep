@@ -1,40 +1,124 @@
 import AppKit
+import KeepCore
+import NovrinKit
 import NovrinUI
 import SwiftUI
 
-let emblem = Emblem(light: 0xA5BDFF, middle: 0x3554D1, dark: 0x16206B, body: Emblem.circle, marks: [
-    .init("M120 78l12 30 30 12-30 12-12 30-12-30-30-12 30-12Z"),
-])
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
+    private(set) var model: AppModel!
+    private(set) var window: NSWindow!
+    private var lock: Lock?
+    private var appearance: NSKeyValueObservation?
 
-struct RootView: View {
-    @State private var section = "home"
-    private let sections = [
-        AppSection("home", "Home", emblem: emblem, palette: .indigo),
-        AppSection("settings", "Settings", emblem: .settings, palette: .violet, atBottom: true),
-    ]
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        var folder = AppFolder(app: "Novrin Clan Keep").url, isReal = true
+        #if DEBUG
+        if let demo = Demo.folder() { folder = demo; isReal = false }
+        if ProcessInfo.processInfo.environment["NOVRIN_DATA"] != nil { isReal = false }
+        #endif
+        lock = Lock(folder: folder)
+        if lock == nil {
+            // Already running with these files: that one comes to the front
+            let own = NSRunningApplication.current
+            NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").first { $0 != own }?.activate()
+            exit(0)
+        }
+        model = AppModel(folder: folder, isReal: isReal)
+        window = AppWindow.make(title: "Novrin Clan Keep", minimum: NSSize(width: 1040, height: 660), content: RootView(model: model))
+        window.isRestorable = false
+        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.delegate = self
+        NSApp.mainMenu = menu()
+        appearance = NSApp.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] _, _ in MainActor.assumeIsolated { self?.model.isSystemLight = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua } }
+        #if DEBUG
+        if Snapshot.runIfAsked(self) || Measure.runIfAsked(self) || SelfTest.runIfAsked(self) { return }
+        #endif
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
 
-    var body: some View {
-        Shell(sections, current: $section) { id in
-            switch id {
-            case "settings": PageHead("Settings", note: "Nothing to set yet.").frame(maxHeight: .infinity)
-            default: IntroPage(emblem, title: "Clan Keep", tagline: "Say what the app does in one line.", features: ["First feature", "Second feature"])
+    // MARK: A battle waits when nobody can see it
+
+    func watch() { model.isWatched = NSApp.isActive && window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible) }
+    func applicationDidBecomeActive(_ notification: Notification) { guard model != nil else { return }; watch() }
+    func applicationDidResignActive(_ notification: Notification) { guard model != nil else { return }; watch(); model.leave() }
+    func windowDidChangeOcclusionState(_ notification: Notification) { watch(); if !model.isWatched { model.leave() } }
+    func windowDidMiniaturize(_ notification: Notification) { watch() }
+    func windowDidDeminiaturize(_ notification: Notification) { watch() }
+    func windowWillClose(_ notification: Notification) { model.isWatched = false; model.leave() }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
+    func applicationWillTerminate(_ notification: Notification) { model?.leave() }
+
+    // MARK: Menu
+
+    enum Command: Int { case build, army, plan, practise, raiders, pause, home, larger, smaller, fit }
+    private func menu() -> NSMenu {
+        func item(_ c: Command, _ title: String, _ key: String, _ flags: NSEvent.ModifierFlags = []) -> NSMenuItem {
+            let i = NSMenuItem(title: title, action: #selector(command(_:)), keyEquivalent: key)
+            i.keyEquivalentModifierMask = flags; i.tag = c.rawValue; i.target = self
+            return i
+        }
+        let game = NSMenu(title: "Village"), fight = NSMenu(title: "Battle"), go = NSMenu(title: "Go"), view = NSMenu(title: "View")
+        for i in [item(.build, "Build", "b"), item(.army, "Troops", "t"), item(.plan, "Plan the Layout", "l"), .separator(), item(.practise, "Practice with Your Own Troops", ""), item(.raiders, "Call Raiders Now", "")] { game.addItem(i) }
+        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "")] { fight.addItem(i) }
+        for (title, page, key) in [("Village", AppModel.Page.village, "1"), ("Raids", .raids, "2"), ("Battles", .battles, "3"), ("How to Play", .learn, "4"), ("Settings", .settings, ",")] {
+            let i = NSMenuItem(title: title, action: #selector(goTo(_:)), keyEquivalent: key); i.representedObject = page.rawValue; i.target = self; go.addItem(i)
+        }
+        let full = NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        full.keyEquivalentModifierMask = [.command, .control]
+        for i in [item(.larger, "Larger", "+", .command), item(.smaller, "Smaller", "-", .command), item(.fit, "Show Everything", "0", .command), .separator(), full] { view.addItem(i) }
+        let main = MainMenu.make(app: "Novrin Clan Keep", extra: [game, fight, go, view].map { m in let h = NSMenuItem(); h.submenu = m; return h })
+        if let e = main.items.first(where: { $0.submenu?.title == "Edit" })?.submenu {
+            // Text fields still want copy and paste
+            e.item(withTitle: "Undo")?.action = #selector(undoStep(_:)); e.item(withTitle: "Redo")?.action = #selector(redoStep(_:))
+        }
+        return main
+    }
+    @objc func goTo(_ sender: NSMenuItem) { if let p = (sender.representedObject as? String).flatMap(AppModel.Page.init) { model.page = p } }
+    @objc func command(_ sender: NSMenuItem) {
+        guard let c = Command(rawValue: sender.tag) else { return }
+        if let e = NSApp.currentEvent, e.type == .keyDown, e.isARepeat, ![.larger, .smaller].contains(c) { return }
+        switch c {
+        case .build: model.panel = model.panel == .build ? nil : .build
+        case .army: model.panel = model.panel == .army ? nil : .army
+        case .plan: model.startPlan()
+        case .practise: model.practise()
+        case .raiders: model.meetRaiders()
+        case .pause: model.pause()
+        case .home: model.callHome()
+        case .larger: model.field.zoom(by: 1.3)
+        case .smaller: model.field.zoom(by: 1 / 1.3)
+        case .fit: model.field.fit()
+        }
+    }
+    @objc func undoStep(_ sender: Any?) { model.planUndo() }
+    @objc func redoStep(_ sender: Any?) { model.planRedo() }
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        // While somebody types, letters belong to the text
+        if item.keyEquivalentModifierMask.isEmpty, !item.keyEquivalent.isEmpty, window.firstResponder is NSText { return false }
+        let f = model.shownBattle, isHome = model.page == .village && f == nil && model.plan == nil && model.question == nil && !model.areRaidersNear
+        switch item.action {
+        case #selector(undoStep(_:)): return model.plan?.undo.isEmpty == false && model.question == nil && model.page == .village
+        case #selector(redoStep(_:)): return model.plan?.redo.isEmpty == false && model.question == nil && model.page == .village
+        case #selector(command(_:)):
+            switch Command(rawValue: item.tag) {
+            case .build, .army, .plan: return isHome
+            case .practise, .raiders: return isHome && !model.isRaidOn
+            case .pause: item.title = f?.isPaused == true ? "Go On" : "Pause"; return f?.isBegun == true && f?.isDone == false && model.question == nil
+            case .home: return f != nil && f?.isDone == false && model.question == nil
+            case .larger, .smaller, .fit: return model.page == .village || f != nil
+            case nil: return false
             }
+        default: return true
         }
     }
 }
 
-@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
-    private lazy var window = AppWindow.make(title: "Novrin Clan Keep", content: RootView())
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.mainMenu = MainMenu.make(app: "Novrin Clan Keep")
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
-    }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-}
-
-IconExport.runIfAsked(emblem: emblem, palette: .indigo)
+#if DEBUG
+Sheet.runIfAsked()
+#endif
+IconExport.runIfAsked(emblem: .keep, palette: .teal)
 let delegate = AppDelegate()
 NSApplication.shared.delegate = delegate
 NSApp.setActivationPolicy(.regular)

@@ -1,1 +1,137 @@
+import AppKit
+@testable import KeepCore
+@testable import NovrinClanKeep
 import Testing
+
+@MainActor private final class Place {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-test-\(UUID().uuidString)")
+    var time = 1_000_000.0
+    func model() -> AppModel { let m = AppModel(folder: folder, isReal: false) { [unowned self] in time }; m.hidesWelcome = true; return m }
+    deinit { try? FileManager.default.removeItem(at: folder) }
+}
+
+@MainActor @Suite struct ModelTests {
+    /// Where the mouse points and where things are drawn are the same place, at every size of the view.
+    @Test func theMouseFindsTheGroundItPointsAt() {
+        let f = FieldView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        for zoom in [1.0, 2.2, 0.6] {
+            f.zoom(by: zoom, at: NSPoint(x: 200, y: 100))
+            for (x, y) in [(0.0, 0.0), (16.5, 3.25), (31, 31)] { let g = f.ground(f.viewPoint(x, y)); #expect(abs(g.0 - x) < 1e-6 && abs(g.1 - y) < 1e-6) }
+        }
+    }
+    /// The app may end at any moment of a raid. The next start goes on with the same battle, and in the end nothing was lost or won twice.
+    @Test func aRaidSurvivesTheEndOfTheAppAtAnyMoment() {
+        let p = Place()
+        var m = p.model()
+        m.set(Demo.realm(2, army: 0, isFull: false))
+        let army = m.realm.army, battles = m.realm.battles
+        m.scout(.village(1))
+        Demo.lead(m, side: 4, seconds: 2)
+        #expect(m.realm.raid != nil)
+        for _ in 0..<12 where m.realm.raid != nil {
+            let print = m.fight!.battle.print
+            m.leave()
+            m = p.model()
+            #expect(m.fight?.battle.print == print && m.fight?.isPaused == true && m.page == .raids && m.realm.army.isEmpty)
+            m.pause()
+            Demo.run(m, seconds: 3)
+        }
+        while m.realm.raid != nil { Demo.run(m, seconds: 10) }
+        #expect(m.realm.battles == battles + 1 && m.fight?.isDone == true && m.chronicle.entries.count == 1)
+        #expect(Troop.allCases.allSatisfy { m.realm.army[$0] <= army[$0] })
+        let after = m.realm
+        m = p.model()
+        #expect(m.realm.stars == after.stars && m.realm.army == after.army && m.realm.raid == nil && m.fight == nil)
+    }
+    /// Raiders, too: whoever quits because it goes badly finds the same attack again.
+    @Test func anAttackSurvivesTheEndOfTheApp() {
+        let p = Place()
+        var m = p.model()
+        m.start = { 7 }
+        m.set(Demo.realm(3))
+        m.meetRaiders()
+        Demo.run(m, seconds: 6)
+        let print = m.fight!.battle.print, stone = m.realm.stone
+        m.leave()
+        m = p.model()
+        #expect(m.fight?.kind == .defence && m.fight?.battle.print == print)
+        m.callHome()
+        #expect(m.fight?.isDone == true && m.fight?.report != nil && m.realm.raid == nil && m.realm.stone >= stone * 9 / 10)
+        m.close()
+        #expect(m.fight == nil)
+    }
+    /// What the quarries bring does not write a file every second.
+    @Test func growingStoresDoNotWriteAllTheTime() throws {
+        let p = Place(), m = p.model()
+        m.leave()
+        let file = p.folder.appendingPathComponent("village.json"), before = try Data(contentsOf: file)
+        for _ in 0..<20 { p.time += 5; m.tick() }
+        #expect(m.realm.stone > 320 && (try? Data(contentsOf: file)) == before)
+        m.leave()
+        #expect((try? Data(contentsOf: file)) != before)
+    }
+    /// Anything may be pressed at any time: the village stays sound, what is saved is what is there, and there is always a way back to the village.
+    @Test(arguments: 0..<6) func noStepLeadsIntoADeadEnd(_ seed: Int) {
+        let p = Place()
+        var m = p.model(), dice = Dice(UInt64(seed) + 1), starts = UInt64(seed)
+        m.start = { starts += 1; return starts }
+        m.set(Demo.realm(1 + seed, army: seed, isFull: seed % 2 == 0))
+        func roll(_ n: Int) -> Int { Int(dice.next() % UInt64(n)) }
+        func spot() -> Spot { Spot(roll(32), roll(32)) }
+        for step in 0..<500 {
+            let ids = m.realm.base.buildings.map(\.id)
+            switch roll(36) {
+            case 0: m.page = [.village, .raids, .battles, .learn, .settings][roll(5)]
+            case 1: m.panel = [nil, .build, .army, .smithy][roll(4)]
+            case 2: m.choose((Kind.buildings + [.wall])[roll(Kind.buildings.count + 1)])
+            case 3, 4: if m.page == .village { let s = spot(); _ = m.field.onPress?(Double(s.x), Double(s.y)); m.field.onRelease?(Double(s.x), Double(s.y), true) }
+            case 5: if m.page == .village { let a = m.realm.base.buildings[roll(ids.count)].at, b = spot(); _ = m.field.onPress?(Double(a.x) + 0.5, Double(a.y) + 0.5); m.field.onDrag?(Double(b.x), Double(b.y)); m.field.onRelease?(Double(b.x), Double(b.y), false) }
+            case 6: m.raise(ids[roll(ids.count)])
+            case 7: m.raiseWalls()
+            case 8: m.train(Troop.allCases[roll(8)])
+            case 9: m.train(Help.allCases[roll(3)])
+            case 10: m.trainAgain()
+            case 11: m.raise(Troop.allCases[roll(8)])
+            case 12: if m.page == .village, m.shownBattle == nil { m.startPlan() }
+            case 13: m.planTakeAllWalls()
+            case 14: m.planUndo()
+            case 15: m.planRedo()
+            case 16: m.endPlan(uses: roll(2) == 0, isSure: roll(2) == 0)
+            case 17: m.scout(roll(2) == 0 ? .village(roll(30) + 1) : .endless(number: roll(1000) + 1, strength: roll(8) + 1))
+            case 18, 19, 20: let s = spot(); m.order(Double(s.x), Double(s.y))
+            case 21: m.pause()
+            case 22: m.callHome(isSure: roll(2) == 0)
+            case 23: m.close()
+            case 24: m.practise()
+            case 25: m.meetRaiders()
+            case 26: m.startLesson(roll(4) + 1)
+            case 27: if let e = m.chronicle.entries.first { m.watch(e) }
+            case 28: m.seek(roll(3000))
+            case 29: m.watchAgain()
+            case 30: m.tryAgain()
+            case 31: _ = m.field.onKey?([.arrow(1, 0), .arrow(0, -1), .enter, .tab(1), .number(roll(11) + 1), .space, .escape, .delete][roll(8)])
+            case 32: let q = m.field.places().filter(\.isOn); if !q.isEmpty { m.field.onPlace?(q[roll(q.count)].id) }
+            case 33: m.settings.hasTimes.toggle(); m.follow(m.realm.advice.what)
+            case 34: p.time += Double(roll(400)); m.tick()
+            default:
+                m.leave()
+                let old = m.realm
+                m = p.model()
+                m.start = { starts += 1; return starts }
+                #expect(m.realm.base == old.base && m.realm.stars == old.stars && m.troubles.isEmpty, "step \(step)")
+            }
+            Demo.run(m, seconds: Double(roll(8)))
+            #expect(m.realm.isSound, "seed \(seed) step \(step)")
+            #expect(m.realm.raid == nil || m.fight != nil, "a raid without its battle")
+        }
+        // The way back, with nothing but what every player has
+        m.question = nil
+        if let f = m.fight { m.page = f.page; if m.realm.raid != nil { m.callHome(isSure: true); Demo.run(m, seconds: 1) }; m.close() }
+        if m.plan != nil { m.page = .village; m.endPlan(uses: false, isSure: true) }
+        m.page = .village
+        #expect(m.fight == nil && m.realm.raid == nil && m.plan == nil)
+        for _ in 0..<5 { m.letGo() }
+        p.time += 400; m.tick()
+        #expect(m.realm.jobs.isEmpty)
+    }
+}

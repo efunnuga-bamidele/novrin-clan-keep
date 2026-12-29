@@ -1,0 +1,194 @@
+#if DEBUG
+import AppKit
+import KeepCore
+
+/// `NOVRIN_DEMO=1`: everything in a temporary folder of its own. Nothing real is shown or touched, and there is no sound.
+@MainActor enum Demo {
+    private(set) static var root: URL?
+    static func folder() -> URL? {
+        let e = ProcessInfo.processInfo.environment
+        if let test = SelfTest.folder { return test.appendingPathComponent("data") }
+        guard e["NOVRIN_DEMO"] != nil || e["NOVRIN_SNAPSHOT"] != nil else { return nil }
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("novrin-clan-keep-demo-\(getpid())")
+        if e["NOVRIN_SCENE"]?.hasPrefix("damaged") == true, let root { try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true); try? Data("nonsense".utf8).write(to: root.appendingPathComponent("village.json")) }
+        return root
+    }
+    /// Only ever the folder made above.
+    static func cleanUp() { if let root, root.lastPathComponent.hasPrefix("novrin-clan-keep-demo-") { try? FileManager.default.removeItem(at: root) } }
+
+    /// A village as it may look at a Keep level, built by the game's own steps.
+    static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true) -> Realm {
+        var r = Realm(), t = 0.0
+        func rest() { for _ in 0..<12 { t += 28_000; r.pass(to: t) } }
+        r.pass(to: t)
+        let ring = { () -> [Spot] in var s: [Spot] = []; for v in 9...22 { s += [Spot(v, 9), Spot(v, 22), Spot(9, v), Spot(22, v)] }; for v in 12...19 { s += [Spot(v, 12), Spot(v, 19), Spot(12, v), Spot(19, v)] }; return s }()
+        // First what stands there makes room for the walls
+        for (id, at) in [(2, Spot(4, 11)), (3, Spot(4, 19)), (4, Spot(24, 17)), (5, Spot(24, 11))] { try? r.move(id, to: at) }
+        let wanted: [Kind: [Spot]] = [.nest: [Spot(10, 10), Spot(20, 20), Spot(20, 10), Spot(10, 20), Spot(13, 6), Spot(17, 24)], .thrower: [Spot(15, 10), Spot(15, 20), Spot(10, 15), Spot(20, 15)], .bramble: [Spot(6, 15), Spot(24, 14), Spot(12, 10)], .sunglass: [Spot(17, 10), Spot(13, 20)], .kite: [Spot(10, 13), Spot(20, 17), Spot(17, 20)],
+                                      .quarry: [Spot(4, 14), Spot(7, 6), Spot(10, 4), Spot(14, 3)], .hive: [Spot(4, 22), Spot(7, 24), Spot(10, 27), Spot(14, 27)], .stoneyard: [Spot(18, 4), Spot(22, 5), Spot(25, 7)], .cellar: [Spot(20, 25), Spot(24, 22), Spot(12, 24)], .green: [Spot(26, 25), Spot(26, 3), Spot(4, 4)], .smithy: [Spot(26, 20)], .hut: [Spot(4, 26)]]
+        while true {
+            rest()
+            for k in Kind.buildings { for s in wanted[k] ?? [] where r.whyNotBuild(k) == nil && r.base.fits(k, at: s) { _ = try? r.build(k, at: s); rest() } }
+            for s in ring where r.whyNotBuild(.wall) == nil && r.base.fits(.wall, at: s) { _ = try? r.build(.wall, at: s); rest() }
+            guard isFull || r.level < level else { break }
+            for b in r.base.buildings where b.kind != .keep { while r.whyNotRaise(b.id) == nil { try? r.raise(b.id); r.finishJobs(); rest() } }
+            for x in Troop.allCases { while r.whyNotRaise(x) == nil { try? r.raise(x); r.finishJobs(); rest() } }
+            while r.whyNotRaiseWalls == nil { try? r.raiseWalls(); rest() }
+            guard r.level < level else { break }
+            try? r.raise(1); r.finishJobs()
+        }
+        rest()
+        if let mix { let a = Force(keep: r.level).army(mix); for x in Troop.allCases { for _ in 0..<a[x] { try? r.train(x) } }; for h in Help.allCases { for _ in 0..<a[h] { try? r.train(h) } } }
+        return r
+    }
+    static func run(_ m: AppModel, seconds: Double) { for _ in 0..<Int(seconds * 30) { m.frame(1.0 / 30) } }
+    /// Fights the raid on the screen like the automatic player.
+    static func lead(_ m: AppModel, side: Int, seconds: Double) {
+        guard let f = m.fight else { return }
+        // Its first wave may come later, but the time begins only with the first troop
+        if !f.isBegun, let p = Captain.spot(f.battle.setup.base, side) { m.order(Double(p.0) / 1000, Double(p.1) / 1000) }
+        var c = Captain(.init(side: side, width: 5), army: f.battle.setup.army, on: f.battle)
+        for _ in 0..<Int(seconds * 20) where !f.isDone {
+            var probe = f.battle
+            let n = probe.orders.count
+            c.lead(&probe)
+            for o in probe.orders.dropFirst(n) {
+                switch o.what { case .land(let t): m.choose(.troop(t)); case .help(let h): m.choose(.help(h)); case .home: break }
+                m.order(Double(o.x) / 1000, Double(o.y) / 1000)
+            }
+            m.frame(1.0 / 20)
+        }
+    }
+}
+
+/// `NOVRIN_SNAPSHOT=<folder>` draws the window into files there and quits, without showing it. `NOVRIN_SCENE` is a list of scenes, each with `:dark` for the evening, `NOVRIN_SIZE` is `1200x740`.
+@MainActor enum Snapshot {
+    static func runIfAsked(_ app: AppDelegate) -> Bool {
+        let e = ProcessInfo.processInfo.environment
+        guard let path = e["NOVRIN_SNAPSHOT"] else { return false }
+        Task {
+            Controls.wake()
+            let w = app.window!, m = app.model!
+            hide(w, size: e["NOVRIN_SIZE"])
+            m.start = { 20 }
+            m.now = { 1_798_545_600 }
+            for one in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
+                set(one, m)
+                try? await Task.sleep(for: .seconds(0.9))
+                m.field.display()
+                write(w, m, to: path + "/" + one.replacingOccurrences(of: ":", with: "-") + ".png")
+            }
+            Demo.cleanUp()
+            exit(0)
+        }
+        return true
+    }
+    static func hide(_ w: NSWindow, size: String?) {
+        w.setFrameAutosaveName("")
+        let s = (size ?? "1200x740").split(separator: "x").compactMap { Double($0) }
+        if s.count == 2 { w.setContentSize(NSSize(width: s[0], height: s[1])) }
+        w.alphaValue = 0
+        w.ignoresMouseEvents = true
+        w.orderFrontRegardless()
+    }
+    private static func clear(_ m: AppModel) {
+        while m.plan != nil { m.endPlan(uses: false, isSure: true) }
+        if let f = m.fight { if m.isRaidOn { if f.isPaused { m.pause() }; m.page = f.page; m.callHome(isSure: true) }; m.close() }
+        m.panel = nil; m.hidesWelcome = true; m.page = .village; m.letGo(); m.letGo(); m.closeNotice()
+        m.sendRaidersAway(); m.closeNotice()
+    }
+    private static func set(_ text: String, _ m: AppModel) {
+        let parts = text.split(separator: ":").map(String.init)
+        m.settings.light = parts.contains("dark") ? .dark : .light
+        if parts[0] != "start", parts[0] != "damaged" { clear(m) }
+        switch parts[0] {
+        case "start", "damaged": break
+        case "new": m.set(Realm())
+        case "village2": m.set(Demo.realm(2))
+        case "village4": m.set(Demo.realm(4, army: 0)); m.pick(.building(1))
+        case "village8": m.set(Demo.realm(8, army: 1)); m.pick(.building(m.realm.base.buildings.first { $0.kind == .thrower }!.id))
+        case "work": m.set(Demo.realm(3)); for b in m.realm.base.buildings.suffix(2) { m.raise(b.id) }; m.raise(1)
+        case "build": m.set(Demo.realm(2, isFull: false)); m.panel = .build
+        case "army": m.set(Demo.realm(4, army: 0)); m.panel = .army
+        case "smithy": m.set(Demo.realm(5, isFull: false)); m.panel = .smithy
+        case "placing": m.set(Realm()); m.choose(.nest)
+        case "wall": m.set(Demo.realm(4)); m.pick(.wall(m.realm.base.walls.min()!))
+        case "plan": m.set(Demo.realm(5)); m.startPlan(); m.planTakeAllWalls(); m.planUndo(); m.planWalls(false)
+        case "raiders": m.set(Demo.realm(3)); m.callRaiders()
+        case "raids": var r = Demo.realm(4, army: 0); for n in 1...9 { r = won(r, n) }; m.set(r); m.page = .raids
+        case "endless": m.set(Demo.realm(6, army: 1)); m.page = .raids; m.target = .endless(number: 4711, strength: 6)
+        case "scout": m.set(Demo.realm(8, army: 0)); m.scout(.village(16))
+        case "raid", "raid30", "fells", "cliffs", "moor", "vale", "shore":
+            let n = ["raid": 16, "raid30": 30, "fells": 28, "cliffs": 20, "moor": 13, "vale": 8, "shore": 6][parts[0]]!
+            m.set(Demo.realm(min(8, Campaign.villages[n - 1].level + 1), army: parts[0] == "raid" ? 1 : 0)); m.scout(.village(n)); Demo.lead(m, side: 2, seconds: parts[0] == "raid30" ? 22 : 14)
+        case "paused": m.set(Demo.realm(5, army: 6)); m.scout(.village(12)); Demo.lead(m, side: 6, seconds: 10); m.pause()
+        case "won": m.set(Demo.realm(8, army: 1)); m.scout(.village(10)); Demo.lead(m, side: 4, seconds: 160)
+        case "home": m.set(Demo.realm(6)); m.meetRaiders(); Demo.run(m, seconds: 12)
+        case "battles": m.set(Demo.realm(8, army: 1)); for n in [3, 12, 22] { m.scout(.village(n)); Demo.lead(m, side: 4, seconds: 160); m.close(); m.trainAgain() }; m.page = .village; m.meetRaiders(); m.callHome(); m.close(); m.page = .battles
+        case "replay": if let e = m.chronicle.entries.last { m.watch(e); Demo.run(m, seconds: 14) }
+        case "nobattles": m.set(Chronicle()); m.page = .battles
+        case "learn": m.page = .learn
+        case "lesson1", "lesson3": m.startLesson(parts[0] == "lesson1" ? 1 : 3)
+        case "settings": m.page = .settings
+        case "calling": m.set(Demo.realm(5, army: 0)); m.scout(.village(9)); Demo.lead(m, side: 6, seconds: 6); m.callHome()
+        default: print("unknown scene \(parts[0])")
+        }
+    }
+    /// As if this village had been won.
+    private static func won(_ r: Realm, _ n: Int) -> Realm {
+        var r = r
+        guard let s = r.setup(.village(n)) else { return r }
+        for side in 0..<16 { let b = Captain.fight(s, .init(side: side, width: 4)); if b.outcome.stars > (n % 3 == 0 ? 2 : 0), r.begin(.village(n), b) { _ = r.settle(b); r.trainAgain(); break } }
+        return r
+    }
+    /// Pictures of the window do not hold what the graphics card draws, so the field is laid over it.
+    static func picture(_ window: NSWindow, _ m: AppModel) -> NSBitmapImageRep? {
+        guard let view = window.contentView else { return nil }
+        var cover: NSImageView?
+        let f = m.field
+        if f.window === window, let t = f.texture(from: f.field) {
+            let i = NSImageView(frame: f.bounds)
+            i.image = NSImage(cgImage: t.cgImage(), size: f.bounds.size); i.imageScaling = .scaleAxesIndependently
+            f.addSubview(i); cover = i
+        }
+        defer { cover?.removeFromSuperview() }
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+    static func write(_ window: NSWindow, _ m: AppModel, to path: String) { try? picture(window, m)?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path)) }
+}
+
+/// `NOVRIN_MEASURE=<seconds>` with `NOVRIN_DEMO=1`: how much of one processor core the app needs. `NOVRIN_SCENE` is `rest` or `battle`.
+@MainActor enum Measure {
+    static func used() -> Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
+    static func runIfAsked(_ app: AppDelegate) -> Bool {
+        let e = ProcessInfo.processInfo.environment
+        guard Demo.root != nil, let seconds = e["NOVRIN_MEASURE"].flatMap(Double.init) else { return false }
+        Task {
+            let w = app.window!, m = app.model!, scene = e["NOVRIN_SCENE"] ?? "rest"
+            Snapshot.hide(w, size: e["NOVRIN_SIZE"] ?? "1500x900")
+            m.hidesWelcome = true
+            m.set(Demo.realm(8, army: 3))
+            m.isWatched = true
+            if scene == "battle" { m.scout(.village(30)) }
+            try? await Task.sleep(for: .seconds(3))
+            if scene == "battle" {
+                for side in 0..<8 { if let p = Captain.spot(m.fight!.battle.setup.base, side * 2) { for t in Troop.allCases { for _ in 0..<4 where m.fight!.battle.left[t] > 0 { m.choose(.troop(t)); m.order(Double(p.0) / 1000, Double(p.1) / 1000) } } } }
+            }
+            var frames = 0, work = 0.0, slowest = 0.0, gaps: [Double] = [], last = CACurrentMediaTime()
+            m.field.field.onFrame = { t in
+                let a = CACurrentMediaTime(); m.frame(t); let b = CACurrentMediaTime(); frames += 1; work += b - a; slowest = max(slowest, b - a); gaps.append(a - last); last = a
+            }
+            let before = used(), began = CACurrentMediaTime(), step = m.fight?.battle.step ?? 0
+            try? await Task.sleep(for: .seconds(seconds))
+            let long = CACurrentMediaTime() - began
+            gaps.sort()
+            print(String(format: "%@: %.2f %% of one core over %.0f s, %d frames, own work %.2f ms a frame, slowest %.1f ms, middle gap %.1f ms, 99th %.1f ms", scene, (used() - before) / long * 100, long, frames, frames > 0 ? work / Double(frames) * 1000 : 0, slowest * 1000, gaps.isEmpty ? 0 : gaps[gaps.count / 2] * 1000, gaps.isEmpty ? 0 : gaps[gaps.count * 99 / 100] * 1000), "steps", (m.fight?.battle.step ?? 0) - step, "troops", m.fight?.status.onField ?? 0)
+            Demo.cleanUp()
+            exit(0)
+        }
+        return true
+    }
+}
+#endif
