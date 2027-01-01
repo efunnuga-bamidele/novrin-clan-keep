@@ -82,8 +82,8 @@ public struct Battle: Sendable {
     public struct Circle: Sendable {
         public let help: Help, x: Int, y: Int, start: Int, end: Int, level: Int
     }
-    /// For sounds and flying pieces. Forgotten at the next step.
-    public enum Event: Sendable { case landed(Int), fell(Int), beaten(Int), shot(Kind, Int), blow(Int), burst(x: Int, y: Int), help(Help, x: Int, y: Int), heal(Int) }
+    /// For sounds and flying pieces. Forgotten at the next step, and never asked by the battle itself. A burst without a kind is the Ram Crew.
+    public enum Event: Sendable { case landed(Int), fell(Int), beaten(Int), shot(Kind, Int), blow(Int), burst(Shot.Kind?, x: Int, y: Int), hit(Shot.Kind, x: Int, y: Int, flies: Bool), help(Help, x: Int, y: Int), heal(Int) }
 
     public let setup: Setup
     public private(set) var pieces: [Piece], fighters: [Fighter] = [], shots: [Shot] = [], circles: [Circle] = []
@@ -239,14 +239,15 @@ public struct Battle: Sendable {
             guard s.end <= step else { n += 1; continue }
             shots.remove(at: n)
             if s.isAttack {
+                events.append(s.splash > 0 ? .burst(s.kind, x: s.toX, y: s.toY) : .hit(s.kind, x: s.toX, y: s.toY, flies: false))
                 if s.splash > 0 { strike(x: s.toX, y: s.toY, s.splash, s.harm, but: s.target) }
                 if s.target >= 0 { hurt(piece: s.target, s.harm) }
             } else if s.splash > 0 {
                 // A boulder falls where the group was; a lance bursts at its target
                 let x = s.target >= 0 ? fighters[s.target].x : s.toX, y = s.target >= 0 ? fighters[s.target].y : s.toY, isAir = s.target >= 0
-                events.append(.burst(x: x, y: y))
+                events.append(.burst(s.kind, x: x, y: y))
                 for f in fighters.indices where fighters[f].isUp && (s.kind == .rocket || fighters[f].troop.flies == isAir) && Self.square(fighters[f].x - x, fighters[f].y - y) <= s.splash * s.splash { hurt(fighter: f, s.harm) }
-            } else if s.target >= 0 { hurt(fighter: s.target, s.harm) }
+            } else if s.target >= 0 { let f = fighters[s.target]; events.append(.hit(s.kind, x: f.x, y: f.y, flies: f.troop.flies)); hurt(fighter: s.target, s.harm) }
         }
         // Drawn towards where their target is now
         for i in shots.indices where !shots[i].isAttack && shots[i].target >= 0 { shots[i].toX = fighters[shots[i].target].x; shots[i].toY = fighters[shots[i].target].y }
@@ -367,7 +368,7 @@ public struct Battle: Sendable {
         case .ram:
             // Everything for walls, a tenth for buildings
             fighters[n].health = 0
-            events.append(.burst(x: f.x, y: f.y))
+            events.append(.burst(nil, x: f.x, y: f.y))
             events.append(.beaten(n))
             let x = min(max(f.x, p.at.x * 1000), (p.at.x + p.kind.size) * 1000), y = min(max(f.y, p.at.y * 1000), (p.at.y + p.kind.size) * 1000)
             for i in pieces.indices where pieces[i].isUp && far(x, y, i) <= a.splash * a.splash { hurt(piece: i, pieces[i].kind == .wall ? harm : harm / 10) }
