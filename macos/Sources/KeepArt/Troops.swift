@@ -143,7 +143,7 @@ struct Folk: Sendable { let name: String, box: CGRect, build: Build, pose: @Send
 
 /// The people of the clans. They stand on a point, so their size is 0. A new one is a `Folk` in this list.
 enum Troops {
-    static let folk = [Spearfolk.folk, Bullhide.folk, Slinger.folk]
+    static let folk = [Spearfolk.folk, Bullhide.folk, Slinger.folk, Magpie.folk]
     static var all: [Look] {
         folk.flatMap { f in [false, true].flatMap { isFoe in Side.allCases.flatMap { side in Frame.all.map { look(f, side, $0, isFoe: isFoe) } } } }
     }
@@ -460,6 +460,88 @@ enum Slinger {
                     m.ring(V(0, 0, 0.018), 0.061, 0.02, gold); m.ball(V(0, 0, 0.018), V(0.052, 0.052, 0.022), Mat(color: rgb(0x7FDCFF), stuff: .gloss, shine: 0.9))
                 }
             }
+        }
+    }
+}
+
+/// A small quick thief in a cloak of feathers.
+enum Magpie {
+    static let folk = Folk(name: "magpie", box: CGRect(x: -56, y: -36, width: 114, height: 106), build: build, pose: pose, dress: dress)
+    static let build = Build(hip: 0.25, legs: 0.07, thigh: 0.13, shin: 0.13, thick: 0.046, shoe: V(0.11, 0.066, 0.046), shoulder: V(0, 0.14, 0.18), upper: 0.14, lower: 0.14, head: V(0.05, 0, 0.375), skull: 1.02, size: 0.96)
+
+    static func pose(_ f: Frame) -> Pose {
+        var p = Pose()
+        p.feet = [Foot(x: 0.05, y: 0.09), Foot(x: -0.05, y: -0.09)]
+        p.hip = V(-0.06, 0, -0.015); p.lean = 20; p.nod = -4
+        p.hands = [V(0.04, 0.16, 0.3), V(0.2, -0.2, 0.12)]; p.aim = V(0.3, -0.25, 1)
+        switch f {
+        case .stand: break
+        case .walk(let n):
+            let s = Moves.swing(n), up = Moves.bob(n)
+            p.feet = Moves.feet(n, 0.24, 0.16, wide: 0.06)
+            p.hip = V(-0.12, 0, 0.035 * up - 0.01); p.lean = 46; p.turn = -9 * s; p.roll = 4 * s; p.nod = -14 - 3 * up
+            p.hands = [V(0.04, 0.16, 0.3), V(0.12 + 0.1 * s, -0.24, 0.12)]; p.aim = V(-0.55 + 0.2 * s, -0.35, 0.75); p.sway = 0.1 - 0.03 * up
+        case .strike(let n):
+            p.feet = [Foot(x: 0.12, y: 0.1), Foot(x: -0.12, y: -0.1)]
+            switch n {
+            case 0: p.lean = 6; p.turn = -18; p.hands[1] = V(0.08, -0.26, 0.34); p.aim = V(-0.1, -0.2, 1)
+            case 1: p.hip.x = -0.1; p.lean = -6; p.turn = -34; p.hands[1] = V(-0.02, -0.25, 0.4); p.aim = V(-0.7, -0.15, 0.7); p.sway = -0.03
+            case 2: p.hip = V(0.0, 0, -0.04); p.lean = 34; p.turn = 30; p.nod = -8; p.hands[1] = V(0.26, -0.1, 0.18); p.aim = V(1, -0.1, 0.05); p.sway = 0.12
+            case 3: p.hip = V(0.0, 0, -0.05); p.lean = 38; p.turn = 36; p.nod = -8; p.hands[1] = V(0.24, -0.08, 0.13); p.aim = V(1, -0.6, -0.08); p.sway = 0.05
+            default: p.lean = 24; p.turn = 6; p.hands[1] = V(0.18, -0.2, 0.14); p.aim = V(0.8, -0.25, 0.6)
+            }
+        }
+        return p
+    }
+
+    static func dress(_ f: Figure) {
+        let m = f.m, p = f.p, black = Mat(color: rgb(0x27304F), stuff: .gloss, shine: 0.45), white = Mat(color: rgb(0xFBF7EC), stuff: .gloss, shine: 0.3), sack = Mat(color: rgb(0xD8A860), stuff: .cloth, shine: 0.1), beak = Mat(color: rgb(0xFF9F1C), stuff: .gloss, shine: 0.6), skin = Troops.skin, gold = Kit.gold
+        f.legs(Kit.tone(black, 1.3), sock: white, shoe: Mat(color: rgb(0xD9762B), stuff: .cloth, shine: 0.3))
+        /// One flat feather, its root at `at`, hanging outwards.
+        func feather(_ at: V, _ turn: Float, _ out: Float, _ long: Float, _ mat: Mat, tip: Mat? = nil) {
+            m.put(at, z: turn, y: -out) {
+                m.ball(V(0, 0, -long * 0.5), V(0.022, 0.05, long * 0.58), mat)
+                if let tip { m.ball(V(0.004, 0, -long * 0.9), V(0.025, 0.046, long * 0.24), tip) }
+            }
+        }
+        f.hips {
+            m.ball(V(0, 0, 0.0), V(0.12, 0.13, 0.1), black)
+            // The long tail
+            for (i, y) in [Float(-0.07), 0.07, -0.035, 0.035, 0].enumerated() { feather(V(-0.08, y * 0.6, 0.05), 180 - y * 190, 100 + p.sway * 60, 0.24 + Float(i) * 0.03, black, tip: f.clan) }
+        }
+        f.chest {
+            m.melt(0.05) { m.ball(V(0, 0, 0.13), V(0.125, 0.14, 0.15), white); m.ball(V(0, 0, 0.05), V(0.125, 0.135, 0.09), black) }
+            for (k, z) in [Float(0.1), 0.18, 0.26].enumerated() {
+                let n = 11 - k
+                for i in 0..<n {
+                    let d = 62 + Float(i) / Float(n - 1) * 236, a = d * .pi / 180, q = Float([0.125, 0.13, 0.105][k])
+                    feather(V(cos(a) * q, sin(a) * q * 1.12, z), d, 30 + p.sway * 90, 0.17, k == 1 ? white : black)
+                }
+            }
+            m.ring(V(0.01, 0, 0.255), 0.095, 0.045, f.clan)
+            m.ball(V(0.125, 0, 0.235), V(0.03, 0.042, 0.042), gold)
+            for i in 0..<2 { f.arm(i, 0.05, sleeve: black, cuff: f.clan, skin: skin, palm: 0.072) }
+            // The sack with its loot, held over the shoulder
+            m.melt(0.07, rough: 0.01) { m.ball(V(-0.27, -0.02, 0.17), V(0.18, 0.2, 0.19), sack); m.ball(V(-0.2, 0.03, 0.29), V(0.11, 0.12, 0.09), sack); m.rod(V(-0.14, 0.08, 0.32), V(-0.02, 0.15, 0.34), 0.05, 0.035, sack) }
+            m.rod(V(-0.1, 0.105, 0.33), V(-0.075, 0.12, 0.333), 0.056, 0.056, f.clan)
+            m.put(V(-0.4, -0.09, 0.26), z: 195, y: 62) { m.box(.zero, V(0.055, 0.055, 0.022), f.plaid, r: 0.015) }
+            // Short hooked stick
+            f.along(f.hand(1), f.inChest(p.aim)) {
+                m.rod(V(0, 0, -0.14), V(0, 0, 0.32), 0.026, 0.026, Kit.pale)
+                m.melt(0.02) { let q = [V(0, 0, 0.32), V(0.04, 0, 0.4), V(0.11, 0, 0.41), V(0.15, 0, 0.35), V(0.14, 0, 0.29)]; for k in 0..<4 { m.rod(q[k], q[k + 1], 0.03, k == 3 ? 0.014 : 0.03, gold) } }
+                m.rod(V(0, 0, 0.27), V(0, 0, 0.32), 0.036, 0.036, f.clan)
+                for i in 0..<3 { m.ball(V(0, 0.056, Float(i - 1) * 0.04), V(0.044, 0.026, 0.024), skin) }
+            }
+        }
+        f.head {
+            let r = V(0.18, 0.19, 0.18)
+            m.melt(0.05) { m.ball(.zero, r, skin); m.ball(V(0.03, 0, -0.085), V(0.13, 0.135, 0.1), skin) }
+            // The mask, and the hood behind it
+            m.melt(0.006) { m.ball(.zero, r * 1.045, black); m.box(V(0, 0, -0.25), V(0.4, 0.4, 0.215), black, r: 0.01, cut: true) }
+            f.face(r * 1.03, white, skin: skin)
+            m.melt(0.02) { m.ball(V(0.16, 0, -0.005), V(0.07, 0.062, 0.055), beak); m.rod(V(0.19, 0, -0.005), V(0.29, 0, -0.025), 0.052, 0.034, beak); m.rod(V(0.29, 0, -0.025), V(0.37, 0, -0.07), 0.034, 0.008, beak) }
+            m.ball(V(-0.05, 0, 0.005), V(0.188, 0.21, 0.205), black)
+            for (i, y) in [Float(-0.06), 0.06, 0].enumerated() { m.put(V(-0.06, y, 0.17), y: -50 - p.sway * 130) { m.ball(V(0, 0, 0.08), V(0.022, 0.036, 0.09 + Float(i) * 0.012), i == 2 ? f.clan : white) } }
         }
     }
 }
