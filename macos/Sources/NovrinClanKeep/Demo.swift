@@ -237,6 +237,8 @@ import KeepCore
         case "battles": m.set(Demo.realm(8, army: 1)); for n in [3, 12, 22] { m.scout(.village(n)); Demo.lead(m, side: 4, seconds: 160); m.close(); m.trainAgain() }; m.page = .village; m.meetRaiders(); m.callHome(); m.close(); m.page = .battles
         case "replay": if let e = m.chronicle.entries.last { m.watch(e); Demo.run(m, seconds: 14) }
         case "nobattles": m.set(Chronicle()); m.page = .battles
+        // One gift collected, one ready, one still to earn
+        case "festival": var r = Demo.realm(4, army: 0); r.syncFestival(at: m.now()); for n in 1...3 { r = won(r, n) }; r.claimFestival(1); m.set(r); m.page = .festivals
         case "learn": m.page = .learn
         case "lesson1", "lesson3": m.startLesson(parts[0] == "lesson1" ? 1 : 3)
         case "settings": m.page = .settings
