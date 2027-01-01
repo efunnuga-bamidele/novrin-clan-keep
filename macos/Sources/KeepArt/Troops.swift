@@ -143,7 +143,7 @@ struct Folk: Sendable { let name: String, box: CGRect, build: Build, pose: @Send
 
 /// The people of the clans. They stand on a point, so their size is 0. A new one is a `Folk` in this list.
 enum Troops {
-    static let folk = [Spearfolk.folk, Bullhide.folk, Slinger.folk, Magpie.folk]
+    static let folk = [Spearfolk.folk, Bullhide.folk, Slinger.folk, Magpie.folk, Herbalist.folk]
     static var all: [Look] {
         folk.flatMap { f in [false, true].flatMap { isFoe in Side.allCases.flatMap { side in Frame.all.map { look(f, side, $0, isFoe: isFoe) } } } }
     }
@@ -542,6 +542,99 @@ enum Magpie {
             m.melt(0.02) { m.ball(V(0.16, 0, -0.005), V(0.07, 0.062, 0.055), beak); m.rod(V(0.19, 0, -0.005), V(0.29, 0, -0.025), 0.052, 0.034, beak); m.rod(V(0.29, 0, -0.025), V(0.37, 0, -0.07), 0.034, 0.008, beak) }
             m.ball(V(-0.05, 0, 0.005), V(0.188, 0.21, 0.205), black)
             for (i, y) in [Float(-0.06), 0.06, 0].enumerated() { m.put(V(-0.06, y, 0.17), y: -50 - p.sway * 130) { m.ball(V(0, 0, 0.08), V(0.022, 0.036, 0.09 + Float(i) * 0.012), i == 2 ? f.clan : white) } }
+        }
+    }
+}
+
+/// A round healer with a lantern of glowing herbs.
+enum Herbalist {
+    static let folk = Folk(name: "herb", box: CGRect(x: -64, y: -38, width: 118, height: 140), build: build, pose: pose, dress: dress)
+    static let build = Build(hip: 0.3, legs: 0.095, thigh: 0.14, shin: 0.14, thick: 0.06, shoe: V(0.12, 0.084, 0.055), shoulder: V(0.01, 0.185, 0.24), upper: 0.17, lower: 0.17, head: V(0.05, 0, 0.41), skull: 1.08, size: 0.94)
+
+    static func pose(_ f: Frame) -> Pose {
+        var p = Pose()
+        p.feet = [Foot(x: 0.03, y: 0.115), Foot(x: -0.03, y: -0.115)]
+        p.hands = [V(0.05, 0.37, 0.2), V(0.06, -0.35, 0.1)]; p.aim = V(0.04, 0.16, 1)
+        switch f {
+        case .stand: break
+        case .walk(let n):
+            let s = Moves.swing(n), up = Moves.bob(n)
+            p.feet = Moves.feet(n, 0.11, 0.1, wide: 0.1)
+            p.hip = V(0, 0, 0.024 * up); p.lean = 7; p.turn = -8 * s; p.roll = 7 * s; p.nod = -2 * up
+            p.hands = [V(0.07 + 0.05 * s, 0.37, 0.2 + 0.02 * up), V(0.06 - 0.06 * s, -0.35, 0.1)]; p.aim = V(0.16 + 0.1 * s, 0.2, 1); p.sway = 0.04 - 0.02 * up
+        case .strike(let n):
+            p.feet = [Foot(x: 0.06, y: 0.12), Foot(x: -0.06, y: -0.12)]
+            switch n {
+            case 0: p.hip.z = -0.02; p.lean = 10; p.hands = [V(0.1, 0.36, 0.14), V(0.08, -0.35, 0.1)]; p.aim = V(0.2, 0.2, 1)
+            case 1: p.hip.z = -0.015; p.lean = -20; p.hip.x = -0.02; p.nod = 4; p.hands = [V(0.05, 0.38, 0.12), V(0.02, -0.37, 0.14)]; p.aim = V(0.1, 0.7, 1); p.sway = 0.03
+            case 2: p.hip.z = 0.015; p.lean = -9; p.nod = -8; p.hands = [V(0.08, 0.34, 0.48), V(0.0, -0.35, 0.16)]; p.aim = V(0.06, 0.2, 1); p.sway = -0.03; p.hit = 1
+            case 3: p.lean = -6; p.nod = -6; p.hands = [V(0.08, 0.35, 0.44), V(0.0, -0.35, 0.15)]; p.aim = V(0.08, 0.2, 1); p.hit = 0.7
+            default: p.lean = 3; p.hands = [V(0.07, 0.37, 0.3), V(0.04, -0.35, 0.1)]; p.aim = V(0.08, 0.2, 1); p.hit = 0.25
+            }
+        }
+        return p
+    }
+
+    static func dress(_ f: Figure) {
+        let m = f.m, p = f.p, moss = Mat(color: rgb(0x4C6A2C), stuff: .cloth, shine: 0.12), hair = Mat(color: rgb(0xF2ECE2), stuff: .straw, shine: 0.3), skin = Troops.skin, gold = Kit.gold, linen = Troops.linen, leather = Troops.leather, leaf = Mat(color: rgb(0x3E8F2F), stuff: .leaf, shine: 0.3)
+        f.legs(skin, sock: linen, shoe: leather)
+        f.hips {
+            // The robe, wide at its hem
+            m.melt(0.03) {
+                m.lathe(.zero, [SIMD2(0, 0.14), SIMD2(0.2, 0.12), SIMD2(0.250, 0.02), SIMD2(0.245, -0.08), SIMD2(0, -0.08)], moss)
+                for i in 0..<14 { let a = Float(i) / 14 * 2 * .pi, d = V(cos(a), sin(a), 0); m.rod(d * 0.2 + V(0, 0, 0.06), d * 0.240 + V(-p.sway * 0.5, 0, -0.07), 0.025, 0.038, moss) }
+            }
+            m.put(V(-p.sway * 0.4, 0, -0.075)) { m.ring(.zero, 0.252, 0.032, f.clan) }
+        }
+        f.chest {
+            m.melt(0.07) { m.ball(V(0.02, 0, 0.09), V(0.245, 0.27, 0.17), moss); m.ball(V(0, 0, 0.2), V(0.17, 0.2, 0.13), moss) }
+            // A linen apron with a pocket of herbs
+            m.melt(0.01) { m.ball(V(0.035, 0, 0.07), V(0.25, 0.245, 0.19), linen); m.box(V(-0.33, 0, 0.07), V(0.44, 0.5, 0.5), linen, r: 0.01, cut: true) }
+            m.box(V(0.275, 0, 0.03), V(0.022, 0.075, 0.05), Kit.tone(leather, 1.3), r: 0.018)
+            for (i, y) in [Float(-0.045), 0, 0.045].enumerated() { m.ball(V(0.27, y, 0.095), V(0.022, 0.03, 0.045), i == 1 ? Mat(color: rgb(0xF77FA8), stuff: .gloss) : leaf) }
+            // The clan's shawl
+            m.melt(0.02) { m.lathe(V(0, 0, 0.19), [SIMD2(0.07, 0.11), SIMD2(0.13, 0.095), SIMD2(0.235, -0.01), SIMD2(0.215, -0.03), SIMD2(0.07, 0.05)], f.plaid, r: 0.02) }
+            m.ball(V(0.175, 0, 0.24), V(0.035, 0.045, 0.045), gold)
+            for i in 0..<2 { f.arm(i, 0.072, sleeve: moss, cuff: Kit.tone(moss, 1.25), skin: skin, palm: 0.08) }
+            // A basket of herbs in the other hand
+            m.put(f.hand(1) + V(0, -0.03, -0.1)) {
+                m.lathe(.zero, [SIMD2(0, -0.075), SIMD2(0.085, -0.075), SIMD2(0.125, 0.03), SIMD2(0, 0.03)], Kit.pale, r: 0.015)
+                m.ring(V(0, 0, 0.03), 0.122, 0.022, Kit.oak); m.ring(V(0, 0, -0.025), 0.112, 0.016, f.clan)
+                for k in 0..<6 { let a = Float(k) / 6 * 2 * .pi; m.ball(V(cos(a) * 0.07, sin(a) * 0.07, 0.06), V(0.05, 0.05, 0.045), Kit.tone(leaf, k % 2 == 0 ? 1.3 : 0.95)) }
+                m.ball(V(0.03, 0, 0.1), 0.035, Mat(color: rgb(0xFF6F9F), stuff: .gloss))
+            }
+            f.along(f.hand(0), f.inChest(p.aim)) {
+                let top = V(0, 0, 0.74), lit = 1 + p.hit * 0.45, glow = Mat(color: rgb(0x7CF03C) * (0.85 + p.hit * 0.2), stuff: .glow)
+                m.rod(V(0, 0, -0.4), V(0, 0, 0.6), 0.027, 0.025, Kit.oak)
+                m.melt(0.02) { for s in [Float(1), -1] { m.rod(V(0, 0, 0.58), V(s * 0.1, 0, 0.66), 0.03, 0.024, Kit.oak); m.rod(V(s * 0.1, 0, 0.66), V(s * 0.095, 0, 0.8), 0.024, 0.014, Kit.oak) } }
+                // The lantern: glowing herbs in a cage
+                m.ball(top, V(0.078, 0.078, 0.088) * lit, glow)
+                m.ring(top - V(0, 0, 0.075), 0.05, 0.02, gold); m.lathe(top + V(0, 0, 0.08 * lit), [SIMD2(0, 0), SIMD2(0.055, 0), SIMD2(0, 0.05)], gold, r: 0.012)
+                for s in [Float(1), -1] { m.put(V(s * 0.05, 0.02, 0.6), y: s * 65) { m.ball(V(0, 0, 0.06), V(0.032, 0.016, 0.07), leaf) } }
+                if p.hit > 0 { for i in 0..<6 { let a = Float(i) / 6 * 2 * .pi; m.ball(top + V(cos(a), 0, sin(a)) * (0.13 + 0.06 * p.hit), 0.016 + 0.012 * p.hit, glow) } }
+                m.lamps.append(Lamp(at: m.place(top + V(0, 0.1, 0)), color: V(1.3, 2.6, 0.5) * (0.5 + p.hit * 1.6), reach: 0.5 + p.hit * 0.5))
+                for i in 0..<3 { m.ball(V(0, 0.064, Float(i - 1) * 0.044), V(0.05, 0.028, 0.026), skin) }
+            }
+        }
+        f.head {
+            let r = V(0.185, 0.2, 0.18)
+            m.melt(0.05) { m.ball(.zero, r, skin); m.ball(V(0.03, 0, -0.085), V(0.145, 0.165, 0.105), skin) }
+            f.face(r, hair, skin: skin, isCalm: true)
+            m.melt(0.04, rough: 0.006) { m.ball(V(-0.05, 0, 0.0), V(0.175, 0.212, 0.19), hair); m.ball(V(-0.2, 0, -0.06), V(0.09, 0.1, 0.09), hair); for s in [Float(1), -1] { m.ball(V(0.05, s * 0.18, -0.03), V(0.06, 0.045, 0.085), hair) } }
+            // Straw hat, pushed back, with flowers
+            m.put(V(-0.045, 0, 0.11), y: -17) {
+                m.lathe(.zero, [SIMD2(0, 0.0), SIMD2(0.2, 0.0), SIMD2(0.350, -0.035), SIMD2(0.365, -0.012), SIMD2(0.2, 0.035), SIMD2(0, 0.035)], Kit.straw, r: 0.014)
+                m.ring(V(0, 0, -0.022), 0.356, 0.02, Kit.tone(Kit.straw, 0.8))
+                m.melt(0.03) { m.ball(V(0, 0, 0.03), V(0.19, 0.195, 0.14), Kit.straw) }
+                m.ring(V(0, 0, 0.05), 0.186, 0.03, f.clan)
+                for (d, c, s) in [(Float(25), rgb(0xFF6F9F), Float(1)), (62, rgb(0xFFFFFF), 0.85), (-12, rgb(0xFFFFFF), 0.8), (200, rgb(0xFF6F9F), 1), (165, rgb(0xFFFFFF), 0.8)] {
+                    let a = d * .pi / 180
+                    m.put(V(cos(a) * 0.215, sin(a) * 0.215, 0.07), z: d, y: 52, scale: s) {
+                        for k in 0..<5 { let b = Float(k) / 5 * 2 * .pi; m.ball(V(cos(b) * 0.042, sin(b) * 0.042, 0), V(0.034, 0.034, 0.02), Mat(color: c, stuff: .gloss)) }
+                        m.ball(V(0, 0, 0.014), 0.026, gold); m.ball(V(0.075, 0.03, -0.01), V(0.045, 0.024, 0.014), leaf)
+                    }
+                }
+            }
         }
     }
 }
