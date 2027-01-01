@@ -13,6 +13,11 @@ import Testing
             .draw(i, in: CGRect(x: 0, y: 0, width: i.width, height: i.height))
         return stride(from: 0, to: d.count, by: 4).map { n in (0..<4).map { Int(d[n + $0]) } }
     }
+    /// The pixel that shows this point of the game; nil beyond the picture.
+    private func spot(_ p: NovrinClanKeep.Picture, _ x: Double, _ y: Double) -> Int? {
+        let c = Int((x + p.anchor.x * p.size.width) * 2), r = p.image.height - 1 - Int((y + p.anchor.y * p.size.height) * 2)
+        return (0..<p.image.width).contains(c) && (0..<p.image.height).contains(r) ? r * p.image.width + c : nil
+    }
     private func shape(_ t: Troop, _ p: TroopArt.Pose) -> [Bool] { pixels(TroopArt.picture(t, p, isFoe: false, scale: 2, isNight: false).image).map { $0[3] > 128 } }
     /// The share of both shapes that only one of them covers.
     private func apart(_ a: [Bool], _ b: [Bool]) -> Double { Double(zip(a, b).count { $0 != $1 }) / Double(max(1, zip(a, b).count { $0 || $1 })) }
@@ -27,10 +32,14 @@ import Testing
         for (t, least) in [(Troop.spear, 0.25), (.slinger, 0.25), (.storm, 0.22), (.magpie, 0.2), (.bull, 0.15)] { let d = apart(shape(t, .stand), shape(t, .strike)); #expect(d > least, "\(t): \(d)") }
     }
     @Test func bullhidesHaveHorns() {
-        // Above the cap, left and right of its middle, and nothing between
-        let box = TroopArt.box(.bull), i = TroopArt.picture(.bull, .stand, isFoe: false, scale: 2, isNight: false).image, a = pixels(i)
-        func covers(_ x: Double, _ y: Double) -> Bool { a[Int((box.maxY - y) * 2) * i.width + Int((x - box.minX) * 2)][3] > 128 }
-        #expect(covers(-13, 53) && covers(13, 53) && !covers(0, 54))
+        // Near the top two tips stand apart, with nothing between
+        let i = TroopArt.picture(.bull, .stand, isFoe: false, scale: 2, isNight: false).image, a = pixels(i).map { $0[3] > 128 }
+        let rows = (0..<i.height).map { Array(a[$0 * i.width..<($0 + 1) * i.width]) }, top = rows.firstIndex { $0.contains(true) }!
+        let gap = rows[top..<top + i.height / 5].map { row in
+            guard let l = row.firstIndex(of: true), let r = row.lastIndex(of: true) else { return 0 }
+            return row[l...r].split(separator: true).map(\.count).max() ?? 0
+        }
+        #expect(gap.count { $0 >= 12 } >= 4, "\(gap)")
     }
     /// Tiles are many edges between light and dark; cloth is smooth.
     @Test func tentsAreOfCloth() {
@@ -40,21 +49,20 @@ import Testing
         }
         #expect(steps(true) * 2 < steps(false), "\(steps(true)) \(steps(false))")
         // The cream tent of a camp: its pixels are cream, not rows of joints
-        let box = BuildingArt.box(.green), i = BuildingArt.picture(.green, level: 3, scale: 2, isNight: false).image, a = pixels(i), m = Iso.point(2.2, 1.0)
-        let x = Int((m.x - box.minX) * 2), y = Int((box.maxY - m.y - 14) * 2)
-        let column = (y - 8..<y + 8).map { a[$0 * i.width + x][0] }
+        let p = BuildingArt.picture(.green, level: 3, scale: 2, isNight: false), a = pixels(p.image), m = Iso.point(2.2, 1.0)
+        let column = (-8..<8).compactMap { n in spot(p, m.x, m.y + 14 - Double(n) / 2).map { a[$0][0] } }
         #expect(zip(column, column.dropFirst()).count { abs($0 - $1) > 12 } <= 2, "\(column)")
     }
     /// The ground under a camp or a cellar is that of its land.
     @Test(arguments: [Kind.green, .cellar], [Land.fells, .moor, .shore, .cliffs]) func campsBringNoMeadowAlong(_ k: Kind, _ land: Land) {
-        let box = BuildingArt.box(k), i = BuildingArt.picture(k, level: 1, land: land, scale: 2, isNight: false).image, a = pixels(i)
+        let p = BuildingArt.picture(k, level: 1, land: land, scale: 2, isNight: false), a = pixels(p.image)
         // The front corner is bare ground
-        let m = Iso.point(2.8, 2.8), c = a[Int((box.maxY - m.y) * 2) * i.width + Int((m.x - box.minX) * 2)], f = GroundArt.look(land).field
+        let m = Iso.point(2.8, 2.8), c = spot(p, m.x, m.y).map { a[$0] } ?? [], f = GroundArt.look(land).field
         func far(_ r: RGB) -> Double {
             let d: [Double] = zip(c, [r.x, r.y, r.z]).map { abs(Double($0) / 255 - $1) }
             return d.reduce(0, +)
         }
-        #expect(c[3] == 255 && far(f * 0.92) < 0.2, "\(c)")
+        #expect(c.count == 4 && c[3] == 255 && far(f * 0.92) < 0.2, "\(c)")
     }
 
     // MARK: Paths
