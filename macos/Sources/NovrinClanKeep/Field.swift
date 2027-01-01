@@ -250,7 +250,7 @@ struct FieldLook: Equatable {
         fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at) }, landing: b.landing, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
-        Art.prepare(["troops"], isNight: isNight)
+        Art.prepare(["troops", "effects"], isNight: isNight)
         dressFight()
         mark()
     }
@@ -368,6 +368,8 @@ struct FieldLook: Equatable {
             node.isHidden = false
             node.position = at; node.zPosition = 5300
             node.zRotation = h.kind == .boulder || h.kind == .stone ? t * 7 : atan2(to.y - from.y + cos(t * .pi) * high * .pi, to.x - from.x)
+            // Its lit side stays above, also on the way to the left
+            node.yScale = h.kind != .boulder && h.kind != .stone && to.x < from.x ? -1 : 1
         }
         for n in b.shots.count..<max(b.shots.count, fight!.shots.count) { fight!.shots[n].isHidden = true }
         // Rays
@@ -387,7 +389,7 @@ struct FieldLook: Equatable {
         }
     }
     private static func shot(_ k: Battle.Shot.Kind, scale: Double, isNight: Bool) -> Picture {
-        Picture.draw(CGRect(x: -22, y: -11, width: 44, height: 22), scale: scale, isNight: isNight) { g in
+        Art.picture("shot.\(k)", scale: scale, isNight: isNight) ?? Picture.draw(CGRect(x: -22, y: -11, width: 44, height: 22), scale: scale, isNight: isNight) { g in
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
             switch k {
             case .arrow, .bullet: g.line([at(-9, 0), at(8, 0)], rgb(0x5A4028), 1.8); g.fill([at(7, 2.6), at(13, 0), at(7, -2.6)], rgb(0xE8ECF0)); g.fill([at(-11, 2.6), at(-6, 0), at(-11, -2.6)], rgb(0xF4EDDC))
