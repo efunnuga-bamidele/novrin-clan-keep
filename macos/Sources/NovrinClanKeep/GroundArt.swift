@@ -289,19 +289,30 @@ enum LandGround {
     /// The bridge to the pillar at x = -875 begins at the brink, 3.6 squares back and 4.4 up.
     static var bridgeFoot: Double { Double(brink(-760)) - 212 }
     private static let pillars: [F3] = [F3(-875, Float(bridgeFoot), 1.15), F3(856, -953, 0.85), F3(982, -1014, 0.8), F3(-1090, -880, 0.95), F3(1120, -800, 0.95), F3(470, -1130, 0.95), F3(-1010, -930, 0.75), F3(800, -1060, 0.75)]
-    private struct Column { var brink: Float = 0, deep: Float = 0, face: Float = 0, bend: Float = 0, fall: Float = 0 }
+    private struct Column { var brink: Float = 0, deep: Float = 0, face: Float = 0, bend: Float = 0, fall: Float = 0, lip: Float = 0, mist: Float = 0 }
+    /// The same as `noise`, for places side by side: it keeps the corners of the last cell.
+    private struct Cell {
+        var i = Int32.min, j = Int32.min, p: Float = 0, q: Float = 0, r: Float = 0, s: Float = 0
+        mutating func noise(_ x: Float, _ y: Float) -> Float {
+            let a = x.rounded(.down), b = y.rounded(.down), i = Int32(a), j = Int32(b), f = x - a, g = y - b, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g)
+            if i != self.i || j != self.j { self.i = i; self.j = j; p = hash(i, j); q = hash(i &+ 1, j); r = hash(i, j &+ 1); s = hash(i &+ 1, j &+ 1) }
+            return (p + (q - p) * u) * (1 - v) + (r + (s - r) * u) * v
+        }
+    }
+    private static let haze = tint(0xA4C6DC), turf = tint(0xC2B05A), stream = tint(0x9ED8EC), seabed = tint(0x8A5C48)
     private static let layers = [0xE2A86A, 0xC26F45, 0xF0CB94, 0xB85F3E, 0xD9965A].map { tint($0) }
     /// The striped wall `f` points below the brink.
-    private static func wall(_ k: Column, _ x: Float, _ f: Float) -> F3 {
-        let s = f * 0.036 + k.bend, n = s.rounded(.down), t = s - n
-        var c = layers[Int(n) % 5] * (1 + 0.045 * sin(s * 21))
-        // Each layer stands out a little above the next
-        var light = k.face + 0.13 * (1 - smooth(0.06, 0.26, t)) - 0.2 * smooth(0.74, 0.98, t)
-        light *= 1 - 0.34 * smooth(0.3, 0.14, noise(x / 8 + n * 17, f / 70 + 40)); light *= 0.66 + 0.34 * smooth(6, 34, f)
-        c = blend(c * light, tint(0xA4C6DC), 0.5 * (f / k.deep) * (f / k.deep))
-        let lip = 8 + noise(x / 5 + 300, 2.5) * 9
-        if f < lip { c = tint(0xC2B05A) * (1.06 - f / lip * 0.34) }
-        if k.fall > 0 { c = blend(c, blend(tint(0x9ED8EC), F3(1, 1, 1), smooth(0.3, 0.7, noise(x / 3.4 + 90, f / 46 + 20))), k.fall) }
+    private static func wall(_ k: Column, _ x: Float, _ f: Float, _ cell: inout Cell) -> F3 {
+        var c: F3
+        if f < k.lip { c = turf * (1.06 - f / k.lip * 0.34) } else {
+            let s = f * 0.036 + k.bend, n = s.rounded(.down), t = s - n
+            c = layers[Int(n) % 5] * (1 + 0.045 * sin(s * 21))
+            // Each layer stands out a little above the next
+            var light = k.face + 0.13 * (1 - smooth(0.06, 0.26, t)) - 0.2 * smooth(0.74, 0.98, t)
+            light *= 1 - 0.34 * smooth(0.3, 0.14, cell.noise(x / 8 + n * 17, f / 70 + 40)); light *= 0.66 + 0.34 * smooth(6, 34, f)
+            c = blend(c * light, haze, 0.5 * (f / k.deep) * (f / k.deep))
+        }
+        if k.fall > 0 { c = blend(c, blend(stream, F3(1, 1, 1), smooth(0.3, 0.7, noise(x / 3.4 + 90, f / 46 + 20))), k.fall) }
         return c
     }
     /// Squares into the water, less than 0 on dry ground.
@@ -388,27 +399,28 @@ enum LandGround {
         let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         let columns = l != .cliffs ? [] : (0..<w).map { i -> Column in
             let x = left + (Float(i) + 0.5) * px, slope = brink(x + 7) - brink(x - 7)
-            return Column(brink: brink(x), deep: depth(x), face: 0.93 - max(-0.26, min(0.26, slope * 0.016)), bend: 3 + noise(x / 260 + 20, 5.5) * 2.4 + noise(x / 70 + 50, 6.5) * 0.5, fall: smooth(30, 22, abs(x - fallAt)))
+            return Column(brink: brink(x), deep: depth(x), face: 0.93 - max(-0.26, min(0.26, slope * 0.016)), bend: 3 + noise(x / 260 + 20, 5.5) * 2.4 + noise(x / 70 + 50, 6.5) * 0.5, fall: smooth(30, 22, abs(x - fallAt)), lip: 8 + noise(x / 5 + 300, 2.5) * 9, mist: (x - fallAt) / 78)
         }
         nonisolated(unsafe) let pixels = c.data!.assumingMemoryBound(to: UInt8.self)
         DispatchQueue.concurrentPerform(iterations: h) { j in
             let to = pixels + j * w * 4
             points.withUnsafeBufferPointer { net in texture.withUnsafeBufferPointer { texture in cross.withUnsafeBufferPointer { cross in square.withUnsafeBufferPointer { square in sea.withUnsafeBufferPointer { sea in shoreline.withUnsafeBufferPointer { shoreline in
                 let y = top - (Float(j) + 0.5) * px, v = (top - y) / cell, r = Int(v), fv = v - Float(r), b = -y / 16, line = (j & 511) * 512, other = ((j * 3 / 4 + 211) & 511) * 512
-                var last = -1, p = SIMD8<Float>.zero, q = p
+                var last = -1, p = SIMD8<Float>.zero, q = p, corners = Cell()
+                let near = columns.isEmpty ? [] : pillars.filter { abs((y - $0.y) / 22.6) < 4 }
                 for i in 0..<w {
                     if !columns.isEmpty, y < columns[i].brink {
                         let k0 = columns[i], x = left + (Float(i) + 0.5) * px, f = k0.brink - y, grain = texture[line + (i & 511)], wave = (grain.y + texture[other + ((i * 5 / 8 + 97) & 511)].y) * 0.5
                         var c: F3
-                        if f < k0.deep { c = wall(k0, x, f) } else {
+                        if f < k0.deep { c = wall(k0, x, f, &corners) } else {
                             var at = (f - k0.deep) / 42
-                            for p in pillars { let a = (x - p.x) / 45, b = (y - p.y) / 22.6; if abs(a) < 4, abs(b) < 4 { at = min(at, (a * a + b * b).squareRoot() - p.z) } }
+                            if !near.isEmpty { for p in near { let a = (x - p.x) / 45, b = (y - p.y) / 22.6; if abs(a) < 4, abs(b) < 4 { at = min(at, (a * a + b * b).squareRoot() - p.z) } } }
                             let n = max(0, min(1023, Int((at + wave * 0.12 + 2) * 102.4))), t = sea[n], crest = max(0, wave - 0.35)
-                            c = blend(tint(0x8A5C48), F3(t.x, t.y, t.z) * (1 + wave * k.waves) + crest * crest * k.waves * 2.2, t.w)
+                            c = blend(seabed, F3(t.x, t.y, t.z) * (1 + wave * k.waves) + crest * crest * k.waves * 2.2, t.w)
                             c += (foam - c) * min(1, shoreline[n].y * (0.85 + wave * 0.5))
                         }
                         // Spray where the stream meets the sea
-                        let a = (x - fallAt) / 78, b = (f - k0.deep - 4) / 40, mist = a * a + b * b
+                        let b = (f - k0.deep - 4) / 40, mist = k0.mist * k0.mist + b * b
                         if mist < 1 { c += (F3(0.96, 0.99, 1) - c) * (1 - mist) * 0.8 }
                         if isNight { c = c * 0.44 + F3(0.034, 0.05, 0.134) }
                         c = (c * 255).clamped(lowerBound: .zero, upperBound: F3(repeating: 255))
