@@ -98,7 +98,7 @@ struct TroopArtTests {
     }
     /// The hit is seen right at the blow, the wind-up before the next one.
     @Test func blowsHitWhenTheyStrike() {
-        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb"])
+        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot"])
         for t in Art.troops {
             let beat = TroopArt.beat(t), all = (0..<beat).map { TroopArt.strikeFrame(since: $0, beat: beat) }
             #expect(beat == t.arms.every, "\(t)")

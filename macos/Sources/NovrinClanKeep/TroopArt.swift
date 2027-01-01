@@ -8,11 +8,11 @@ enum TroopArt {
     /// The modern troops have no drawings of their own yet.
     private static func standIn(_ t: Troop) -> Troop { switch t { case .gunner: .slinger; case .robot: .bull; case .drone: .owl; case .tank: .ram; default: t } }
     /// Steps between two blows of the rendered troops, as in the rules.
-    static func beat(_ t: Troop) -> Int { switch t { case .spear: 20; case .slinger: 18; case .bull: 30; default: 14 } }
-    /// The moment of a blow, `since` steps after the last one: the hit right away, and the wind-up (0, 1) before the next. Nil: no blow.
+    static func beat(_ t: Troop) -> Int { switch t { case .spear: 20; case .slinger: 18; case .bull, .robot: 30; case .gunner: 9; default: 14 } }
+    /// The moment of a blow, `since` steps after the last one: the hit right away, and the wind-up (0, 1) before the next, which comes first for those who strike fast. Nil: no blow.
     static func strikeFrame(since n: Int, beat: Int) -> Int? {
-        if n >= 0, n < 6 { return 2 + n / 2 }
-        return n >= beat - 4 && n < beat ? (n < beat - 2 ? 0 : 1) : nil
+        if n >= beat - 4, n < beat { return n < beat - 2 ? 0 : 1 }
+        return n >= 0 && n < 6 ? 2 + n / 2 : nil
     }
     /// `frame`: of 8 steps or of the 5 moments of a blow. `isAway`: seen from behind. Only rendered troops know these two.
     static func picture(_ t: Troop, _ pose: Pose, frame: Int = 0, isAway: Bool = false, isFoe: Bool, scale: Double, isNight: Bool) -> Picture {

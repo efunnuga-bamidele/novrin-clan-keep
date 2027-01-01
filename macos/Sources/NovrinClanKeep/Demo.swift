@@ -26,7 +26,7 @@ import KeepCore
         for (id, at) in [(2, Spot(4, 11)), (3, Spot(4, 19)), (4, Spot(24, 17)), (5, Spot(24, 11))] { try? r.move(id, to: at) }
         let wanted: [Kind: [Spot]] = [.nest: [Spot(10, 10), Spot(20, 20), Spot(20, 10), Spot(10, 20), Spot(13, 6), Spot(17, 24)], .thrower: [Spot(15, 10), Spot(15, 20), Spot(10, 15), Spot(20, 15)], .bramble: [Spot(6, 15), Spot(24, 14), Spot(12, 10)], .sunglass: [Spot(17, 10), Spot(13, 20)], .kite: [Spot(10, 13), Spot(20, 17), Spot(17, 20)],
                                       .quarry: [Spot(4, 14), Spot(7, 6), Spot(10, 4), Spot(14, 3)], .hive: [Spot(4, 22), Spot(7, 24), Spot(10, 27), Spot(14, 27)], .stoneyard: [Spot(18, 4), Spot(22, 5), Spot(25, 7)], .cellar: [Spot(20, 25), Spot(24, 22), Spot(12, 24)], .green: [Spot(26, 25), Spot(26, 3), Spot(4, 4)], .smithy: [Spot(26, 20)], .hut: [Spot(4, 26)],
-                                      .works: [Spot(22, 8)], .gunpost: [Spot(17, 6), Spot(6, 18), Spot(23, 20)], .rockets: [Spot(13, 17), Spot(17, 13)], .shock: [Spot(20, 13), Spot(13, 13)]]
+                                      .works: [Spot(22, 8)] + (3...28).flatMap { y in [Spot(27, y), Spot(1, y)] }, .gunpost: [Spot(17, 6), Spot(6, 18), Spot(23, 20)], .rockets: [Spot(13, 17), Spot(17, 13)], .shock: [Spot(20, 13), Spot(13, 13)]]
         while true {
             rest()
             // Before the walls take the last large place
@@ -93,6 +93,8 @@ import KeepCore
                 if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
                 set(one, m)
                 try? await Task.sleep(for: .seconds(0.9))
+                // Hidden windows pause a raid; these scenes show it without the card
+                if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 m.field.display()
                 write(w, m, to: path + "/" + one.replacingOccurrences(of: ":", with: "-") + ".png")
             }
@@ -157,6 +159,8 @@ import KeepCore
         case "raid", "raid30", "fells", "cliffs", "moor", "vale", "shore":
             let n = ["raid": 16, "raid30": 30, "fells": 28, "cliffs": 20, "moor": 13, "vale": 8, "shore": 6][parts[0]]!
             m.set(Demo.realm(min(8, Campaign.villages[n - 1].level + 1), army: parts[0] == "raid" ? 1 : 0)); m.scout(.village(n)); Demo.lead(m, side: 2, seconds: parts[0] == "raid30" ? 22 : 14)
+        // A robot army with gunners, early and late in the fight
+        case "modern", "modern2": m.set(Demo.realm(8, army: 8)); m.scout(.village(16)); Demo.lead(m, side: 2, seconds: parts[0] == "modern" ? 9 : 15)
         case "paused": m.set(Demo.realm(5, army: 6)); m.scout(.village(12)); Demo.lead(m, side: 6, seconds: 10); m.pause()
         case "won": m.set(Demo.realm(8, army: 1)); m.scout(.village(10)); Demo.lead(m, side: 4, seconds: 160)
         case "home": m.set(Demo.realm(6)); m.meetRaiders(); Demo.run(m, seconds: 12)
