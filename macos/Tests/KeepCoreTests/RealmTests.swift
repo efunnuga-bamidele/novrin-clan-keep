@@ -105,7 +105,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         if k != .keep { try r.raise(1); r.finishJobs() }
         let id = try #require(r.base.buildings.first { $0.kind == k }?.id)
         try r.raise(id)
-        let end = Int(r.jobs[0].left) + 1200
+        let end = Int(r.jobs[0].left) + (k == .keep ? 1200 : 240) // Before the stores are full again, where only the flow counts
         var away = r, here = r
         let p = away.pass(to: Realm.mostAway + Double(end))
         for n in 1...end { here.pass(to: Realm.mostAway + Double(n)) }
