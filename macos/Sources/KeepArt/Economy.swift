@@ -673,7 +673,7 @@ enum Economy {
             let f = Float(i) / Float(rows), g = Float(i + 1) / Float(rows), a = wide(f), b = wide(g), q = (a + b) / 2, o = (mid(f) + mid(g)) / 2
             // The tip covers the last row
             if f > low { continue }
-            m.lathe(mid(f), [SIMD2(0, 0), SIMD2(a * 0.95, 0), SIMD2(b * 0.95, h + 0.02), SIMD2(0, h + 0.02)], Kit.tone(mat, isStraw ? 0.65 : 0.45))
+            m.lathe(mid(f), [SIMD2(0, 0), SIMD2(a * 0.95, 0), SIMD2(g > low ? b * 0.5 : b * 0.95, h + 0.02), SIMD2(0, h + 0.02)], Kit.tone(mat, isStraw ? 0.65 : 0.45))
             if isStraw {
                 let n = max(8, Int(a * 2 * .pi / 0.1)), e = min(1, f + 1.6 / Float(rows))
                 for j in 0..<n { let t = (Float(j) + m.luck.any(-0.2, 0.2)) * 2 * .pi / Float(n), d = V(cos(t), sin(t), 0); m.rod(mid(f) + d * (a + 0.04) + V(0, 0, m.luck.any(-0.05, 0.03)), mid(e) + d * (wide(e) + 0.01), 0.058, 0.035, Kit.tone(mat, m.luck.any(0.8, 1.16))) }
@@ -685,7 +685,7 @@ enum Economy {
         if !isStraw { m.ring(c - V(0, 0, 0.01), r + 0.01, 0.05, trim) }
         let end = mid(1)
         m.melt(0.06) { m.rod(mid(low), end + V(0.02, 0, 0.04), wide(low) + 0.075, 0.075, tip); m.rod(end + V(0.02, 0, 0.04), end + V(0.13, 0, 0.16), 0.07, 0.03, tip) }; m.ball(end + V(0.15, 0, 0.18), 0.07, tip)
-        if !isStraw { m.ball(mid(low - 0.02), V(wide(low) + 0.13, wide(low) + 0.13, 0.075), tip) }
+        if !isStraw { m.ball(mid(low - 0.02), V(wide(low) + 0.13, wide(low) + 0.13, 0.1), tip) }
         if isStraw { for f: Float in [0.5, 0.88] { m.ring(mid(f), wide(f) + 0.05, 0.03, Kit.rope) } }
     }
     /// A round wall; logs, or stones in rows.
