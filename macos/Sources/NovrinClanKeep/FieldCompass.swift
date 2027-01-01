@@ -1,18 +1,17 @@
 import KeepCore
 import SwiftUI
 
-/// A live overview of the field. Select it to fit the village in view.
+/// A live overview of the field. Only a picture: what lies beneath it can still be clicked.
 struct FieldCompass: View {
     let base: Base
-    let fit: () -> Void
+    /// In a small window it would hide buildings.
+    static func hasRoom(_ field: CGSize) -> Bool { field.width >= 900 && field.height >= 480 }
     var body: some View {
-        Button(action: fit) {
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
                     Image(systemName: "map")
                     Text("FIELD MAP").tracking(1.2)
                     Spacer()
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
                 }.font(.system(size: 9, weight: .bold))
                 Canvas { c, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -45,6 +44,6 @@ struct FieldCompass: View {
             .background(Color(red: 0.06, green: 0.13, blue: 0.16).opacity(0.93), in: .rect(cornerRadius: 13))
             .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.25)))
             .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
-        }.buttonStyle(.plain).help("Show the whole field").accessibilityLabel("Field map, show the whole field")
+            .allowsHitTesting(false).accessibilityHidden(true)
     }
 }

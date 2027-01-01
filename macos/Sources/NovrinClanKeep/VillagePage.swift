@@ -35,7 +35,9 @@ struct VillagePage: View {
             }
             .overlay(alignment: .topTrailing) {
                 if model.panel == nil && model.plan == nil && model.hand == nil && !model.showsWelcome && !model.areRaidersNear {
-                    FieldCompass(base: r.base) { model.field.fit() }.padding(12)
+                    GeometryReader { g in
+                        if FieldCompass.hasRoom(g.size) { FieldCompass(base: r.base).padding(12).frame(maxWidth: .infinity, alignment: .trailing) }
+                    }.allowsHitTesting(false)
                 }
             }
             .overlay(alignment: .bottom) { bottom.padding(12).padding(.horizontal, 44) }
