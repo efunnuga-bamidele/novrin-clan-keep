@@ -4,7 +4,7 @@ import simd
 enum Modern {
     static var all: [Look] {
         func both(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int, Bool) -> Model) -> [Look] { (0..<4).flatMap { t in [false, true].map { foe in Look("\(kind)\(t)\(foe ? ".foe" : "")", squares: n, up: up) { work(t, foe) } } } }
-        return both("gunpost", 2, up: 100, gunpost)
+        return both("gunpost", 2, up: 100, gunpost) + both("rockets", 2, up: 100, rockets)
     }
 
     // Scrap and wood, riveted iron, red paint, pale blue steel
@@ -132,6 +132,92 @@ enum Modern {
                 m.rod(V(-0.2, 0, 0.55), V(-0.2, 0, 1.0), 0.025, 0.015, Kit.gold); m.ball(V(-0.2, 0, 1.02), 0.055, spark)
             }
             m.lamps.append(Lamp(at: c + V(0.6, 0.6, 1.1), color: V(0.7, 1.9, 2.6), reach: 1.1))
+        }
+        if t > 0 { m.rod(V(1.82, 1.82, 0), V(1.82, 1.82, 0.36), 0.045, 0.038, Kit.oak); Kit.lantern(m, V(1.82, 1.82, 0.44), 1.15) }
+        return m
+    }
+
+    /// A fat rocket that points along x: a belly, a stripe, a coloured nose and four fins.
+    static func rocket(_ m: Model, _ p: V, _ l: Float, _ r: Float, _ nose: Mat, _ body: Mat = cream, fins: Bool = true) {
+        m.put(p, y: 90) {
+            m.lathe(.zero, [SIMD2(0, 0), SIMD2(r * 0.72, 0), SIMD2(r * 0.98, l * 0.14), SIMD2(r, l * 0.62), SIMD2(0, l * 0.62)], body, r: 0.015)
+            m.ball(V(0, 0, l * 0.62), V(r * 1.05, r * 1.05, l * 0.37), nose); m.ball(V(0, 0, l * 0.98), r * 0.24, brass)
+            m.ring(V(0, 0, l * 0.59), r, r * 0.16, brass); m.lathe(V(0, 0, -r * 0.5), [SIMD2(0, 0), SIMD2(r * 0.8, 0), SIMD2(r * 0.45, r * 0.55), SIMD2(0, r * 0.55)], steel, r: 0.015)
+            if fins { for k in 0..<4 { m.put(.zero, z: 45 + Float(k) * 90) { m.slab(.zero, [SIMD2(r * 0.8, l * 0.3), SIMD2(r * 1.75, l * 0.08), SIMD2(r * 1.75, -l * 0.08), SIMD2(r * 0.7, l * 0.02)], 0.024, nose, r: 0.015) } } }
+        }
+    }
+    /// A four-sided hoop that stands across x.
+    static func frame(_ m: Model, _ x: Float, _ y: Float, _ z: Float, _ mat: Mat, _ w: Float = 0.045) {
+        for e in [-1, 1] as [Float] { m.box(V(x, e * y, 0), V(w, w, z + w), mat, r: 0.02); m.box(V(x, 0, e * z), V(w, y + w, w), mat, r: 0.02); for q in [-1, 1] as [Float] { m.ball(V(x + w, e * y, q * z), 0.03, brass) } }
+    }
+    /// A turntable with two arms that hold what swings between them.
+    static func fork(_ m: Model, _ r: Float, _ y: Float, _ high: Float, _ mat: Mat, _ rim: Mat) {
+        m.lathe(.zero, [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, 0.07), SIMD2(r * 0.8, 0.13), SIMD2(0, 0.13)], mat, r: 0.02); m.ring(V(0, 0, 0.06), r, 0.032, rim)
+        for e in [-1, 1] as [Float] {
+            m.put(V(0, e * y, 0)) { m.box(V(0, 0, high * 0.5 + 0.04), V(0.13, 0.045, high * 0.5), mat, r: 0.03); m.put(V(0, 0, high), x: 90) { m.lathe(V(0, 0, -0.06), [SIMD2(0, 0), SIMD2(0.17, 0), SIMD2(0.17, 0.12), SIMD2(0, 0.12)], mat, r: 0.02); m.ring(.zero, 0.165, 0.03, rim); for q in [-0.06, 0.06] as [Float] { m.ball(V(0, 0, q), 0.06, rim) } } }
+        }
+    }
+
+    static func rockets(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), c = V(1, 1, 0), own = clan(foe), sun = Mat(color: rgb(0xFFB92E), stuff: .gloss, shine: 0.4)
+        Kit.yard(m, 2)
+        switch t {
+        case 0:
+            // Two rockets on a ladder that leans on a cart wheel
+            bags(m, c, 0.8, 150, 262, rows: 2)
+            m.lathe(c + V(0, 0, 0.04), [SIMD2(0, 0), SIMD2(0.16, 0), SIMD2(0.16, 0.16), SIMD2(0, 0.16)], Kit.oak, r: 0.02); m.ring(c + V(0, 0, 0.14), 0.6, 0.065, Kit.wood); m.ring(c + V(0, 0, 0.17), 0.65, 0.03, scrap)
+            for k in 0..<8 { let a = Float(k) * .pi / 4; m.rod(c + V(0, 0, 0.13), c + V(cos(a) * 0.6, sin(a) * 0.6, 0.13), 0.04, nil, Kit.pale) }
+            m.put(c, z: 100) {
+                for y in [-0.3, 0.3] as [Float] { Defences.log(m, V(0.5, y * 1.1, 0.16), V(0.22, y, 1.16), 0.055, Kit.wood); Defences.log(m, V(-0.05, y, 0.16), V(0.26, y, 1.04), 0.045, Kit.wood) }
+                m.put(V(0.06, 0, 0.82), y: -38) {
+                    for y in [-0.33, 0.0, 0.33] as [Float] { Defences.log(m, V(-0.66, y, -0.1), V(0.62, y, -0.1), 0.045, Kit.wood) }
+                    for x in [-0.55, 0, 0.5] as [Float] { m.rod(V(x, -0.4, -0.15), V(x, 0.4, -0.15), 0.045, nil, Kit.pale) }
+                    rocket(m, V(-0.55, -0.19, 0.1), 1.36, 0.175, own); rocket(m, V(-0.55, 0.19, 0.1), 1.36, 0.175, sun)
+                    for x in [-0.14, 0.1] as [Float] { for y in [-0.19, 0.19] as [Float] { m.put(V(x, y, 0.1), y: 90) { m.ring(.zero, 0.178, 0.028, Kit.rope) } } }
+                }
+            }
+            m.put(V(1.62, 1.3, 0.16), z: 20) { ammo(m, .zero, V(0.17, 0.14, 0.13), t, foe) }
+        case 1:
+            foot(m, c, t, 0.34)
+            m.put(c + V(0, 0, 0.34), z: 100) {
+                fork(m, 0.5, 0.42, 0.66, Kit.iron, brass)
+                m.put(V(0, 0, 0.72), y: -36) {
+                    for x in [-0.32, 0.16] as [Float] { frame(m, x, 0.33, 0.33, steel) }
+                    for z in [-0.33, 0.33] as [Float] { m.box(V(-0.08, 0, z), V(0.3, 0.3, 0.025), Kit.iron, r: 0.015) }; m.box(V(-0.08, 0, 0), V(0.28, 0.32, 0.025), Kit.iron, r: 0.015)
+                    for y in [-1, 1] as [Float] { for z in [-1, 1] as [Float] { rocket(m, V(-0.5, y * 0.165, z * 0.165), 1.3, 0.145, y * z > 0 ? own : sun) } }
+                }
+            }
+            bag(m, c + V(0.48, 0.42, 0.42), 130); bag(m, c + V(0.62, 0.12, 0.42), 100)
+        case 2:
+            foot(m, c, t, 0.5, 0.78)
+            for s in [0, 1] as [Float] { m.put(c + V(0, 0, 0.44), z: s * -90) { Defences.banner(m, 0.8, foe, rim: brass, s: 0.56) } }
+            m.put(c + V(0, 0, 0.5), z: 100) {
+                fork(m, 0.56, 0.56, 0.68, red, brass)
+                m.put(V(0, 0, 0.74), y: -34) {
+                    for z in [-0.34, 0.34] as [Float] { m.box(V(-0.12, 0, z), V(0.4, 0.48, 0.035), red, r: 0.025) }; for y in [-0.47, 0.47] as [Float] { m.box(V(-0.12, y, 0), V(0.4, 0.035, 0.34), red, r: 0.025) }
+                    m.box(V(-0.12, 0, 0), V(0.36, 0.46, 0.025), Kit.tone(red, 0.8), r: 0.015)
+                    for x in [-0.5, 0.26] as [Float] { frame(m, x, 0.47, 0.34, brass, 0.04) }
+                    m.box(V(-0.12, 0, 0.385), V(0.3, 0.16, 0.02), cream, r: 0.015)
+                    for y in [-1, 0, 1] as [Float] { for z in [-1, 1] as [Float] { rocket(m, V(-0.56, y * 0.3, z * 0.165), 1.28, 0.136, (Int(y) + (z > 0 ? 1 : 0)) % 2 == 0 ? own : sun) } }
+                }
+            }
+        default:
+            foot(m, c, t, 0.54, 0.78)
+            for s in [0, 1] as [Float] { m.put(c + V(0, 0, 0.48), z: s * -90) { Defences.banner(m, 0.8, foe, rim: Kit.gold, s: 0.6) } }
+            m.put(c + V(0, 0, 0.54), z: 92) {
+                fork(m, 0.58, 0.58, 0.72, blue, Kit.gold); m.ring(V(0, 0, 0.14), 0.46, 0.03, spark)
+                m.put(V(0, 0, 0.8), y: -30) { m.put(V(-0.5, 0, 0), y: 90) {
+                    m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.3, 0), SIMD2(0.48, 0.1), SIMD2(0.52, 0.2), SIMD2(0.52, 0.84), SIMD2(0.47, 0.84), SIMD2(0.47, 0.76), SIMD2(0, 0.76)], blue, r: 0.02)
+                    m.lathe(V(0, 0, 0.75), [SIMD2(0, 0), SIMD2(0.46, 0), SIMD2(0.46, 0.02), SIMD2(0, 0.02)], soot, r: 0.005)
+                    m.ring(V(0, 0, 0.84), 0.5, 0.045, Kit.gold); m.ring(V(0, 0, 0.2), 0.515, 0.035, Kit.gold); m.lathe(V(0, 0, 0.5), [SIMD2(0, 0), SIMD2(0.545, 0), SIMD2(0.545, 0.16), SIMD2(0, 0.16)], own, r: 0.02); m.ring(V(0, 0, 0.0), 0.24, 0.05, spark)
+                    for k in 0..<12 { let a = Float(k) * .pi / 6; m.ball(V(cos(a) * 0.52, sin(a) * 0.52, 0.3), 0.03, Kit.gold) }
+                    m.put(.zero, y: -90) { for k in 0..<8 { let a = (Float(k) + 0.5) * .pi / 4; rocket(m, V(0.3, cos(a) * 0.33, sin(a) * 0.33), 0.86, 0.118, k % 2 == 0 ? own : sun, fins: false) }; rocket(m, V(0.3, 0, 0), 1.0, 0.165, cream, fins: false) }
+                } }
+            }
+            // A small dish that looks round
+            m.rod(V(1.66, 0.34, 0), V(1.66, 0.34, 1.4), 0.055, 0.04, Kit.gold); m.ball(V(1.66, 0.34, 1.4), 0.08, blue); m.box(V(1.66, 0.34, 0.06), V(0.13, 0.13, 0.08), Defences.white, r: 0.03)
+            m.put(V(1.66, 0.34, 1.44), z: 38) { m.put(.zero, y: 52) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.12, 0.01), SIMD2(0.24, 0.07), SIMD2(0.3, 0.16), SIMD2(0.27, 0.17), SIMD2(0.21, 0.11), SIMD2(0.1, 0.06), SIMD2(0, 0.05)], cream, r: 0.01); m.ring(V(0, 0, 0.165), 0.285, 0.028, Kit.gold); m.rod(.zero, V(0, 0, 0.24), 0.022, nil, Kit.gold); m.ball(V(0, 0, 0.26), 0.06, spark) } }
+            m.lamps.append(Lamp(at: c + V(0.6, 0.6, 1.0), color: V(0.5, 1.4, 1.9), reach: 1))
         }
         if t > 0 { m.rod(V(1.82, 1.82, 0), V(1.82, 1.82, 0.36), 0.045, 0.038, Kit.oak); Kit.lantern(m, V(1.82, 1.82, 0.44), 1.15) }
         return m
