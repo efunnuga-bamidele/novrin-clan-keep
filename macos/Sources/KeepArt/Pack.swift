@@ -42,7 +42,7 @@ struct Pack {
             let file = "\(name)\(i).heic", image = image(px, side, tall[i])
             let to = CGImageDestinationCreateWithURL(folder.appendingPathComponent(file) as CFURL, UTType.heic.identifier as CFString, 1, nil)!
             // People are many and small: a little less is not seen
-            CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: name.hasPrefix("troops") ? 0.84 : 0.9] as CFDictionary)
+            CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: name.hasPrefix("troops") || name.hasPrefix("riders") ? 0.84 : 0.9] as CFDictionary)
             guard CGImageDestinationFinalize(to) else { throw CocoaError(.fileWriteUnknown) }
             names.append(file)
         }
