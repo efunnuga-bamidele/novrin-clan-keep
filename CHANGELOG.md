@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+- Everything is drawn anew, in this game's own style: every building at every level, all troops, the five lands, day and evening, shots, blasts, smoke and rubble, icons, buttons, cards and pages.
+- Buildings of both clans keep their own clan's look when you go to a raid and come back.
+- Endless villages are harder than before, because they use the modern weapons too.
+- A Mac clock set to the far future no longer makes a village that counts as damaged.
+- One card is marked in a list, by the pointer or by the keyboard, and the line below always explains that one.
+- After this version has saved your village, 0.3.0 cannot read it any more. It would set the file aside and go on from an older copy.
 - The build list shows all buildings at once as cards with picture, price and number, in groups. A locked card says which Keep level opens it. All four arrow keys go over the cards.
 - Troops and helps are cards too: picture, number with plus and minus, honey, room and rank. A locked card says which building opens it, and the army room is a bar. In lists the key - no longer sends a troop home; Delete does.
 - The Smithy shows all twelve troops as cards: rank now and next, what it gains, honey and time, or what is missing.
