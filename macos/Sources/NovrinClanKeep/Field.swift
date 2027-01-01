@@ -96,6 +96,7 @@ struct FieldLook: Equatable {
     var onDressed: (() -> Void)?
     var isCalm: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     private var last: TimeInterval?
+    private(set) lazy var blasts = Blasts { [unowned self] name in let s = sharpness, night = isNight; return texture(name) { Art.picture(name, scale: s, isNight: night) ?? Picture.draw(CGRect(x: -1, y: -1, width: 2, height: 2), scale: 1, isNight: false) { _ in } } }
 
     override convenience init() { self.init(grounds: Grounds()) }
     init(grounds: Grounds) {
@@ -106,6 +107,7 @@ struct FieldLook: Equatable {
         camera = lens
         addChild(lens)
         for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
+        addChild(blasts.layer)
         grounds.onDrawn = { [weak self] in if let self, !self.isGrounded { self.lay(); self.onGround?() } }
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -136,12 +138,6 @@ struct FieldLook: Equatable {
         n.texture = t.0; n.size = t.1; n.anchorPoint = t.2
     }
     private var isNight: Bool { !look.isLight }
-    private func soft(_ name: String, _ k: RGB, _ size: Double = 32) -> SKSpriteNode {
-        sprite("soft \(name)") { Picture.draw(CGRect(x: -size, y: -size, width: size * 2, height: size * 2), scale: 1.5, isNight: false) { g in
-            let c = CGGradient(colorsSpace: nil, colors: [g.color(k, 0.95), g.color(k, 0.5), g.color(k, 0)] as CFArray, locations: [0, 0.45, 1])!
-            g.c.drawRadialGradient(c, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: size, options: [])
-        } }
-    }
 
     // MARK: The village
 
@@ -165,6 +161,7 @@ struct FieldLook: Equatable {
             works.values.forEach { $0.0.removeFromParent() }
             works = [:]
             plant()
+            blasts.strip()
             dressFight()
             if fight != nil { onDressed?() }
         }
@@ -341,6 +338,7 @@ struct FieldLook: Equatable {
     }
     func end() {
         action.removeAllChildren()
+        blasts.clear()
         fight = nil
     }
     func showBorder(_ on: Bool) { guard fight != nil, fight!.showsBorder != on else { return }; fight!.showsBorder = on; mark() }
@@ -364,17 +362,9 @@ struct FieldLook: Equatable {
         action.addChild(node)
         fight!.houses[n] = node
     }
-    private func puff(_ at: CGPoint, _ z: Double, _ size: Double, _ name: String = "dust", _ k: RGB = rgb(0xE8DEC8)) {
-        guard !isCalm(), action.children.count < 1500 else { return }
-        for i in 0..<4 {
-            let n = soft(name, k)
-            n.position = CGPoint(x: at.x + (Double(i) - 1.5) * size * 0.3, y: at.y + size * 0.1); n.zPosition = z; n.setScale(size / 90); n.alpha = 0.8
-            n.run(.sequence([.group([.scale(to: size / 34, duration: 0.55), .fadeOut(withDuration: 0.55), .moveBy(x: (Double(i) - 1.5) * size * 0.3, y: size * 0.3, duration: 0.55)]), .removeFromParent()]))
-            action.addChild(n)
-        }
-    }
     func happen(_ events: [Battle.Event], _ b: Battle) {
         guard fight != nil else { return }
+        blasts.happen(events, b, isCalm: isCalm())
         var isChanged = false
         for e in events {
             switch e {
@@ -382,16 +372,9 @@ struct FieldLook: Equatable {
                 fight!.up[n] = false
                 fight!.bars[n]?.removeFromParent(); fight!.bars[n] = nil
                 fight!.rays[n]?.removeFromParent(); fight!.rays[n] = nil
-                let p = fight!.pieces[n], s = Double(p.kind.size)
+                let p = fight!.pieces[n]
                 setPiece(n)
                 if p.kind == .wall { for m in fight!.pieces.indices where fight!.pieces[m].kind == .wall && fight!.up[m] && abs(fight!.pieces[m].at.x - p.at.x) + abs(fight!.pieces[m].at.y - p.at.y) == 1 { setPiece(m) } } else { isChanged = true }
-                puff(Iso.point(Double(p.at.x) + s / 2, Double(p.at.y) + s / 2), 5000, 26 + s * 26)
-            case .burst(let x, let y): puff(Iso.point(Double(x) / 1000, Double(y) / 1000), 5200, 46)
-            case .beaten(let n): let f = b.fighters[n]; puff(Iso.point(Double(f.x) / 1000, Double(f.y) / 1000, f.troop.flies ? 1 : 0.2), 5100, 22, "white", rgb(0xFFFFFF))
-            case .shot(.bramble, let n):
-                guard !isCalm() else { break }
-                let p = fight!.pieces[n], r = outline(circle(Double(p.at.x) + 1, Double(p.at.y) + 1, p.kind.reach ?? 1), NSColor(srgbRed: 0.75, green: 1, blue: 0.55, alpha: 0.6), 2, z: -10)
-                r.run(.sequence([.fadeOut(withDuration: 0.4), .removeFromParent()])); action.addChild(r)
             default: break
             }
         }
@@ -443,6 +426,7 @@ struct FieldLook: Equatable {
             if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + (f.troop == .bull ? 72 : 52)); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
             fight!.fighters[n] = d
         }
+        blasts.draw(b, part: part, isCalm: isStill)
         // What flies through the air
         for n in b.shots.indices {
             if n >= fight!.shots.count { let node = SKSpriteNode(); action.addChild(node); fight!.shots.append(node) }

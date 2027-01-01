@@ -92,6 +92,7 @@ import KeepCore
             m.now = { 1_798_545_600 }
             for one in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
                 if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
+                if one.hasPrefix("blasts") { await blasts(one, m, to: path); continue }
                 if one.hasPrefix("shots") { await shots(one, m, to: path); continue }
                 // Scenes and pictures are made on the main thread, which cannot watch itself
                 let limit = DispatchWorkItem { print("\(one) is not done after five minutes"); exit(1) }
@@ -147,6 +148,35 @@ import KeepCore
             v.field.draw(f.battle, before: f.before, part: f.part)
             if let t = v.texture(from: v.field) { try? NSBitmapImageRep(cgImage: t.cgImage()).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/shot-\(k)-\(isLeft ? "left" : "right").png")) }
         } }
+    }
+    /// `blasts`: a battle stopped some steps after each kind of effect began, seen from near.
+    private static func blasts(_ scene: String, _ m: AppModel, to path: String) async {
+        m.settings.light = scene.hasSuffix(":dark") ? .dark : .light
+        typealias What = Blasts.What
+        let wanted: [(String, [Int], (What) -> Bool)] = [("boulder", [2, 8, 16], { $0 == .blast(.boulder) }), ("shell", [2, 10], { $0 == .blast(.shell) }), ("rocket", [2, 10], { $0 == .blast(.rocket) }), ("storm", [2, 10], { $0 == .blast(.storm) }), ("lance", [2, 8], { $0 == .blast(.lance) }),
+            ("muzzle", [1], { $0 == .muzzle }), ("bolt", [3], { $0 == .bolt }), ("store", [6, 14, 50], { if case .fall(let k) = $0 { k.isStore } else { false } }), ("calm", [2, 8], { $0 == .blast(.boulder) })]
+        for (name, ages, isWanted) in wanted {
+            clear(m)
+            m.set(Demo.modern())
+            // The own village has no rockets
+            let armed = (1...12).map { Realm.Target.endless(number: 4711, strength: $0) }.first { m.realm.setup($0)?.base.count(.rockets) ?? 0 > 0 }
+            if name == "rocket", let armed { m.scout(armed) } else { m.practise() }
+            guard let f = m.fight, await isGrounded(m) else { continue }
+            let v = m.field, old = v.field.isCalm
+            v.field.isCalm = { name == "calm" }
+            defer { v.field.isCalm = old }
+            func found() -> Blasts.Effect? { v.field.blasts.effects.last { isWanted($0.what) && ($0.flashes || name == "store") } }
+            for side in [2, 10, 6, 14] where found() == nil { Demo.lead(m, side: side, seconds: 40) { _ in found() != nil } }
+            guard let e = found() else { print("no \(name)"); continue }
+            let at = Iso.point(e.x, e.y, 1)
+            v.zoom(by: 2 / v.field.zoom)
+            for age in ages {
+                while !f.isDone, Double(f.battle.step) < e.born + Double(age) { Demo.run(m, seconds: 1.0 / 30) }
+                v.field.middle = at
+                v.field.draw(f.battle, before: f.before, part: f.part)
+                if let t = v.texture(from: v.field) { try? NSBitmapImageRep(cgImage: t.cgImage()).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/blast-\(name)-\(age).png")) }
+            }
+        }
     }
     static func hide(_ w: NSWindow, size: String?) {
         w.setFrameAutosaveName("")

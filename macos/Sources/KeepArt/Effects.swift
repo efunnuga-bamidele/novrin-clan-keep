@@ -5,6 +5,8 @@ import simd
 enum Effects {
     static var all: [Look] {
         [2, 3, 4].map { n in Look("rubble\(n)", size: 0, box: CGRect(x: -n * 32 - 4, y: -n * 32 - 4, width: n * 64 + 8, height: n * 32 + 44)) { rubble(n) } }
+            + bits.map { one in Look("fx.\(one.0)", size: 0, box: CGRect(x: -one.1, y: -one.1, width: one.1 * 2, height: one.1 * 2)) { air(one.2) } }
+            + [Look("fx.ring", size: 0, box: CGRect(x: -38, y: -21, width: 76, height: 42)) { let m = Model(); m.ring(Light.toEye * 8, 0.7, 0.045, Defences.fire(0xFFE9B0)); return m }]
             + shots.map { one in Look("shot.\(one.0)", size: 0, box: CGRect(x: -34, y: -16, width: 68, height: 32)) { air(one.1) } }
             + helps.map { one in var l = Look("help.\(one.0)", size: 0, box: CGRect(x: -44, y: -26, width: 92, height: 100)) { let m = Model(); m.put(.zero, z: -45) { one.1(m) }; return m }; l.isTurned = true; return l }
     }
@@ -79,6 +81,28 @@ enum Effects {
         }),
         ("shell", { m in turned(m, -0.2, [SIMD2(0, 0), SIMD2(0.11, 0), SIMD2(0.12, 0.2), SIMD2(0.09, 0.34), SIMD2(0.03, 0.44), SIMD2(0, 0.45)], Modern.steel, r: 0.015); for x in [-0.15, -0.09] as [Float] { m.put(V(x, 0, 0), y: 90) { m.ring(.zero, 0.113, 0.026, Modern.brass) } }; m.rod(V(-0.2, 0, 0), V(-0.55, 0, 0), 0.06, 0.006, Modern.ember) }),
         ("storm", { m in bolt(m, 0xFFAE1F, 0xFFF9CF) }), ("spark", { m in bolt(m, 0x2F9BFF, 0xE6FBFF) }),
+    ] }
+
+    // MARK: Small pieces of a blast
+
+    private static func star(_ m: Model, _ n: Int, _ far: Float, _ near: Float, _ y: Float, _ mat: Mat) { m.slab(V(0, y, 0), (0..<(n * 2)).map { k in let a = Float(k) * .pi / Float(n), r = k % 2 == 0 ? far * (k % 4 == 0 ? 1 : 0.84) : near; return SIMD2(cos(a) * r, sin(a) * r) }, 0.03, mat, r: 0.02) }
+    /// Nearly white, so that the scene can colour it as dust, smoke or powder.
+    private static func puff(_ m: Model, _ seed: Int) {
+        let white = Mat(color: rgb(0xFBF6EE), stuff: .gloss, shine: 0)
+        m.luck = Luck(seed)
+        m.melt(0.07) { m.ball(.zero, 0.24, white); for k in 0..<7 { let a = Float(k) * 0.9 + m.luck.any(0, 0.3), r = m.luck.any(0.2, 0.27); m.ball(V(cos(a) * r, m.luck.any(-0.05, 0.1), sin(a) * r), m.luck.any(0.12, 0.18), white) } }
+    }
+    static var bits: [(String, Int, (Model) -> Void)] { [
+        ("puff0", 24, { puff($0, 71) }), ("puff1", 24, { puff($0, 88) }),
+        ("flash", 40, { m in star(m, 11, 0.84, 0.56, 0, Defences.fire(0xFF9A3A)); star(m, 11, 0.68, 0.45, 0.05, Defences.fire(0xFFCF52)); star(m, 11, 0.44, 0.3, 0.1, Defences.fire(0xFFF6D2)) }),
+        ("spark", 40, { m in star(m, 7, 0.84, 0.34, 0, Defences.fire(0x2F9BFF)); star(m, 7, 0.56, 0.24, 0.08, Defences.fire(0xE6FBFF)) }),
+        ("muzzle", 30, { m in
+            m.slab(.zero, [SIMD2(-0.04, 0.07), SIMD2(0.16, 0.2), SIMD2(0.2, 0.1), SIMD2(0.6, 0), SIMD2(0.2, -0.1), SIMD2(0.16, -0.2), SIMD2(-0.04, -0.07)], 0.03, Defences.fire(0xFF9A2E), r: 0.02)
+            m.slab(V(0, 0.07, 0), [SIMD2(0, 0.04), SIMD2(0.14, 0.09), SIMD2(0.38, 0), SIMD2(0.14, -0.09), SIMD2(0, -0.04)], 0.03, Defences.fire(0xFFF3BF), r: 0.02)
+        }),
+        ("stone", 10, { m in m.melt(0.04, rough: 0.02) { m.box(.zero, V(0.1, 0.09, 0.08), Defences.field, r: 0.04); m.ball(V(0.04, 0.02, 0.03), 0.08, Kit.stone) } }),
+        ("block", 12, { m in m.put(.zero, z: 32, y: 12, x: 18) { m.box(.zero, V(0.15, 0.11, 0.1), Kit.stone, r: 0.035, rough: 0.01) } }),
+        ("coin", 10, { m in m.put(.zero, x: 90) { m.lathe(V(0, 0, -0.03), [SIMD2(0, 0), SIMD2(0.13, 0), SIMD2(0.13, 0.06), SIMD2(0, 0.06)], Kit.honey, r: 0.01); for z in [-0.03, 0.03] as [Float] { m.ring(V(0, 0, z), 0.13, 0.026, Kit.gold) } }; for y in [-0.04, 0.04] as [Float] { m.box(V(0, y, 0), V(0.035, 0.02, 0.06), Kit.gold, r: 0.01) } }),
     ] }
 
     // MARK: Helps
