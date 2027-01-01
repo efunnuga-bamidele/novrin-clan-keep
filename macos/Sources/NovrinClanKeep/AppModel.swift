@@ -31,7 +31,7 @@ typealias Settings = KeepCore.Settings
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
     var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; hidesWelcome = true; areRaidersNear = false }; if panel != oldValue { row = nil }; refresh() } }
-    /// The row of the open list that the keys have chosen.
+    /// The marked card of the open list: whichever moved last, the keys or the pointer.
     private(set) var row: Int?
     private(set) var picked: FieldLook.Pick?
     private(set) var hand: Hand?
@@ -610,6 +610,10 @@ typealias Settings = KeepCore.Settings
         case .smithy: let t = Troop.allCases[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
         }
     }
+    /// The pointer came over a card. A list that is just closing has no say.
+    func point(at n: Int, in list: Panel) { if panel == list, row != n { row = n } }
+    /// The marked card of this list; nil while it closes.
+    func row(in list: Panel) -> Int? { panel == list ? row : nil }
     private func useRow() {
         guard let n = row else { moveRow(1); return }
         switch panel {

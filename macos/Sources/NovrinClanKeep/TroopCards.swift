@@ -2,7 +2,7 @@ import KeepCore
 import NovrinUI
 import SwiftUI
 
-/// The line at the foot of a list: what the card under the mouse, or chosen by keys, is good for.
+/// The line at the foot of a list: what the marked card is good for.
 struct DetailLine: View {
     let name: String?, text: String, warning: String?
     var body: some View {
@@ -34,7 +34,6 @@ enum TroopRows {
 /// All troops and helps at once, hanging over the field.
 struct TroopShelf: View {
     let model: AppModel
-    @State private var over: Int?
     private var r: Realm { model.realm }
     var body: some View {
         GeometryReader { g in
@@ -93,7 +92,7 @@ struct TroopShelf: View {
     private func card(_ i: Item, _ n: Int, _ width: Double) -> some View {
         let isOpen = i.opens == nil
         return Button { train(i) } label: {
-            GameCard(image: i.troop.map(Thumbs.troop) ?? Thumbs.help(i.help!), stuff: i.help != nil ? .honey : i.troop!.school == .works ? .clay : .teal, isReady: isOpen && i.why == nil, isLocked: !isOpen, isChosen: model.row == n, zoom: i.troop == nil ? 1.16 : 1.5) {
+            GameCard(image: i.troop.map(Thumbs.troop) ?? Thumbs.help(i.help!), stuff: i.help != nil ? .honey : i.troop!.school == .works ? .clay : .teal, isReady: isOpen && i.why == nil, isLocked: !isOpen, isChosen: model.row(in: .army) == n, zoom: i.troop == nil ? 1.16 : 1.5) {
                 VStack(spacing: 1) {
                     Text(i.name).font(Craft.font(12.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).frame(height: 17)
                     if let o = i.opens { Text(o).font(Craft.font(11.5)).foregroundStyle(Color(hex: 0xFFE2A0)).multilineTextAlignment(.center).lineLimit(2).frame(height: 46) } else {
@@ -112,7 +111,7 @@ struct TroopShelf: View {
         .buttonStyle(CardStyle())
         .accessibilityLabel("\(i.name), \(i.count) in the army\(i.rank.map { ", rank \($0)" } ?? ""). \(i.opens.map { "Needs \($0)" } ?? "\(i.price) honey, room \(i.room)"). \(isOpen ? i.why ?? i.about : i.about)")
         .overlay(alignment: .bottom) { if isOpen { stepper(i).padding(.horizontal, 9).padding(.bottom, 12) } }
-        .onHover { if $0 { over = n } else if over == n { over = nil } }.help(i.facts)
+        .onHover { if $0 { model.point(at: n, in: .army) } }.help(i.facts)
     }
     private func sign(_ icon: String, _ n: Int) -> some View {
         HStack(spacing: 2) { Image(systemName: icon).font(.system(size: 9.5, weight: .bold)); Text("\(n)").font(Craft.font(12)).monospacedDigit() }.foregroundStyle(Craft.faded).fixedSize()
@@ -129,7 +128,7 @@ struct TroopShelf: View {
         Button(action: work) { Image(systemName: icon).font(.system(size: 11, weight: .black)) }.buttonStyle(RoundButton(size: 24)).disabled(!isOn).buttonRepeatBehavior(.enabled).accessibilityLabel(label)
     }
     private var detail: some View {
-        let i = (over ?? model.row).map { Item($0, r) }
+        let i = model.row(in: .army).map { Item($0, r) }
         return DetailLine(name: i?.name, text: i.map { $0.troop == nil ? $0.about : "\($0.about) \($0.facts)" } ?? "Click a card to train. A person marks the room it takes, the arrows its rank.", warning: i?.why)
     }
 }

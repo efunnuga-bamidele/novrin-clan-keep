@@ -78,7 +78,6 @@ enum BuildState: Equatable {
 /// All buildings at once, hanging over the upper part of the field.
 struct BuildShelf: View {
     let model: AppModel
-    @State private var over: Kind?
     private var r: Realm { model.realm }
     nonisolated static let gap = 7.0, margin = 12.0
     var body: some View {
@@ -104,9 +103,9 @@ struct BuildShelf: View {
     }
     private func picture(_ k: Kind) -> CGImage { Thumbs.building(k, k == .wall ? r.base.wallLevel : 1) }
     private func card(_ k: Kind, _ width: Double) -> some View {
-        let state = BuildState.of(k, r), have = r.base.count(k), most = k.count(keep: r.level)
+        let state = BuildState.of(k, r), have = r.base.count(k), most = k.count(keep: r.level), n = AppModel.buildRows.firstIndex(of: k)!
         return Button { model.choose(k) } label: {
-            GameCard(image: picture(k), stuff: .of(k), badge: state.isLocked ? nil : "\(have)/\(most)", isReady: state == .ready, isLocked: state.isLocked, isQuiet: state.isFull, isChosen: model.row == AppModel.buildRows.firstIndex(of: k)) {
+            GameCard(image: picture(k), stuff: .of(k), badge: state.isLocked ? nil : "\(have)/\(most)", isReady: state == .ready, isLocked: state.isLocked, isQuiet: state.isFull, isChosen: n == model.row(in: .build)) {
                 VStack(spacing: 2) {
                     Text(k.name).font(Craft.font(12.5)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-2).minimumScaleFactor(0.85).frame(height: 32)
                     Group { if let t = state.tag { Text(t).font(Craft.font(11.5)).foregroundStyle(state.isLocked ? Color(hex: 0xFFE2A0) : Craft.faded).lineLimit(1).minimumScaleFactor(0.8) } else { k.price(1).view(r, hasTimes: false, size: width < 104 ? 11 : 12.5) } }.frame(height: 20)
@@ -114,12 +113,12 @@ struct BuildShelf: View {
                 .padding(.horizontal, 3).padding(.top, 2).padding(.bottom, 4)
             }
         }
-        .buttonStyle(CardStyle()).onHover { if $0 { over = k } else if over == k { over = nil } }
+        .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: n, in: .build) } }
         .help(k.about).accessibilityLabel("\(k.name), \(have) of \(most). \(r.whyNotBuild(k)?.text ?? k.about)")
     }
-    /// What the building under the mouse, or chosen by keys, is good for.
+    /// What the marked building is good for.
     private var detail: some View {
-        let k = over ?? model.row.map { AppModel.buildRows[$0] }
+        let k = model.row(in: .build).map { AppModel.buildRows[$0] }
         return DetailLine(name: k?.name, text: k?.about ?? "Choose a building, then click where it shall stand.", warning: k.flatMap { r.whyNotBuild($0)?.text })
     }
 }
