@@ -350,7 +350,7 @@ struct FieldLook: Equatable {
             d.node.zPosition = (f.troop.flies ? 4000 : 5) + (x + y) * 10 - sin(around) * wide / 32 * 10
             if abs(right) > 60 { d.node.xScale = right < 0 ? -1 : 1 }
             d.back.isHidden = f.health == f.most
-            if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + (f.troop == .bull ? 62 : 52)); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
+            if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + (f.troop == .bull ? 72 : 52)); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
             fight!.fighters[n] = d
         }
         // What flies through the air
