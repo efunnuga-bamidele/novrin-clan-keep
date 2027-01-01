@@ -143,7 +143,7 @@ struct Folk: Sendable { let name: String, box: CGRect, build: Build, pose: @Send
 
 /// The people of the clans. They stand on a point, so their size is 0. A new one is a `Folk` in this list.
 enum Troops {
-    static let folk = [Spearfolk.folk, Bullhide.folk, Slinger.folk, Magpie.folk, Herbalist.folk]
+    static let folk = [Spearfolk.folk, Bullhide.folk, Slinger.folk, Magpie.folk, Herbalist.folk, Gunner.folk, Robot.folk]
     static var all: [Look] {
         folk.flatMap { f in [false, true].flatMap { isFoe in Side.allCases.flatMap { side in Frame.all.map { look(f, side, $0, isFoe: isFoe) } } } }
     }

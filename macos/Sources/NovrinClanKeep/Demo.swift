@@ -122,6 +122,8 @@ import KeepCore
         case "raid", "raid30", "fells", "cliffs", "moor", "vale", "shore":
             let n = ["raid": 16, "raid30": 30, "fells": 28, "cliffs": 20, "moor": 13, "vale": 8, "shore": 6][parts[0]]!
             m.set(Demo.realm(min(8, Campaign.villages[n - 1].level + 1), army: parts[0] == "raid" ? 1 : 0)); m.scout(.village(n)); Demo.lead(m, side: 2, seconds: parts[0] == "raid30" ? 22 : 14)
+        // A robot army with gunners, early and late in the fight
+        case "modern", "modern2": m.set(Demo.realm(8, army: 8)); m.scout(.village(16)); Demo.lead(m, side: 2, seconds: parts[0] == "modern" ? 9 : 15)
         case "paused": m.set(Demo.realm(5, army: 6)); m.scout(.village(12)); Demo.lead(m, side: 6, seconds: 10); m.pause()
         case "won": m.set(Demo.realm(8, army: 1)); m.scout(.village(10)); Demo.lead(m, side: 4, seconds: 160)
         case "home": m.set(Demo.realm(6)); m.meetRaiders(); Demo.run(m, seconds: 12)
