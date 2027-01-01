@@ -46,6 +46,12 @@ import SpriteKit
             }
             linked.append(to)
         }
+        if land == .vale {
+            let node = SKSpriteNode(texture: SKTexture(cgImage: ValeGround.paths(path, isNight: !light)), size: ValeGround.pathBox.size)
+            node.anchorPoint = .zero; node.position = ValeGround.pathBox.origin
+            group.addChild(node)
+            return group
+        }
         let earth: (CGFloat, CGFloat, CGFloat) = land == .fells ? (0.56, 0.57, 0.59) : (0.55, 0.42, 0.28)
         for (width, tint, z) in [(21.0, color(0.20, 0.18, 0.14, 0.26), 0.0),
                                  (16.0, color(earth.0, earth.1, earth.2, 0.72), 1.0),

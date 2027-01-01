@@ -8,7 +8,7 @@ enum GroundArt {
     static func look(_ l: Land) -> Look {
         switch l {
         case .shore: Look(ground: rgb(0xD9CB9A), spot: rgb(0xCDBB82), field: rgb(0xB9C27C), around: rgb(0x5FA9B5), wave: rgb(0x7FC3CB), big: [.reed, .reed, .lily, .rock], small: [.tuft, .tuft, .rock], isWater: true)
-        case .vale: Look(ground: rgb(0x93BE5C), spot: rgb(0x86B252), field: rgb(0xA2CB69), around: rgb(0x6D9A48), wave: rgb(0x7AA851), big: [.birch, .birch, .oak, .rock], small: [.tuft, .flower, .flower, .tuft], isWater: false)
+        case .vale: Look(ground: rgb(0x93BE5C), spot: rgb(0x86B252), field: rgb(0xA2CB69), around: rgb(0x46702E), wave: rgb(0x5C8838), big: [.birch, .birch, .oak, .rock], small: [.tuft, .flower, .flower, .tuft], isWater: false)
         case .moor: Look(ground: rgb(0xB98C68), spot: rgb(0xA97D64), field: rgb(0xC69E76), around: rgb(0x8A5E5C), wave: rgb(0x9A6B66), big: [.heather, .heather, .stone, .heather, .oak], small: [.tuft, .heather, .rock], isWater: false)
         case .cliffs: Look(ground: rgb(0xD8D6C4), spot: rgb(0xC8CCB4), field: rgb(0xC3D0A2), around: rgb(0x4B86A8), wave: rgb(0x6FA6C2), big: [.salt, .salt, .rock], small: [.tuft, .rock, .flower], isWater: true)
         case .fells: Look(ground: rgb(0xE6ECF2), spot: rgb(0xD6E0EA), field: rgb(0xDCE4DC), around: rgb(0xB7C8D8), wave: rgb(0xC8D6E3), big: [.fir, .fir, .snowRock, .fir], small: [.tuft, .snowRock], isWater: false)
@@ -18,6 +18,15 @@ enum GroundArt {
 
     static func ground(_ l: Land, scale: Double, isNight: Bool) -> Picture {
         let k = look(l)
+        if l == .vale {
+            let image = ValeGround.picture(box, scale: scale, isNight: isNight, around: k.around)
+            return Picture.draw(box, scale: scale, isNight: isNight) { g in
+                g.c.draw(image, in: CGRect(x: box.minX, y: box.minY, width: Double(image.width) / scale, height: Double(image.height) / scale))
+                let kinds = (0..<4).compactMap { Art.picture("vale.bank\($0)", scale: scale, isNight: isNight) }
+                guard kinds.count == 4 else { return }
+                for s in ValeGround.stones() { let p = kinds[s.kind], w = p.size.width * s.size, h = p.size.height * s.size; g.c.draw(p.image, in: CGRect(x: s.at.x - p.anchor.x * w, y: s.at.y - p.anchor.y * h, width: w, height: h)) }
+            }
+        }
         return Picture.draw(box, scale: scale, isNight: isNight) { g in
             var d = Dice(UInt64(l.rawValue.utf8.reduce(7) { Int($0) &* 31 &+ Int($1) } & 0xFFFF))
             func any(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
