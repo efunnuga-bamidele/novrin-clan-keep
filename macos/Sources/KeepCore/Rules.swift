@@ -40,7 +40,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .thrower: "Hits a whole group on the ground from far away. Slow, and blind close by."
         case .bramble: "Hits and slows all walkers around it. Cannot reach far."
         case .sunglass: "A ray that grows hotter on the same target. Starts again with each new one, so many small troops beat it."
-        case .kite: "Shoots at flyers first, and very hard. Walkers it hits only when no flyer is in reach, one at a time and with a quarter of the harm."
+        case .kite: "Shoots at flyers first, and very hard. Walkers it hits only when no flyer is in reach, one at a time and with a tenth of the harm."
         case .gunpost: "Fires without a pause, on the ground and in the air. Each shot does little, so it is slow against what is very tough."
         case .rockets: "Three rockets at a time on a whole group, on the ground and in the air, from very far. Slow, and blind close by."
         case .shock: "A hard stroke that jumps on to troops close by, each time weaker. Keep them apart."
@@ -159,9 +159,9 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .thrower: Arms(harm: 42, every: 64, reach: 9500, blind: 2500, splash: 2000, flight: 18)
         case .bramble: Arms(harm: 15, every: 12, reach: 3400)
         case .sunglass: Arms(harm: 6, every: 5, reach: 6200, air: true)
-        case .kite: Arms(harm: 76, every: 24, reach: 8500, splash: 1300, air: true, flight: 8, walkers: 25)
+        case .kite: Arms(harm: 76, every: 24, reach: 8500, splash: 1300, air: true, flight: 8, walkers: 10)
         case .gunpost: Arms(harm: 6, every: 5, reach: 6000, air: true, flight: 3)
-        case .rockets: Arms(harm: 20, every: 110, reach: 11_000, blind: 3000, splash: 1700, air: true, flight: 20, salvo: 3)
+        case .rockets: Arms(harm: 20, every: 110, reach: 11_000, blind: 3000, splash: 1700, air: true, flight: 12, salvo: 3)
         case .shock: Arms(harm: 90, every: 50, reach: 6500, air: true, flight: 2, jumps: 3)
         default: nil
         }
@@ -198,7 +198,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .gunner: "Fires fast, over walls too. Sturdier than a Slinger."
         case .robot: "Very tough, and hits defences hard."
         case .drone: "Flies over walls and shoots from a distance."
-        case .tank: "Takes very much. Its shells hit several things from far away."
+        case .tank: "Shoots farther than all others, and its shells hit several things."
         }
     }
     public var weak: String {
@@ -214,7 +214,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .gunner: "Must come closer than a Slinger. Groups suffer from splash."
         case .robot: "Takes much room. The Sunglass melts it."
         case .drone: "Falls quickly. The Kite Lance and the Machine Gun."
-        case .tank: "Very slow, and takes the most room and honey."
+        case .tank: "Very slow, and takes the most room and honey. Less tough than a Robot."
         }
     }
     public var goesFor: String {
@@ -226,7 +226,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .herb: "Follows the nearest friend who fights"
         }
     }
-    public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 3; case .robot: 8; case .tank: 20 } }
+    public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 4; case .robot: 9; case .tank: 19 } }
     /// Honey. The same at each rank.
     public var price: Int { switch self { case .spear: 4; case .slinger, .magpie: 5; case .ram: 10; case .bull: 24; case .herb: 22; case .owl: 26; case .storm: 28; case .gunner: 6; case .drone: 20; case .robot: 46; case .tank: 110 } }
     public var number: Int { Self.allCases.firstIndex(of: self)! }
@@ -258,10 +258,10 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .herb: Arms(health: 130, harm: 10, every: 14, reach: 2600, pace: 85)
         case .owl: Arms(health: 160, harm: 38, every: 26, reach: 900, pace: 115, splash: 900)
         case .storm: Arms(health: 64, harm: 38, every: 34, reach: 4000, pace: 75, splash: 1300, flight: 10)
-        case .gunner: Arms(health: 36, harm: 6, every: 9, reach: 3600, pace: 85, flight: 3)
-        case .robot: Arms(health: 740, harm: 42, every: 30, reach: 1100, pace: 70)
-        case .drone: Arms(health: 56, harm: 8, every: 12, reach: 3000, pace: 130, flight: 3)
-        case .tank: Arms(health: 900, harm: 110, every: 70, reach: 4500, pace: 45, splash: 1000, flight: 10)
+        case .gunner: Arms(health: 36, harm: 8, every: 8, reach: 3700, pace: 85, flight: 3)
+        case .robot: Arms(health: 840, harm: 40, every: 30, reach: 1100, pace: 70)
+        case .drone: Arms(health: 88, harm: 6, every: 10, reach: 2700, pace: 130, flight: 3)
+        case .tank: Arms(health: 675, harm: 110, every: 80, reach: 4600, pace: 46, splash: 1300, flight: 10)
         }
     }
     public func health(_ rank: Int) -> Int { Rules.grown(arms.health, rank) }

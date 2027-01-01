@@ -32,7 +32,7 @@ Everything in a battle is counted in whole numbers: 1 square = 1000, 20 steps = 
 | Stone Thrower (Keep 2) | 2 | Far, hits a whole group on the ground. *Slow; the stone lands where the group was; blind close by* |
 | Bramble Ring (Keep 3) | 2 | Hits and slows all walkers around it. *Short reach; never reaches slingers at their distance* |
 | Sunglass (Keep 4) | 2 | A ray that grows hotter on the same target. *Starts again with each new target, so many small ones beat it* |
-| Kite Lance (Keep 5) | 2 | Flyers first, and very strong against them. Walkers only when no flyer is in reach, *one at a time with a quarter of the harm* |
+| Kite Lance (Keep 5) | 2 | Flyers first, and very strong against them. Walkers only when no flyer is in reach, *one at a time with a tenth of the harm* |
 | Machine Gun (Keep 3) | 2 | Very fast, little harm a shot, one target, ground and air. *Slow against what is very tough* |
 | Rocket Battery (Keep 5) | 2 | Three rockets at a time on a whole group, ground and air, from very far. *Slow; blind close by* |
 | Shock Tower (Keep 6) | 2 | A hard stroke that jumps on up to three times, each time with six tenths of the harm. *Weak against troops that keep apart* |
@@ -53,9 +53,9 @@ Level *n* has 100 % + 22 % · (*n* − 1) of the strength of level 1, for buildi
 | Owl Rider | 4 | nearest building | flies over walls | Kite Lances |
 | Stormcaller | 4 | nearest building | hits several things from afar | falls at once |
 | Gunner | 1 | nearest building | fires fast, a little sturdier than a Slinger | must come closer |
-| Robot | 8 | defences | very tough, hits hard | takes much room; the Sunglass |
-| Drone | 3 | nearest building | flies, shoots from a distance | falls quickly; Kite Lances |
-| Tank | 20 | nearest building | takes very much, shells hit several things | very slow, costs the most |
+| Robot | 9 | defences | very tough, hits hard | takes much room; the Sunglass |
+| Drone | 4 | nearest building | flies, shoots from a distance | falls quickly; Kite Lances |
+| Tank | 19 | nearest building | shoots farthest, shells hit several things | very slow, costs the most, less tough than a Robot |
 
 Helps are laid on a place during battle: **Balm** heals in a circle for some seconds, **Ward** takes most of the harm away in a circle for some
 seconds, **Roots** break the walls in a circle and do nothing else.

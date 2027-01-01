@@ -22,10 +22,10 @@ public struct Force: Sendable {
         [(.bull, 40), (.slinger, 45), (.herb, 15)],
         [(.owl, 55), (.bull, 30), (.slinger, 15)],
         [(.bull, 30), (.spear, 30), (.magpie, 15), (.ram, 12), (.storm, 13)],
-        [(.gunner, 45), (.bull, 30), (.ram, 10), (.herb, 15)],
+        [(.gunner, 35), (.bull, 35), (.ram, 10), (.storm, 10), (.herb, 10)],
         [(.robot, 50), (.gunner, 28), (.ram, 8), (.herb, 14)],
         [(.drone, 60), (.robot, 40)],
-        [(.tank, 42), (.robot, 20), (.gunner, 24), (.herb, 14)],
+        [(.tank, 30), (.robot, 35), (.storm, 20), (.herb, 15)],
     ]
     public func army(_ mix: Int, helps wanted: [Help] = [.balm, .roots, .ward]) -> Army {
         var a = Army()
