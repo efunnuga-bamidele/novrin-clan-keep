@@ -77,6 +77,43 @@ enum Light {
     }
     static func byte(_ x: Float) -> UInt8 { let y = x < 0.7 ? x : 0.7 + 0.3 * (1 - exp(-(x - 0.7) / 0.3)); return UInt8(min(255, max(0, pow(max(0, y), 1 / 2.2) * 255 + 0.5))) }
 
+    /// What other lands change in a picture: red is grass, green the plot, blue the shadow that only the plot throws. Nil if there is none of it.
+    static func turf(_ m: Model, _ box: CGRect, grid: Int = 4) -> Shot? {
+        guard m.mats.contains(where: { $0.isGreen || $0.isGround }) else { return nil }
+        let bare = Model()
+        bare.parts = m.parts; bare.points = m.points; bare.mats = m.mats; bare.things = m.things.filter { !m.mats[Int(m.parts[Int($0.first)].mat)].isGround }
+        let s = Solid(m), b = Solid(bare); defer { s.free(); b.free() }
+        let w = Int(box.width) * scale, h = Int(box.height) * scale, px = Float(scale), n = grid * grid
+        var color = [UInt8](repeating: 0, count: w * h * 4)
+        color.withUnsafeMutableBufferPointer { cb in
+            nonisolated(unsafe) let cp = cb.baseAddress!
+            DispatchQueue.concurrentPerform(iterations: h) { y in
+                for x in 0..<w {
+                    let turn = SIMD4<Float>(hash(Int32(x), Int32(y), 1), hash(Int32(x), Int32(y), 2), hash(Int32(x), Int32(y), 3), hash(Int32(x), Int32(y), 4))
+                    var c = V.zero
+                    for i in 0..<n {
+                        let f = Float(i)
+                        var u = SIMD4<Float>(f * 0.8566749, f * 0.7338919, f * 0.6287067, f * 0.5385973) + turn; u -= floor(u)
+                        let sx = (Float(x) + (Float(i % grid) + 0.5) / Float(grid)) / px + Float(box.minX), sy = Float(box.maxY) - (Float(y) + (Float(i / grid) + 0.5) / Float(grid)) / px
+                        let o = (right * sx + up * sy) / point + toEye * 20
+                        if let hit = s.hit(o, -toEye, from: 0, to: 40), (o - toEye * hit.t).z > -0.002 {
+                            let mat = s.mats[Int(s.parts[hit.part].mat)]
+                            c += V(mat.isGreen ? 1 : 0, mat.isGround ? 1 : 0, 0)
+                            continue
+                        }
+                        let g = o - toEye * (o.z / toEye.z) + V(0, 0, 0.003), l = simd_normalize(sun + (V(u.x, u.y, u.z) - 0.5) * 0.3), d = turned(V(0, 0, 1), u.y, u.w)
+                        func dark(_ s: Solid) -> Float { (s.hit(g, l, from: 0.002, to: 2.6, any: true).map { 0.44 * (1 - $0.t / 2.9) } ?? 0) + (s.hit(g, d, from: 0.002, to: 0.7, any: true).map { 0.4 * (1 - $0.t / 0.75) } ?? 0) }
+                        let all = dark(s)
+                        if all > 0 { c.z += max(0, all - dark(b)) }
+                    }
+                    for j in 0..<3 { cp[(y * w + x) * 4 + j] = UInt8(min(1, c[j] / Float(n)) * 255 + 0.5) }
+                    cp[(y * w + x) * 4 + 3] = 255
+                }
+            }
+        }
+        return Shot(w: w, h: h, ax: Int(-box.minX) * scale, ay: Int(-box.minY) * scale, color: color, glow: [])
+    }
+
     /// `box` in points round the zero point, as in `Picture`. `isTurned`: the app shows it mirrored too, so its shadow lies straight below it.
     static func render(_ m: Model, _ box: CGRect, grid: Int = 8, shadow: Float = 1, isTurned: Bool = false) -> Shot {
         let s = Solid(m); defer { s.free() }

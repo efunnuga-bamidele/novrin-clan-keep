@@ -8,20 +8,21 @@ enum Kit {
     static let stone = Mat(color: rgb(0xC9B184), stuff: .stone), dark = Mat(color: rgb(0x94826A), stuff: .stone), mortar = Mat(color: rgb(0x6E6252), stuff: .stone, shine: 0)
     static let wood = Mat(color: rgb(0xA8683A), stuff: .wood), oak = Mat(color: rgb(0x74452A), stuff: .wood), pale = Mat(color: rgb(0xD29A5C), stuff: .wood)
     static let gold = Mat(color: rgb(0xF5B32E), stuff: .metal, shine: 0.5), iron = Mat(color: rgb(0x5D6672), stuff: .metal, shine: 0.35), honey = Mat(color: rgb(0xF2A51E), stuff: .straw, shine: 0.25)
-    static let straw = Mat(color: rgb(0xE8B64C), stuff: .straw), rope = Mat(color: rgb(0xD9BC84), stuff: .cloth), grass = Mat(color: rgb(0x7FB53C), stuff: .leaf), earth = Mat(color: rgb(0xB08A58), stuff: .earth, shine: 0)
+    static let straw = Mat(color: rgb(0xE8B64C), stuff: .straw), rope = Mat(color: rgb(0xD9BC84), stuff: .cloth), grass = Mat(color: rgb(0x7FB53C), stuff: .leaf), blade = Mat(color: rgb(0x7FB53C), stuff: .leaf, isGreen: true), earth = Mat(color: rgb(0xB08A58), stuff: .earth, shine: 0)
     static let lamp = Mat(color: rgb(0xFFC14D), stuff: .glow), slate = Mat(color: rgb(0x2E78B8), stuff: .stone, shine: 0.3)
     static func cloth(_ isFoe: Bool) -> Mat { Mat(color: isFoe ? rgb(0xD8392F) : rgb(0x12AFA2), stuff: .cloth, shine: 0.1) }
     static func tone(_ m: Mat, _ f: Float) -> Mat { var m = m; m.color *= f; return m }
 
     /// Trodden earth with stones and grass at its edge, so that a building stands in the ground and not on it.
     static func yard(_ m: Model, _ n: Float, _ mat: Mat = earth) {
+        var mat = mat; mat.isGround = true
         m.box(V(n / 2, n / 2, 0), V(n / 2 - 0.1, n / 2 - 0.1, 0.05), mat, r: 0.045, rough: 0.03)
         for i in 0..<Int(n * 13) {
             let side = i % 4, t = m.luck.any(0.12, n - 0.12), e = m.luck.any(0.1, 0.17), p = side == 0 ? V(t, e, 0.03) : side == 1 ? V(e, t, 0.03) : side == 2 ? V(t, n - e, 0.03) : V(n - e, t, 0.03)
             if i % 3 == 0 { let s = m.luck.any(0.05, 0.1); m.ball(p, V(s, s * 0.9, s * 0.75), tone(stone, m.luck.any(0.75, 1)), rough: 0.015) } else { tuft(m, p) }
         }
     }
-    static func tuft(_ m: Model, _ p: V) { m.melt(0.02) { for _ in 0..<4 { let d = V(m.luck.any(-0.07, 0.07), m.luck.any(-0.07, 0.07), m.luck.any(0.08, 0.16)); m.rod(p + d * V(0.4, 0.4, 0), p + d, 0.026, 0.008, tone(grass, m.luck.any(0.8, 1.15))) } } }
+    static func tuft(_ m: Model, _ p: V) { m.melt(0.02) { for _ in 0..<4 { let d = V(m.luck.any(-0.07, 0.07), m.luck.any(-0.07, 0.07), m.luck.any(0.08, 0.16)); m.rod(p + d * V(0.4, 0.4, 0), p + d, 0.026, 0.008, tone(blade, m.luck.any(0.8, 1.15))) } } }
     /// Cut stones in rows round a four-sided block that grows by `wide` up to its top.
     static func block(_ m: Model, _ c: V, _ half: Float, _ high: Float, rows: Int, across: Int, _ mat: Mat = stone, wide: Float = 0, out: Float = 0.03) {
         m.box(c + V(0, 0, high / 2), V(half * 0.96, half * 0.96, high / 2), mortar, r: 0.02, taper: wide)
