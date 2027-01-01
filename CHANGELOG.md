@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Added distinct clothing embroidery, trim and insignia to all eight troop designs.
+
 ## 0.2.0
 
 - Weekly festivals with persistent raid, star and defence objectives and claimable gifts.

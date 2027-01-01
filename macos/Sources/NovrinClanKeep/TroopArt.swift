@@ -76,6 +76,61 @@ enum TroopArt {
             g.line([at(9 + r / 2, 3), at(13 + r, 37)], wood, 2.4); for (x, y, s) in [(9.0, 41.0, 5.0), (16, 42, 5.5), (12.5, 45, 5.5)] { g.oval(at(x + r, y), s, s * 0.78, rgb(0xD5DCEE)) }
             if pose == .strike { g.line([at(17 + r, 38), at(13.5 + r, 32), at(18 + r, 32), at(14 + r, 24)], rgb(0xFFF08A), 2.2, lit: true) } else { g.line([at(14 + r, 38), at(12 + r, 34), at(15.5 + r, 34), at(13 + r, 29)], rgb(0xFFF08A), 1.6, 0.9, lit: true) }
         }
+        embroidery(g, t, k)
+    }
+
+    /// Cloth seams and insignia stay readable in silhouette at the field's scale.
+    private static func embroidery(_ g: Pen, _ t: Troop, _ k: RGB) {
+        func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+        let gold = rgb(0xE8BC65), shade = rgb(0x332C31), linen = rgb(0xF2E4C7)
+        func stitch(_ x: Double, _ y: Double, _ color: RGB) {
+            g.fill([p(x, y + 2.3), p(x + 2, y), p(x, y - 2.3), p(x - 2, y)], color)
+        }
+        switch t {
+        case .spear:
+            g.line([p(-4, 22), p(0, 19), p(4, 22)], linen, 1.5)
+            g.line([p(0, 32.5), p(2, 35)], gold, 1.5)
+            for x in [-8.0, -4, 0] { g.oval(p(x, 20), 0.9, 0.9, gold) }
+            stitch(0, 19, k)
+        case .slinger:
+            g.line([p(-5, 30), p(0, 32), p(4, 30)], linen, 1.2)
+            g.line([p(-4, 19), p(-1, 16), p(4, 18)], gold, 1.5)
+            g.line([p(-5, 9), p(4, 9)], shade, 1.4)
+            stitch(0, 19, gold)
+        case .magpie:
+            g.line([p(-13, 19), p(-9, 21), p(-5, 19)], linen, 1.5)
+            g.line([p(-10, 15), p(-8, 11)], shade, 1.2)
+            g.line([p(-2, 30), p(2, 32), p(6, 31)], linen, 1.2)
+            stitch(1, 19, gold)
+        case .ram:
+            for x in [-11.0, 9] {
+                g.line([p(x - 3, 30), p(x, 32), p(x + 4, 29)], gold, 1.4)
+                g.line([p(x - 3, 20), p(x, 18), p(x + 3, 20)], linen, 1.5)
+            }
+        case .bull:
+            g.line([p(-11, 33), p(-6, 29), p(0, 27), p(8, 30)], gold, 2)
+            for x in [-8.0, -3, 2, 7] { g.oval(p(x, 14), 1.1, 1.1, gold) }
+            g.line([p(-11, 35), p(-9, 30)], linen, 1.5)
+            stitch(2, 27, gold)
+        case .herb:
+            g.line([p(-6, 21), p(0, 18), p(5, 21)], gold, 1.5)
+            g.line([p(-5, 4), p(-3, 15)], shade, 1, 0.55)
+            g.line([p(-5, 3), p(5, 3)], gold, 1.4)
+            stitch(0, 18, linen)
+        case .owl:
+            g.line([p(-7, 41), p(-3, 44), p(1, 42)], gold, 1.3)
+            for i in 0..<3 {
+                let x = -20.0 + Double(i) * 4
+                g.line([p(x, 30), p(x + 3, 27), p(x + 6, 28)], linen, 1.1, 0.7)
+            }
+            g.line([p(-5, 36), p(0, 33)], gold, 1.6)
+        case .storm:
+            g.line([p(-5, 35), p(-1, 38), p(3, 36)], gold, 1.4)
+            g.line([p(-6, 24), p(-3, 21), p(1, 19), p(5, 23)], gold, 1.7)
+            g.line([p(-8, 3), p(7, 3)], gold, 1.5)
+            for x in [-5.0, 0, 5] { stitch(x, 8, gold) }
+            stitch(0, 19, linen)
+        }
     }
 
     /// The three helps, for buttons.
