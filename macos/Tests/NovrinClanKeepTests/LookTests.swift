@@ -22,11 +22,8 @@ import Testing
     /// The share of both shapes that only one of them covers.
     private func apart(_ a: [Bool], _ b: [Bool]) -> Double { Double(zip(a, b).count { $0 != $1 }) / Double(max(1, zip(a, b).count { $0 || $1 })) }
 
-    @Test func troopsAreToldApartByTheirShape() {
-        let same = Troop.allCases.filter { TroopArt.box($0) == TroopArt.box(.spear) }
-        #expect(same.count == 5)
-        for p in TroopArt.Pose.allCases { for (n, a) in same.enumerated() { for b in same[(n + 1)...] { let d = apart(shape(a, p), shape(b, p)); #expect(d > 0.15, "\(a) and \(b), \(p): \(d)") } } }
-    }
+    /// Every troop has its own rendered art; none stands in for another. `shapesDiffer` in ArtTests tells all of them apart.
+    @Test func everyTroopHasItsOwnArt() { #expect(Art.troops == Set(Troop.allCases)) }
     @Test func aBlowIsSeen() {
         // Legs and sleeves alone give less. The herbalist strikes nobody; a glow shows the healing
         for (t, least) in [(Troop.spear, 0.25), (.slinger, 0.25), (.storm, 0.22), (.magpie, 0.2), (.bull, 0.15)] { let d = apart(shape(t, .stand), shape(t, .strike)); #expect(d > least, "\(t): \(d)") }
@@ -48,10 +45,11 @@ import Testing
             return a.indices.dropFirst(i.width).count { a[$0][3] == 255 && a[$0 - i.width][3] == 255 && abs(a[$0][0] - a[$0 - i.width][0]) > 12 }
         }
         #expect(steps(true) * 2 < steps(false), "\(steps(true)) \(steps(false))")
-        // The cream tent of a camp: its pixels are cream, not rows of joints
-        let p = BuildingArt.picture(.green, level: 3, scale: 2, isNight: false), a = pixels(p.image), m = Iso.point(2.2, 1.0)
-        let column = (-8..<8).compactMap { n in spot(p, m.x, m.y + 14 - Double(n) / 2).map { a[$0][0] } }
-        #expect(zip(column, column.dropFirst()).count { abs($0 - $1) > 12 } <= 2, "\(column)")
+        // The great tent of a camp is striped in the cloth of the clan and cream
+        let a = pixels(BuildingArt.picture(.green, level: 5, scale: 2, isNight: false).image).filter { $0[3] == 255 }
+        func share(_ isSo: ([Int]) -> Bool) -> Double { Double(a.count(where: isSo)) / Double(a.count) }
+        let teal = share { $0[1] > $0[0] + 50 && $0[2] > $0[0] + 40 }, cream = share { $0[0] > 190 && $0[1] > 180 && $0[2] > 140 && $0[0] >= $0[2] }
+        #expect(teal > 0.1 && cream > 0.1, "\(teal) \(cream)")
     }
     /// What a building brings along belongs to its land: along the front edges of its plot, and all over a camp and a cellar, nothing keeps the green of the meadow.
     @Test(arguments: Kind.buildings) func campsBringNoMeadowAlong(_ k: Kind) throws {
