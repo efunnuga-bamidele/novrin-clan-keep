@@ -4,7 +4,7 @@ import ImageIO
 import KeepCore
 import KeepView
 
-/// The pictures that `KeepArt` rendered. What is not among them is still drawn in code.
+/// The pictures that `KeepArt` rendered: all buildings, walls, rubble, troops, helps and plants. The ground, the scaffold and the paths are drawn in code.
 enum Art {
     /// A file of pictures, opened when one of them is first needed. Whoever comes while it is being opened waits for it.
     /// Nobody has asked for it for a minute: its memory is given back, and it is opened again when needed.

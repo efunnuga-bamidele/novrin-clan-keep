@@ -107,70 +107,7 @@ enum GroundArt {
             g.c.restoreGState()
         }
     }
-    static func box(_ t: Thing) -> CGRect { switch t { case .birch, .oak, .fir: CGRect(x: -34, y: -12, width: 72, height: 104); case .reed: CGRect(x: -26, y: -10, width: 52, height: 66); default: CGRect(x: -30, y: -14, width: 62, height: 54) } }
-    /// Rendered where the land has such pictures, else drawn.
-    static func picture(_ t: Thing, _ kind: Int, in land: Land, scale: Double, isNight: Bool) -> Picture { Art.picture("\(land.rawValue).\(t)\(kind)", scale: scale, isNight: isNight) ?? Picture.draw(box(t), scale: scale, isNight: isNight) { draw($0, t, kind) } }
-    private static func draw(_ g: Pen, _ t: Thing, _ n: Int) {
-        func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
-        func shade(_ r: Double) { g.oval(at(6, -2), r, r * 0.4, rgb(0x0A1420), 0.2, lit: true) }
-        let m = Double(n)
-        switch t {
-        case .birch:
-            shade(22); g.line([at(0, 0), at(1 + m, 46)], rgb(0xEFEDE4), 5); g.line([at(0.6, 20), at(9, 36)], rgb(0xEFEDE4), 2.6)
-            for y in [6.0, 15, 24, 33] { g.line([at(-2, y), at(1.4, y + 0.6)], rgb(0x4A4640), 1.5) }
-            for (x, y, r) in [(0.0, 52.0, 17.0), (-11, 44, 12), (12, 45, 12), (2, 66, 13)] {
-                crown(g, at(x + m, y), r, rgb(0x84AD46))
-            }
-        case .oak:
-            shade(24); g.line([at(0, 0), at(0, 30)], rgb(0x6A4A30), 8); g.line([at(1, 18), at(10, 32)], rgb(0x6A4A30), 4)
-            for (x, y, r) in [(-13.0, 38.0, 16.0), (13, 38, 16), (0, 48, 20), (-7, 60, 13), (9, 59, 12)] {
-                crown(g, at(x, y), r, rgb(0x527F39))
-            }
-        case .fir:
-            shade(18); g.line([at(0, 0), at(0, 14)], rgb(0x5A4030), 6)
-            for i in 0..<4 { let y = 9 + Double(i) * 17, w = 25 - Double(i) * 5.4; g.fill([at(-w, y), at(w, y), at(0, y + 31)], rgb(0x3D7060) * (0.86 + Double(i) * 0.06)); g.fill([at(w * 0.15, y), at(w, y), at(0, y + 31)], rgb(0x2A5450)); g.fill([at(-w * 0.62, y + 11.6), at(-w * 0.1, y + 13), at(w * 0.2, y + 10.6), at(0, y + 31)], rgb(0xF2F6FA)) }
-        case .reed:
-            for i in 0..<9 { let x = Double(i) * 5 - 20, h = 26 + Double((i * 7 + n * 5) % 13) * 1.8; g.line([at(x * 0.6, 0), at(x, h)], rgb(0x6F9A4A) * (i % 2 == 0 ? 1 : 0.84), 2); if i % 2 == n % 2 { g.line([at(x, h - 1), at(x + 0.6, h + 9)], rgb(0x7A4E2C), 4.4) } }
-        case .lily:
-            for (x, y, r) in [(-12.0, 4.0, 11.0), (9, -1, 9), (4, 12, 8)] { g.oval(at(x, y), r, r * 0.45, rgb(0x5E9A54)); g.line([at(x, y), at(x + r * 0.8, y + r * 0.2)], rgb(0x4A8A92), 1.6) }; g.oval(at(-10, 7), 4, 3, rgb(0xF6DCE6)); g.oval(at(-10, 8), 1.6, 1.4, rgb(0xF2C64A))
-        case .rock: shade(15); rock(g, 13 + m * 2, 13 + m, rgb(0x9C9A94))
-        case .snowRock: shade(15); rock(g, 14 + m * 2, 15, rgb(0x8E99A6)); g.fill([at(-10, 11), at(-3, 17 + m), at(6, 15), at(9, 10), at(2, 12), at(-3, 9)], rgb(0xFBFDFF))
-        case .salt: shade(17); rock(g, 17, 24 + m * 4, rgb(0xF0EEE6)); g.line([at(-9, 8), at(8, 5)], rgb(0xBDB7A4), 1.4, 0.7); g.line([at(-8, 15), at(6, 12)], rgb(0xBDB7A4), 1.4, 0.7)
-        case .stone: shade(12); g.fill([at(-8, 0), at(6, 0), at(5, 34), at(-3, 39), at(-7, 33)], rgb(0x8C8478)); g.fill([at(1, 0), at(6, 0), at(5, 34), at(0, 37)], rgb(0x6A6258)); g.line([at(-5, 14), at(-1, 18), at(-4, 23)], rgb(0xC9A25E), 1.4)
-        case .heather: g.oval(at(4, -1), 17, 6, rgb(0x0A1420), 0.16, lit: true); for i in 0..<8 { let x = Double(i) * 4.4 - 15, y = 6 + Double((i * 5 + n) % 4) * 2; g.oval(at(x, y - 2), 5.4, 5, rgb(0x6A6A4A)); g.oval(at(x, y + 3), 4.6, 4.2, [rgb(0xB05A94), rgb(0x9A4C8C), rgb(0xC878A8)][(i + n) % 3]) }
-        case .tuft: for (x, h) in [(-6.0, 8.0), (-3, 12), (0, 9), (3, 13), (6, 7)] { g.line([at(x * 0.5, 0), at(x, h * 0.8)], rgb(0x5F8A3E), 1.7, 0.8) }
-        case .flower: for (i, (x, y)) in [(-7.0, 3.0), (0, 7), (6, 2), (-1, 0)].enumerated() { g.line([at(x, y - 4), at(x, y)], rgb(0x5F8A3E), 1.2); g.oval(at(x, y + 1), 2.6, 2.3, [rgb(0xFFF3B0), rgb(0xF6B6C8), rgb(0xFFFFFF)][(i + n) % 3]); g.oval(at(x, y + 1), 0.9, 0.9, rgb(0xE59A2A)) }
-        case .bush, .log, .stump, .palm, .pine, .pebble, .shell, .drift, .boat, .rack, .wreck, .thorn, .rowan, .dolmen, .peat, .post, .arch, .stack, .bridge, .nest, .cairn, .sledge: break
-        case .meadow:
-            g.oval(at(1, 0), 23, 6, rgb(0x3E622E), 0.22)
-            for i in 0..<21 {
-                let x = Double((i * 17 + n * 7) % 41) - 20
-                let y = Double((i * 11 + n * 3) % 11) - 4
-                let h = 4 + Double((i * 3 + n) % 6)
-                let k = [rgb(0x668D36), rgb(0x8BAC49), rgb(0xABC35F)][i % 3]
-                g.fill([at(x - 1, y), at(x + 1.2, y), at(x + 3, y + h)], k)
-                if i % 5 == 0 {
-                    g.oval(at(x + 3, y + h), 2.3, 1.8, n == 1 ? rgb(0xEBA6B4) : rgb(0xF5D574))
-                    g.oval(at(x + 3, y + h), 0.8, 0.8, rgb(0xB97732))
-                }
-            }
-        }
-    }
-    private static func crown(_ g: Pen, _ m: CGPoint, _ r: Double, _ k: RGB) {
-        g.oval(CGPoint(x: m.x + 2, y: m.y - 2), r, r * 0.86, k * 0.58)
-        for i in 0..<9 {
-            let a = Double(i) * 2.4, spread = r * (0.25 + Double(i % 4) * 0.15)
-            let x = m.x + cos(a) * spread, y = m.y + sin(a) * spread * 0.8
-            let s = r * (0.36 + Double(i % 3) * 0.045)
-            g.oval(CGPoint(x: x, y: y), s, s * 0.8, k * (0.87 + Double(i % 4) * 0.09))
-            g.oval(CGPoint(x: x - s * 0.3, y: y + s * 0.32), s * 0.47, s * 0.27, k * 1.35, 0.72)
-        }
-    }
-    private static func rock(_ g: Pen, _ w: Double, _ h: Double, _ k: RGB) {
-        func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
-        g.fill([at(-w, 0), at(w * 0.9, -2), at(w, h * 0.45), at(w * 0.4, h), at(-w * 0.4, h * 0.95), at(-w * 0.95, h * 0.5)], k)
-        g.fill([at(w * 0.15, -2), at(w * 0.9, -2), at(w, h * 0.45), at(w * 0.4, h), at(w * 0.1, h * 0.5)], k * 0.74); g.fill([at(-w * 0.95, h * 0.5), at(-w * 0.4, h * 0.95), at(w * 0.4, h), at(w * 0.1, h * 0.55)], k * 1.08)
-    }
+    static func picture(_ t: Thing, _ kind: Int, in land: Land, scale: Double, isNight: Bool) -> Picture { Art.picture("\(land.rawValue).\(t)\(kind)", scale: scale, isNight: isNight) ?? .missing }
 
     struct Place { let thing: Thing, kind: Int, x: Double, y: Double, size: Double }
     /// What grows there: large things only outside the field, small ones flat inside. Always the same for a land and number.

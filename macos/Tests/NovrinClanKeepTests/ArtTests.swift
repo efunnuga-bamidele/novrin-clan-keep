@@ -34,7 +34,7 @@ struct ArtTests {
             #expect(lowest < Iso.point(n, n).y + 10, "\(name)")
         } }
     }
-    /// All that grows in the vale is rendered, high trees leave the field free, and the other lands keep their drawn plants.
+    /// All that grows in the vale is rendered, high trees leave the field free, and no land borrows the plants of another.
     @Test func valeIsRendered() {
         let all = GroundArt.places(.vale, 1)
         #expect(all.outside.count > 80 && !all.inside.isEmpty)
@@ -94,6 +94,20 @@ struct ArtTests {
         }
     }
     @Test func helpsAreRendered() { for h in Help.allCases { #expect(Art.picture("help.\(h)", scale: 1, isNight: false) != nil, "\(h)") } }
+    /// What the game asks for is there: a missing picture would be an empty one, and nobody would see the hole.
+    @Test func nothingIsMissing() {
+        func isThere(_ p: NovrinClanKeep.Picture) -> Bool { p.image.width > 1 && p.image.height > 1 }
+        let s = 0.25
+        #expect(!isThere(.missing))
+        for k in Kind.buildings { for level in 1...Rules.top { for isFoe in [false, true] { #expect(isThere(BuildingArt.picture(k, level: level, isFoe: isFoe, scale: s, isNight: false)), "\(k) \(level) \(isFoe)") } } }
+        for level in 1...Rules.top { for mask in 0..<16 { #expect(isThere(BuildingArt.wall(level, mask, scale: s, isNight: false)), "wall \(level) \(mask)") } }
+        for size in Set(Kind.buildings.map(\.size)) { #expect(isThere(BuildingArt.rubble(size, scale: s, isNight: false)), "rubble \(size)") }
+        for t in Troop.allCases { for pose in TroopArt.Pose.allCases { for frame in 0..<(pose == .stand ? 1 : pose == .step ? 8 : 5) { for isAway in [false, true] { for isFoe in [false, true] {
+            #expect(isThere(TroopArt.picture(t, pose, frame: frame, isAway: isAway, isFoe: isFoe, scale: s, isNight: false)), "\(t) \(pose) \(frame) \(isAway) \(isFoe)")
+        } } } } }
+        for h in Help.allCases { #expect(isThere(TroopArt.picture(h, scale: s, isNight: false)), "\(h)") }
+        for l in Land.allCases { let all = GroundArt.places(l, 1); for p in all.outside + all.inside { #expect(isThere(GroundArt.picture(p.thing, p.kind, in: l, scale: s, isNight: false)), "\(l) \(p.thing) \(p.kind)") } }
+    }
     /// One set can be rendered anew without a change to another: no file and no name belongs to two.
     @Test func setsAreIndependent() throws {
         let all = Art.indexes, names = all.values.flatMap(\.sprites.keys), sheets = all.values.flatMap(\.sheets)
@@ -105,7 +119,7 @@ struct ArtTests {
         }
         // Nothing is left over from an earlier time
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/NovrinClanKeep/Art")
-        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == Set(sheets + all.keys.map { "\($0).json" }))
+        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == Set(sheets + all.keys.map { "\($0).json" } + ["icon.png"]))
     }
 }
 
