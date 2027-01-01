@@ -73,6 +73,7 @@ import KeepCore
             m.start = { 20 }
             m.now = { 1_798_545_600 }
             for one in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
+                if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
                 set(one, m)
                 try? await Task.sleep(for: .seconds(0.9))
                 m.field.display()
@@ -82,6 +83,15 @@ import KeepCore
             exit(0)
         }
         return true
+    }
+    /// Every land without a village, and how long its ground takes to draw.
+    private static func lands(to path: String, isNight: Bool) {
+        for l in Land.allCases {
+            let times = (0..<5).map { _ in let t = Date(); _ = GroundArt.ground(l, scale: 1.25, isNight: isNight); return Date().timeIntervalSince(t) * 1000 }
+            print(l.rawValue, String(format: "ground %.0f ms, middle of five", times.sorted()[2]))
+            let image = Thumbs.village(Base(), l, isLight: !isNight, key: "bare", width: 1900)
+            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/land-\(l.rawValue)\(isNight ? "-dark" : "").png"))
+        }
     }
     static func hide(_ w: NSWindow, size: String?) {
         w.setFrameAutosaveName("")
