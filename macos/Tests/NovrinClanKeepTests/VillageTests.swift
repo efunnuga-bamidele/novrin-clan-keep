@@ -82,6 +82,18 @@ import Testing
         m.field.onPlace?("put \(to.x) \(to.y)")
         #expect(m.hand == nil && m.realm.base.building(a.id)?.at == to && m.realm.isSound)
     }
+    /// Choosing another building puts the first one back. Otherwise the next click or Return would move a building nobody looks at.
+    @Test func choosingAnotherBuildingEmptiesTheHand() throws {
+        let p = Place(), m = p.village(), (a, b) = try Self.two(m), to = try #require(m.firstPlace(a.kind, without: a.id)), before = m.realm.base
+        m.pick(.building(a.id)); m.movePicked()
+        // As the Elder's "Show me" does it
+        m.follow(.raise(b.id))
+        #expect(m.hand == nil && m.pickedBuilding?.id == b.id)
+        m.field.onRelease?(Double(to.x) + Double(a.kind.size) / 2, Double(to.y) + Double(a.kind.size) / 2, true)
+        #expect(m.realm.base == before)
+        m.choose(.wall); m.follow(.raise(b.id))
+        #expect(m.hand == nil && m.pickedBuilding?.id == b.id)
+    }
     /// A click on another building with one in the hand is no place for it: it stays in the hand, and nothing moves.
     @Test func oneBuildingIsNotPutOnAnother() throws {
         let p = Place(), m = p.village(), (a, b) = try Self.two(m), before = m.realm.base, at = Self.middle(b)

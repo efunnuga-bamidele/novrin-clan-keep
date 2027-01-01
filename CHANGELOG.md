@@ -14,6 +14,7 @@
 - While the game asks whether to call everybody home, Pause is off. The battle no longer runs on behind the question.
 - A building that gets ready while the app is closed brings and holds more from that moment on, not only from the next start.
 - When several works end together, all of them are told, not only the last.
+- Choosing another building, as the Elder's “Show me” does, puts back the one in the hand. The next click no longer moves it.
 
 ## 0.3.0
 

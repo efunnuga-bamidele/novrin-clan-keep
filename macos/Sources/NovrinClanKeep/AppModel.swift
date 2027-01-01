@@ -337,7 +337,7 @@ typealias Settings = KeepCore.Settings
     }
     func pick(_ p: FieldLook.Pick?) {
         guard plan == nil else { return }
-        if p != nil { panel = nil; areRaidersNear = false }
+        if p != nil { panel = nil; hand = nil; spot = nil; areRaidersNear = false }
         picked = p
         if p != nil { sound(.tap) }
         refresh()
