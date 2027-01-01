@@ -1,0 +1,139 @@
+import simd
+
+/// Engines of the new age: guns, rockets, sparks and the works that build robots.
+enum Modern {
+    static var all: [Look] {
+        func both(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int, Bool) -> Model) -> [Look] { (0..<4).flatMap { t in [false, true].map { foe in Look("\(kind)\(t)\(foe ? ".foe" : "")", squares: n, up: up) { work(t, foe) } } } }
+        return both("gunpost", 2, up: 100, gunpost)
+    }
+
+    // Scrap and wood, riveted iron, red paint, pale blue steel
+    static let scrap = Mat(color: rgb(0x6F6A68), stuff: .metal, shine: 0.25), rust = Mat(color: rgb(0xB5673C), stuff: .metal, shine: 0.2), red = Mat(color: rgb(0xD9573A), stuff: .metal, shine: 0.4), blue = Mat(color: rgb(0x62A6E2), stuff: .metal, shine: 0.45)
+    static let steel = Mat(color: rgb(0x77818D), stuff: .metal, shine: 0.45), cream = Mat(color: rgb(0xF4E7CB), stuff: .gloss, shine: 0.35), sand = Mat(color: rgb(0xD9B77E), stuff: .cloth, shine: 0.05), soot = Mat(color: rgb(0x2E2A2C), stuff: .plain, shine: 0.05)
+    static let spark = Defences.fire(0x8FE6FF), ember = Defences.fire(0xFF8A2A), brass = Defences.brass
+    static func paint(_ t: Int) -> Mat { [scrap, Kit.iron, red, blue][t] }
+    static func trim(_ t: Int) -> Mat { [Kit.rope, brass, brass, Kit.gold][t] }
+    static func clan(_ foe: Bool) -> Mat { var m = Kit.cloth(foe); m.stuff = .metal; m.shine = 0.35; return m }
+
+    static func rivets(_ m: Model, _ a: V, _ b: V, _ n: Int, _ r: Float = 0.026, _ mat: Mat = brass) { for k in 0..<n { m.ball(a + (b - a) * (n > 1 ? Float(k) / Float(n - 1) : 0.5), r, mat) } }
+    /// A filled sack with its tied end.
+    static func bag(_ m: Model, _ p: V, _ turn: Float, _ s: Float = 1) {
+        let k = Kit.tone(sand, m.luck.any(0.86, 1.08))
+        m.put(p, z: turn + m.luck.any(-5, 5), scale: s) { m.melt(0.05, rough: 0.008) { m.box(.zero, V(0.19, 0.115, 0.08), k, r: 0.075); m.ball(V(0.2, 0, 0.01), V(0.035, 0.05, 0.035), Kit.tone(k, 0.9)) } }
+    }
+    /// Rows of sacks on a part of a circle, in degrees.
+    static func bags(_ m: Model, _ c: V, _ r: Float, _ from: Float, _ to: Float, rows: Int) {
+        for i in 0..<rows {
+            let inset = Float(i) * 10, n = max(1, Int(((to - from - inset * 2) * .pi / 180 * r / 0.37).rounded()))
+            for k in 0..<n { let a = from + inset + (Float(k) + 0.5) * (to - from - inset * 2) / Float(n), q = r - Float(i) * 0.025; bag(m, c + V(cos(a * .pi / 180) * q, sin(a * .pi / 180) * q, 0.1 + Float(i) * 0.135), a + 90) }
+        }
+    }
+    /// A hollow pipe with hoops and a wide mouth.
+    static func pipe(_ m: Model, _ a: V, _ b: V, _ r: Float, _ mat: Mat, hoops: Int = 0, _ hoop: Mat = brass, mouth: Float = 1.3) {
+        Defences.along(m, a, b) { l in
+            m.lathe(.zero, [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, l - r * 1.5), SIMD2(r * mouth, l - r * 0.9), SIMD2(r * mouth, l), SIMD2(r * 0.62, l), SIMD2(r * 0.62, l - r), SIMD2(0, l - r)], mat, r: 0.012)
+            m.lathe(V(0, 0, l - r * 0.95), [SIMD2(0, 0), SIMD2(r * 0.6, 0), SIMD2(r * 0.6, 0.01), SIMD2(0, 0.01)], soot, r: 0.004)
+            for k in 0..<hoops { m.ring(V(0, 0, l * (Float(k) + 0.6) / Float(hoops + 1)), r, r * 0.24, hoop) }
+        }
+    }
+    /// A belt of brass rounds that hangs between two places; the rounds lie along x.
+    static func belt(_ m: Model, _ a: V, _ b: V, sag: Float, _ n: Int) {
+        for k in 0..<n { let f = Float(k) / Float(n - 1), p = a + (b - a) * f - V(0, 0, sag * sin(f * .pi)); m.rod(p - V(0.085, 0, 0), p + V(0.05, 0, 0), 0.036, nil, brass); m.rod(p + V(0.05, 0, 0), p + V(0.125, 0, 0), 0.03, 0.01, Defences.copper) }
+    }
+    /// A box of rounds with a stripe in the clan's colour.
+    static func ammo(_ m: Model, _ p: V, _ half: V, _ t: Int, _ foe: Bool) {
+        m.box(p, half, t == 0 ? Kit.wood : Kit.tone(paint(t), 0.85), r: 0.03); m.box(p + V(0, 0, half.z * 0.1), V(half.x * 1.03, half.y * 1.03, half.z * 0.24), t == 0 ? Kit.cloth(foe) : clan(foe), r: 0.01)
+        for x in [-1, 1] as [Float] { m.box(p + V(x * half.x * 0.8, 0, 0), V(0.025, half.y * 1.08, half.z * 1.05), t == 0 ? scrap : trim(t), r: 0.012) }
+        for k in 0..<4 { m.rod(p + V((Float(k) - 1.5) * half.x * 0.42, 0, half.z * 0.6), p + V((Float(k) - 1.5) * half.x * 0.42, 0, half.z + 0.06), 0.04, 0.018, brass) }
+    }
+    /// The round foot of an engine: nothing, field stone, dressed stone, pale stone with gold.
+    static func foot(_ m: Model, _ c: V, _ t: Int, _ high: Float, _ r: Float = 0.8) {
+        let low: Float = 0.16
+        Defences.drum(m, c, r + 0.05, low, rows: 1, across: 14, Kit.tone(Defences.stones(t), 0.85), deep: 0.12); Defences.drum(m, c + V(0, 0, low - 0.02), r, high - low, rows: t == 1 ? 1 : 2, across: 12, Defences.stones(t))
+        m.lathe(c + V(0, 0, high - 0.03), [SIMD2(0, 0), SIMD2(r - 0.1, 0), SIMD2(r - 0.1, 0.03), SIMD2(0, 0.03)], Kit.tone(Defences.stones(t), 0.95), r: 0.01)
+        m.ring(c + V(0, 0, high - 0.01), r - 0.03, 0.045, t == 1 ? Kit.iron : t == 2 ? red : Kit.gold)
+        if t < 3 { for k in 0..<12 { let a = Float(k) * .pi / 6; m.ball(c + V(cos(a) * (r - 0.03), sin(a) * (r - 0.03), high + 0.035), 0.026, brass) } }
+    }
+    /// Plates that stand across x, seen from their front: an outline of y and z.
+    static func shield(_ m: Model, _ p: V, _ o: [SIMD2<Float>], _ mat: Mat, _ rim: Mat, turn: Float = 0) {
+        m.put(p, z: 90 + turn) {
+            let mid = o.reduce(.zero, +) / Float(o.count)
+            m.slab(V(0, 0.02, 0), o.map { mid + ($0 - mid) * 1.1 }, 0.035, rim, r: 0.03); m.slab(.zero, o, 0.06, mat, r: 0.03)
+            for q in o { let e = mid + (q - mid) * 0.82; m.ball(V(e.x, -0.06, e.y), 0.032, brass) }
+        }
+    }
+
+    static func gunpost(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), c = V(1, 1, 0)
+        Kit.yard(m, 2)
+        switch t {
+        case 0:
+            // A stove pipe on three poles behind sacks
+            bags(m, c, 0.77, 40, 232, rows: 3)
+            let top = c + V(0, 0, 0.84)
+            for a in [70, 190, 310] as [Float] { let q = a * .pi / 180; Defences.log(m, c + V(cos(q) * 0.42, sin(q) * 0.42, 0.05), top, 0.07, Kit.wood) }
+            for k in 0..<3 { m.ring(top + V(0, 0, -0.14 + Float(k) * 0.05), 0.12, 0.033, Kit.rope) }
+            m.put(c + V(0, 0, 0.98), z: 118) { m.put(.zero, y: -6) {
+                pipe(m, V(0.1, 0, 0), V(1.06, 0, 0), 0.115, scrap, hoops: 0, mouth: 1.5); for x in [0.5, 0.56, 0.62] as [Float] { m.put(V(x, 0, 0), y: 90) { m.ring(.zero, 0.118, 0.027, Kit.rope) } }
+                for x in [0.3, 0.9] as [Float] { m.put(V(x, 0, 0), y: 90) { m.ring(.zero, 0.112, 0.032, rust) } }
+                m.box(V(-0.14, 0, 0), V(0.33, 0.16, 0.16), Kit.wood, r: 0.04); for x in [-0.36, 0.08] as [Float] { m.box(V(x, 0, 0), V(0.05, 0.18, 0.18), rust, r: 0.03) }
+                m.box(V(-0.14, -0.165, 0.02), V(0.13, 0.02, 0.1), scrap, r: 0.015); m.rod(V(-0.45, 0, 0), V(-0.68, 0, 0.06), 0.045, nil, Kit.pale); m.rod(V(-0.68, -0.16, 0.06), V(-0.68, 0.16, 0.06), 0.045, nil, Kit.pale)
+                m.box(V(0.08, 0, 0.24), V(0.03, 0.03, 0.07), rust, r: 0.015)
+                belt(m, V(-0.14, -0.2, 0.02), V(-0.14, -0.52, -0.62), sag: 0.06, 9)
+            } }
+            m.put(V(1.56, 1.2, 0.2), z: 28) { ammo(m, .zero, V(0.2, 0.15, 0.15), t, foe) }
+            // A rag on a pole
+            Defences.log(m, V(0.42, 0.42, 0), V(0.42, 0.42, 1.72), 0.045); m.put(V(0.42, 0.42, 1.62), z: -45) { m.slab(V(0.25, 0, 0), [SIMD2(-0.24, 0.06), SIMD2(0.32, 0.0), SIMD2(0.16, -0.14), SIMD2(0.32, -0.3), SIMD2(-0.24, -0.34)], 0.022, Kit.cloth(foe)) }
+        case 1:
+            foot(m, c, t, 0.34); bags(m, c + V(0, 0, 0.3), 0.66, 120, 250, rows: 2); bag(m, c + V(0.55, 0.32, 0.4), 120)
+            m.lathe(c + V(0, 0, 0.33), [SIMD2(0, 0), SIMD2(0.3, 0), SIMD2(0.14, 0.14), SIMD2(0.13, 0.6), SIMD2(0, 0.6)], Kit.iron, r: 0.02)
+            m.put(c + V(0, 0, 1.08), z: 100) {
+                m.box(V(-0.16, 0, 0), V(0.36, 0.16, 0.17), Kit.iron, r: 0.04); pipe(m, V(0.1, 0, 0), V(1.0, 0, 0), 0.12, steel, hoops: 4)
+                shield(m, V(0.3, 0, 0), [SIMD2(-0.52, -0.3), SIMD2(0.52, -0.3), SIMD2(0.56, 0.16), SIMD2(0.3, 0.48), SIMD2(-0.3, 0.48), SIMD2(-0.56, 0.16)], Kit.iron, brass)
+                m.put(V(0.37, 0, 0.3), z: 90) { m.slab(.zero, [SIMD2(-0.2, 0.12), SIMD2(0.2, 0.12), SIMD2(0.13, -0.08), SIMD2(0, -0.15), SIMD2(-0.13, -0.08)], 0.03, clan(foe)) }
+                for y in [-0.1, 0.1] as [Float] { m.rod(V(-0.5, y, -0.02), V(-0.66, y, 0.02), 0.035, nil, brass); m.rod(V(-0.66, y, -0.07), V(-0.66, y, 0.12), 0.045, nil, Kit.oak) }
+                belt(m, V(-0.16, -0.18, 0.02), V(-0.16, -0.46, -0.5), sag: 0.05, 8); m.rod(V(-0.16, -0.1, 0.17), V(-0.16, 0.1, 0.17), 0.05, nil, brass)
+            }
+            m.put(V(1.5, 1.08, 0.46), z: 10) { ammo(m, .zero, V(0.19, 0.14, 0.14), t, foe) }
+        case 2:
+            foot(m, c, t, 0.56, 0.78)
+            for s in [0, 1] as [Float] { m.put(c + V(0, 0, 0.5), z: s * -90) { Defences.banner(m, 0.8, foe, rim: brass, s: 0.62) } }
+            m.lathe(c + V(0, 0, 0.55), [SIMD2(0, 0), SIMD2(0.42, 0), SIMD2(0.4, 0.1), SIMD2(0.17, 0.18), SIMD2(0.15, 0.55), SIMD2(0, 0.55)], red, r: 0.03); m.ring(c + V(0, 0, 0.62), 0.42, 0.035, brass)
+            m.put(c + V(0, 0, 1.28), z: 100) {
+                m.box(V(-0.16, 0, 0), V(0.38, 0.26, 0.18), red, r: 0.06); m.box(V(-0.2, 0, 0.19), V(0.2, 0.16, 0.04), Kit.tone(red, 0.8), r: 0.03)
+                for y in [-0.15, 0.15] as [Float] { pipe(m, V(0.1, y, 0), V(1.06, y, 0), 0.105, steel, hoops: 4) }
+                m.box(V(0.84, 0, 0), V(0.045, 0.27, 0.06), brass, r: 0.025)
+                let wing: [SIMD2<Float>] = [SIMD2(0.02, -0.34), SIMD2(0.42, -0.24), SIMD2(0.5, 0.2), SIMD2(0.34, 0.46), SIMD2(0.02, 0.54)]
+                shield(m, V(0.3, 0.03, 0), wing, red, brass, turn: 22); shield(m, V(0.3, -0.03, 0), wing.reversed().map { SIMD2(-$0.x, $0.y) }, red, brass, turn: -22)
+                for e in [-1, 1] as [Float] { m.put(V(0.22, e * 0.29, 0.26), z: 90 + e * 22) { m.box(.zero, V(0.13, 0.075, 0.07), cream, r: 0.02) } }
+                m.put(V(-0.16, -0.42, -0.02), x: 90) { m.lathe(V(0, 0, -0.14), [SIMD2(0, 0), SIMD2(0.23, 0), SIMD2(0.23, 0.28), SIMD2(0, 0.28)], clan(foe), r: 0.03); for z in [-0.13, 0.13] as [Float] { m.ring(V(0, 0, z), 0.22, 0.032, brass) }; m.ball(V(0, 0, 0.15), 0.07, brass) }
+                belt(m, V(-0.02, -0.34, 0.22), V(-0.08, -0.1, 0.22), sag: -0.06, 4)
+            }
+            m.put(V(1.5, 0.7, 0.71), z: 10) { ammo(m, .zero, V(0.15, 0.11, 0.13), t, foe) }
+        default:
+            foot(m, c, t, 0.6, 0.78)
+            for s in [0, 1] as [Float] { m.put(c + V(0, 0, 0.54), z: s * -90) { Defences.banner(m, 0.8, foe, rim: Kit.gold, s: 0.62) } }
+            m.lathe(c + V(0, 0, 0.6), [SIMD2(0, 0), SIMD2(0.6, 0), SIMD2(0.6, 0.08), SIMD2(0, 0.08)], Kit.iron, r: 0.02); m.ring(c + V(0, 0, 0.71), 0.56, 0.035, spark)
+            m.put(c + V(0, 0, 0.74), z: 102) {
+                m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.58, 0), SIMD2(0.61, 0.16), SIMD2(0.54, 0.4), SIMD2(0.36, 0.58), SIMD2(0.16, 0.65), SIMD2(0, 0.66)], blue, r: 0.03)
+                m.ring(V(0, 0, 0.08), 0.6, 0.04, Kit.gold); m.ring(V(0, 0, 0.47), 0.475, 0.035, clan(foe)); m.ring(V(0, 0, 0.53), 0.43, 0.022, Kit.gold)
+                for k in 0..<10 where k > 0 { m.put(.zero, z: Float(k) * 36) { m.ball(V(0.605, 0, 0.26), 0.032, Kit.gold) } }
+                for a in [-100, -25, 62, 150] as [Float] { m.put(.zero, z: a) { for (p, q) in [(V(0.6, 0, 0.17), V(0.535, 0, 0.42)), (V(0.44, 0, 0.53), V(0.16, 0, 0.66))] { m.rod(p, q, 0.022, nil, Kit.gold) } } }
+                for a in [-62, -44] as [Float] { m.put(.zero, z: a) { m.put(V(0.47, 0, 0.5), y: 40) { m.box(.zero, V(0.05, 0.06, 0.035), spark, r: 0.03) } } }
+                // The housing of the barrels, and the barrels
+                m.box(V(0.46, 0, 0.3), V(0.24, 0.27, 0.25), blue, r: 0.09); m.put(V(0.66, 0, 0.3), y: 90) {
+                    m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.25, 0), SIMD2(0.25, 0.1), SIMD2(0, 0.1)], Kit.gold, r: 0.03); m.ring(V(0, 0, 0.13), 0.2, 0.04, spark)
+                    for k in 0..<6 { let a = (Float(k) + 0.5) * .pi / 3; pipe(m, V(cos(a) * 0.145, sin(a) * 0.145, 0.08), V(cos(a) * 0.145, sin(a) * 0.145, 0.78), 0.062, steel, mouth: 1.1) }
+                    for z in [0.34, 0.66] as [Float] { m.lathe(V(0, 0, z), [SIMD2(0, 0), SIMD2(0.235, 0), SIMD2(0.235, 0.055), SIMD2(0, 0.055)], Kit.gold, r: 0.02) }; m.ball(V(0, 0, 0.72), 0.07, Kit.gold)
+                }
+                // A drum of rounds at its side
+                m.put(V(0.02, -0.66, 0.3), x: 90) { m.lathe(V(0, 0, -0.14), [SIMD2(0, 0), SIMD2(0.25, 0), SIMD2(0.25, 0.26), SIMD2(0, 0.26)], clan(foe), r: 0.03); for z in [-0.12, 0.1] as [Float] { m.ring(V(0, 0, z), 0.245, 0.032, Kit.gold) }; m.ball(V(0, 0, 0.13), V(0.1, 0.1, 0.05), spark) }
+                belt(m, V(0.22, -0.56, 0.52), V(0.42, -0.24, 0.52), sag: -0.05, 5)
+                m.rod(V(-0.2, 0, 0.55), V(-0.2, 0, 1.0), 0.025, 0.015, Kit.gold); m.ball(V(-0.2, 0, 1.02), 0.055, spark)
+            }
+            m.lamps.append(Lamp(at: c + V(0.6, 0.6, 1.1), color: V(0.7, 1.9, 2.6), reach: 1.1))
+        }
+        if t > 0 { m.rod(V(1.82, 1.82, 0), V(1.82, 1.82, 0.36), 0.045, 0.038, Kit.oak); Kit.lantern(m, V(1.82, 1.82, 0.44), 1.15) }
+        return m
+    }
+}
