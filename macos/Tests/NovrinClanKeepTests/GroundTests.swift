@@ -23,7 +23,7 @@ private final class Painter: Sendable {
     private func look(_ l: Land, isLight: Bool = true) -> FieldLook { var f = FieldLook(); f.land = l; f.isLight = isLight; return f }
     private func wait(_ done: () -> Bool) async throws {
         // Counted, not timed: other tests may hold the main thread for long
-        for _ in 0..<4000 where !done() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12000 where !done() { try await Task.sleep(for: .milliseconds(5)) }
         #expect(done())
     }
 

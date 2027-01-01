@@ -56,6 +56,8 @@ struct FieldLook: Equatable {
         guard busy == nil, let key = [now, ahead].compactMap({ $0 }).first(where: { all[$0] == nil }) else { return }
         busy = key
         queue.async { [weak self, draw] in
+            // Nobody waits for it any more
+            guard self != nil else { return }
             let p = draw(key)
             DispatchQueue.main.async { self?.finish(key, p) }
         }
