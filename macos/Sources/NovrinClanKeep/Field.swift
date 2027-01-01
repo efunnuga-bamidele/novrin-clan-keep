@@ -111,11 +111,11 @@ struct FieldLook: Equatable {
         ground.addChild(sprite("ground") { GroundArt.ground(land, scale: min(1.25, max(0.6, s)), isNight: night) })
         let all = GroundArt.places(land, 1)
         for p in all.inside + all.outside {
-            let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, scale: s, isNight: night) }
+            let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, in: land, scale: s, isNight: night) }
             n.position = Iso.point(p.x, p.y)
             let isInside = p.x > 0 && p.y > 0 && p.x < 32 && p.y < 32
-            if isInside { n.setScale(0.8); n.zPosition = -50 + (p.x + p.y) * 0.1; n.alpha = 0.85 } else {
-                n.setScale(0.86 + Double(p.kind) * 0.14)
+            n.setScale(p.size)
+            if isInside { n.zPosition = -50 + (p.x + p.y) * 0.1; n.alpha = land == .vale ? 1 : 0.85 } else {
                 n.zPosition = (p.x + p.y) * 10
             }
             plants.addChild(n)

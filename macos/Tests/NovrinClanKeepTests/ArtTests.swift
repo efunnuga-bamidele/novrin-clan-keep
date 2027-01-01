@@ -33,6 +33,14 @@ struct ArtTests {
             #expect(lowest < Iso.point(n, n).y + 10, "\(name)")
         } }
     }
+    /// All that grows in the vale is rendered, high trees leave the field free, and the other lands keep their drawn plants.
+    @Test func valeIsRendered() {
+        let all = GroundArt.places(.vale, 1)
+        #expect(all.outside.count > 80 && !all.inside.isEmpty)
+        for p in all.outside + all.inside { #expect(Art.indexes["lands"]?.sprites["vale.\(p.thing)\(p.kind)"] != nil, "\(p.thing) \(p.kind)") }
+        #expect(!all.outside.contains { ($0.thing == .oak || $0.thing == .birch) && $0.x > -3 && $0.y > -3 && $0.x < 35 && $0.y < 35 })
+        #expect(Art.picture("moor.oak0", scale: 1, isNight: false) == nil)
+    }
     /// One set can be rendered anew without a change to another: no file and no name belongs to two.
     @Test func setsAreIndependent() throws {
         let all = Art.indexes, names = all.values.flatMap(\.sprites.keys), sheets = all.values.flatMap(\.sheets)

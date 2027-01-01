@@ -29,7 +29,7 @@ import SwiftUI
                 g.c.interpolationQuality = .high
                 func put(_ p: Picture, _ x: Double, _ y: Double) { let q = Iso.point(x, y); g.c.draw(p.image, in: CGRect(x: q.x - p.anchor.x * p.size.width, y: q.y - p.anchor.y * p.size.height, width: p.size.width, height: p.size.height)) }
                 put(ground, 0, 0)
-                let things = GroundArt.places(land, 1).outside.map { t in (z: t.x + t.y, draw: { put(GroundArt.picture(t.thing, t.kind, scale: s * 1.5, isNight: !isLight), t.x, t.y) }) }
+                let things = GroundArt.places(land, 1).outside.map { t in (z: t.x + t.y, draw: { put(GroundArt.picture(t.thing, t.kind, in: land, scale: s * 1.5, isNight: !isLight), t.x, t.y) }) }
                 let houses = b.buildings.map { h in (z: Double(h.at.x + h.at.y + h.kind.size), draw: { put(BuildingArt.picture(h.kind, level: h.level, isFoe: true, scale: s * 1.5, isNight: !isLight), Double(h.at.x), Double(h.at.y)) }) }
                 let walls = b.walls.map { w in (z: Double(w.x + w.y + 1), draw: { put(BuildingArt.wall(b.wallLevel, FieldScene.mask(w, b.walls.contains), scale: s * 1.5, isNight: !isLight), Double(w.x), Double(w.y)) }) }
                 for t in (things + houses + walls).sorted(by: { $0.z < $1.z }) { t.draw() }

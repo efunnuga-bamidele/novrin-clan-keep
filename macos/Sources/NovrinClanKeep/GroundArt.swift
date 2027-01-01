@@ -3,7 +3,7 @@ import KeepCore
 
 /// The five lands: their ground, what lies round the field, and what grows there.
 enum GroundArt {
-    enum Thing: Int { case birch, oak, fir, reed, rock, heather, stone, tuft, flower, salt, snowRock, lily, meadow }
+    enum Thing: Int { case birch, oak, fir, reed, rock, heather, stone, tuft, flower, salt, snowRock, lily, meadow, bush, log, stump }
     struct Look { let ground, spot, field, around, wave: RGB; let big: [Thing], small: [Thing]; let isWater: Bool }
     static func look(_ l: Land) -> Look {
         switch l {
@@ -95,7 +95,8 @@ enum GroundArt {
         }
     }
     static func box(_ t: Thing) -> CGRect { switch t { case .birch, .oak, .fir: CGRect(x: -34, y: -12, width: 72, height: 104); case .reed: CGRect(x: -26, y: -10, width: 52, height: 66); default: CGRect(x: -30, y: -14, width: 62, height: 54) } }
-    static func picture(_ t: Thing, _ kind: Int, scale: Double, isNight: Bool) -> Picture { Picture.draw(box(t), scale: scale, isNight: isNight) { draw($0, t, kind) } }
+    /// Rendered where the land has such pictures, else drawn.
+    static func picture(_ t: Thing, _ kind: Int, in land: Land, scale: Double, isNight: Bool) -> Picture { Art.picture("\(land.rawValue).\(t)\(kind)", scale: scale, isNight: isNight) ?? Picture.draw(box(t), scale: scale, isNight: isNight) { draw($0, t, kind) } }
     private static func draw(_ g: Pen, _ t: Thing, _ n: Int) {
         func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
         func shade(_ r: Double) { g.oval(at(6, -2), r, r * 0.4, rgb(0x0A1420), 0.2, lit: true) }
@@ -126,6 +127,7 @@ enum GroundArt {
         case .heather: g.oval(at(4, -1), 17, 6, rgb(0x0A1420), 0.16, lit: true); for i in 0..<8 { let x = Double(i) * 4.4 - 15, y = 6 + Double((i * 5 + n) % 4) * 2; g.oval(at(x, y - 2), 5.4, 5, rgb(0x6A6A4A)); g.oval(at(x, y + 3), 4.6, 4.2, [rgb(0xB05A94), rgb(0x9A4C8C), rgb(0xC878A8)][(i + n) % 3]) }
         case .tuft: for (x, h) in [(-6.0, 8.0), (-3, 12), (0, 9), (3, 13), (6, 7)] { g.line([at(x * 0.5, 0), at(x, h * 0.8)], rgb(0x5F8A3E), 1.7, 0.8) }
         case .flower: for (i, (x, y)) in [(-7.0, 3.0), (0, 7), (6, 2), (-1, 0)].enumerated() { g.line([at(x, y - 4), at(x, y)], rgb(0x5F8A3E), 1.2); g.oval(at(x, y + 1), 2.6, 2.3, [rgb(0xFFF3B0), rgb(0xF6B6C8), rgb(0xFFFFFF)][(i + n) % 3]); g.oval(at(x, y + 1), 0.9, 0.9, rgb(0xE59A2A)) }
+        case .bush, .log, .stump: break
         case .meadow:
             g.oval(at(1, 0), 23, 6, rgb(0x3E622E), 0.22)
             for i in 0..<21 {
@@ -157,25 +159,52 @@ enum GroundArt {
         g.fill([at(w * 0.15, -2), at(w * 0.9, -2), at(w, h * 0.45), at(w * 0.4, h), at(w * 0.1, h * 0.5)], k * 0.74); g.fill([at(-w * 0.95, h * 0.5), at(-w * 0.4, h * 0.95), at(w * 0.4, h), at(w * 0.1, h * 0.55)], k * 1.08)
     }
 
-    struct Place { let thing: Thing, kind: Int, x: Double, y: Double }
+    struct Place { let thing: Thing, kind: Int, x: Double, y: Double, size: Double }
     /// What grows there: large things only outside the field, small ones flat inside. Always the same for a land and number.
     static func places(_ l: Land, _ seed: Int) -> (outside: [Place], inside: [Place]) {
+        if l == .vale { return vale(seed) }
         let k = look(l)
         var d = Dice(UInt64(seed &* 97 &+ 13)), out: [Place] = [], within: [Place] = []
         func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
-        let treeCount = l == .vale ? 148 : 100
-        while out.count < treeCount {
+        while out.count < 100 {
             let x = f(-9, 41), y = f(-9, 41)
             let off = max(max(-x, x - 32), max(-y, y - 32))
             // Water plants near the shore, trees everywhere round
             guard off > (k.isWater ? 1.9 : 1.3), off < (k.isWater ? 5 : 9), !out.contains(where: { abs($0.x - x) + abs($0.y - y) < 1.05 }) else { continue }
             var t = k.big[d.below(k.big.count)]
             if l == .cliffs, off < 2.4 { t = .rock }
-            out.append(Place(thing: t, kind: d.below(3), x: x, y: y))
+            let kind = d.below(3)
+            out.append(Place(thing: t, kind: kind, x: x, y: y, size: 0.86 + Double(kind) * 0.14))
         }
         for i in 0..<112 {
-            let thing: Thing = l == .vale && i % 3 != 0 ? .meadow : k.small[d.below(k.small.count)]
-            within.append(Place(thing: thing, kind: d.below(3), x: f(0.5, 31.5), y: f(0.5, 31.5)))
+within.append(Place(thing: k.small[d.below(k.small.count)], kind: d.below(3), x: f(0.5, 31.5), y: f(0.5, 31.5), size: 0.8))
+        }
+        return (out, within)
+    }
+    /// Groups of one kind of tree with bushes at their feet and open ground between them; inside only low flowers and grass.
+    private static func vale(_ seed: Int) -> (outside: [Place], inside: [Place]) {
+        var d = Dice(UInt64(seed &* 97 &+ 29)), out: [Place] = [], within: [Place] = [], groups: [(x: Double, y: Double)] = []
+        func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
+        func off(_ x: Double, _ y: Double) -> Double { max(max(-x, x - 32), max(-y, y - 32)) }
+        // High things in front of the field stand further away, so that they hide nothing of it
+        func add(_ t: Thing, _ kinds: Int, _ x: Double, _ y: Double, room: Double) {
+            let isHigh = t == .oak || t == .birch, near = isHigh ? (max(x, y) > 32 ? 4.2 : 3) : 2.3
+            if off(x, y) > near, !out.contains(where: { hypot($0.x - x, $0.y - y) < room }) { out.append(Place(thing: t, kind: d.below(kinds), x: x, y: y, size: f(0.88, 1.12))) }
+        }
+        for _ in 0..<4000 where groups.count < 30 {
+            let x = f(-11, 43), y = f(-11, 43)
+            guard off(x, y) > 4, off(x, y) < 11, !groups.contains(where: { hypot($0.x - x, $0.y - y) < 4.6 }) else { continue }
+            groups.append((x, y))
+            let t: Thing = d.below(5) < 3 ? .oak : .birch
+            for _ in 0..<(3 + d.below(4)) { add(d.below(6) == 0 ? .birch : t, 3, x + f(-2.3, 2.3), y + f(-2.3, 2.3), room: 1.35) }
+            for _ in 0..<2 { add(.bush, 1, x + f(-2.8, 2.8), y + f(-2.8, 2.8), room: 1.1) }
+            let extra = [Thing.rock, .log, .stump, .rock][d.below(4)]
+            add(extra, extra == .rock ? 2 : 1, x + f(-3.2, 3.2), y + f(-3.2, 3.2), room: 1.2)
+        }
+        for _ in 0..<60 { let x = f(-9, 41), y = f(-9, 41); add(d.below(3) == 0 ? .flower : .tuft, 1, x, y, room: 0.9) }
+        for _ in 0..<26 {
+            let x = f(0.8, 31.2), y = f(0.8, 31.2), isFlower = d.below(5) < 2, kind = d.below(2)
+            for _ in 0..<(1 + d.below(3)) { within.append(Place(thing: isFlower ? .flower : .tuft, kind: isFlower ? kind : 0, x: min(31.4, max(0.6, x + f(-0.8, 0.8))), y: min(31.4, max(0.6, y + f(-0.8, 0.8))), size: f(0.6, 0.85))) }
         }
         return (out, within)
     }
