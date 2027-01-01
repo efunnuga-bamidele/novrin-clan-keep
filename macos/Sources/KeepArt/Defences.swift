@@ -8,7 +8,8 @@ enum Defences {
         let walls = (0..<4).flatMap { t in (0..<16).map { mask in Look("wall\(t).\(mask)", squares: 1, up: 40) { wall(t, mask) } } }
         let glasses = (0..<4).map { t in Look("sunglass\(t)", squares: 2, up: 110) { sunglass(t) } }
         let kites = (0..<4).flatMap { t in [false, true].map { foe in Look("kite\(t)\(foe ? ".foe" : "")", squares: 2, up: 130) { kite(t, foe) } } }
-        return nests + throwers + walls + glasses + kites
+        let brambles = (0..<4).map { t in Look("bramble\(t)", squares: 2, up: 100) { bramble(t) } }
+        return nests + throwers + walls + glasses + kites + brambles
     }
 
     // What each step is built with: logs, timber on field stone, copper on dressed stone, gold on pale stone
@@ -487,6 +488,65 @@ enum Defences {
         m.ball(c + V(0, 0, z), 0.13, t == 0 ? Kit.rope : bands(t))
         flyer(m, c + V(0.12, -0.1, z), V(1.62, 0.42, z + 1.12), t, foe)
         m.put(c + V(0, 0, z + 0.1), z: 148) { m.put(.zero, y: -34) { crossbow(m, t, foe) } }
+        return m
+    }
+    /// A thicket of thorns that lives: arches round its heart, and tendrils that whip and curl.
+    static func bramble(_ t: Int) -> Model {
+        let m = Model(), c = V(1, 1, 0), foot: Float = [0.02, 0.12, 0.3, 0.32][t], isLast = t == 3
+        let vine = Mat(color: [rgb(0x7D7A38), rgb(0x5F8038), rgb(0x3F7D48), rgb(0x8450C8)][t], stuff: .leaf, shine: 0.3), leaf = Mat(color: [rgb(0x86B23E), rgb(0x5FA03C), rgb(0x3C9455), rgb(0x5B3FA8)][t], stuff: .leaf, shine: 0.25)
+        let spike = [Kit.pale, Kit.tone(Kit.pale, 1.15), copper, Kit.gold][t], berry = isLast ? Kit.lamp : Mat(color: rgb(0xE5284A), shine: 0.9)
+        Kit.yard(m, 2)
+        switch t {
+        case 0:
+            for k in 0..<3 { m.put(c, z: Float(k) * 120 + 40) { log(m, V(0.62, 0, 0), V(-0.1, 0.03, 1.2), 0.06) } }
+            for k in 0..<3 { m.ring(c + V(0, 0, 0.98 + Float(k) * 0.05), 0.12, 0.035, Kit.rope) }
+        case 1:
+            for k in 0..<14 { m.put(c, z: Float(k) * 360 / 14) { m.ball(V(0.82, 0, 0.07), V(0.12, 0.17, 0.13), Kit.tone(field, m.luck.any(0.8, 1.08)), rough: 0.012) } }
+            for s in 0..<4 { m.put(c, z: Float(s) * 90) { m.box(V(0.6, 0.6, 0.38), V(0.075, 0.075, 0.38), Kit.pale, r: 0.03); m.box(V(0.6, 0.6, 0.79), V(0.095, 0.095, 0.035), Kit.iron, r: 0.02); m.box(V(0, 0.6, 0.52), V(0.6, 0.035, 0.05), Kit.wood, r: 0.02) } }
+        case 2:
+            drum(m, c, 0.86, 0.34, rows: 2, across: 15, Kit.stone, deep: 0.13); m.ring(c + V(0, 0, 0.33), 0.84, 0.05, copper)
+            for k in 0..<4 { m.put(c, z: Float(k) * 90 + 45) { m.rod(V(0.58, 0, 0.3), V(0, 0, 1.55), 0.04, nil, copper) } }
+            m.ball(c + V(0, 0, 1.58), 0.11, copper)
+        default:
+            drum(m, c, 0.86, 0.36, rows: 2, across: 15, white, deep: 0.13); m.ring(c + V(0, 0, 0.35), 0.84, 0.055, Kit.gold)
+            for k in 0..<6 { m.put(c, z: Float(k) * 60 + 15) { m.box(V(0.83, 0, 0.22), V(0.07, 0.07, 0.24), Kit.slate, r: 0.03); m.ball(V(0.83, 0, 0.52), 0.085, Kit.gold) } }
+        }
+        m.ball(c + V(0, 0, foot), V(0.66, 0.66, 0.4), Kit.tone(leaf, 0.45))
+        func thorn(_ p: V, _ d: V, _ s: Float) { m.rod(p, p + d * s, 0.24 * s, 0.004, spike) }
+        // Arches, each a little over the next
+        for k in 0..<11 {
+            let a = Float(k) * 0.571 + m.luck.any(-0.1, 0.1), q: Float = k % 2 == 0 ? 0.64 : 0.46, h = m.luck.any(0.4, 0.52) + (k % 2 == 0 ? 0 : 0.26), r: Float = 0.072
+            func at(_ f: Float) -> V { let b = a + f * (k % 2 == 0 ? 1.5 : 2.2); return c + V(cos(b) * q, sin(b) * q, foot + sin(f * .pi) * h) }
+            let k = Kit.tone(vine, m.luck.any(0.8, 1.1))
+            for i in 0..<12 {
+                let f = Float(i) / 12, p = at(f); m.rod(p, at(f + 1 / 12), r, nil, k)
+                if i > 0 { let out = simd_normalize(V(p.x - 1, p.y - 1, 0)); thorn(p, simd_normalize(out * (i % 2 == 0 ? 1 : 0.15) + V(0, 0, i % 2 == 0 ? 0.35 : 1)), 0.17) }
+            }
+        }
+        for _ in 0..<110 {
+            let a = m.luck.any(0, 360), up = m.luck.any(0.05, 1.35), g = Kit.tone(leaf, m.luck.any(0.75, 1.2))
+            m.put(c + V(0, 0, foot), z: a) { m.put(V(cos(up) * 0.64, 0, sin(up) * 0.52), y: m.luck.any(10, 70), x: m.luck.any(-40, 40)) { m.ball(.zero, V(0.11, 0.062, 0.02), g) } }
+        }
+        for _ in 0..<[7, 9, 11, 12][t] {
+            let a = m.luck.any(-0.6, 2.2), up = m.luck.any(0.25, 1.2), p = c + V(cos(a) * cos(up) * 0.72, sin(a) * cos(up) * 0.72, foot + sin(up) * 0.6)
+            for d in [V(0, 0, 0), V(0.07, -0.07, 0.02), V(0.01, 0.01, 0.095)] { m.ball(p + d, 0.058, berry) }
+        }
+        // Tendrils
+        for k in 0..<[4, 5, 6, 8][t] {
+            let n = 26, long = [1.25, 1.5, 1.7, 2.0][t] * (k % 2 == 0 ? 1 : 0.8) as Float, r: Float = isLast ? 0.085 : 0.075, mat = Kit.tone(vine, m.luck.any(0.95, 1.2))
+            m.put(c + V(0, 0, foot + 0.2), z: Float(k) * 360 / Float([4, 5, 6, 8][t]) + 20) {
+                var p = V(0.24, 0, 0), a: Float = 1.5
+                for i in 0..<n {
+                    let f = Float(i) / Float(n), e = f + 1 / Float(n); a -= (0.35 + 15 * f * f * f) / Float(n) * 1.25
+                    let q = p + V(cos(a), 0, sin(a)) * long / Float(n)
+                    m.rod(p, q, r * (1 - 0.55 * f), r * (1 - 0.55 * e), mat)
+                    if i % 3 == 1, f < 0.72 { let s: Float = i % 2 == 0 ? 1 : -1; thorn(q, V(-sin(a), 0, cos(a)) * s, 0.15 * (1 - f * 0.4)) }
+                    p = q
+                }
+                m.ball(p, isLast ? 0.07 : 0.045, isLast ? berry : mat)
+            }
+        }
+        if isLast { m.lamps.append(Lamp(at: c + V(0.55, 0.55, 1.1), color: V(3.4, 1.9, 0.6), reach: 1.4)) }
         return m
     }
 }
