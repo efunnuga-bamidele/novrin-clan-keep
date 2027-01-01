@@ -4,7 +4,7 @@ import simd
 enum Modern {
     static var all: [Look] {
         func both(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int, Bool) -> Model) -> [Look] { (0..<4).flatMap { t in [false, true].map { foe in Look("\(kind)\(t)\(foe ? ".foe" : "")", squares: n, up: up) { work(t, foe) } } } }
-        return both("gunpost", 2, up: 100, gunpost) + both("rockets", 2, up: 100, rockets)
+        return both("gunpost", 2, up: 100, gunpost) + both("rockets", 2, up: 100, rockets) + both("shock", 2, up: 140, shock)
     }
 
     // Scrap and wood, riveted iron, red paint, pale blue steel
@@ -219,6 +219,76 @@ enum Modern {
             m.put(V(1.66, 0.34, 1.44), z: 38) { m.put(.zero, y: 52) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.12, 0.01), SIMD2(0.24, 0.07), SIMD2(0.3, 0.16), SIMD2(0.27, 0.17), SIMD2(0.21, 0.11), SIMD2(0.1, 0.06), SIMD2(0, 0.05)], cream, r: 0.01); m.ring(V(0, 0, 0.165), 0.285, 0.028, Kit.gold); m.rod(.zero, V(0, 0, 0.24), 0.022, nil, Kit.gold); m.ball(V(0, 0, 0.26), 0.06, spark) } }
             m.lamps.append(Lamp(at: c + V(0.6, 0.6, 1.0), color: V(0.5, 1.4, 1.9), reach: 1))
         }
+        if t > 0 { m.rod(V(1.82, 1.82, 0), V(1.82, 1.82, 0.36), 0.045, 0.038, Kit.oak); Kit.lantern(m, V(1.82, 1.82, 0.44), 1.15) }
+        return m
+    }
+
+    /// A jagged spark between two places.
+    static func bolt(_ m: Model, _ a: V, _ b: V, _ n: Int = 5, _ r: Float = 0.026, wild: Float = 0.1) {
+        var p = a
+        let side = simd_normalize(simd_cross(b - a, V(1, 1, 0.8)))
+        for k in 1...n { let q = k == n ? b : a + (b - a) * Float(k) / Float(n) + side * m.luck.any(0.6, 1.1) * wild * (k % 2 == 0 ? 1 : -1); m.rod(p, q, r, k == n ? r * 0.3 : r, spark); p = q }
+    }
+    /// A stack of round china plates.
+    static func china(_ m: Model, _ p: V, _ r: Float, _ n: Int, _ step: Float = 0.085, _ mat: Mat = cream) {
+        m.rod(p, p + V(0, 0, Float(n) * step), r * 0.55, nil, mat)
+        for k in 0..<n { m.lathe(p + V(0, 0, Float(k) * step), [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r * 0.92, step * 0.45), SIMD2(r * 0.5, step * 0.75), SIMD2(0, step * 0.75)], mat, r: 0.014) }
+    }
+
+    static func shock(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), c = V(1, 1, 0), own = clan(foe), copper = Defences.copper
+        Kit.yard(m, 2)
+        var ball = V.zero, big: Float = 0.2
+        switch t {
+        case 0:
+            // Wire round a post, a kettle on top, and jars that feed it
+            bags(m, c, 0.74, 95, 262, rows: 2)
+            m.lathe(c, [SIMD2(0, 0), SIMD2(0.3, 0), SIMD2(0.36, 0.2), SIMD2(0.36, 0.3), SIMD2(0.3, 0.5), SIMD2(0, 0.5)], Kit.wood, r: 0.02); for (z, r) in [(0.1, 0.33), (0.42, 0.33)] as [(Float, Float)] { m.ring(c + V(0, 0, z), r, 0.035, rust) }
+            Defences.log(m, c + V(0, 0, 0.3), c + V(0, 0, 1.5), 0.11)
+            for k in 0..<3 { m.ring(c + V(0, 0, 0.56 + Float(k) * 0.05), 0.12, 0.03, Kit.rope) }
+            for k in 0..<5 { m.put(c + V(0, 0, 0.8 + Float(k) * 0.115), y: 5) { m.ring(.zero, 0.215, 0.05, copper) } }
+            ball = c + V(0, 0, 1.68); big = 0.24
+            m.ball(ball, V(big, big, big * 0.92), scrap, rough: 0.02); m.ring(ball, big * 0.99, 0.03, rust); m.ball(ball + V(0, 0, big * 0.95), 0.055, rust)
+            m.put(ball, z: 100) { m.rod(V(0.18, 0, -0.03), V(0.4, 0, 0.14), 0.05, 0.032, scrap); m.put(V(-0.25, 0, 0.02), x: 90) { m.ring(.zero, 0.11, 0.026, rust) } }
+            for (x, y) in [(1.62, 1.1), (1.5, 1.45)] as [(Float, Float)] { m.lathe(V(x, y, 0.03), [SIMD2(0, 0), SIMD2(0.13, 0), SIMD2(0.13, 0.24), SIMD2(0.08, 0.3), SIMD2(0, 0.3)], own, r: 0.03); m.rod(V(x, y, 0.32), V(x, y, 0.42), 0.035, nil, brass); m.rod(V(x, y, 0.4), c + V(0.2, 0.06, 0.86), 0.02, nil, copper) }
+            Defences.log(m, V(0.42, 0.42, 0), V(0.42, 0.42, 1.5), 0.045); m.put(V(0.42, 0.42, 1.42), z: -45) { m.slab(V(0.25, 0, 0), [SIMD2(-0.24, 0.06), SIMD2(0.32, 0.0), SIMD2(0.16, -0.14), SIMD2(0.32, -0.3), SIMD2(-0.24, -0.34)], 0.022, Kit.cloth(foe)) }
+        case 1:
+            foot(m, c, t, 0.34)
+            m.lathe(c + V(0, 0, 0.33), [SIMD2(0, 0), SIMD2(0.46, 0), SIMD2(0.42, 0.1), SIMD2(0.26, 0.2), SIMD2(0.2, 0.5), SIMD2(0, 0.5)], Kit.iron, r: 0.03); m.ring(c + V(0, 0, 0.38), 0.45, 0.035, brass)
+            china(m, c + V(0, 0, 0.8), 0.2, 9, 0.1)
+            for k in 0..<3 { m.ring(c + V(0, 0, 0.95 + Float(k) * 0.26), 0.31 - Float(k) * 0.025, 0.075, copper) }
+            ball = c + V(0, 0, 1.96); big = 0.32; m.ball(ball, big, steel); m.ring(ball, big, 0.035, brass); m.lathe(ball - V(0, 0, 0.34), [SIMD2(0, 0), SIMD2(0.17, 0), SIMD2(0.13, 0.1), SIMD2(0, 0.1)], brass, r: 0.015)
+            m.put(c + V(0, 0, 0.76), z: 0) { for s in [0, 1] as [Float] { m.put(.zero, z: s * -90) { Defences.banner(m, 0.27, foe, rim: brass, s: 0.5) } } }
+            for a in [20, 75, 200] as [Float] { let q = c + V(cos(a * .pi / 180), sin(a * .pi / 180), 0) * 0.6 + V(0, 0, 0.36); china(m, q, 0.095, 3); m.ball(q + V(0, 0, 0.32), 0.085, brass) }
+        case 2:
+            foot(m, c, t, 0.5, 0.78)
+            for s in [0, 1] as [Float] { m.put(c + V(0, 0, 0.44), z: s * -90) { Defences.banner(m, 0.8, foe, rim: brass, s: 0.56) } }
+            m.lathe(c + V(0, 0, 0.5), [SIMD2(0, 0), SIMD2(0.52, 0), SIMD2(0.52, 0.1), SIMD2(0.4, 0.2), SIMD2(0, 0.2)], red, r: 0.03); m.ring(c + V(0, 0, 0.58), 0.52, 0.035, brass)
+            // Four legs lean to the collar under the ball
+            for k in 0..<4 { let a = (Float(k) * 90 + 10) * .pi / 180, u = V(cos(a), sin(a), 0), low = c + u * 0.6 + V(0, 0, 0.56), high = c + u * 0.2 + V(0, 0, 2.02); m.rod(low, high, 0.065, 0.05, red); m.ball(low, 0.095, brass) }
+            china(m, c + V(0, 0, 0.66), 0.15, 13, 0.105)
+            for k in 0..<4 { m.ring(c + V(0, 0, 0.86 + Float(k) * 0.3), 0.37 - Float(k) * 0.045, 0.08, copper) }
+            ball = c + V(0, 0, 2.4); big = 0.39; m.lathe(c + V(0, 0, 1.97), [SIMD2(0, 0), SIMD2(0.25, 0), SIMD2(0.25, 0.07), SIMD2(0.15, 0.12), SIMD2(0, 0.12)], brass, r: 0.02)
+            m.ball(ball, big, cream); m.ring(ball, big, 0.05, brass); m.lathe(ball + V(0, 0, big * 0.8), [SIMD2(0, 0), SIMD2(big * 0.62, 0), SIMD2(big * 0.3, big * 0.24), SIMD2(0, big * 0.26)], red, r: 0.03); m.ball(ball + V(0, 0, big * 1.1), 0.06, brass)
+            for a in [55, 145, 325] as [Float] { let q = c + V(cos(a * .pi / 180), sin(a * .pi / 180), 0) * 0.62 + V(0, 0, 0.5); china(m, q, 0.095, 3); m.ball(q + V(0, 0, 0.33), 0.1, copper) }
+        default:
+            foot(m, c, t, 0.54, 0.78)
+            for s in [0, 1] as [Float] { m.put(c + V(0, 0, 0.48), z: s * -90) { Defences.banner(m, 0.8, foe, rim: Kit.gold, s: 0.6) } }
+            m.lathe(c + V(0, 0, 0.54), [SIMD2(0, 0), SIMD2(0.56, 0), SIMD2(0.56, 0.12), SIMD2(0.42, 0.26), SIMD2(0.26, 0.36), SIMD2(0.2, 0.9), SIMD2(0.16, 1.66), SIMD2(0, 1.66)], blue, r: 0.03)
+            m.ring(c + V(0, 0, 0.66), 0.555, 0.04, Kit.gold); m.ring(c + V(0, 0, 0.81), 0.42, 0.028, spark)
+            for k in 0..<5 { let z = 1.02 + Float(k) * 0.24, r = 0.47 - Float(k) * 0.045; m.ring(c + V(0, 0, z), r, 0.075, k % 2 == 0 ? copper : Kit.gold); m.lathe(c + V(0, 0, z - 0.03), [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, 0.05), SIMD2(0, 0.05)], cream, r: 0.015); if k < 4 { m.ring(c + V(0, 0, z + 0.12), 0.225, 0.026, spark) } }
+            ball = c + V(0, 0, 2.7); big = 0.44
+            m.lathe(c + V(0, 0, 2.14), [SIMD2(0, 0), SIMD2(0.16, 0), SIMD2(0.34, 0.12), SIMD2(0.34, 0.17), SIMD2(0, 0.17)], Kit.gold, r: 0.02)
+            m.ball(ball, big, blue); m.ring(ball, big, 0.05, Kit.gold); m.put(ball, x: 90) { m.ring(.zero, big, 0.035, Kit.gold) }; m.put(ball, y: 90) { m.ring(.zero, big, 0.035, Kit.gold) }
+            m.rod(ball + V(0, 0, big), ball + V(0, 0, big + 0.16), 0.04, 0.015, Kit.gold)
+            m.put(ball, x: 16) { m.ring(.zero, 0.62, 0.03, Kit.gold); for a in [20, 140, 260] as [Float] { m.ball(V(cos(a * .pi / 180), sin(a * .pi / 180), 0) * 0.62, 0.075, own) } }
+            for a in [12, 80, 190] as [Float] { let q = c + V(cos(a * .pi / 180), sin(a * .pi / 180), 0) * 0.64 + V(0, 0, 0.54); china(m, q, 0.1, 4); m.ball(q + V(0, 0, 0.43), 0.11, Kit.gold) }
+        }
+        // Sparks jump from the ball into the air and down to a helper
+        let far = big + 0.34 + Float(t) * 0.03
+        for u in [V(1, -0.8, 0.3), V(-0.7, 1, 0.45), V(-0.3, -0.3, 1)].prefix(t == 3 ? 3 : 2) { let w = simd_normalize(u); bolt(m, ball + w * big * 0.95, ball + w * far, 5, 0.021, wild: 0.06) }
+        if t > 0 { let a = [0, 20, 325, 12][t] as Float * .pi / 180, u = V(cos(a), sin(a), 0), low = c + u * [0, 0.6, 0.62, 0.64][t] + V(0, 0, [0, 0.76, 0.92, 1.06][t]); bolt(m, ball + simd_normalize(u - V(0, 0, 0.5)) * big, low, 7, 0.024, wild: 0.06) }
+        m.lamps.append(Lamp(at: ball + V(0.35, 0.35, 0.1), color: V(0.6, 1.7, 2.3) * (0.6 + Float(t) * 0.2), reach: 0.9 + Float(t) * 0.15))
         if t > 0 { m.rod(V(1.82, 1.82, 0), V(1.82, 1.82, 0.36), 0.045, 0.038, Kit.oak); Kit.lantern(m, V(1.82, 1.82, 0.44), 1.15) }
         return m
     }
