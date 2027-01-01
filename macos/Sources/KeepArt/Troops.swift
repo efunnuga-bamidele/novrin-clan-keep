@@ -143,7 +143,7 @@ struct Folk: Sendable { let name: String, box: CGRect, build: Build, pose: @Send
 
 /// The people of the clans. They stand on a point, so their size is 0. A new one is a `Folk` in this list.
 enum Troops {
-    static let folk = [Spearfolk.folk, Bullhide.folk]
+    static let folk = [Spearfolk.folk, Bullhide.folk, Slinger.folk]
     static var all: [Look] {
         folk.flatMap { f in [false, true].flatMap { isFoe in Side.allCases.flatMap { side in Frame.all.map { look(f, side, $0, isFoe: isFoe) } } } }
     }
@@ -370,6 +370,94 @@ enum Bullhide {
                         let q = [V(0, 0.19, 0.09), V(0, 0.29, 0.1), V(0.01, 0.36, 0.16), V(0.03, 0.385, 0.25), V(0.05, 0.365, 0.33)], t: [Float] = [0.056, 0.052, 0.042, 0.028, 0.01]
                         for k in 0..<4 { m.rod(q[k] * V(1, s, 1), q[k + 1] * V(1, s, 1), t[k], t[k + 1], k == 3 ? Kit.tone(Kit.oak, 0.8) : horn) }
                     }
+                }
+            }
+        }
+    }
+}
+
+/// A lanky youth with a long sling.
+enum Slinger {
+    static let folk = Folk(name: "slinger", box: CGRect(x: -58, y: -43, width: 138, height: 170), build: build, pose: pose, dress: dress)
+    static let build = Build(hip: 0.45, legs: 0.066, thigh: 0.22, shin: 0.22, thick: 0.045, shoe: V(0.115, 0.068, 0.05), shoulder: V(0, 0.135, 0.26), upper: 0.19, lower: 0.19, head: V(0.03, 0, 0.46), skull: 0.94, size: 1.21)
+
+    static func pose(_ f: Frame) -> Pose {
+        var p = Pose()
+        /// Where the stone is in its circle overhead, in degrees.
+        func whirl(_ d: Float) { p.aim = V(cos(d * .pi / 180), sin(d * .pi / 180), 0.4) }
+        p.feet = [Foot(x: 0.03, y: 0.09), Foot(x: -0.03, y: -0.09)]
+        p.hands = [V(0.04, 0.34, 0.06), V(0.05, -0.27, 0.56)]; whirl(-60)
+        switch f {
+        case .stand: break
+        case .walk(let n):
+            let s = Moves.swing(n), up = Moves.bob(n)
+            p.feet = Moves.feet(n, 0.22, 0.17, wide: 0.07)
+            p.hip = V(0, 0, 0.03 * up - 0.01); p.lean = 9; p.turn = -10 * s; p.roll = 3 * s; p.nod = -2 * up
+            p.hands = [V(0.06 - 0.13 * s, 0.33, 0.08), V(0.06, -0.27, 0.56)]; whirl(Float(n) * 45 - 60); p.sway = 0.06 - 0.02 * up
+        case .strike(let n):
+            p.feet = [Foot(x: 0.15, y: 0.09), Foot(x: -0.15, y: -0.09)]; p.hip.z = -0.03
+            switch n {
+            case 0: p.turn = -20; p.lean = -5; p.hands = [V(0.26, 0.3, 0.3), V(0.03, -0.27, 0.57)]; whirl(70)
+            case 1: p.hip.x = -0.05; p.turn = -38; p.lean = -12; p.hands = [V(0.27, 0.3, 0.34), V(-0.08, -0.28, 0.54)]; whirl(195); p.sway = -0.03
+            case 2: p.hip.x = 0.07; p.turn = 32; p.lean = 17; p.hands = [V(-0.12, 0.3, 0.12), V(0.36, -0.14, 0.36)]; p.aim = V(1, -0.2, 0.22); p.sway = 0.1; p.hit = 1
+            case 3: p.hip.x = 0.08; p.turn = 38; p.lean = 24; p.hands = [V(-0.14, 0.28, 0.14), V(0.33, -0.08, 0.2)]; p.aim = V(0.75, 0.1, -0.5); p.sway = 0.04; p.hit = 1
+            default: p.turn = 6; p.lean = 8; p.hands = [V(0.04, 0.33, 0.07), V(0.14, -0.38, 0.32)]; p.aim = V(0.1, -1, -0.15)
+            }
+        }
+        return p
+    }
+
+    static func dress(_ f: Figure) {
+        let m = f.m, p = f.p, green = Mat(color: rgb(0x2F8F3C), stuff: .cloth, shine: 0.2), ochre = Mat(color: rgb(0xEBA63A), stuff: .cloth, shine: 0.2), hair = Mat(color: rgb(0xF0C458), stuff: .straw, shine: 0.3), skin = Troops.skin, leather = Troops.leather, gold = Kit.gold, pebble = Mat(color: rgb(0xB9C0C8), stuff: .gloss, shine: 0.4)
+        f.legs(Mat(color: rgb(0x6A4A38), stuff: .cloth), sock: Troops.linen, shoe: leather)
+        f.hips {
+            m.melt(0.025) {
+                m.lathe(.zero, [SIMD2(0, 0.09), SIMD2(0.105, 0.08), SIMD2(0.15, -0.075), SIMD2(0, -0.075)], f.plaid)
+                for i in 0..<12 { let a = Float(i) / 12 * 2 * .pi, d = V(cos(a), sin(a), 0); m.rod(d * 0.1 + V(0, 0, 0.06), d * 0.158 + V(-p.sway * 0.5, 0, -0.075), 0.02, 0.032, f.plaid) }
+            }
+            // The satchel, full of pebbles
+            m.put(V(-0.01, 0.2, -0.03), z: 8, x: 8) {
+                m.box(.zero, V(0.1, 0.058, 0.085), leather, r: 0.035)
+                m.box(V(0, 0.045, 0.02), V(0.088, 0.026, 0.055), Kit.tone(leather, 1.4), r: 0.02); m.ball(V(0, 0.075, -0.01), V(0.022, 0.014, 0.022), gold)
+                for (x, y, s) in [(Float(-0.06), Float(0.01), Float(0.038)), (0.005, -0.01, 0.046), (0.065, 0.01, 0.038), (0.03, 0.03, 0.034), (-0.03, 0.03, 0.034)] { m.ball(V(x, y, 0.095), V(s, s, s * 0.85), pebble) }
+            }
+        }
+        f.chest {
+            let c = V(0, 0, 0.15), r = V(0.12, 0.14, 0.165)
+            m.melt(0.05) { m.ball(c, r, ochre); m.ball(V(0, 0, 0.06), V(0.11, 0.12, 0.09), ochre) }
+            m.melt(0.004) { m.ball(c, r * 1.1, leather); m.put(c, x: -40) { for s in [Float(1), -1] { m.box(V(0, 0, s * 0.327), V(0.5, 0.5, 0.3), leather, r: 0.01, cut: true) } } }
+            m.lathe(V(0, 0, 0.045), [SIMD2(0.1, -0.018), SIMD2(0.13, -0.018), SIMD2(0.13, 0.018), SIMD2(0.1, 0.018)], Kit.tone(leather, 0.7), r: 0.01)
+            // A scarf that flies behind
+            m.ring(V(0.005, 0, 0.285), 0.098, 0.052, f.clan)
+            m.melt(0.03) { let q = V(-0.1, 0.06, 0.28); m.rod(q, q + V(-0.11 - p.sway, 0.03, -0.05 + p.sway * 0.6), 0.045, 0.045, f.clan); m.rod(q + V(-0.11 - p.sway, 0.03, -0.05 + p.sway * 0.6), q + V(-0.17 - p.sway * 2.4, 0.01, -0.15 + p.sway), 0.045, 0.055, f.clan) }
+            for i in 0..<2 { f.arm(i, 0.052, sleeve: ochre, cuff: f.clan, skin: skin) }
+            // The sling: two cords and a pouch
+            f.along(f.hand(1), f.inChest(p.aim)) {
+                let far: Float = 0.54
+                for s in [Float(1), -1] { m.melt(0.01) { m.rod(V(0, 0, 0.03), V(s * 0.03, 0, far * 0.55), 0.017, 0.017, Kit.rope); m.rod(V(s * 0.03, 0, far * 0.55), V(s * 0.02, 0, far), 0.017, 0.02, Kit.rope) } }
+                m.ball(V(0, 0, far), V(0.05, 0.05, 0.035), f.clan)
+                if p.hit == 0 { m.ball(V(0, 0, far + 0.035), 0.062, pebble) }
+                for i in 0..<3 { m.ball(V(0, 0.06, Float(i - 1) * 0.042), V(0.046, 0.028, 0.025), skin) }
+            }
+        }
+        f.head {
+            let r = V(0.18, 0.185, 0.185)
+            m.melt(0.05) { m.ball(.zero, r, skin); m.ball(V(0.03, 0, -0.09), V(0.125, 0.13, 0.105), skin) }
+            f.face(r, Kit.tone(hair, 0.75), skin: skin)
+            m.melt(0.02) { for (y, z) in [(Float(-0.09), Float(0.115)), (-0.03, 0.125), (0.035, 0.12), (0.095, 0.11)] { m.rod(V(0.1, y * 0.7, 0.17), V(0.178, y, z), 0.04, 0.014, hair) } }
+            // Hood with a long tip
+            m.melt(0.05) {
+                m.ball(V(-0.05, 0, 0.01), V(0.19, 0.212, 0.215), green)
+                let a = V(-0.1, 0, 0.17), b = V(-0.24 - p.sway * 0.4, 0, 0.19 + p.sway * 0.4), c = V(-0.35 - p.sway, 0, 0.07 + p.sway * 1.2)
+                m.rod(a, b, 0.11, 0.07, green); m.rod(b, c, 0.07, 0.022, green)
+            }
+            m.put(V(0.055, 0, 0.01), y: 84) { m.ring(.zero, 0.186, 0.034, Kit.tone(green, 1.35)) }
+            // Goggles pushed up
+            m.put(V(-0.02, 0, 0.1), y: -24) { m.ring(.zero, 0.196, 0.022, Kit.tone(leather, 0.6)) }
+            for s in [Float(1), -1] {
+                m.put(V(0.135, s * 0.078, 0.185), z: s * 16, y: 52) {
+                    m.lathe(.zero, [SIMD2(0, -0.03), SIMD2(0.066, -0.03), SIMD2(0.066, 0.015), SIMD2(0, 0.015)], Kit.tone(leather, 0.6), r: 0.01)
+                    m.ring(V(0, 0, 0.018), 0.061, 0.02, gold); m.ball(V(0, 0, 0.018), V(0.052, 0.052, 0.022), Mat(color: rgb(0x7FDCFF), stuff: .gloss, shine: 0.9))
                 }
             }
         }
