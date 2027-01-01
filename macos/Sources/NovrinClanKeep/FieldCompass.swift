@@ -1,4 +1,5 @@
 import KeepCore
+import NovrinUI
 import SwiftUI
 
 /// A live overview of the field. Only a picture: what lies beneath it can still be clicked.
@@ -7,12 +8,8 @@ struct FieldCompass: View {
     /// In a small window it would hide buildings.
     static func hasRoom(_ field: CGSize) -> Bool { field.width >= 900 && field.height >= 480 }
     var body: some View {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Image(systemName: "map")
-                    Text("FIELD MAP").tracking(1.2)
-                    Spacer()
-                }.font(.system(size: 9, weight: .bold))
+            VStack(spacing: 3) {
+                Text("FIELD MAP").font(Craft.font(9.5)).tracking(1.4).foregroundStyle(Color(hex: 0xFFE2A0))
                 Canvas { c, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2)
                     let s = min(size.width / 64, size.height / 32) * 0.92
@@ -39,11 +36,7 @@ struct FieldCompass: View {
                     }
                 }.frame(width: 132, height: 75)
             }
-            .frame(width: 132)
-            .foregroundStyle(.white.opacity(0.92)).padding(10)
-            .background(Color(red: 0.06, green: 0.13, blue: 0.16).opacity(0.93), in: .rect(cornerRadius: 13))
-            .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.25)))
-            .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+            .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 12).background(Carved(stuff: .dark, corner: 15, isGilded: true))
             .allowsHitTesting(false).accessibilityHidden(true)
     }
 }

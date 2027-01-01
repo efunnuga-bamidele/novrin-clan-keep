@@ -95,6 +95,12 @@ import Testing
         #expect(!FieldCompass.hasRoom(CGSize(width: 760, height: 500)) && FieldCompass.hasRoom(CGSize(width: 1300, height: 740)))
     }
 
+    /// The coin jumps for a gift or a raid, not for what the quarries bring each second, nor when something is paid.
+    @Test func onlyGreatGainsMakeTheCoinJump() {
+        #expect(ResourceBar.isWorthAPulse(from: 100, to: 400, flow: 600) && ResourceBar.isWorthAPulse(from: 0, to: 30, flow: 0))
+        #expect(!ResourceBar.isWorthAPulse(from: 100, to: 110, flow: 600) && !ResourceBar.isWorthAPulse(from: 400, to: 100, flow: 600))
+    }
+
     // MARK: Pages
 
     @Test func everyPageHasItsKeyAndPicture() {

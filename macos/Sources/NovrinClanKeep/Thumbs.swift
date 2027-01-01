@@ -55,17 +55,17 @@ struct Goods: View {
     var size = 13.0
     var body: some View {
         HStack(spacing: size * 0.8) {
-            if let stone { one("cube.fill", stone, Color(hex: 0xD8D2C4), isShort.stone).accessibilityLabel("\(stone) stone") }
-            if let honey { one("drop.fill", honey, Color(hex: 0xF7B23C), isShort.honey).accessibilityLabel("\(honey) honey") }
-            if let time, time > 0 { one("hourglass", Self.time(time), Color.white.opacity(0.75), false).accessibilityLabel("\(time) seconds") }
+            if let stone { one(.stone, stone, isShort.stone).accessibilityLabel("\(stone) stone") }
+            if let honey { one(.honey, honey, isShort.honey).accessibilityLabel("\(honey) honey") }
+            if let time, time > 0 { one(.time, Self.time(time), false).accessibilityLabel("\(time) seconds") }
         }
     }
     static func time(_ s: Int) -> String { s < 60 ? "\(s) s" : s % 60 == 0 ? "\(s / 60) min" : "\(s / 60):\(String(format: "%02d", s % 60))" }
-    private func one(_ icon: String, _ n: Int, _ k: Color, _ isShort: Bool) -> some View { one(icon, n.formatted(), k, isShort) }
-    private func one(_ icon: String, _ text: String, _ k: Color, _ isShort: Bool) -> some View {
+    private func one(_ token: Token, _ n: Int, _ isShort: Bool) -> some View { one(token, n.formatted(), isShort) }
+    private func one(_ token: Token, _ text: String, _ isShort: Bool) -> some View {
         HStack(spacing: size * 0.3) {
-            Image(systemName: icon).font(.system(size: size * 0.86)).foregroundStyle(k)
-            Text(text).font(.system(size: size, weight: .semibold)).monospacedDigit().foregroundStyle(isShort ? Tone.warning : .white).underline(isShort)
+            TokenArt(token: token).frame(width: size * 1.3, height: size * 1.3)
+            Text(text).font(Craft.font(size)).monospacedDigit().foregroundStyle(isShort ? Tone.warning : .white).underline(isShort)
         }
         .fixedSize().accessibilityElement(children: .ignore)
     }
