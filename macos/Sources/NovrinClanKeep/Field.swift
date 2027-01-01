@@ -24,7 +24,9 @@ struct FieldLook: Equatable {
     private(set) var look = FieldLook()
     private let lens = SKCameraNode()
     private let ground = SKNode(), plants = SKNode(), houses = SKNode(), marks = SKNode(), action = SKNode()
-    private var paths = SKNode()
+    private(set) var paths = SKNode()
+    /// The middles of the buildings the paths lead to.
+    private var paved: [CGPoint] = []
     private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
     var onFrame: ((Double) -> Void)?
@@ -80,13 +82,15 @@ struct FieldLook: Equatable {
 
     /// Draws what changed. `isWhole`: everything anew, for another size, land or light.
     func show(_ new: FieldLook, sharpness s: Double) {
-        let pathsChanged = new.base != look.base || new.land != look.land || new.isLight != look.isLight || paths.parent == nil
+        let route = VillagePaths.centers(new.base, without: new.ghost?.id)
+        let pathsChanged = route != paved || new.land != look.land || new.isLight != look.isLight || paths.parent == nil
         let isWhole = new.land != look.land || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
         look = new
         sharpness = s
         if pathsChanged {
             paths.removeFromParent()
-            paths = VillagePaths.draw(new.base, land: new.land, light: new.isLight)
+            paved = route
+            paths = VillagePaths.draw(route, land: new.land, light: new.isLight)
             addChild(paths)
         }
         if isWhole {
@@ -122,7 +126,7 @@ struct FieldLook: Equatable {
         }
     }
     static func z(_ kind: Kind, _ at: Spot) -> Double { Double(at.x + at.y + kind.size) * 10 }
-    private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe; return sprite("\(k) \(level)") { BuildingArt.picture(k, level: level, isFoe: foe, scale: s, isNight: night) } }
+    private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)") { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
     private func wall(_ level: Int, _ mask: Int) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("wall \(level) \(mask)") { BuildingArt.wall(level, mask, scale: s, isNight: night) } }
     static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }
 

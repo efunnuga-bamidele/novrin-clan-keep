@@ -4,36 +4,41 @@ import SpriteKit
 
 /// Ground decoration connecting the village buildings.
 @MainActor enum VillagePaths {
-    static func draw(_ base: Base, land: Land, light: Bool) -> SKNode {
+    /// The middle of the Keep, then of all others. Walls lie across the paths, and a building in the hand has none.
+    static func centers(_ base: Base, without id: Int? = nil) -> [CGPoint] {
+        guard let keep = base.buildings.first(where: { $0.kind == .keep }) else { return [] }
+        return ([keep] + base.buildings.filter { $0.id != keep.id && $0.id != id }).map {
+            CGPoint(x: Double($0.at.x) + Double($0.kind.size) / 2, y: Double($0.at.y) + Double($0.kind.size) / 2)
+        }
+    }
+    struct Link: Equatable { let from: CGPoint, control: CGPoint, to: CGPoint, length: Double }
+    /// Each building is joined to the nearest one that is joined already. Every step looks at each place once.
+    static func links(_ centers: [CGPoint]) -> [Link] {
+        guard let keep = centers.first else { return [] }
+        func far(_ a: CGPoint, _ b: CGPoint) -> Double { abs(a.x - b.x) + abs(a.y - b.y) }
+        var rest = centers.dropFirst().map { (to: $0, from: keep, far: far($0, keep)) }, out: [Link] = []
+        while let n = rest.indices.min(by: { rest[$0].far < rest[$1].far }) {
+            let (to, from, _) = rest.remove(at: n)
+            for i in rest.indices { let d = far(rest[i].to, to); if d < rest[i].far { rest[i].from = to; rest[i].far = d } }
+            let dx = to.x - from.x, dy = to.y - from.y, length = hypot(dx, dy)
+            // The side of the bend belongs to the place, so moving one building leaves the other paths alone
+            let bend = min(1.1, length * 0.17) * (Int(to.x * 2 + to.y * 2) % 2 == 0 ? 1.0 : -1.0)
+            out.append(Link(from: from, control: CGPoint(x: (from.x + to.x) / 2 - dy / max(1, length) * bend, y: (from.y + to.y) / 2 + dx / max(1, length) * bend), to: to, length: length))
+        }
+        return out
+    }
+    static func draw(_ centers: [CGPoint], land: Land, light: Bool) -> SKNode {
         let group = SKNode()
         group.zPosition = -120
-        guard let keep = base.buildings.first(where: { $0.kind == .keep }) else { return group }
-        func center(_ b: Building) -> CGPoint {
-            CGPoint(x: Double(b.at.x) + Double(b.kind.size) / 2,
-                    y: Double(b.at.y) + Double(b.kind.size) / 2)
-        }
+        guard !centers.isEmpty else { return group }
         func screen(_ p: CGPoint) -> CGPoint { Iso.point(p.x, p.y) }
         func color(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat) -> NSColor {
             let dim: CGFloat = light ? 1 : 0.54
             return NSColor(srgbRed: r * dim, green: g * dim, blue: b * dim, alpha: a)
         }
         let path = CGMutablePath(), stones = CGMutablePath(), glints = CGMutablePath()
-        var linked = [center(keep)]
-        var remaining = base.buildings.filter { $0.id != keep.id }.map(center)
-        while !remaining.isEmpty {
-            var best = Double.infinity, from = linked[0], index = 0
-            for (i, to) in remaining.enumerated() {
-                for a in linked {
-                    let d = abs(a.x - to.x) + abs(a.y - to.y)
-                    if d < best { best = d; from = a; index = i }
-                }
-            }
-            let to = remaining.remove(at: index)
-            let dx = to.x - from.x, dy = to.y - from.y
-            let length = hypot(dx, dy)
-            let bend = min(1.1, length * 0.17) * (index % 2 == 0 ? 1.0 : -1.0)
-            let control = CGPoint(x: (from.x + to.x) / 2 - dy / max(1, length) * bend,
-                                  y: (from.y + to.y) / 2 + dx / max(1, length) * bend)
+        for link in links(centers) {
+            let (from, control, to, length) = (link.from, link.control, link.to, link.length)
             path.move(to: screen(from)); path.addQuadCurve(to: screen(to), control: screen(control))
             let count = max(1, Int(length * 1.8))
             for j in 0..<count {
@@ -44,7 +49,6 @@ import SpriteKit
                 stones.addEllipse(in: CGRect(x: q.x - 3.6, y: q.y - 1.7, width: 7.2, height: 3.4))
                 glints.addEllipse(in: CGRect(x: q.x - 2.7, y: q.y + 0.1, width: 4.5, height: 1.1))
             }
-            linked.append(to)
         }
         if land == .vale {
             let node = SKSpriteNode(texture: SKTexture(cgImage: ValeGround.paths(path, isNight: !light)), size: ValeGround.pathBox.size)

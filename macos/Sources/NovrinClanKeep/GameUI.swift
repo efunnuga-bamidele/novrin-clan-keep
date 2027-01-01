@@ -1,0 +1,447 @@
+import KeepCore
+import NovrinUI
+import SwiftUI
+
+/// The look of the game's controls: carved timber, pale stone, gold edges, teal cloth.
+enum Craft {
+    static let ink = Color(hex: 0x24140B), paper = Color(hex: 0xF5EAD3), faded = Color(hex: 0xE9D9BC), umber = Color(hex: 0x5B3A22)
+    static let gold = LinearGradient(colors: [Color(hex: 0xFFE9A6), Color(hex: 0xEDB23C), Color(hex: 0xA9690F)], startPoint: .top, endPoint: .bottom)
+    static func font(_ size: Double, _ weight: Font.Weight = .heavy) -> Font { .system(size: size, weight: weight, design: .rounded) }
+
+    /// What a piece is made of: its light, its shade, and the lip below.
+    enum Stuff {
+        case timber, dark, stone, teal, clay, honey, slate
+        var tones: (UInt32, UInt32, UInt32) {
+            switch self {
+            case .timber: (0xB9793F, 0x86502A, 0x50290F)
+            case .dark: (0x55331D, 0x3B2213, 0x24130A)
+            case .stone: (0xF8EFDC, 0xD8C6A3, 0x94805D)
+            case .teal: (0x2FB9AA, 0x0F8479, 0x07504B)
+            case .clay: (0xEC8362, 0xBE4529, 0x702012)
+            case .honey: (0xFFD56B, 0xEF9F22, 0x9A5A0C)
+            case .slate: (0xB0AAA0, 0x857E74, 0x544E47)
+            }
+        }
+    }
+}
+
+/// A thick rounded piece: dark line, lip, lit face.
+struct Carved: View {
+    var stuff = Craft.Stuff.timber, corner = 14.0, lip = 4.0, isGilded = false, isDown = false
+    var body: some View {
+        let t = stuff.tones, face = RoundedRectangle(cornerRadius: max(2, corner - 1.5), style: .continuous)
+        ZStack {
+            RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Craft.ink).padding(.top, isDown ? 2 : 0)
+            face.fill(Color(hex: t.2)).padding(1.5).padding(.top, isDown ? 2 : 0)
+            ZStack {
+                face.fill(LinearGradient(colors: [Color(hex: t.0), Color(hex: t.1)], startPoint: .top, endPoint: .bottom))
+                if stuff == .timber || stuff == .dark { Grain().clipShape(face) }
+                if isGilded { face.strokeBorder(Craft.gold, lineWidth: 2.5); face.inset(by: 2.5).stroke(Craft.ink.opacity(0.45), lineWidth: 1) }
+                else { face.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.06), .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1.5) }
+            }
+            .padding(1.5).padding(.top, isDown ? 2 : 0).padding(.bottom, isDown ? max(0, lip - 2) : lip)
+        }
+        .compositingGroup().shadow(color: .black.opacity(0.35), radius: isDown ? 2 : 5, y: isDown ? 1 : 4)
+    }
+}
+/// Lines in wood, always the same.
+private struct Grain: View {
+    var body: some View {
+        Canvas { c, s in
+            var y = 7.0, n = 0
+            while y < s.height {
+                let sway = Double(n * 37 % 5) - 2, from = Double(n * 53 % 40) / 100 * s.width, long = (0.35 + Double(n * 29 % 50) / 100) * s.width
+                let p = Path { p in p.move(to: CGPoint(x: from - 10, y: y)); p.addQuadCurve(to: CGPoint(x: from + long, y: y + sway / 2), control: CGPoint(x: from + long / 2, y: y + sway * 2)) }
+                c.stroke(p, with: .color(.black.opacity(0.16)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                c.stroke(p.offsetBy(dx: 0, dy: 1.2), with: .color(.white.opacity(0.07)), lineWidth: 1)
+                y += 8 + Double(n * 17 % 7); n += 1
+            }
+        }
+    }
+}
+
+/// White letters with a dark line round them.
+private struct Inked: ViewModifier {
+    var width = 1.0
+    func body(content: Content) -> some View {
+        content.foregroundStyle(.white)
+            .shadow(color: Craft.ink, radius: 0, x: width, y: width).shadow(color: Craft.ink, radius: 0, x: -width, y: 0)
+            .shadow(color: Craft.ink, radius: 0, x: 0, y: -width).shadow(color: Craft.ink.opacity(0.7), radius: 0, x: 0, y: width * 0.6)
+    }
+}
+extension View {
+    func inked(_ width: Double = 1) -> some View { modifier(Inked(width: width)) }
+    /// A small dark board over the field.
+    func board(_ corner: Double = 16) -> some View { foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 12).padding(.bottom, 4).background(Carved(stuff: .dark, corner: corner, isGilded: true)) }
+}
+
+// MARK: Buttons
+
+/// A wide button. Primary for what is most likely wanted, danger for what loses something.
+struct GameButton: ButtonStyle {
+    enum Rank { case primary, secondary, danger }
+    var rank = Rank.secondary, size = 13.0
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, rank: rank, size: size) }
+    private struct Face: View {
+        let configuration: Configuration, rank: Rank, size: Double
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var isOver = false
+        var body: some View {
+            let isDown = configuration.isPressed, isPale = rank == .secondary || !isEnabled
+            Group {
+                if isPale { configuration.label.foregroundStyle(isEnabled ? Craft.umber : Color(hex: 0x3B352E)) } else { configuration.label.inked() }
+            }
+            .font(Craft.font(size)).lineLimit(1).fixedSize().padding(.horizontal, size * 1.05).frame(height: size * 2.1).padding(.bottom, 4).offset(y: isDown ? 2 : 0)
+            .background(Carved(stuff: !isEnabled ? .slate : rank == .primary ? .teal : rank == .danger ? .clay : .stone, corner: size * 0.85, isDown: isDown))
+            .brightness(isOver && isEnabled ? 0.05 : 0).contentShape(Rectangle()).onHover { isOver = $0 }.modifier(Bounce(isDown: isDown))
+        }
+    }
+}
+/// Gives a little under the finger and springs back.
+private struct Bounce: ViewModifier {
+    let isDown: Bool
+    @Environment(\.accessibilityReduceMotion) private var calm
+    func body(content: Content) -> some View { content.scaleEffect(isDown && !calm ? 0.97 : 1).animation(calm ? nil : .spring(duration: 0.28, bounce: 0.5), value: isDown) }
+}
+/// Small and round, of stone: zoom, more and less, close.
+struct RoundButton: ButtonStyle {
+    var stuff = Craft.Stuff.stone, size = 34.0
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, stuff: stuff, size: size) }
+    private struct Face: View {
+        let configuration: Configuration, stuff: Craft.Stuff, size: Double
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var isOver = false
+        var body: some View {
+            let isDown = configuration.isPressed
+            configuration.label.foregroundStyle(stuff == .stone ? Craft.umber : .white).opacity(isEnabled ? 1 : 0.45)
+                .frame(width: size, height: size).padding(.bottom, 3).offset(y: isDown ? 2 : 0)
+                .background(Carved(stuff: isEnabled ? stuff : .slate, corner: size / 2, lip: 3, isDown: isDown))
+                .brightness(isOver && isEnabled ? 0.05 : 0).contentShape(Circle()).onHover { isOver = $0 }.modifier(Bounce(isDown: isDown))
+        }
+    }
+}
+/// Plain signs for round buttons.
+struct Glyph: View {
+    enum Kind { case plus, minus, cross, wide }
+    let kind: Kind
+    var size = 14.0
+    var body: some View {
+        Canvas { c, s in
+            let w = s.width, m = w / 2, e = w * 0.12
+            var p = Path()
+            func line(_ a: Double, _ b: Double, _ x: Double, _ y: Double) { p.move(to: CGPoint(x: a, y: b)); p.addLine(to: CGPoint(x: x, y: y)) }
+            switch kind {
+            case .plus: line(e, m, w - e, m); line(m, e, m, w - e)
+            case .minus: line(e, m, w - e, m)
+            case .cross: line(e * 1.4, e * 1.4, w - e * 1.4, w - e * 1.4); line(w - e * 1.4, e * 1.4, e * 1.4, w - e * 1.4)
+            case .wide: for (x, y) in [(e, e), (w - e, e), (e, w - e), (w - e, w - e)] { let k = w * 0.27, dx = x < m ? k : -k, dy = y < m ? k : -k; p.move(to: CGPoint(x: x + dx, y: y)); p.addLine(to: CGPoint(x: x, y: y)); p.addLine(to: CGPoint(x: x, y: y + dy)) }
+            }
+            c.stroke(p, with: .foreground, style: StrokeStyle(lineWidth: w * 0.22, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// The big square buttons beside the field.
+struct ActionStyle: ButtonStyle {
+    let token: Token, title: String
+    var count: String?, isOn = false
+    static let side = 66.0
+    func makeBody(configuration: Configuration) -> some View { Face(style: self, configuration: configuration) }
+    private struct Face: View {
+        let style: ActionStyle, configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var isOver = false
+        var body: some View {
+            let isDown = configuration.isPressed
+            ZStack(alignment: .bottom) {
+                RadialGradient(colors: [Color(hex: style.isOn ? 0xFFF0B8 : 0xFFE1A8, opacity: style.isOn ? 0.85 : 0.4), .clear], center: .center, startRadius: 2, endRadius: 34).padding(.bottom, 6)
+                TokenArt(token: style.token).frame(width: 46, height: 46).padding(.bottom, 18).scaleEffect(isOver && isEnabled ? 1.05 : 1)
+                Text(style.title).font(Craft.font(13)).inked(1.2).fixedSize().padding(.bottom, 7)
+            }
+            .frame(width: ActionStyle.side, height: ActionStyle.side).saturation(isEnabled ? 1 : 0).offset(y: isDown ? 2 : 0)
+            .background(Carved(stuff: !isEnabled ? .slate : style.isOn ? .teal : .timber, corner: 17, lip: 5, isGilded: true, isDown: isDown))
+            .overlay(alignment: .topTrailing) {
+                if let n = style.count { Text(n).font(Craft.font(10)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 6).frame(height: 16).background(Craft.ink, in: .capsule).overlay(Capsule().strokeBorder(Craft.gold, lineWidth: 1)).fixedSize().offset(x: 4, y: -5) }
+            }
+            .contentShape(Rectangle()).onHover { isOver = $0 }.modifier(Bounce(isDown: isDown))
+        }
+    }
+}
+
+// MARK: What lies over the field
+
+/// A store: its emblem on a coin over a fat bar, the number on top.
+struct ResourceBar: View {
+    let token: Token, have: Int, room: Int, colors: (UInt32, UInt32)
+    /// What comes in by itself does not make the coin jump every second.
+    var flow = 0
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var isBig = false
+    static func isWorthAPulse(from: Int, to: Int, flow: Int) -> Bool { to - from > max(3, flow / 20) }
+    var body: some View {
+        let part = min(1, Double(have) / Double(max(1, room)))
+        ZStack(alignment: .leading) {
+            ZStack(alignment: .leading) {
+                Capsule().fill(Craft.ink)
+                Capsule().fill(Color(hex: 0x4A2C18)).padding(2)
+                GeometryReader { g in
+                    let w = 18 + (g.size.width - 18) * part
+                    Capsule().fill(LinearGradient(colors: [Color(hex: colors.0), Color(hex: colors.1)], startPoint: .top, endPoint: .bottom))
+                        .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.45)).frame(height: 6).padding(.horizontal, 9).padding(.top, 3) }
+                        .frame(width: w)
+                }
+                .padding(3.5)
+                Capsule().strokeBorder(Craft.gold, lineWidth: 2)
+            }
+            .frame(height: 30).shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(have.formatted()).font(Craft.font(16))
+                Text("/\(room.formatted())").font(Craft.font(10.5, .bold))
+            }
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).inked(1.1).padding(.leading, 28).padding(.trailing, 7).frame(maxWidth: .infinity)
+            Coin(token: token).frame(width: 44, height: 44).offset(x: -18).scaleEffect(isBig ? 1.18 : 1, anchor: UnitPoint(x: 0.03, y: 0.5))
+        }
+        .padding(.leading, 18).frame(height: 44)
+        .onChange(of: have) { old, new in
+            guard !calm, Self.isWorthAPulse(from: old, to: new, flow: flow) else { return }
+            withAnimation(.spring(duration: 0.16)) { isBig = true } completion: { withAnimation(.spring(duration: 0.4, bounce: 0.6)) { isBig = false } }
+        }
+    }
+}
+/// An emblem on a gold-rimmed disc.
+struct Coin: View {
+    let token: Token
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            ZStack {
+                Circle().fill(Craft.ink)
+                Circle().fill(Craft.gold).padding(w * 0.035)
+                Circle().fill(LinearGradient(colors: [Color(hex: 0x1E9C90), Color(hex: 0x084F4C)], startPoint: .top, endPoint: .bottom)).padding(w * 0.11)
+                TokenArt(token: token).padding(w * 0.15)
+            }
+            .compositingGroup().shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+        }
+    }
+}
+/// The village's name beside its Keep level on a shield.
+struct NamePlaque: View {
+    let land: String, name: String, line: String, level: Int
+    var body: some View {
+        ZStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(land).font(Craft.font(9.5)).tracking(1.6).foregroundStyle(Color(hex: 0xFFE2A0))
+                Text(name).font(Craft.font(18)).inked()
+                Text(line).font(Craft.font(11, .bold)).foregroundStyle(Craft.paper).lineLimit(1)
+            }
+            .padding(.leading, 46).padding(.trailing, 16).padding(.top, 7).padding(.bottom, 12).frame(minWidth: 206, alignment: .leading).fixedSize()
+            .background(Carved(stuff: .timber, corner: 15, isGilded: true)).padding(.leading, 20)
+            ZStack {
+                ShieldShape().fill(Craft.ink)
+                ShieldShape().fill(Craft.gold).padding(2)
+                ShieldShape().fill(LinearGradient(colors: [Color(hex: 0x2FB9AA), Color(hex: 0x0A5B55)], startPoint: .top, endPoint: .bottom)).padding(5.5)
+                Text("\(level)").font(Craft.font(27)).inked(1.5).offset(y: -2)
+            }
+            .frame(width: 58, height: 68).compositingGroup().shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+        }
+    }
+}
+struct ShieldShape: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
+            p.move(to: at(0.5, 0)); p.addQuadCurve(to: at(1, 0.12), control: at(0.74, 0.13)); p.addCurve(to: at(0.5, 1), control1: at(1.02, 0.6), control2: at(0.86, 0.85))
+            p.addCurve(to: at(0, 0.12), control1: at(0.14, 0.85), control2: at(-0.02, 0.6)); p.addQuadCurve(to: at(0.5, 0), control: at(0.26, 0.13)); p.closeSubpath()
+        }
+    }
+}
+
+// MARK: Cards
+
+extension Craft.Stuff {
+    /// The colour behind a building: clay for defence, honey and stone for goods, teal for the clan.
+    static func of(_ k: Kind) -> Self { switch k { case .hive, .cellar: .honey; case .quarry, .stoneyard, .wall: .slate; default: k.isDefence ? .clay : .teal } }
+}
+/// A picture on a coloured plate, lit from behind.
+struct PicturePlate: View {
+    let image: CGImage, stuff: Craft.Stuff
+    var body: some View {
+        ZStack {
+            Carved(stuff: stuff, corner: 13, lip: 3)
+            RadialGradient(colors: [.white.opacity(0.6), .white.opacity(0)], center: .center, startRadius: 2, endRadius: 48).clipShape(.rect(cornerRadius: 11)).padding(3)
+            Thumb(image: image).padding(.horizontal, 7).padding(.top, 6).padding(.bottom, 9)
+        }
+    }
+}
+/// How far a work has come.
+struct WorkBar: View {
+    let part: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Craft.ink)
+                Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFD56B), Color(hex: 0xE08A12)], startPoint: .top, endPoint: .bottom)).frame(width: 10 + max(0, g.size.width - 14) * min(1, max(0, part))).padding(2)
+                Capsule().strokeBorder(Craft.gold, lineWidth: 1)
+            }
+        }
+        .frame(height: 14).accessibilityElement().accessibilityLabel("Work").accessibilityValue("\(Int(part * 100)) percent")
+    }
+}
+
+// MARK: Panels
+
+/// Teal cloth with a gold seam. Its lower edge hangs in points.
+struct Cloth: Shape {
+    var points = 0
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+            guard points > 0 else { p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX, y: r.maxY)); p.closeSubpath(); return }
+            let w = r.width / Double(points), up = r.maxY - 8
+            p.addLine(to: CGPoint(x: r.maxX, y: up))
+            for n in 0..<points { let x = r.maxX - Double(n) * w; p.addQuadCurve(to: CGPoint(x: x - w, y: up), control: CGPoint(x: x - w / 2, y: r.maxY + 8)) }
+            p.closeSubpath()
+        }
+    }
+}
+struct ClothHeader: View {
+    let title: String
+    var size = 19.0
+    var close: (() -> Void)?
+    var body: some View {
+        Text(title).font(Craft.font(size)).inked(1.2).accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity).frame(height: size * 2).padding(.bottom, 8)
+            .background {
+                ZStack {
+                    Cloth(points: 13).fill(Craft.ink.opacity(0.5)).offset(y: 3)
+                    Cloth(points: 13).fill(Craft.gold)
+                    Cloth(points: 13).fill(LinearGradient(colors: [Color(hex: 0x2DB3A5), Color(hex: 0x0C7269)], startPoint: .top, endPoint: .bottom)).padding(.bottom, 3)
+                }
+            }
+            .overlay(alignment: .trailing) {
+                if let close { Button(action: close) { Glyph(kind: .cross, size: 12) }.buttonStyle(RoundButton(stuff: .clay, size: 28)).help("Close (Esc)").accessibilityLabel("Close").padding(.trailing, 8).padding(.bottom, 5) }
+            }
+    }
+}
+/// A timber frame with a cloth header.
+struct GamePanel<Content: View>: View {
+    let title: String
+    var close: (() -> Void)?
+    @ViewBuilder let content: Content
+    var body: some View {
+        VStack(spacing: 0) { ClothHeader(title: title, close: close); content }
+            .foregroundStyle(.white).clipShape(.rect(cornerRadius: 15, style: .continuous)).padding(5).padding(.bottom, 5)
+            .background(Carved(stuff: .dark, corner: 20, lip: 5, isGilded: true))
+            .accessibilityElement(children: .contain)
+    }
+}
+/// A question in the middle of the field.
+struct GameDialog<Buttons: View>: View {
+    let title: String, text: String
+    var width = 460.0
+    @ViewBuilder let buttons: Buttons
+    var body: some View {
+        GamePanel(title: title) {
+            VStack(spacing: 18) {
+                Text(text).font(Craft.font(14, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) { buttons }
+            }
+            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
+        }
+        .frame(maxWidth: width).padding(16).accessibilityAddTraits(.isModal)
+    }
+}
+
+// MARK: Emblems
+
+/// Own drawings for goods and actions. A hundred units wide and high.
+enum Token: CaseIterable { case stone, honey, crews, time, build, troops, smithy, plan, defence }
+struct TokenArt: View {
+    let token: Token
+    var body: some View {
+        Canvas { c, s in
+            c.scaleBy(x: s.width / 100, y: s.height / 100)
+            TokenPen(c: c, line: s.width < 24 ? 5 : 6.5).draw(token)
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+}
+private struct TokenPen {
+    let c: GraphicsContext, line: Double
+    private func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+    private func poly(_ v: [(Double, Double)]) -> Path { Path { q in q.addLines(v.map { p($0.0, $0.1) }); q.closeSubpath() } }
+    private func round(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ r: Double) -> Path { Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r) }
+    private func disc(_ x: Double, _ y: Double, _ r: Double) -> Path { Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)) }
+    private func turned(_ q: Path, _ degrees: Double, _ x: Double, _ y: Double) -> Path { q.applying(CGAffineTransform(translationX: x, y: y).rotated(by: degrees * .pi / 180).translatedBy(x: -x, y: -y)) }
+    /// A piece with a dark line round it, light above and shade below.
+    private func put(_ q: Path, _ light: UInt32, _ shade: UInt32) {
+        let b = q.boundingRect
+        c.stroke(q, with: .color(Craft.ink), style: StrokeStyle(lineWidth: line, lineJoin: .round))
+        c.fill(q, with: .linearGradient(Gradient(colors: [Color(hex: light), Color(hex: shade)]), startPoint: p(b.midX, b.minY), endPoint: p(b.midX, b.maxY)))
+    }
+    private func flat(_ q: Path, _ k: UInt32, _ o: Double = 1) { c.fill(q, with: .color(Color(hex: k, opacity: o))) }
+    private func block(_ x: Double, _ y: Double, _ a: Double, _ h: Double) {
+        let d = a * 0.52
+        put(poly([(x - a, y), (x, y - d), (x + a, y), (x + a, y + h), (x, y + h + d), (x - a, y + h)]), 0xB9AD96, 0xB9AD96)
+        flat(poly([(x - a, y), (x, y + d), (x, y + h + d), (x - a, y + h)]), 0xDCCFB4); flat(poly([(x + a, y), (x, y + d), (x, y + h + d), (x + a, y + h)]), 0xA39376)
+        flat(poly([(x - a, y), (x, y - d), (x + a, y), (x, y + d)]), 0xFFF8E8)
+    }
+    private func hammer(_ x: Double, _ y: Double, _ k: Double, _ turn: Double) {
+        put(turned(round(x - 5 * k, y, 10 * k, 52 * k, 4 * k), turn, x, y), 0xD5924F, 0x8C5226)
+        put(turned(round(x - 23 * k, y - 13 * k, 46 * k, 25 * k, 6 * k), turn, x, y), 0xF6EEDD, 0xA99C86)
+        flat(turned(round(x - 7 * k, y - 13 * k, 14 * k, 25 * k, 1), turn, x, y), 0xF0B53D)
+    }
+    private func spear(_ from: (Double, Double), _ turn: Double) {
+        let (x, y) = from
+        put(turned(round(x - 3.5, y, 7, 84, 3), turn, x, y), 0xD5924F, 0x8C5226)
+        put(turned(poly([(x, y - 14), (x + 9, y + 4), (x, y + 13), (x - 9, y + 4)]), turn, x, y), 0xFFFFFF, 0xA9B9BC)
+    }
+    func draw(_ t: Token) {
+        switch t {
+        case .stone: block(29, 50, 22, 23); block(71, 50, 22, 23); block(50, 25, 22, 21)
+        case .honey:
+            let drop = Path { q in q.move(to: p(50, 5)); q.addCurve(to: p(84, 62), control1: p(56, 26), control2: p(84, 40)); q.addCurve(to: p(16, 62), control1: p(84, 106), control2: p(16, 106)); q.addCurve(to: p(50, 5), control1: p(16, 40), control2: p(44, 26)) }
+            put(drop, 0xFFDC6E, 0xE78A12)
+            let cell = poly((0..<6).map { n in let a = Double(n) * .pi / 3 + .pi / 6; return (50 + 19 * cos(a), 62 + 19 * sin(a)) })
+            flat(cell, 0xB65F08, 0.55)
+            c.stroke(Path { q in q.move(to: p(28, 62)); q.addQuadCurve(to: p(42, 30), control: p(27, 46)) }, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+        case .crews: hammer(62, 32, 1.12, 42)
+        case .time:
+            put(poly([(24, 14), (76, 14), (72, 32), (55, 50), (72, 68), (76, 86), (24, 86), (28, 68), (45, 50), (28, 32)]), 0xE9FBF6, 0x9CCFC8)
+            flat(poly([(32, 30), (68, 30), (50, 48)]), 0xEFA528); flat(poly([(50, 62), (70, 84), (30, 84)]), 0xEFA528)
+            put(round(16, 6, 68, 12, 5), 0xD5924F, 0x8C5226); put(round(16, 82, 68, 12, 5), 0xD5924F, 0x8C5226)
+        case .build:
+            put(poly([(18, 46), (68, 46), (68, 90), (18, 90)]), 0xFFF4DC, 0xCDB88F)
+            put(round(33, 62, 20, 28, 9), 0x9C6133, 0x5E3417)
+            put(poly([(43, 8), (82, 46), (76, 56), (10, 56), (4, 46)]), 0x3ED0BE, 0x0D7A70)
+            c.stroke(Path { q in q.move(to: p(22, 42)); q.addLine(to: p(43, 21)); q.addLine(to: p(64, 42)) }, with: .color(.white.opacity(0.4)), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            hammer(82, 54, 0.66, 32)
+        case .troops:
+            spear((16, 18), -38); spear((84, 18), 38)
+            put(Path { q in q.move(to: p(50, 26)); q.addCurve(to: p(74, 2), control1: p(50, 8), control2: p(62, 0)); q.addCurve(to: p(62, 30), control1: p(80, 14), control2: p(70, 26)) ; q.closeSubpath() }, 0x45D6C4, 0x0D7A70)
+            put(Path { q in q.move(to: p(22, 60)); q.addCurve(to: p(78, 60), control1: p(22, 12), control2: p(78, 12)); q.addLine(to: p(76, 90)); q.addLine(to: p(58, 94)); q.addLine(to: p(58, 66)); q.addLine(to: p(42, 66)); q.addLine(to: p(42, 94)); q.addLine(to: p(24, 90)); q.closeSubpath() }, 0xFBF7EC, 0x9DA6A4)
+            put(round(18, 53, 64, 13, 5), 0xFFDB73, 0xCB8418)
+            flat(round(43, 67, 14, 20, 2), 0x24140B); put(round(46, 53, 8, 30, 3), 0xFFDB73, 0xCB8418)
+        case .smithy:
+            put(poly([(4, 50), (26, 46), (92, 46), (92, 58), (70, 70), (66, 78), (80, 92), (24, 92), (38, 78), (34, 68), (16, 62)]), 0x8FA3AC, 0x3D4B55)
+            flat(poly([(30, 48), (90, 48), (90, 53), (30, 53)]), 0xFFFFFF, 0.55)
+            hammer(42, 24, 0.86, -62)
+            for (x, y) in [(14.0, 30.0), (24, 12), (8, 12)] { put(poly([(x, y - 7), (x + 6, y), (x, y + 7), (x - 6, y)]), 0xFFE58A, 0xF08A1C) }
+        case .plan:
+            put(round(13, 16, 74, 68, 4), 0xFFF4DA, 0xDCC595)
+            for (x, y, k) in [(24.0, 30.0, 0x1FA294 as UInt32), (58, 30, 0xE06A3A), (24, 56, 0xE06A3A), (58, 56, 0x1FA294)] { flat(round(x, y, 18, 15, 3), k) }
+            c.stroke(round(44, 42, 12, 16, 2), with: .color(Color(hex: 0x8C5A2B)), lineWidth: 4)
+            put(round(6, 7, 88, 15, 7), 0xFFFBEF, 0xC9AE78); put(round(6, 78, 88, 15, 7), 0xFFFBEF, 0xC9AE78)
+        case .defence:
+            put(poly([(4, 30), (4, 12), (20, 12), (20, 22), (34, 22), (34, 12), (66, 12), (66, 22), (80, 22), (80, 12), (96, 12), (96, 30), (96, 74), (4, 74)]), 0xFFF4DC, 0xB7A57F)
+            for (x, y) in [(8.0, 40.0), (82, 50), (8, 60)] { flat(round(x, y, 12, 5, 2), 0x8D7A57) }
+            let s = ShieldShape()
+            put(s.path(in: CGRect(x: 20, y: 24, width: 60, height: 72)), 0xFFDF83, 0xC07C14)
+            let inner = s.path(in: CGRect(x: 28, y: 33, width: 44, height: 54))
+            flat(inner, 0x139285)
+            var half = c; half.clip(to: Path(CGRect(x: 50, y: 0, width: 50, height: 100))); half.fill(inner, with: .color(Color(hex: 0xF5EAD3)))
+            put(disc(50, 56, 8), 0xFFE591, 0xD08D1E)
+        }
+    }
+}

@@ -6,7 +6,11 @@ typealias Settings = KeepCore.Settings
 
 /// Everything the window shows and every step that can be taken in it.
 @MainActor @Observable final class AppModel {
-    enum Page: String { case village, raids, battles, festivals, learn, settings }
+    enum Page: String, CaseIterable {
+        case village, raids, battles, learn, festivals, settings
+        /// In the order of the sidebar.
+        static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Raids", .raids, "2"), ("Battles", .battles, "3"), ("How to Play", .learn, "4"), ("Festival", .festivals, "5"), ("Settings", .settings, ",")]
+    }
     enum Panel: Equatable { case build, army, smithy }
     enum Hand: Equatable { case placing(Kind), moving(Int) }
     struct Plan: Equatable {
@@ -26,14 +30,14 @@ typealias Settings = KeepCore.Settings
     private(set) var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; hidesWelcome = true }; if panel != oldValue { row = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; hidesWelcome = true; areRaidersNear = false }; if panel != oldValue { row = nil }; refresh() } }
     /// The row of the open list that the keys have chosen.
     private(set) var row: Int?
     private(set) var picked: FieldLook.Pick?
     private(set) var hand: Hand?
     private(set) var plan: Plan?
     private(set) var fight: Fight?
-    /// Raiders stand at the border and wait for an answer.
+    /// Raiders stand at the border and wait for an answer. Whoever opens a list or chooses a building instead is asked again afterwards.
     private(set) var areRaidersNear = false
     /// The village the raid page shows.
     var target = Realm.Target.village(1)
@@ -244,12 +248,14 @@ typealias Settings = KeepCore.Settings
     }
     private func done(_ what: [Realm.Job.What]) {
         plan?.follow(realm.base)
-        for w in what {
+        // One notice for all: a second one would take the place of the first
+        let told = what.compactMap { w in
             switch w {
-            case .building(let id): if let b = realm.base.building(id) { say("\(b.kind.name) is now level \(b.level).", .done) }
-            case .troop(let t): say("\(t.name): now rank \(realm.ranks[t.number]).", .done)
+            case .building(let id): realm.base.building(id).map { "\($0.kind.name) is now level \($0.level)." }
+            case .troop(let t): "\(t.name): now rank \(realm.ranks[t.number])."
             }
         }
+        if !told.isEmpty { say(told.joined(separator: "\n"), .done) }
         refresh()
     }
     private func pageChanged() {
@@ -331,7 +337,7 @@ typealias Settings = KeepCore.Settings
     }
     func pick(_ p: FieldLook.Pick?) {
         guard plan == nil else { return }
-        if p != nil { panel = nil }
+        if p != nil { panel = nil; hand = nil; spot = nil; areRaidersNear = false }
         picked = p
         if p != nil { sound(.tap) }
         refresh()
@@ -377,7 +383,7 @@ typealias Settings = KeepCore.Settings
     func planUndo() { guard plan != nil, let b = plan!.undo.popLast() else { return }; plan!.redo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
     func planRedo() { guard plan != nil, let b = plan!.redo.popLast() else { return }; plan!.undo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
     func planWalls(_ on: Bool) { plan?.isWalls = on; hand = nil; spot = nil; refresh() }
-    func planTakeAllWalls() { plan?.change { $0.walls = [] }; plan?.isWalls = true; sound(.tap); refresh() }
+    func planTakeAllWalls() { plan?.change { $0.walls = [] }; plan?.isWalls = true; hand = nil; spot = nil; sound(.tap); refresh() }
     func endPlan(uses: Bool, isSure: Bool = false) {
         guard let p = plan else { return }
         if !uses, p.base != p.start, !isSure { question = .dropPlan; return }
@@ -494,7 +500,9 @@ typealias Settings = KeepCore.Settings
         refresh()
         takeKeys()
     }
-    func pause() { guard let f = shownBattle, f.isBegun, !f.isDone else { return }; f.isPaused.toggle(); if f.isPaused { noteRaid(); save() }; refresh() }
+    /// Not while a question waits: the battle would run behind the card.
+    var canPause: Bool { question == nil && shownBattle.map { $0.isBegun && !$0.isDone } == true }
+    func pause() { guard canPause, let f = shownBattle else { return }; f.isPaused.toggle(); if f.isPaused { noteRaid(); save() }; refresh() }
     func callHome(isSure: Bool = false) {
         guard let f = shownBattle, !f.isDone else { return }
         if !f.isBegun { close(); return }

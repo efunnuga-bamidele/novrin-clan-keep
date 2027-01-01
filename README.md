@@ -44,7 +44,7 @@ All rules are in [docs/design.md](docs/design.md).
 | Esc | put away, close, leave |
 | ⌘Z and ⇧⌘Z | undo and redo in a plan |
 | ⌘+, ⌘-, ⌘0 | larger, smaller, show everything |
-| ⌘1 to ⌘4, and ⌘, | Village, Raids, Battles, How to Play, Settings |
+| ⌘1 to ⌘5, and ⌘, | Village, Raids, Battles, How to Play, Festival, Settings |
 | ⌃⌘F | full screen |
 
 To reach the buttons and settings on the other pages with Tab, switch on Keyboard navigation in System Settings, Keyboard.
