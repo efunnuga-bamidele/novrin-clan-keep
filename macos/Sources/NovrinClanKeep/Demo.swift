@@ -174,6 +174,7 @@ import KeepCore
         case "modern", "modern2": m.set(Demo.modern()); m.scout(.village(16)); Demo.lead(m, side: 2, seconds: parts[0] == "modern" ? 9 : 15)
         case "paused": m.set(Demo.realm(5, army: 6)); m.scout(.village(12)); Demo.lead(m, side: 6, seconds: 10); m.pause()
         case "won": m.set(Demo.realm(8, army: 1)); m.scout(.village(10)); Demo.lead(m, side: 4, seconds: 160)
+        case "lost": m.set(Demo.realm(3, army: 0)); m.scout(.village(16)); Demo.lead(m, side: 4, seconds: 160)
         case "home": m.set(Demo.realm(6)); m.meetRaiders(); Demo.run(m, seconds: 12)
         case "battles": m.set(Demo.realm(8, army: 1)); for n in [3, 12, 22] { m.scout(.village(n)); Demo.lead(m, side: 4, seconds: 160); m.close(); m.trainAgain() }; m.page = .village; m.meetRaiders(); m.callHome(); m.close(); m.page = .battles
         case "replay": if let e = m.chronicle.entries.last { m.watch(e); Demo.run(m, seconds: 14) }

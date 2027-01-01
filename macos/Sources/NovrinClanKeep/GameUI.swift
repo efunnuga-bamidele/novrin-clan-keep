@@ -11,6 +11,8 @@ enum Craft {
     /// What a piece is made of: its light, its shade, and the lip below.
     enum Stuff {
         case timber, dark, stone, teal, clay, honey, slate
+        /// Deeper teal and clay, for white words.
+        case sea, brick
         var tones: (UInt32, UInt32, UInt32) {
             switch self {
             case .timber: (0xB9793F, 0x86502A, 0x50290F)
@@ -20,6 +22,8 @@ enum Craft {
             case .clay: (0xEC8362, 0xBE4529, 0x702012)
             case .honey: (0xFFD56B, 0xEF9F22, 0x9A5A0C)
             case .slate: (0xB0AAA0, 0x857E74, 0x544E47)
+            case .sea: (0x1A8A7E, 0x0A625A, 0x053E3A)
+            case .brick: (0xCC5238, 0x98301E, 0x5A180D)
             }
         }
     }
@@ -92,7 +96,7 @@ struct GameButton: ButtonStyle {
                 if isPale { configuration.label.foregroundStyle(isEnabled ? Craft.umber : Color(hex: 0x3B352E)) } else { configuration.label.inked() }
             }
             .font(Craft.font(size)).lineLimit(1).fixedSize().padding(.horizontal, size * 1.05).frame(height: size * 2.1).padding(.bottom, 4).offset(y: isDown ? 2 : 0)
-            .background(Carved(stuff: !isEnabled ? .slate : rank == .primary ? .teal : rank == .danger ? .clay : .stone, corner: size * 0.85, isDown: isDown))
+            .background(Carved(stuff: !isEnabled ? .slate : rank == .primary ? .sea : rank == .danger ? .brick : .stone, corner: size * 0.85, isDown: isDown))
             .brightness(isOver && isEnabled ? 0.05 : 0).contentShape(Rectangle()).onHover { isOver = $0 }.modifier(Bounce(isDown: isDown))
         }
     }
@@ -307,7 +311,7 @@ struct Cloth: Shape {
 }
 struct ClothHeader: View {
     let title: String
-    var size = 19.0
+    var size = 19.0, stuff = Craft.Stuff.sea
     var close: (() -> Void)?
     var body: some View {
         Text(title).font(Craft.font(size)).inked(1.2).accessibilityAddTraits(.isHeader)
@@ -316,7 +320,7 @@ struct ClothHeader: View {
                 ZStack {
                     Cloth(points: 13).fill(Craft.ink.opacity(0.5)).offset(y: 3)
                     Cloth(points: 13).fill(Craft.gold)
-                    Cloth(points: 13).fill(LinearGradient(colors: [Color(hex: 0x2DB3A5), Color(hex: 0x0C7269)], startPoint: .top, endPoint: .bottom)).padding(.bottom, 3)
+                    Cloth(points: 13).fill(LinearGradient(colors: [Color(hex: stuff.tones.0), Color(hex: stuff.tones.1)], startPoint: .top, endPoint: .bottom)).padding(.bottom, 3)
                 }
             }
             .overlay(alignment: .trailing) {

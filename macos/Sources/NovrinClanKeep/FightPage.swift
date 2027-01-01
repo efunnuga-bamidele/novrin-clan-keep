@@ -28,27 +28,39 @@ struct FightPage: View {
         .animation(calm ? nil : .easeOut(duration: 0.3), value: fight.isDone)
     }
     private var bar: some View {
-        let s = fight.status
+        let s = fight.status, isHurry = s.seconds <= 20, isLeaving = isReplay || !fight.isBegun
         return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) { Text(fight.title).font(.system(size: 15, weight: .semibold)).lineLimit(1); Text(fight.isBegun ? Self.word(fight.kind) : "Look round. The time begins with the first troop.").font(.system(size: 12)).foregroundStyle(Tone.secondary).lineLimit(1) }.layoutPriority(-1)
-            Spacer(minLength: 4)
-            HStack(spacing: 14) {
-                HStack(spacing: 5) { sign("house.fill", s.outcome.keep, "The Keep"); sign("shield.fill", s.outcome.defences, "All defences"); sign("square.grid.2x2.fill", s.outcome.all, "Everything") }
-                Text("\(s.outcome.share) %").font(.system(size: 14, weight: .semibold)).monospacedDigit().frame(width: 48, alignment: .trailing).accessibilityLabel("\(s.outcome.share) percent of the buildings")
-                HStack(spacing: 5) { Image(systemName: "hourglass").foregroundStyle(s.seconds <= 20 ? Tone.warning : Color.white); Text(Self.time(s.seconds)).monospacedDigit() }.font(.system(size: 14, weight: .semibold)).foregroundStyle(s.seconds <= 20 ? Tone.warning : .white).accessibilityElement(children: .ignore).accessibilityLabel("\(s.seconds) seconds left")
+            VStack(alignment: .leading, spacing: 0) {
+                Text(fight.title).font(Craft.font(17)).inked().lineLimit(1).minimumScaleFactor(0.8)
+                Text(fight.isBegun ? Self.word(fight.kind) : "Look round. The time begins with the first troop.").font(Craft.font(11, .semibold)).foregroundStyle(Craft.faded).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            Picker("Speed", selection: Bindable(fight).speed) { ForEach([1, 2, 4], id: \.self) { Text("\($0)×").tag($0) } }.pickerStyle(.segmented).labelsHidden().frame(width: 118).accessibilityLabel("Speed")
-                .onChange(of: fight.speed) { if isReplay { model.settings.speed = fight.speed } }
-            ToolButton(title: fight.isPaused ? "Go on" : "Pause", icon: fight.isPaused ? "play.fill" : "pause.fill", help: "Pause or go on (Space)") { model.pause() }.disabled(!model.canPause)
-            ToolButton(title: isReplay || !fight.isBegun ? "Leave" : fight.kind == .defence ? "Skip to the end" : "Call home", icon: isReplay || !fight.isBegun ? "arrow.left" : fight.kind == .defence ? "forward.end.fill" : "flag.fill", help: fight.isBegun && fight.isLive ? "End the battle. Everybody still standing comes home" : "Back") { model.callHome() }.disabled(fight.isDone || model.question != nil)
+            .layoutPriority(-1)
+            Spacer(minLength: 0)
+            HStack(spacing: 5) { mark("house.fill", s.outcome.keep, "The Keep"); mark("shield.fill", s.outcome.defences, "All defences"); mark("square.grid.2x2.fill", s.outcome.all, "Everything") }
+            ShareBar(share: s.outcome.share).frame(width: 84)
+            HStack(spacing: 4) { TokenArt(token: .time).frame(width: 22, height: 22); Text(Self.time(s.seconds)).font(Craft.font(17)).monospacedDigit().foregroundStyle(isHurry ? Tone.warning : .white) }
+                .fixedSize().accessibilityElement(children: .ignore).accessibilityLabel("\(s.seconds) seconds left")
+            SpeedSwitch(speed: Bindable(fight).speed).onChange(of: fight.speed) { if isReplay { model.settings.speed = fight.speed } }
+            HStack(spacing: 7) {
+                tool(fight.isPaused ? "Go on" : "Pause", fight.isPaused ? "play.fill" : "pause.fill", "Pause or go on (Space)", fight.isPaused ? .primary : .secondary) { model.pause() }.disabled(!model.canPause)
+                tool(isLeaving ? "Leave" : fight.kind == .defence ? "Skip to the end" : "Call home", isLeaving ? "arrow.left" : fight.kind == .defence ? "forward.end.fill" : "flag.fill", fight.isBegun && fight.isLive ? "End the battle. Everybody still standing comes home" : "Back", isLeaving || fight.kind == .defence ? .secondary : .danger) { model.callHome() }.disabled(fight.isDone || model.question != nil)
+            }
         }
-        .frame(height: 40).padding(.leading, 6)
+        .padding(.leading, 16).padding(.trailing, 11).padding(.bottom, 4).frame(height: 56).background(Carved(stuff: .dark, corner: 16, isGilded: true))
     }
-    private func sign(_ icon: String, _ isWon: Bool, _ name: String) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            Image(systemName: icon).font(.system(size: 14)).frame(width: 30, height: 28).background(.white.opacity(isWon ? 0.3 : 0.1), in: .rect(cornerRadius: 8)).foregroundStyle(isWon ? Tone.warning : .white.opacity(0.75))
-            if isWon { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(Tone.warning).offset(x: 3, y: 2) }
+    private func tool(_ title: String, _ icon: String, _ help: String, _ rank: GameButton.Rank, _ work: @escaping () -> Void) -> some View {
+        Button(action: work) { HStack(spacing: 5) { Image(systemName: icon).font(.system(size: 11, weight: .black)); Text(title) } }.buttonStyle(GameButton(rank: rank)).help(help).accessibilityLabel(title)
+    }
+    /// One of the three things a star is won for, on a small shield.
+    private func mark(_ icon: String, _ isWon: Bool, _ name: String) -> some View {
+        ZStack {
+            ShieldShape().fill(Craft.ink)
+            ShieldShape().fill(Craft.gold).padding(1.5).opacity(isWon ? 1 : 0.55)
+            ShieldShape().fill(LinearGradient(colors: isWon ? [Color(hex: 0xFFE08A), Color(hex: 0xEF9F22)] : [Color(hex: 0x3B2213), Color(hex: 0x24130A)], startPoint: .top, endPoint: .bottom)).padding(3.5)
+            Image(systemName: icon).font(.system(size: 12, weight: .heavy)).foregroundStyle(isWon ? Craft.ink : Craft.faded).offset(y: -1.5)
         }
+        .frame(width: 32, height: 37)
+        .overlay(alignment: .bottomTrailing) { if isWon { Image(systemName: "star.fill").font(.system(size: 12, weight: .black)).foregroundStyle(Color(hex: 0xFFE08A)).shadow(color: Craft.ink, radius: 0, x: 1, y: 1).shadow(color: Craft.ink, radius: 0, x: -1, y: -1).offset(x: 3, y: 1) } }
         .help("Star for: \(name)").accessibilityElement(children: .ignore).accessibilityLabel("\(name): \(isWon ? "star won" : "still standing")")
     }
     static func word(_ k: Fight.Kind) -> String { switch k { case .raid: "Raid"; case .practice: "Your troops against your village. It costs nothing."; case .defence: "Your village defends itself."; case .lesson: "Lesson"; case .replay: "Seen again" } }
@@ -75,11 +87,12 @@ struct FightPage: View {
 
     private var timeline: some View {
         HStack(spacing: 12) {
-            Text(Self.time(fight.status.step / Rules.second)).monospacedDigit().font(.system(size: 13, weight: .medium)).frame(width: 40)
-            Slider(value: Binding { Double(min(fight.length, fight.status.step)) } set: { model.seek(Int($0)) }, in: 0...Double(fight.length)).accessibilityLabel("Time in the battle")
-            Text(Self.time(fight.length / Rules.second)).monospacedDigit().font(.system(size: 13, weight: .medium)).frame(width: 40)
+            Text(Self.time(fight.status.step / Rules.second)).frame(width: 44)
+            Slider(value: Binding { Double(min(fight.length, fight.status.step)) } set: { model.seek(Int($0)) }, in: 0...Double(fight.length)).tint(Color(hex: 0xEF9F22)).accessibilityLabel("Time in the battle")
+            Text(Self.time(fight.length / Rules.second)).frame(width: 44)
         }
-        .frame(height: 34).padding(.horizontal, 10)
+        .font(Craft.font(14)).monospacedDigit().foregroundStyle(.white)
+        .padding(.horizontal, 12).padding(.bottom, 4).frame(height: 46).background(Carved(stuff: .dark, corner: 15, isGilded: true))
     }
 
     // MARK: Cards
@@ -98,6 +111,41 @@ struct FightPage: View {
             HStack(spacing: 12) { Button("Go on fighting") { model.question = nil; model.pause() }.buttonStyle(.chip).keyboardShortcut(.cancelAction); Button("End the raid") { model.callHome(isSure: true) }.buttonStyle(.chip).keyboardShortcut(.defaultAction) }
         }
         .modifier(Sheet_())
+    }
+}
+
+/// How much of the village is down.
+struct ShareBar: View {
+    let share: Int
+    var body: some View {
+        ZStack {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Craft.ink)
+                    if share > 0 { Capsule().fill(LinearGradient(colors: [Color(hex: 0xC24A2C), Color(hex: 0x8E2F18)], startPoint: .top, endPoint: .bottom)).frame(width: 20 + max(0, g.size.width - 26) * Double(min(100, share)) / 100).padding(3) }
+                    Capsule().strokeBorder(Craft.gold, lineWidth: 2)
+                }
+            }
+            Text("\(share) %").font(Craft.font(14)).monospacedDigit().inked()
+        }
+        .frame(height: 28).accessibilityElement(children: .ignore).accessibilityLabel("\(share) percent of the buildings")
+    }
+}
+/// Three speeds in one groove, the chosen one of honey.
+struct SpeedSwitch: View {
+    @Binding var speed: Int
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach([1, 2, 4], id: \.self) { n in
+                Button { speed = n } label: {
+                    Text("\(n)×").font(Craft.font(13)).monospacedDigit().foregroundStyle(speed == n ? Craft.ink : Craft.faded).frame(width: 32, height: 24)
+                        .background { if speed == n { Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFE08A), Color(hex: 0xEF9F22)], startPoint: .top, endPoint: .bottom)) } }.contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3).background(Craft.ink, in: .capsule).overlay(Capsule().strokeBorder(Craft.gold, lineWidth: 1).opacity(0.7)).fixedSize()
+        .accessibilityRepresentation { Picker("Speed", selection: $speed) { ForEach([1, 2, 4], id: \.self) { Text("\($0)×").tag($0) } }.pickerStyle(.segmented).accessibilityLabel("Speed") }
     }
 }
 
