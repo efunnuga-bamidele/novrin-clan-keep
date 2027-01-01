@@ -383,7 +383,7 @@ typealias Settings = KeepCore.Settings
     func planUndo() { guard plan != nil, let b = plan!.undo.popLast() else { return }; plan!.redo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
     func planRedo() { guard plan != nil, let b = plan!.redo.popLast() else { return }; plan!.undo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
     func planWalls(_ on: Bool) { plan?.isWalls = on; hand = nil; spot = nil; refresh() }
-    func planTakeAllWalls() { plan?.change { $0.walls = [] }; plan?.isWalls = true; sound(.tap); refresh() }
+    func planTakeAllWalls() { plan?.change { $0.walls = [] }; plan?.isWalls = true; hand = nil; spot = nil; sound(.tap); refresh() }
     func endPlan(uses: Bool, isSure: Bool = false) {
         guard let p = plan else { return }
         if !uses, p.base != p.start, !isSure { question = .dropPlan; return }

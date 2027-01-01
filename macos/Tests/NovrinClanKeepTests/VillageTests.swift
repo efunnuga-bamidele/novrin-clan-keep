@@ -123,6 +123,18 @@ import Testing
         m.endPlan(uses: false, isSure: true)
         #expect(m.plan == nil && m.question == nil && m.realm.base.building(a.id)?.at == a.at && m.realm.base.building(a.id)?.level == a.level + 1)
     }
+    /// Taking up all walls lets go of a building in the hand: from then on the mouse draws walls.
+    @Test func takingUpAllWallsEmptiesTheHand() throws {
+        let p = Place(), m = p.village()
+        try #require(!m.realm.base.walls.isEmpty)
+        m.startPlan()
+        let b = m.plan!.base.buildings[1], w = try #require(m.realm.base.walls.min())
+        m.field.onPlace?("building \(b.id)")
+        m.planTakeAllWalls()
+        #expect(m.hand == nil && m.plan?.isWalls == true && m.plan?.base.walls.isEmpty == true)
+        _ = m.field.onPress?(Double(w.x) + 0.5, Double(w.y) + 0.5); m.field.onRelease?(Double(w.x) + 0.5, Double(w.y) + 0.5, true)
+        #expect(m.plan?.base.walls == [w] && m.plan?.base.building(b.id)?.at == b.at)
+    }
     /// Walls are not raised out of a plan, and a plan made before they were raised does not take it back.
     @Test func wallsAndPlansDoNotUndoEachOther() throws {
         let p = Place(), m = p.village()

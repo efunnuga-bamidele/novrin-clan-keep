@@ -15,6 +15,7 @@
 - A building that gets ready while the app is closed brings and holds more from that moment on, not only from the next start.
 - When several works end together, all of them are told, not only the last.
 - Choosing another building, as the Elder's “Show me” does, puts back the one in the hand. The next click no longer moves it.
+- Taking up all walls in a plan lets go of a building in the hand.
 
 ## 0.3.0
 
