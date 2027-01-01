@@ -40,7 +40,7 @@ typealias Settings = KeepCore.Settings
     /// Raiders stand at the border and wait for an answer. Whoever opens a list or chooses a building instead is asked again afterwards.
     private(set) var areRaidersNear = false
     /// The village the raid page shows.
-    var target = Realm.Target.village(1)
+    var target = Realm.Target.village(1) { didSet { if page == .raids { field.drawAhead(Self.land(target)) } } }
     private(set) var notice: String?
     private(set) var troubles: [String] = []
     var isSystemLight = true { didSet { if isSystemLight != oldValue { refresh() } } }
@@ -273,6 +273,7 @@ typealias Settings = KeepCore.Settings
         }
         refresh()
         field.fit()
+        if page == .raids, fight == nil { field.drawAhead(Self.land(target)) }
     }
 
     // MARK: The village
