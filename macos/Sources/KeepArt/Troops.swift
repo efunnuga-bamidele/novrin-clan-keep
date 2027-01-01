@@ -44,9 +44,9 @@ enum Side: String, CaseIterable {
 
 /// A body in a pose, for the clothes to be put on.
 final class Figure {
-    let m: Model, p: Pose, b: Build, clan: Mat, plaid: Mat, eye: V
+    let m: Model, p: Pose, b: Build, side: Side, isFoe: Bool, clan: Mat, plaid: Mat, eye: V
     init(_ m: Model, _ p: Pose, _ b: Build, _ side: Side, isFoe: Bool) {
-        self.m = m; self.p = p; self.b = b
+        self.m = m; self.p = p; self.b = b; self.side = side; self.isFoe = isFoe
         clan = Kit.cloth(isFoe); plaid = Mat(color: clan.color * 1.12, stuff: .plaid, shine: 0.1)
         eye = simd_quatf(angle: -side.degrees * .pi / 180, axis: V(0, 0, 1)).act(Light.toEye)
     }
@@ -141,20 +141,27 @@ enum Moves {
 /// One kind of fighter: its measures, its poses, its clothes.
 struct Folk: Sendable {
     let name: String, box: CGRect, build: Build, pose: @Sendable (Frame) -> Pose, dress: @Sendable (Figure) -> Void
-    /// The field puts a flyer's picture 0.7 squares above the ground; its shadow falls that much lower.
-    var flies = false
+    /// Where its people stand, round the ground point, if they are two.
+    var places: @Sendable (Side) -> [V] = { _ in [.zero] }
+    /// How high the field shows a flyer, in squares. Its shadow lies on the ground below.
+    var aloft: Float = 0
+    /// The ends of a flyer's claws, from the foot.
+    var tips: [V] = []
     /// Degrees by which it shows more of its side than people do.
     var turned: Float = 0
     /// What is not a shoe: its place that lies furthest in a direction, from the foot.
     var ground: (@Sendable (V) -> V)?
+    var flies: Bool { aloft > 0 }
+    /// The same height in the model.
+    var height: Float { aloft * 32 / (Light.point * Light.up.z * build.size) }
     func degrees(_ side: Side) -> Float { side.degrees + (side == .front ? -turned : turned) }
 }
 
 /// The people of the clans. They stand on a point, so their size is 0. A new one is a `Folk` in this list.
 enum Troops {
     static let people = [Spearfolk.folk, Bullhide.folk, Slinger.folk, Magpie.folk, Herbalist.folk, Gunner.folk, Robot.folk]
-    /// The machines are a set of their own, so that they can be rendered alone.
-    static let folk = people + Machines.folk
+    /// The machines and the riders are sets of their own, so that they can be rendered alone.
+    static let folk = people + Machines.folk + Riders.folk
     static var all: [Look] { looks(people) }
     static func looks(_ these: [Folk]) -> [Look] {
         these.flatMap { f in [false, true].flatMap { isFoe in Side.allCases.flatMap { side in Frame.all.map { look(f, side, $0, isFoe: isFoe) } } } }
@@ -162,7 +169,7 @@ enum Troops {
     static func look(_ f: Folk, _ side: Side, _ frame: Frame, isFoe: Bool) -> Look {
         var l = Look("\(f.name)-\(side.rawValue)-\(frame.name)\(isFoe ? "-foe" : "")", size: 0, box: f.box) {
             let m = Model()
-            m.put(f.flies ? V(0.7, 0.7, 0) : .zero, z: f.degrees(side), scale: f.build.size) { f.dress(Figure(m, f.pose(frame), f.build, side, isFoe: isFoe)) }
+            m.put(V(f.aloft, f.aloft, 0), z: f.degrees(side), scale: f.build.size) { f.dress(Figure(m, f.pose(frame), f.build, side, isFoe: isFoe)) }
             return m
         }
         l.isTurned = true
@@ -172,12 +179,18 @@ enum Troops {
     static func feet(_ f: Folk, _ side: Side, _ frame: Frame) -> [(at: CGPoint, lowest: CGPoint?)] {
         let k = Light.point * f.build.size, shoe = f.build.shoe, r = shoe.z * 0.95
         func seen(_ v: V) -> CGPoint { CGPoint(x: Double(simd_dot(v, Light.right) * k), y: Double(simd_dot(v, Light.up) * k)) }
-        return f.pose(frame).feet.enumerated().map { i, foot in
+        let feet = f.pose(frame).feet, spots = f.places(side)
+        // Of two people first the feet that lie across from each other, whose middle is the ground point
+        return (spots.count == 1 ? [(0, V.zero), (1, .zero)] : [(0, spots[0]), (1, spots[1]), (1, spots[0]), (0, spots[1])]).map { i, spot in
+            let foot = feet[i]
             let all = simd_quatf(angle: f.degrees(side) * .pi / 180, axis: V(0, 0, 1)), own = all * simd_quatf(angle: (i == 0 ? 9 : -9) * .pi / 180, axis: V(0, 0, 1)), d = own.inverse.act(-Light.up)
             let box = V(shoe.x * 0.3, 0, shoe.z) + simd_sign(d) * (shoe - r) + d * r, h = shoe * V(0.5, 0.98, 0.95), toe = V(shoe.x * 0.75, 0, shoe.z * 1.15) + d * h * h / simd_length(d * h)
-            let at = all.act(V(foot.x, foot.y, 0))
+            let at = all.act(spot + V(foot.x, foot.y, 0))
             if let ground = f.ground { return (seen(at), seen(at + all.act(ground(all.inverse.act(-Light.up))))) }
-            return (seen(at), f.flies || foot.z > 0 || foot.tip != 0 ? nil : seen(at + own.act(simd_dot(box, d) > simd_dot(toe, d) ? box : toe)))
+            if f.aloft > 0 { return (seen(at), f.tips.map { seen(at + V(0, 0, foot.z) + own.act($0)) }.min { $0.y < $1.y }) }
+            // The log lies before the shoes of one of the two
+            if spots.count == 2, spot != spots[side == .front ? 1 : 0] { return (seen(at), nil) }
+            return (seen(at), foot.z > 0 || foot.tip != 0 ? nil : seen(at + own.act(simd_dot(box, d) > simd_dot(toe, d) ? box : toe)))
         }
     }
     static let skin = Mat(color: rgb(0xF3B086), stuff: .skin, shine: 0.3), leather = Mat(color: rgb(0x8A4E2A), stuff: .cloth, shine: 0.3), linen = Mat(color: rgb(0xF3E3C0), stuff: .cloth), steel = Mat(color: rgb(0xC9D6E2), stuff: .metal, shine: 0.6)

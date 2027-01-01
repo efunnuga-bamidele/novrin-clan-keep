@@ -23,7 +23,7 @@ enum Machines {
 }
 
 enum Drone {
-    static let folk = Folk(name: "drone", box: CGRect(x: -58, y: -52, width: 120, height: 132), build: Machines.build(1.16), pose: pose, dress: dress, flies: true)
+    static let folk = Folk(name: "drone", box: CGRect(x: -58, y: -52, width: 120, height: 132), build: Machines.build(1.16), pose: pose, dress: dress, aloft: 0.7)
 
     /// `cover.x` here: how far the rotors have turned, in eighths; `aim.x`: how far the gun is pushed back.
     static func pose(_ f: Frame) -> Pose {

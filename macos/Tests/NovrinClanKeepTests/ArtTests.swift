@@ -109,7 +109,7 @@ struct TroopArtTests {
 
     @Test func feetStandOnTheGroundPoint() throws {
         #expect(Art.troops == Set(Troops.folk.compactMap { Troop(rawValue: $0.name) }) && Art.troops.count == Troops.folk.count)
-        for f in Troops.folk where !f.flies { for side in Side.allCases { for frame in Frame.all {
+        for f in Troops.folk where !f.flies || !f.tips.isEmpty { for side in Side.allCases { for frame in Frame.all {
             let feet = Troops.feet(f, side, frame), middle = CGPoint(x: (feet[0].at.x + feet[1].at.x) / 2, y: (feet[0].at.y + feet[1].at.y) / 2)
             #expect(hypot(middle.x, middle.y) <= 1, "\(f.name) \(side) \(frame.name): its feet are not round the ground point")
             let low = try #require(feet.compactMap(\.lowest).min { $0.y < $1.y }, "\(f.name) \(frame.name) flies")
@@ -126,7 +126,10 @@ struct TroopArtTests {
         let ground = Double(Iso.point(0, 0, -0.7).y)
         for f in Troops.folk where f.flies { for side in Side.allCases { for frame in Frame.all { for isFoe in [false, true] {
             let n = name(f, side, frame, isFoe), low = try Double(#require(solid(n).map(\.y).min())) / 3
-            #expect(low > ground + 10, "\(n) ends at \(low), its ground is at \(ground)")
+            // One with claws strikes by swooping down, but never into the ground; its claws then lie over its shadow
+            let swoops = !f.tips.isEmpty && ["strike2", "strike3", "strike4"].contains(frame.name)
+            #expect(low > ground + (swoops ? 0 : 10), "\(n) ends at \(low), its ground is at \(ground)")
+            if swoops { continue }
             let p = try #require(Art.picture(n, scale: 3, isNight: false)), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
             var all = 0.0, x0 = 0.0, y0 = 0.0
             for y in 0..<h { for x in 0..<w {
@@ -138,8 +141,9 @@ struct TroopArtTests {
     }
     /// The hit is seen right at the blow, the wind-up before the next one.
     @Test func blowsHitWhenTheyStrike() {
-        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot", "drone", "tank"])
-        for t in Art.troops {
+        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot", "drone", "tank", "ram", "owl", "storm"])
+        // The Ram Crew is spent in its one blow, so nothing of it is seen afterwards
+        for t in Art.troops where t != .ram {
             let beat = TroopArt.beat(t), all = (0..<beat).map { TroopArt.strikeFrame(since: $0, beat: beat) }
             #expect(beat == t.arms.every, "\(t)")
             #expect(all.first == 2 && all.suffix(4) == [0, 0, 1, 1] && Set(all.compactMap { $0 }) == Set(0..<5), "\(t)")
