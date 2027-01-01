@@ -30,14 +30,14 @@ typealias Settings = KeepCore.Settings
     private(set) var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; hidesWelcome = true }; if panel != oldValue { row = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; hidesWelcome = true; areRaidersNear = false }; if panel != oldValue { row = nil }; refresh() } }
     /// The row of the open list that the keys have chosen.
     private(set) var row: Int?
     private(set) var picked: FieldLook.Pick?
     private(set) var hand: Hand?
     private(set) var plan: Plan?
     private(set) var fight: Fight?
-    /// Raiders stand at the border and wait for an answer.
+    /// Raiders stand at the border and wait for an answer. Whoever opens a list or chooses a building instead is asked again afterwards.
     private(set) var areRaidersNear = false
     /// The village the raid page shows.
     var target = Realm.Target.village(1)
@@ -335,7 +335,7 @@ typealias Settings = KeepCore.Settings
     }
     func pick(_ p: FieldLook.Pick?) {
         guard plan == nil else { return }
-        if p != nil { panel = nil }
+        if p != nil { panel = nil; areRaidersNear = false }
         picked = p
         if p != nil { sound(.tap) }
         refresh()

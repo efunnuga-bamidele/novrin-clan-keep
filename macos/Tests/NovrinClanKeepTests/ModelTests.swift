@@ -106,6 +106,24 @@ import Testing
         m.panel = nil; m.tick()
         #expect(m.areRaidersNear)
     }
+    /// A list or a building opened while raiders ask: the question goes away, so Return belongs to the list, and comes back afterwards.
+    @Test func raidersStepBackWhenAListIsOpened() {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(3, isFull: false))
+        for _ in 0..<900 { m.tick() }
+        #expect(m.areRaidersNear)
+        // As "Train" on the page of raids does it
+        m.page = .raids; m.page = .village; m.panel = .army
+        #expect(!m.areRaidersNear && m.panel == .army)
+        m.tick()
+        #expect(!m.areRaidersNear)
+        m.panel = nil; m.tick()
+        #expect(m.areRaidersNear)
+        m.pick(.building(1))
+        #expect(!m.areRaidersNear && m.pickedBuilding != nil)
+        m.letGo(); m.tick()
+        #expect(m.areRaidersNear && m.realm.raid == nil)
+    }
     /// Raiders, too: whoever quits because it goes badly finds the same attack again.
     @Test func anAttackSurvivesTheEndOfTheApp() {
         let p = Place()

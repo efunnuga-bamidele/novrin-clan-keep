@@ -203,6 +203,12 @@ import OSLog
         m.set(Demo.realm(3, army: 2))
         m.callRaiders()
         await expect("raiders ask first") { Controls.find("Let them come") != nil }
+        key(19, "2", .command, in: w)
+        await expect("the raids can still be looked at") { m.page == .raids && Controls.find("Train") != nil }
+        await Controls.press("Train")
+        await expect("with a list open they wait") { m.panel == .army && Controls.find("Let them come") == nil }
+        m.panel = nil
+        m.callRaiders()
         let before = (m.realm.stone, m.realm.honey), base = m.realm.base
         await Controls.press("Let them come")
         await expect("they come") { m.fight?.kind == .defence }
