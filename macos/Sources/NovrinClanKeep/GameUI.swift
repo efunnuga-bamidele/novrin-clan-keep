@@ -98,7 +98,7 @@ struct GameButton: ButtonStyle {
     }
 }
 /// Gives a little under the finger and springs back.
-private struct Bounce: ViewModifier {
+struct Bounce: ViewModifier {
     let isDown: Bool
     @Environment(\.accessibilityReduceMotion) private var calm
     func body(content: Content) -> some View { content.scaleEffect(isDown && !calm ? 0.97 : 1).animation(calm ? nil : .spring(duration: 0.28, bounce: 0.5), value: isDown) }

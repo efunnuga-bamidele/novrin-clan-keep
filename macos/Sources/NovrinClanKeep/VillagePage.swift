@@ -15,14 +15,15 @@ struct VillagePage: View {
                 FieldHolder(field: model.field)
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    if let p = model.panel { SidePanel(model: model, panel: p).padding(12).transition(calm ? .opacity : .move(edge: .trailing).combined(with: .opacity)) }
+                    if let p = model.panel, p != .build { SidePanel(model: model, panel: p).padding(12).transition(calm ? .opacity : .move(edge: .trailing).combined(with: .opacity)) }
                 }
+                if model.panel == .build { BuildShelf(model: model).padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.showsWelcome { welcome }
                 if model.question == .dropPlan { dropPlan }
             }
             .clipShape(.rect(cornerRadius: 18, style: .continuous))
-            .overlay(alignment: .bottomLeading) { ZoomButtons(field: model.field).padding(12) }
+            .overlay(alignment: .bottomLeading) { if model.panel != .build { ZoomButtons(field: model.field).padding(12) } }
             .overlay(alignment: .topLeading) {
                 if model.panel == nil && !isAsked {
                     NamePlaque(land: "THE FELLS", name: "Birch Vale", line: model.hover ?? "Clan village · Keep level \(r.level)", level: r.level).padding(12).allowsHitTesting(false)
@@ -209,40 +210,18 @@ struct PickedCard: View {
     }
 }
 
-/// Buildings, troops or the Smithy, at the right of the field.
+/// Troops or the Smithy, at the right of the field.
 struct SidePanel: View {
     let model: AppModel, panel: AppModel.Panel
     private var r: Realm { model.realm }
     var body: some View {
-        GamePanel(title: panel == .build ? "Build" : panel == .army ? "Troops" : "Smithy", close: { model.panel = nil }) {
+        GamePanel(title: panel == .army ? "Troops" : "Smithy", close: { model.panel = nil }) {
             ScrollViewReader { reader in
-                Group { switch panel { case .build: build; case .army: army; case .smithy: smithy } }.onChange(of: model.row) { if let r = model.row { reader.scrollTo(r) } }
+                Group { if panel == .army { army } else { smithy } }.onChange(of: model.row) { if let r = model.row { reader.scrollTo(r) } }
             }
             .padding(.top, 8)
         }
         .frame(width: 396).frame(maxHeight: .infinity, alignment: .top)
-    }
-    private var build: some View {
-        SteadyScroll(margin: 14) { _ in
-            VStack(spacing: 8) {
-                ForEach(AppModel.buildRows, id: \.self) { k in
-                    let why = r.whyNotBuild(k), have = r.base.count(k), most = k.count(keep: r.level)
-                    Button { model.choose(k) } label: {
-                        HStack(spacing: 10) {
-                            Thumb(image: Thumbs.building(k, k == .wall ? r.base.wallLevel : 1)).frame(width: 58, height: 50).saturation(most == 0 ? 0 : 1)
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack { Text(k.name).font(.system(size: 14, weight: .semibold)); Spacer(); Text("\(have)/\(most)").font(.system(size: 12)).monospacedDigit().foregroundStyle(Tone.secondary) }
-                                Text(why.map { if case .keep(let n) = $0 { have > 0 ? "More with a Keep of level \(n)." : $0.text } else { k.about } } ?? k.about).font(.system(size: 11)).foregroundStyle(Tone.secondary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                if most > have { k.price(1).view(r, hasTimes: false, size: 12) }
-                            }
-                        }
-                        .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(why == nil ? 0.12 : 0.05), in: .rect(cornerRadius: 12)).opacity(why == nil ? 1 : 0.75).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).modifier(Row(number: AppModel.buildRows.firstIndex(of: k)!, now: model.row))
-                    .accessibilityLabel("\(k.name), \(have) of \(most). \(why?.text ?? k.about)")
-                }
-            }
-        }
     }
     private var army: some View {
         VStack(alignment: .leading, spacing: 8) {

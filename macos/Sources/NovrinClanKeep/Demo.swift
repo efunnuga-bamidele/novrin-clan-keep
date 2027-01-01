@@ -120,6 +120,8 @@ import KeepCore
         case "village8": m.set(Demo.realm(8, army: 1)); m.pick(.building(m.realm.base.buildings.first { $0.kind == .thrower }!.id))
         case "work": m.set(Demo.realm(3)); for b in m.realm.base.buildings.suffix(2) { m.raise(b.id) }; m.raise(1)
         case "build": m.set(Demo.realm(2, isFull: false)); m.panel = .build
+        case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
+        case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
         case "army": m.set(Demo.realm(4, army: 0)); m.panel = .army
         case "smithy": m.set(Demo.realm(5, isFull: false)); m.panel = .smithy
         case "placing": m.set(Realm()); m.choose(.nest)

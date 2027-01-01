@@ -590,7 +590,12 @@ typealias Settings = KeepCore.Settings
 
     // MARK: Lists by keys
 
-    static let buildRows = [Kind.wall] + Kind.buildings.filter { $0 != .keep }
+    struct BuildGroup: Sendable { let name: String, kinds: [Kind] }
+    /// The cards of the build list: the first group is one row, the others share the second.
+    static let buildGroups = [BuildGroup(name: "Defences", kinds: [.nest, .thrower, .bramble, .gunpost, .sunglass, .kite, .rockets, .shock, .wall]),
+                              BuildGroup(name: "Stores and works", kinds: [.quarry, .hive, .stoneyard, .cellar]),
+                              BuildGroup(name: "Army", kinds: [.green, .drill, .works, .smithy, .hut])]
+    static let buildRows = buildGroups.flatMap(\.kinds), buildColumns = buildGroups[0].kinds.count
     private func moveRow(_ d: Int) {
         guard let panel else { return }
         let most = switch panel { case .build: Self.buildRows.count; case .army: Troop.allCases.count + Help.allCases.count; case .smithy: Troop.allCases.count }
@@ -707,7 +712,7 @@ typealias Settings = KeepCore.Settings
         let f = shownBattle
         if f == nil, panel != nil, plan == nil {
             switch k {
-            case .arrow(_, let d) where d != 0: moveRow(d); return true
+            case .arrow(let x, let y): moveRow(x != 0 ? x : panel == .build && row != nil ? y * Self.buildColumns : y); return true
             case .tab(let d): moveRow(d); return true
             case .enter: useRow(); return true
             case .delete, .number(11): takeRow(); return true
