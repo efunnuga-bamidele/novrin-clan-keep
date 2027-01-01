@@ -396,7 +396,7 @@ enum Economy {
     }
     /// A round tent of gores, its way in to who looks at it.
     private static func bell(_ m: Model, _ p: V, _ r: Float, _ wall: Float, _ h: Float, n: Int, _ a: Mat, _ b: Mat, _ t: Int, turn: Float = -45) {
-        let k = kits[t], up = h - wall, line: [SIMD2<Float>] = [SIMD2(1.06, 0), SIMD2(0.62, 0.27), SIMD2(0.3, 0.6), SIMD2(0.05, 1)]
+        let k = kits[t], far = min(0.28, r * 0.5), up = h - wall, line: [SIMD2<Float>] = [SIMD2(1.06, 0), SIMD2(0.62, 0.27), SIMD2(0.3, 0.6), SIMD2(0.05, 1)]
         m.put(p, z: turn) {
             m.lathe(.zero, [SIMD2(0, 0), SIMD2(r * 0.95, 0), SIMD2(r * 0.95, wall)] + line.map { SIMD2($0.x * r * 0.94, wall + $0.y * up * 0.98) } + [SIMD2(0, h * 0.98)], Kit.tone(a, 0.8))
             m.melt(0.02) { for i in 0..<n { let g = (Float(i) + 0.5) * 2 * .pi / Float(n), d = V(cos(g), sin(g), 0), mat = i % 2 == 0 ? a : b, q = Float.pi / Float(n) * 1.08
@@ -409,7 +409,7 @@ enum Economy {
             m.slab(V(0, r * 1.0, 0.02), [SIMD2(-r * 0.3, 0), SIMD2(r * 0.3, 0), SIMD2(r * 0.16, wall * 0.7), SIMD2(0, wall * 0.98), SIMD2(-r * 0.16, wall * 0.7)], 0.07, hole)
             for e: Float in [-1, 1] { m.melt(0.03) { for i in 0..<3 { let q = Float(i) * r * 0.07; m.rod(V(e * 0.03, r * 1.06, wall * 0.97), V(e * (r * 0.24 + q), r * 1.06, wall * 0.42), 0.025, 0.045, b); m.rod(V(e * (r * 0.24 + q), r * 1.06, wall * 0.42), V(e * (r * 0.28 + q), r * 1.07, 0.04), 0.04, 0.055, b) } }; m.ball(V(e * (r * 0.3), r * 1.1, wall * 0.42), V(r * 0.15, 0.05, 0.03), k.band) }
             m.rod(V(0, 0, h - 0.05), V(0, 0, h + 0.2), 0.035, nil, k.post); m.ball(V(0, 0, h + 0.22), t == 3 ? 0.085 : 0.06, k.tip); m.ring(V(0, 0, h), 0.06, 0.032, k.band)
-            for i in 0..<6 { let g = Float(i) * 60 + 30, q = g * .pi / 180, d = V(cos(q), sin(q), 0); if i == 1 { continue }; m.rod(d * r * 1.06 + V(0, 0, wall), d * (r * 1.1 + 0.28) + V(0, 0, 0.03), 0.013, nil, Kit.rope); m.rod(d * (r * 1.1 + 0.28), d * (r * 1.1 + 0.3) + V(0, 0, 0.12), 0.022, nil, Kit.oak) }
+            for i in 0..<6 { let g = Float(i) * 60 + 30, q = g * .pi / 180, d = V(cos(q), sin(q), 0); if i == 1 { continue }; m.rod(d * r * 1.06 + V(0, 0, wall), d * (r * 1.1 + far) + V(0, 0, 0.03), 0.013, nil, Kit.rope); m.rod(d * (r * 1.1 + far), d * (r * 1.1 + far + 0.02) + V(0, 0, 0.12), 0.022, nil, Kit.oak) }
         }
     }
     private static func campfire(_ m: Model, _ p: V, _ s: Float) {
@@ -455,7 +455,7 @@ enum Economy {
             log(m, V(2.72, 1.6, 0.14), V(2.68, 2.2, 0.14), 0.11); log(m, V(1.55, 2.72, 0.14), V(2.15, 2.74, 0.14), 0.11); flag(m, V(1.62, 0.35, 0), 2.3, 2, foe)
             shield(m, V(1.5, 1.35, 0.04), turn: -45, 0.2, foe, copper)
         default:
-            bell(m, V(1.2, 1.2, 0.04), 0.92, 0.82, 2.35, n: 16, clan, linen, 3); bell(m, V(2.5, 0.55, 0.04), 0.33, 0.42, 1.15, n: 8, linen, clan, 3, turn: -20); bell(m, V(0.55, 2.5, 0.04), 0.33, 0.42, 1.15, n: 8, linen, clan, 3, turn: -70)
+            bell(m, V(1.2, 1.2, 0.04), 0.92, 0.82, 2.35, n: 16, clan, linen, 3); bell(m, V(2.42, 0.58, 0.04), 0.33, 0.42, 1.15, n: 8, linen, clan, 3, turn: -20); bell(m, V(0.58, 2.42, 0.04), 0.33, 0.42, 1.15, n: 8, linen, clan, 3, turn: -70)
             log(m, V(2.8, 1.5, 0.14), V(2.78, 1.95, 0.14), 0.1); log(m, V(1.5, 2.8, 0.14), V(1.95, 2.78, 0.14), 0.1); flag(m, V(1.2, 1.2, 2.3), 0.85, 3, foe)
             for (x, y, a) in [(2.1, 1.35, -50), (1.35, 2.1, -40)] as [(Float, Float, Float)] { shield(m, V(x, y, 0.04), turn: a, 0.2, foe, Kit.gold) }
         }
