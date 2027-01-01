@@ -15,12 +15,14 @@ enum BuildingArt {
         let n = Double(kind.size), up: Double = switch kind { case .keep: 150; case .nest, .kite, .sunglass: 84; case .wall: 34; default: 70 }
         return CGRect(x: -n * 32 - 8, y: -n * 32 - 10, width: n * 64 + 28, height: n * 32 + 10 + up)
     }
-    static func picture(_ kind: Kind, level: Int, isFoe: Bool = false, scale: Double, isNight: Bool) -> Picture {
+    static func picture(_ kind: Kind, level: Int, isFoe: Bool = false, land: Land = .vale, scale: Double, isNight: Bool) -> Picture {
         if let n = Art.building(kind, level: level, isFoe: isFoe), let p = Art.picture(n, scale: scale, isNight: isNight) { return p }
-        return Picture.draw(box(kind), scale: scale, isNight: isNight) { draw($0, kind, level, isFoe ? foe : clan) }
+        return Picture.draw(box(kind), scale: scale, isNight: isNight) { draw($0, kind, level, isFoe ? foe : clan, land) }
     }
 
-    static func draw(_ g: Pen, _ kind: Kind, _ level: Int, _ banner: RGB) {
+    static func draw(_ g: Pen, _ kind: Kind, _ level: Int, _ banner: RGB, _ land: Land = .vale) {
+        // The ground a building brings along belongs to its land
+        let field = GroundArt.look(land).field
         let t = tier(level), wall = walls[t], plinth = plinths[t], roof = roofs[t], trim = trims[t]
         switch kind {
         case .keep: keep(g, level, t, wall, plinth, roof, trim, banner)
@@ -51,7 +53,7 @@ enum BuildingArt {
             g.box(2.76, 0.24, 0, 0.14, 0.5, 0.42, trim); g.box(0.24, 2.76, 0, 0.5, 0.14, 0.42, trim)
         case .cellar:
             // A turf mound with a round door
-            g.shadow(0.2, 0.2, 2.6, 2.6, 0.3); g.plate(0.08, 0.08, 2.84, 2.84, rgb(0x86AC5A))
+            g.shadow(0.2, 0.2, 2.6, 2.6, 0.3); g.plate(0.08, 0.08, 2.84, 2.84, land == .vale ? rgb(0x86AC5A) : field * 0.9)
             g.dome(1.4, 1.4, 0, 1.12, 1.55, roof)
             for (x, y, z) in [(0.9, 1.0, 1.1), (1.5, 0.9, 1.25), (1.2, 1.6, 1.05), (0.7, 1.6, 0.8)] { let m = g.p(x, y, z); g.line([m, CGPoint(x: m.x - 2, y: m.y + 5)], roof * 1.35, 1.4); g.line([m, CGPoint(x: m.x + 2, y: m.y + 5)], roof * 1.35, 1.4) }
             let d = g.p(1.75, 2.35, 0.42); g.oval(d, 17, 18, plinth); g.oval(d, 13, 14, trim * 0.9); g.line([CGPoint(x: d.x, y: d.y - 14), CGPoint(x: d.x, y: d.y + 14)], trim * 0.55, 1.2); g.oval(CGPoint(x: d.x + 5, y: d.y), 1.8, 1.8, honey)
@@ -59,9 +61,9 @@ enum BuildingArt {
             barrel(2.5, 1.5); if t > 0 { barrel(2.5, 2.05) }; if t > 1 { barrel(0.6, 2.6) }; if t > 2 { barrel(2.55, 0.85) }
             let l = g.p(1.75, 2.35, 1.08); g.halo(l, 26); g.oval(l, 2.6, 3.2, honey, lit: true)
         case .green:
-            g.plate(0.06, 0.06, 2.88, 2.88, rgb(0x8FC05A)); g.plate(0.5, 0.5, 2, 2, rgb(0xC4AC7E), 0.55)
+            g.plate(0.06, 0.06, 2.88, 2.88, land == .vale ? rgb(0x8FC05A) : field * 0.95); g.plate(0.5, 0.5, 2, 2, rgb(0xC4AC7E), 0.55)
             for (x, y) in [(0.2, 0.2), (1.5, 0.14), (0.14, 1.5)] { g.box(x, y, 0, 0.22, 0.22, 0.2, plinth) }
-            func tent(_ x: Double, _ y: Double, _ k: RGB) { g.shadow(x, y, 0.95, 0.85, 0.12); g.gable(x, y, 0.02, 0.95, 0.85, 0.72, k, end: k * 0.7, over: 0.02); let a = g.p(x + 0.95, y + 0.3, 0.02), b = g.p(x + 0.95, y + 0.55, 0.02), c = g.p(x + 0.95, y + 0.425, 0.5); g.fill([a, b, c], rgb(0x3A2A20)) }
+            func tent(_ x: Double, _ y: Double, _ k: RGB) { g.shadow(x, y, 0.95, 0.85, 0.12); g.gable(x, y, 0.02, 0.95, 0.85, 0.72, k, end: k * 0.7, over: 0.02, isCloth: true); let a = g.p(x + 0.95, y + 0.3, 0.02), b = g.p(x + 0.95, y + 0.55, 0.02), c = g.p(x + 0.95, y + 0.425, 0.5); g.fill([a, b, c], rgb(0x3A2A20)) }
             tent(0.3, 0.45, banner); if t > 0 { tent(1.75, 0.35, rgb(0xE8DCC0)) }; if t > 1 { tent(0.35, 1.95, rgb(0xE8DCC0)) }
             // The fire everybody sits round
             let m = g.p(1.55, 1.6)

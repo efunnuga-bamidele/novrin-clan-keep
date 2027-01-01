@@ -85,6 +85,7 @@ enum CharacterArt {
                    p(foot - 1.8 * w, 5 * w)], leather)
             g.line([p(foot - 2 * w, 1), p(foot + 4 * w, 1)], gold * 0.7, 1)
         }
+        if troop == .magpie { sack(g, pose) }
         // Wind lifts the cape behind the body.
         paint([p(-4 * w, top), p(4 * w, top - 1), p(5 * w, 10),
                p(-2 * w, 8), p(-12 * w, 7 + stride / 2), p(-8 * w, top - 3)], cloth * 0.73)
@@ -122,6 +123,58 @@ enum CharacterArt {
             paint([p(-r - 1, hy + 1), p(-r, hy + r), p(-1, hy + r + 2),
                    p(r, hy + r - 1), p(r + 2, hy + 1), p(0, hy + 2)], cap)
             g.line([p(-r, hy + 1), p(0, hy + 2), p(r + 2, hy + 1)], gold, 1.5)
+        }
+        gear(g, troop, pose, clan, skin: skin)
+    }
+
+    private static let wood = rgb(0x8A5E38), steel = rgb(0xDDE3E8), line = rgb(0x3A2C26), bone = rgb(0xF2EAD6)
+    private static func sack(_ g: Pen, _ pose: TroopArt.Pose) {
+        func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+        let y = pose == .strike ? 20.0 : 16.0
+        g.oval(p(-12, y), 9, 10, line); g.oval(p(-12, y), 8, 9, rgb(0xC09A60)); g.oval(p(-14, y + 2), 4, 5, rgb(0xD9B77C))
+        g.line([p(-9, y + 9), p(-3, 23)], wood, 2.6)
+    }
+    /// What each one carries and wears. Troops are told apart by it, and a blow is seen by it.
+    private static func gear(_ g: Pen, _ troop: Troop, _ pose: TroopArt.Pose, _ clan: RGB, skin: RGB) {
+        func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
+        let hits = pose == .strike
+        switch troop {
+        case .spear:
+            if hits { g.line([p(-5, 12), p(19, 17)], line, 3.8); g.line([p(-5, 12), p(19, 17)], wood, 2.4); g.fill([p(17, 21), p(26, 18.5), p(18, 13)], steel) } else {
+                g.line([p(10, 1), p(12, 39)], line, 3.8); g.line([p(10, 1), p(12, 39)], wood, 2.4); g.fill([p(8.4, 38), p(12.4, 49.5), p(15.6, 37.6)], steel)
+            }
+            g.oval(p(-6, 14), 8.6, 9.4, line); g.oval(p(-6, 14), 7.6, 8.4, rgb(0xE8DCC0)); g.oval(p(-6, 14), 4.4, 5, clan); g.oval(p(-6, 14), 1.8, 2, steel)
+        case .slinger:
+            let hand = hits ? p(14, 17) : p(10, 29), stone = hits ? p(22, 13) : p(12, 43)
+            g.line([p(5, 20), hand], skin, 3.4); g.oval(hand, 2.2, 2.2, skin)
+            g.line([hand, hits ? p(19, 20) : p(3, 39), stone], line, 1.6)
+            g.oval(stone, 3.8, 3.6, line); g.oval(stone, 2.9, 2.7, rgb(0xC9C3B6))
+        case .magpie:
+            // A white breast, a dark mask and a beak
+            g.fill([p(1, 12), p(5.4, 13), p(5, 21), p(1, 22)], rgb(0xF4F4F0))
+            g.fill([p(-3, 27.5), p(-3, 32), p(6.4, 32), p(6.8, 28.5)], rgb(0x232A38)); g.oval(p(4, 30.2), 1.3, 1.3, bone)
+            g.fill([p(5.6, 30), p(15.5, 26.5), p(5.6, 25.5)], rgb(0xE9A030))
+        case .bull:
+            for s in [-1.0, 1] {
+                for (color, width) in [(line, 5.6), (bone, 3.8)] {
+                    let c = CGMutablePath(); c.move(to: p(s * 6, 46)); c.addQuadCurve(to: p(s * 13.5, 54.5), control: p(s * 15, 45))
+                    g.c.addPath(c); g.c.setLineCap(.round); g.c.setStrokeColor(g.color(color)); g.c.setLineWidth(width); g.c.strokePath()
+                }
+            }
+            let fist = hits ? p(23.5, 22) : p(16.5, 15)
+            if hits { g.line([p(8, 29), fist], skin, 7) }
+            g.oval(fist, 6.2, 6.2, line); g.oval(fist, 5.2, 5.2, skin)
+        case .herb:
+            let up = hits ? 3.0 : 0
+            g.line([p(10, 0), p(12, 35 + up)], line, 3.8); g.line([p(10, 0), p(12, 35 + up)], wood, 2.4)
+            if hits { g.oval(p(12, 40), 12, 11, rgb(0xC8FF9A), 0.45, lit: true) }
+            for (x, y) in [(12.0, 42.0), (7.5, 38), (16.5, 38), (9, 33), (15, 33)] { g.oval(p(x, y + up), 4.2, 3.8, rgb(0x4E9437)); g.oval(p(x - 0.6, y + up + 0.8), 2.9, 2.5, rgb(0x86CF5C)) }
+        case .storm:
+            let r = hits ? 3.5 : 0
+            g.line([p(10, 1), p(12 + r, 37)], line, 3.8); g.line([p(10, 1), p(12 + r, 37)], wood, 2.4)
+            for (x, y, s) in [(8.0, 41.0, 5.0), (15, 42, 5.5), (11.5, 45, 5.5)] { g.oval(p(x + r, y), s, s * 0.8, rgb(0xD5DCEE)) }
+            g.line(hits ? [p(19, 38), p(16, 31), p(21, 31), p(17, 20)] : [p(13, 38), p(11, 34), p(15, 34), p(12.5, 28)], rgb(0xFFF08A), hits ? 3 : 1.8, lit: true)
+        default: break
         }
     }
 }

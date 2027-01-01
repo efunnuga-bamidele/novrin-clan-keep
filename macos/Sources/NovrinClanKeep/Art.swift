@@ -48,6 +48,9 @@ enum Art {
 
     static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\(k.rawValue)\(BuildingArt.tier(level))", isFoe) }
     static func wall(_ level: Int, _ mask: Int) -> String? { named("wall\(BuildingArt.tier(level)).\(mask)", false) }
+    /// Every moment of these is rendered.
+    static let troops = Swift.Set(Troop.allCases.filter { troop($0, "stand", isAway: false, isFoe: false) != nil })
+    static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(t.rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
     private static func named(_ n: String, _ isFoe: Bool) -> String? { (isFoe ? [n + ".foe", n] : [n]).first { home[$0] != nil } }
 
     /// As sharp as asked for; in the evening darker and bluer, with the light of its lamps laid over it.

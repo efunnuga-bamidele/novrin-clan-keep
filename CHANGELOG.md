@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Troops carry their weapons and marks again, and a blow can be seen.
+- The field map no longer takes clicks meant for buildings beneath it. In a small window it makes room.
+- Tents are of cloth again, not of roof tiles.
+- Camps and cellars lie on the ground of their own land, no longer on a green patch in snow and heath.
+- Village paths let go of a building that is being moved, and setting walls no longer draws them anew.
+- The Festival has its own picture and a key, ⌘5.
+- A raid counts for the festival when at least one building fell.
+- A clock set back no longer wipes the progress of a festival or gives its gifts twice.
+- When raiders ask and you open a list or choose a building, they wait until you are done. Return in the list no longer lets them in.
+- While the game asks whether to call everybody home, Pause is off. The battle no longer runs on behind the question.
+- A building that gets ready while the app is closed brings and holds more from that moment on, not only from the next start.
+- When several works end together, all of them are told, not only the last.
+- Choosing another building, as the Elder's “Show me” does, puts back the one in the hand. The next click no longer moves it.
+- Taking up all walls in a plan lets go of a building in the hand.
+
 ## 0.3.0
 
 - Added connected village paths and a live field map.

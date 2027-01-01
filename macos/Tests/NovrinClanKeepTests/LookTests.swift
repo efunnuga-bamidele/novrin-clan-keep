@@ -1,0 +1,112 @@
+import AppKit
+@testable import KeepCore
+@testable import NovrinClanKeep
+import SwiftUI
+import Testing
+
+/// What the drawings must show, measured in their pixels.
+@MainActor @Suite struct LookTests {
+    /// Red, green, blue and cover of each pixel, upper row first.
+    private func pixels(_ i: CGImage) -> [[Int]] {
+        var d = [UInt8](repeating: 0, count: i.width * i.height * 4)
+        CGContext(data: &d, width: i.width, height: i.height, bitsPerComponent: 8, bytesPerRow: i.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            .draw(i, in: CGRect(x: 0, y: 0, width: i.width, height: i.height))
+        return stride(from: 0, to: d.count, by: 4).map { n in (0..<4).map { Int(d[n + $0]) } }
+    }
+    private func shape(_ t: Troop, _ p: TroopArt.Pose) -> [Bool] { pixels(TroopArt.picture(t, p, isFoe: false, scale: 2, isNight: false).image).map { $0[3] > 128 } }
+    /// The share of both shapes that only one of them covers.
+    private func apart(_ a: [Bool], _ b: [Bool]) -> Double { Double(zip(a, b).count { $0 != $1 }) / Double(max(1, zip(a, b).count { $0 || $1 })) }
+
+    @Test func troopsAreToldApartByTheirShape() {
+        let same = Troop.allCases.filter { TroopArt.box($0) == TroopArt.box(.spear) }
+        #expect(same.count == 5)
+        for p in TroopArt.Pose.allCases { for (n, a) in same.enumerated() { for b in same[(n + 1)...] { let d = apart(shape(a, p), shape(b, p)); #expect(d > 0.15, "\(a) and \(b), \(p): \(d)") } } }
+    }
+    @Test func aBlowIsSeen() {
+        // Legs and sleeves alone give less. The herbalist strikes nobody; a glow shows the healing
+        for (t, least) in [(Troop.spear, 0.25), (.slinger, 0.25), (.storm, 0.22), (.magpie, 0.2), (.bull, 0.15)] { let d = apart(shape(t, .stand), shape(t, .strike)); #expect(d > least, "\(t): \(d)") }
+    }
+    @Test func bullhidesHaveHorns() {
+        // Above the cap, left and right of its middle, and nothing between
+        let box = TroopArt.box(.bull), i = TroopArt.picture(.bull, .stand, isFoe: false, scale: 2, isNight: false).image, a = pixels(i)
+        func covers(_ x: Double, _ y: Double) -> Bool { a[Int((box.maxY - y) * 2) * i.width + Int((x - box.minX) * 2)][3] > 128 }
+        #expect(covers(-13, 53) && covers(13, 53) && !covers(0, 54))
+    }
+    /// Tiles are many edges between light and dark; cloth is smooth.
+    @Test func tentsAreOfCloth() {
+        func steps(_ isCloth: Bool) -> Int {
+            let i = Picture.draw(CGRect(x: -50, y: -60, width: 110, height: 110), scale: 2, isNight: false) { $0.gable(0, 0, 0, 1, 1, 0.8, rgb(0xE8DCC0), end: rgb(0xA09070), over: 0.02, isCloth: isCloth) }.image, a = pixels(i)
+            return a.indices.dropFirst(i.width).count { a[$0][3] == 255 && a[$0 - i.width][3] == 255 && abs(a[$0][0] - a[$0 - i.width][0]) > 12 }
+        }
+        #expect(steps(true) * 2 < steps(false), "\(steps(true)) \(steps(false))")
+        // The cream tent of a camp: its pixels are cream, not rows of joints
+        let box = BuildingArt.box(.green), i = BuildingArt.picture(.green, level: 3, scale: 2, isNight: false).image, a = pixels(i), m = Iso.point(2.2, 1.0)
+        let x = Int((m.x - box.minX) * 2), y = Int((box.maxY - m.y - 14) * 2)
+        let column = (y - 8..<y + 8).map { a[$0 * i.width + x][0] }
+        #expect(zip(column, column.dropFirst()).count { abs($0 - $1) > 12 } <= 2, "\(column)")
+    }
+    /// The ground under a camp or a cellar is that of its land.
+    @Test(arguments: [Kind.green, .cellar], [Land.fells, .moor, .shore, .cliffs]) func campsBringNoMeadowAlong(_ k: Kind, _ land: Land) {
+        let box = BuildingArt.box(k), i = BuildingArt.picture(k, level: 1, land: land, scale: 2, isNight: false).image, a = pixels(i)
+        // The front corner is bare ground
+        let m = Iso.point(2.8, 2.8), c = a[Int((box.maxY - m.y) * 2) * i.width + Int((m.x - box.minX) * 2)], f = GroundArt.look(land).field
+        func far(_ r: RGB) -> Double {
+            let d: [Double] = zip(c, [r.x, r.y, r.z]).map { abs(Double($0) / 255 - $1) }
+            return d.reduce(0, +)
+        }
+        #expect(c[3] == 255 && far(f * 0.92) < 0.2, "\(c)")
+    }
+
+    // MARK: Paths
+
+    @Test func pathsFollowTheVillage() throws {
+        let m = FieldScene(); var l = FieldLook(); l.base = Demo.realm(5).base
+        m.show(l, sharpness: 1)
+        let first = m.paths
+        l.base.walls.remove(try #require(l.base.walls.min())); m.show(l, sharpness: 1)
+        #expect(m.paths === first, "walls do not change the paths")
+        let b = try #require(l.base.buildings.last)
+        l.ghost = .init(kind: b.kind, level: b.level, at: b.at, isGood: true, id: b.id); m.show(l, sharpness: 1)
+        #expect(m.paths !== first && first.parent == nil)
+        let c = VillagePaths.centers(l.base)
+        #expect(VillagePaths.centers(l.base, without: b.id).count == c.count - 1)
+        #expect(VillagePaths.links(c).count == c.count - 1)
+    }
+    @Test func pathsStayOnLand() {
+        for v in Campaign.villages { for l in VillagePaths.links(VillagePaths.centers(v.base)) { for p in [l.from, l.control, l.to] { #expect((1...31).contains(p.x) && (1...31).contains(p.y)) } } }
+    }
+
+    // MARK: Over the field
+
+    /// Wherever the village lies, a click reaches it. Only the corner with the three zoom buttons and the Elder's line at the bottom are others'.
+    @Test(arguments: [CGSize(width: 1400, height: 820), CGSize(width: 760, height: 540)]) func clicksGoThroughTheMap(_ size: CGSize) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-look-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false); m.hidesWelcome = true; m.set(Demo.realm(5)); m.settings.showsElder = false
+        let w = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false), h = NSHostingView(rootView: VillagePage(model: m))
+        w.isReleasedWhenClosed = false; w.contentView = h; h.frame = CGRect(origin: .zero, size: size)
+        for _ in 0..<5 { h.layoutSubtreeIfNeeded(); try await Task.sleep(for: .milliseconds(30)) }
+        #expect(m.field.window === w && m.field.bounds.width > 400)
+        let f = m.field.bounds
+        for x in stride(from: f.width - 170, to: f.width - 20, by: 15) { for y in stride(from: f.height - 120, to: f.height - 20, by: 15) {
+            let hit = h.hitTest(h.superview!.convert(m.field.convert(NSPoint(x: x, y: y), to: nil), from: nil))
+            #expect(hit === m.field || hit?.isDescendant(of: m.field) == true, "\(x) \(y)")
+        } }
+        #expect(!FieldCompass.hasRoom(CGSize(width: 760, height: 500)) && FieldCompass.hasRoom(CGSize(width: 1300, height: 740)))
+    }
+
+    /// The coin jumps for a gift or a raid, not for what the quarries bring each second, nor when something is paid.
+    @Test func onlyGreatGainsMakeTheCoinJump() {
+        #expect(ResourceBar.isWorthAPulse(from: 100, to: 400, flow: 600) && ResourceBar.isWorthAPulse(from: 0, to: 30, flow: 0))
+        #expect(!ResourceBar.isWorthAPulse(from: 100, to: 110, flow: 600) && !ResourceBar.isWorthAPulse(from: 400, to: 100, flow: 600))
+    }
+
+    // MARK: Pages
+
+    @Test func everyPageHasItsKeyAndPicture() {
+        let menu = AppModel.Page.menu
+        #expect(Set(menu.map(\.1)) == Set(AppModel.Page.allCases) && Set(menu.map(\.2)).count == menu.count)
+        #expect(menu.map { $0.1.rawValue } == RootView.sections.map(\.id) && menu.map(\.0) == RootView.sections.map(\.title))
+        #expect(Set(RootView.sections.map { String(describing: $0.emblem) }).count == menu.count)
+    }
+}

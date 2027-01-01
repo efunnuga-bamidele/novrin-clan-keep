@@ -185,7 +185,7 @@ enum GroundArt {
             let kind = d.below(3)
             out.append(Place(thing: t, kind: kind, x: x, y: y, size: 0.86 + Double(kind) * 0.14))
         }
-        for i in 0..<112 {
+        for _ in 0..<112 {
 within.append(Place(thing: k.small[d.below(k.small.count)], kind: d.below(3), x: f(0.5, 31.5), y: f(0.5, 31.5), size: 0.8))
         }
         return (out, within)

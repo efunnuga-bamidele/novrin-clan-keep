@@ -47,7 +47,7 @@ public struct Realm: Codable, Equatable, Sendable {
         public fileprivate(set) var claimed: Set<Int> = []
         public var name: String { ["Harvest Fair", "Lantern Week", "Highland Gathering", "Spring Revel"][week % 4] }
         public static let goals = [3, 2, 1]
-        public static let titles = ["Return from raids", "Earn new stars", "Hold the Keep"]
+        public static let titles = ["Bring buildings down in raids", "Earn new stars", "Hold the Keep"]
         public static let rewards = [Purse(stone: 120, honey: 80), Purse(stone: 180, honey: 100), Purse(stone: 220, honey: 140)]
     }
 
@@ -55,7 +55,8 @@ public struct Realm: Codable, Equatable, Sendable {
     @discardableResult public mutating func syncFestival(at time: Double) -> Bool {
         guard time.isFinite, time >= 0, time < 4_000_000_000 else { return false }
         let week = (Int(time / 86400) + 3) / 7
-        guard festival?.week != week else { return false }
+        // A clock set back by up to a week does not take a festival away, and none can be had twice by it. One further back was wrong before
+        if let f = festival, (week...week + 1).contains(f.week) { return false }
         festival = Festival(week: week, startingStars: allStars, startingHolds: held)
         return true
     }
@@ -249,17 +250,23 @@ public struct Realm: Codable, Equatable, Sendable {
         guard let seen, now > seen else { return out }
         let t = min(now - seen, Self.mostAway)
         out.seconds = t
-        func bring(_ flow: Int, _ part: inout Double, _ have: inout Int, _ room: Int) -> Int {
+        func bring(_ flow: Int, _ part: inout Double, _ have: inout Int, _ room: Int, _ t: Double) -> Int {
             guard have < room else { part = 0; return 0 }
             let all = part + Double(flow) * t / 60, whole = min(Int(all), room - have)
             part = have + whole >= room ? 0 : all - Double(Int(all))
             have += whole
             return whole
         }
-        out.stone = bring(stoneFlow, &stonePart, &stone, stoneRoom)
-        out.honey = bring(honeyFlow, &honeyPart, &honey, honeyRoom)
-        for n in jobs.indices { jobs[n].left -= t }
-        out.done = finish { $0.left <= 0 }
+        // From one finished job to the next: what is raised on the way brings and holds more from then on
+        var rest = t
+        while rest > 0 {
+            let step = min(rest, jobs.map(\.left).filter { $0 > 0 }.min() ?? rest)
+            out.stone += bring(stoneFlow, &stonePart, &stone, stoneRoom, step)
+            out.honey += bring(honeyFlow, &honeyPart, &honey, honeyRoom, step)
+            for n in jobs.indices { jobs[n].left -= step }
+            out.done += finish { $0.left <= 0 }
+            rest -= step
+        }
         return out
     }
     /// Without waiting.
@@ -323,7 +330,8 @@ public struct Realm: Codable, Equatable, Sendable {
     public mutating func settle(_ battle: Battle) -> Report? {
         guard let r = raid, r.target != .home, battle.isOver, battle.setup == r.replay.setup else { return nil }
         raid = nil
-        if var f = festival { f.raids = min(Festival.goals[0], f.raids + 1); festival = f }
+        // Landing one troop and calling it home at once is no raid
+        if battle.outcome.share > 0, var f = festival { f.raids = min(Festival.goals[0], f.raids + 1); festival = f }
         let o = battle.outcome
         var report = Report(id: r.id, target: r.target, outcome: o)
         report.home = battle.home

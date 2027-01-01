@@ -4,10 +4,10 @@ import SwiftUI
 
 struct RootView: View {
     @Bindable var model: AppModel
-    private static let sections = [
+    static let sections = [
         AppSection("village", "Village", emblem: .keep, palette: .teal), AppSection("raids", "Raids", emblem: .raids, palette: .orange),
         AppSection("battles", "Battles", emblem: .battles, palette: .blue), AppSection("learn", "How to Play", emblem: .learn, palette: .pink),
-        AppSection("festivals", "Festival", emblem: .keep, palette: .orange),
+        AppSection("festivals", "Festival", emblem: .festival, palette: .orange),
         AppSection("settings", "Settings", emblem: .settings, palette: .violet, atBottom: true),
     ]
     var body: some View {
@@ -102,13 +102,12 @@ struct Sheet_: ViewModifier {
 struct ZoomButtons: View {
     let field: FieldView
     var body: some View {
-        VStack(spacing: 6) {
-            one("Larger", "plus") { field.zoom(by: 1.3) }; one("Smaller", "minus") { field.zoom(by: 1 / 1.3) }; one("Show everything", "arrow.up.left.and.arrow.down.right") { field.fit() }
+        VStack(spacing: 7) {
+            one("Larger", .plus) { field.zoom(by: 1.3) }; one("Smaller", .minus) { field.zoom(by: 1 / 1.3) }; one("Show everything", .wide) { field.fit() }
         }
     }
-    private func one(_ name: String, _ icon: String, _ work: @escaping () -> Void) -> some View {
-        Button(action: work) { Image(systemName: icon).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30).background(Color(hex: 0x0C1C24, opacity: 0.8), in: .rect(cornerRadius: 9)).overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.white.opacity(0.2))).contentShape(Rectangle()) }
-            .buttonStyle(.plain).help(name).accessibilityLabel(name)
+    private func one(_ name: String, _ glyph: Glyph.Kind, _ work: @escaping () -> Void) -> some View {
+        Button(action: work) { Glyph(kind: glyph) }.buttonStyle(RoundButton()).help(name).accessibilityLabel(name)
     }
 }
 /// Scrolls up and down. Its content gets a width that does not depend on whether there is a scroll bar; otherwise the window may never come to rest.
@@ -126,7 +125,7 @@ struct Notice: View {
     let model: AppModel
     @Environment(\.accessibilityReduceMotion) private var calm
     var body: some View {
-        Group { if let n = model.notice { Text(n).font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 520).fixedSize().modifier(Pill()).allowsHitTesting(false).transition(.opacity) } }
+        Group { if let n = model.notice { Text(n).font(Craft.font(13, .bold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 520).fixedSize().board().allowsHitTesting(false).transition(.opacity) } }
             .animation(calm ? nil : .easeOut(duration: 0.2), value: model.notice)
     }
 }

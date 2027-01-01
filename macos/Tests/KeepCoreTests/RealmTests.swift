@@ -98,6 +98,21 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         t.pass(to: 60)
         #expect(abs(s.stone - t.stone) <= 1 && abs(s.honey - t.honey) <= 1)
     }
+    /// A raised Keep holds more and a raised quarry brings more from the moment they are ready, also when nobody looks.
+    @Test(arguments: [Kind.keep, .quarry, .hive]) func timeAwayBringsAsMuchAsTimeSpentHere(_ k: Kind) throws {
+        var r = Realm()
+        r.pass(to: 0); r.pass(to: Realm.mostAway)
+        if k != .keep { try r.raise(1); r.finishJobs() }
+        let id = try #require(r.base.buildings.first { $0.kind == k }?.id)
+        try r.raise(id)
+        let end = Int(r.jobs[0].left) + (k == .keep ? 1200 : 240) // Before the stores are full again, where only the flow counts
+        var away = r, here = r
+        let p = away.pass(to: Realm.mostAway + Double(end))
+        for n in 1...end { here.pass(to: Realm.mostAway + Double(n)) }
+        #expect(away.jobs.isEmpty && here.jobs.isEmpty && away.base == here.base && p.done == [.building(id)])
+        #expect(abs(away.stone - here.stone) <= 1 && abs(away.honey - here.honey) <= 1)
+        #expect(p.stone == away.stone - r.stone && p.honey == away.honey - r.honey && p.seconds == Double(end))
+    }
     @Test func buildingAndMoving() throws {
         var r = Realm(), clock = 0.0
         r.pass(to: clock)
