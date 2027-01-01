@@ -5,10 +5,14 @@ import simd
 enum Economy {
     static var all: [Look] {
         func set(_ kind: String, _ n: Int, _ up: [Int], _ model: @escaping (Int) -> Model) -> [Look] { up.enumerated().map { t, u in Look("\(kind)\(t)", squares: n, up: u) { model(t) } } }
+        func clan(_ kind: String, _ up: [Int], _ model: @escaping (Int, Bool) -> Model) -> [Look] { up.enumerated().flatMap { t, u in [Look("\(kind)\(t)", squares: 3, up: u) { model(t, false) }, Look("\(kind)\(t).foe", squares: 3, up: u) { model(t, true) }] } }
         return set("quarry", 2, [80, 80, 90, 100], quarry) + set("hive", 2, [60, 60, 60, 90], hive)
             + set("stoneyard", 3, [70, 80, 90, 130], stoneyard)
             + set("cellar", 3, [70, 75, 110, 140], cellar)
             + set("green", 3, [70, 80, 90, 110]) { green($0, false) } + set("green", 3, [70, 80, 90, 110]) { green($0, true) }.map { Look("\($0.name).foe", squares: 3, up: 110, model: $0.model) }
+            + clan("drill", [75, 85, 105, 145], drill)
+            + clan("smithy", [60, 65, 75, 95], smithy)
+            + clan("hut", [60, 65, 85, 100], hut)
             + [(keep0, 90), (keep1, 120), (keep2, 145), (keep3, 190)].enumerated().flatMap { t, k in [Look("keep\(t)", squares: 4, up: k.1) { k.0(false) }, Look("keep\(t).foe", squares: 4, up: k.1) { k.0(true) }] }
     }
 
@@ -464,6 +468,340 @@ enum Economy {
             // A pot over the fire
             for i in 0..<3 { let a = Float(i) * 2.094 + 0.5, d = V(cos(a), sin(a), 0); m.rod(at + d * 0.42, at + V(0, 0, 1.0) - d * 0.05, 0.026, nil, Kit.oak) }
             m.rod(at + V(0, 0, 0.95), at + V(0, 0, 0.76), 0.012, nil, Kit.iron); m.lathe(at + V(0, 0, 0.5), [SIMD2(0, 0), SIMD2(0.12, 0), SIMD2(0.19, 0.1), SIMD2(0.16, 0.24), SIMD2(0, 0.24)], t == 2 ? copper : Kit.iron, r: 0.03)
+        }
+        return m
+    }
+
+    // MARK: The drill yard
+
+    private static let sand = Mat(color: rgb(0xEBCB8C), stuff: .earth, shine: 0)
+    /// A long house, its door in the wall that looks to y; p: the middle of its foot.
+    private static func hall(_ m: Model, _ p: V, _ hx: Float, _ hy: Float, _ high: Float, _ rise: Float, _ t: Int, door: Float, windows: [Float]) {
+        let k = kits[t]
+        m.put(p) {
+            switch t {
+            case 0:
+                m.box(V(0, 0, high / 2), V(hx * 0.95, hy * 0.95, high / 2), Kit.tone(Kit.oak, 0.6))
+                let n = Int(hx / 0.085), q = Int(hy / 0.085)
+                for i in 0..<n { let x = -hx + 2 * hx * (Float(i) + 0.5) / Float(n); m.rod(V(x, hy, 0), V(x, hy, high), 0.088, nil, Kit.tone(Kit.wood, m.luck.any(0.85, 1.15))) }
+                for i in 0..<q { let y = -hy + 2 * hy * (Float(i) + 0.5) / Float(q); m.rod(V(hx, y, 0), V(hx, y, high), 0.088, nil, Kit.tone(Kit.wood, m.luck.any(0.85, 1.15))) }
+                for z in [high * 0.3, high * 0.84] { m.rod(V(-hx, hy + 0.08, z), V(hx + 0.08, hy + 0.08, z), 0.03, nil, Kit.rope); m.rod(V(hx + 0.08, hy + 0.08, z), V(hx + 0.08, -hy, z), 0.03, nil, Kit.rope) }
+            case 1:
+                masonry(m, .zero, hx, hy, high * 0.52, rows: 2, k.stone); m.box(V(0, 0, high * 0.75), V(hx * 0.97, hy * 0.97, high * 0.27), plaster)
+                for x in [-hx, -hx / 3, hx / 3, hx] { m.box(V(x, hy, high * 0.75), V(0.05, 0.05, high * 0.25), k.post) }; m.box(V(hx, 0, high * 0.75), V(0.05, 0.05, high * 0.25), k.post)
+                for z in [high * 0.53, high - 0.02] { m.box(V(0, hy, z), V(hx + 0.04, 0.06, 0.05), k.post); m.box(V(hx, 0, z), V(0.06, hy + 0.04, 0.05), k.post) }
+            default:
+                masonry(m, .zero, hx + 0.05, hy + 0.05, 0.16, rows: 1, t == 3 ? Kit.stone : Kit.dark); masonry(m, V(0, 0, 0.14), hx, hy, high - 0.14, rows: 4, k.stone); m.box(V(0, 0, high), V(hx + 0.05, hy + 0.05, 0.04), t == 3 ? Kit.gold : k.trim)
+            }
+            m.put(V(hx, 0, high), z: -90) { m.slab(V(0, -0.05, -0.02), [SIMD2(-hy, 0), SIMD2(hy, 0), SIMD2(0, rise)], 0.05, t == 0 ? Kit.pale : plaster); if t > 0 { window(m, V(0, 0, 0.08), 0.08, 0.2, frame: k.post) } else { m.box(V(0, 0.02, rise * 0.45), V(0.04, 0.04, rise * 0.45), Kit.oak) } }
+            m.put(V(0, 0, high + rise + 0.05), z: 90) { gable(m, .zero, hy + 0.1, rise * (hy + 0.1) / hy, hx + 0.1, rows: 4, k.roof, trim: k.trim, thick: t == 0 ? 0.05 : 0.032, edge: 0.07) }
+            for e: Float in [-1, 1] { m.ball(V(e * (hx + 0.12), 0, high + rise + 0.15), t == 0 ? 0.07 : 0.09, k.tip) }
+            if t == 0 { m.put(V(door, hy + 0.08, 0)) { m.slab(.zero, [SIMD2(-0.24, 0), SIMD2(0.24, 0), SIMD2(0.24, 0.62), SIMD2(-0.24, 0.62)], 0.04, hole); for e: Float in [-1, 1] { m.rod(V(e * 0.27, 0.02, 0), V(e * 0.27, 0.02, 0.68), 0.05, nil, Kit.pale) }; m.rod(V(-0.35, 0.02, 0.68), V(0.35, 0.02, 0.68), 0.055, nil, Kit.pale); for i in 0..<3 { m.box(V(-0.15 + Float(i) * 0.11, 0.06, 0.3), V(0.053, 0.025, 0.29), Kit.tone(Kit.pale, m.luck.any(0.8, 1))) }; m.box(V(-0.04, 0.09, 0.42), V(0.17, 0.02, 0.035), Kit.oak) } }
+            else { gate(m, V(door, hy, 0), 0.22, 0.6, k.stone) }
+            for x in windows { window(m, V(x, hy + 0.02, high * 0.46), 0.1, 0.27, frame: k.post) }
+        }
+    }
+    /// A man of straw on a post, with a pot for a helmet.
+    private static func dummy(_ m: Model, _ p: V, turn: Float, _ s: Float, _ t: Int, _ foe: Bool) {
+        let k = kits[t], sack = Mat(color: rgb(0xF0D9A4), stuff: .cloth)
+        m.put(p, z: turn, scale: s) {
+            m.ball(V(0, 0, 0.02), V(0.2, 0.2, 0.06), Kit.tone(sand, 0.85)); m.rod(.zero, V(0, 0, 0.5), 0.055, nil, Kit.oak); m.rod(V(-0.5, 0, 0.78), V(0.5, 0, 0.78), 0.045, nil, Kit.oak)
+            m.melt(0.05) { m.ball(V(0, 0, 0.62), V(0.23, 0.19, 0.27), Kit.straw); m.ball(V(0, 0, 0.42), V(0.2, 0.17, 0.1), Kit.straw); m.rod(V(-0.4, 0, 0.78), V(0.4, 0, 0.78), 0.1, nil, Kit.straw) }
+            for i in 0..<14 { let a = Float(i) * 0.449, d = V(cos(a) * 0.2, sin(a) * 0.17, 0); m.rod(d * 0.9 + V(0, 0, 0.44), d * 1.35 + V(0, 0, 0.24 + m.luck.any(-0.03, 0.03)), 0.035, 0.015, Kit.tone(Kit.straw, m.luck.any(0.85, 1.15))) }
+            for e: Float in [-1, 1] { for i in 0..<6 { let a = Float(i) * 1.047; m.rod(V(e * 0.38, cos(a) * 0.05, 0.78 + sin(a) * 0.05), V(e * 0.57, cos(a) * 0.12, 0.78 + sin(a) * 0.12), 0.035, 0.014, Kit.tone(Kit.straw, m.luck.any(0.85, 1.15))) }; m.put(V(e * 0.37, 0, 0.78), y: 90) { m.ring(.zero, 0.1, 0.028, Kit.rope) } }
+            m.put(V(0, 0, 0.47)) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.235, 0), SIMD2(0.24, 0.1), SIMD2(0, 0.1)], Kit.cloth(foe), r: 0.03) }
+            m.put(V(0, 0.2, 0.68), x: -84) { for (r, mat) in [(0.13, bone), (0.085, Kit.cloth(foe)), (0.04, Kit.gold)] as [(Float, Mat)] { m.lathe(V(0, 0, 0.03 - r * 0.25), [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, 0.03), SIMD2(0, 0.03)], mat, r: 0.01) } }
+            m.ball(V(0, 0, 1.06), V(0.18, 0.17, 0.19), sack); for e: Float in [-1, 1] { m.ball(V(e * 0.065, 0.165, 1.06), V(0.026, 0.02, 0.036), hole) }; m.rod(V(-0.05, 0.17, 0.97), V(0.05, 0.17, 0.97), 0.012, nil, hole); m.ring(V(0, 0, 0.9), 0.1, 0.035, Kit.rope)
+            let pot = t == 0 ? Kit.pale : t == 1 ? Kit.iron : k.band
+            m.lathe(V(0, 0, 1.12), [SIMD2(0, 0), SIMD2(0.21, 0), SIMD2(0.19, 0.12), SIMD2(0.09, 0.22), SIMD2(0, 0.24)], pot, r: 0.02); m.ring(V(0, 0, 1.13), 0.205, 0.028, t == 0 ? Kit.rope : k.tip); if t > 0 { m.ball(V(0, 0, 1.38), 0.05, k.tip) }
+        }
+    }
+    /// A round target of straw on three legs, with arrows in it.
+    private static func target(_ m: Model, _ p: V, turn: Float, _ r: Float, _ t: Int, _ foe: Bool) {
+        let k = kits[t], up = r + 0.3
+        m.put(p, z: turn) {
+            for e: Float in [-1, 1] { m.rod(V(e * r * 0.8, 0.12, 0), V(e * 0.05, -0.1, up + r + 0.12), 0.045, nil, k.post) }; m.rod(V(0, -0.55, 0), V(0, -0.1, up + r), 0.045, nil, k.post)
+            m.put(V(0, 0.08, up), x: -80) {
+                m.lathe(V(0, 0, -0.06), [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, 0.1), SIMD2(0, 0.1)], Kit.straw, r: 0.03); m.ring(V(0, 0, 0), r, 0.06, t == 0 ? Kit.rope : t == 1 ? Kit.pale : k.band)
+                for (i, f) in ([0.86, 0.66, 0.45, 0.22] as [Float]).enumerated() { m.lathe(V(0, 0, 0.045 + Float(i) * 0.014), [SIMD2(0, 0), SIMD2(r * f, 0), SIMD2(r * f, 0.02), SIMD2(0, 0.02)], [bone, Kit.cloth(foe), bone, Kit.gold][i], r: 0.008) }
+                for (x, y) in [(0.05, 0.04), (-0.13, -0.09), (0.16, -0.14)] as [(Float, Float)] { let a = V(x, y, 0.05), b = a + V(-0.05, 0.07, 0.34); m.rod(a, b, 0.018, nil, Kit.oak); for g: Float in [0, 120, 240] { m.put(b, z: g) { m.box(V(0.035, 0, -0.03), V(0.035, 0.008, 0.06), bone, r: 0.006) } } }
+            }
+        }
+    }
+    /// Spears and swords on a stand.
+    private static func rack(_ m: Model, _ p: V, turn: Float, _ t: Int, _ foe: Bool) {
+        let k = kits[t], steel = Mat(color: rgb(0xB9C6D2), stuff: .metal, shine: 0.5)
+        m.put(p, z: turn) {
+            for e: Float in [-1, 1] { m.rod(V(e * 0.5, 0, 0), V(e * 0.5, 0, 0.72), 0.055, nil, k.post); m.ball(V(e * 0.5, 0, 0.76), 0.07, k.tip); m.box(V(e * 0.5, 0.04, 0.04), V(0.07, 0.22, 0.045), k.post) }
+            for z: Float in [0.28, 0.6] { m.box(V(0, 0, z), V(0.5, 0.04, 0.045), Kit.pale) }
+            for (i, x) in ([-0.34, -0.12, 0.34] as [Float]).enumerated() { let a = V(x, 0.2, 0.03), b = V(x + 0.02, 0.0, 1.0 + Float(i % 2) * 0.1), d = simd_normalize(b - a); m.rod(a, b, 0.028, nil, Kit.pale); m.rod(b, b + d * 0.24, 0.07, 0.008, t == 0 ? Kit.tone(Kit.stone, 0.9) : steel); m.ring(b, 0.035, 0.022, t == 0 ? Kit.rope : k.band) }
+            m.put(V(0.12, 0.1, 0.12), x: 8) { m.box(V(0, 0, 0.28), V(0.05, 0.018, 0.28), t == 0 ? Kit.tone(Kit.pale, 1.1) : steel, r: 0.014); m.box(V(0, 0, 0.58), V(0.13, 0.035, 0.03), k.tip); m.rod(V(0, 0, 0.58), V(0, 0, 0.72), 0.028, nil, Kit.oak); m.ball(V(0, 0, 0.75), 0.045, k.tip) }
+        }
+        m.put(p, z: turn) { shield(m, V(-0.3, 0.3, 0.03), turn: 0, 0.2, foe, t == 0 ? Kit.rope : k.band) }
+    }
+
+    /// A yard of sand for practice before a house that grows from a log cabin to a guardhouse with a tower.
+    static func drill(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), k = kits[t]
+        Kit.yard(m, 3, lawn)
+        m.melt(0.1, rough: 0.015) { m.box(V(1.55, 1.95, 0.05), V(1.15, 0.78, 0.035), sand); m.ball(V(1.5, 1.5, 0.05), V(1.15, 1.0, 0.035), sand) }
+        for _ in 0..<16 { let p = V(m.luck.any(0.6, 2.5), m.luck.any(1.5, 2.6), 0.085); m.ball(p, V(0.05, 0.03, 0.008), Kit.tone(sand, 0.8)) }
+        switch t {
+        case 0: hall(m, V(1.45, 0.8, 0.02), 0.78, 0.42, 0.84, 0.46, 0, door: -0.18, windows: []); flag(m, V(0.4, 0.7, 0), 1.75, 0, foe)
+        case 1: hall(m, V(1.45, 0.78, 0.02), 0.95, 0.44, 0.94, 0.5, 1, door: -0.2, windows: [-0.68, 0.5]); flag(m, V(0.28, 1.1, 0), 1.95, 1, foe)
+        default:
+            let c = V(0.76, 0.74, 0.02), h: Float = t == 2 ? 1.5 : 1.95, a: Float = t == 2 ? 0.42 : 0.46
+            hall(m, V(1.72, 0.76, 0.02), 0.95, 0.43, 0.95, 0.52, t, door: -0.2, windows: [0.5])
+            masonry(m, c, a + 0.05, a + 0.05, 0.16, rows: 1, t == 3 ? Kit.stone : Kit.dark); masonry(m, c, a, a, h, rows: t == 2 ? 7 : 9, k.stone, wide: 0.27)
+            for z in t == 2 ? [h] : [h * 0.62, h] { m.box(c + V(0, 0, z), V(a + 0.06, a + 0.06, 0.045), t == 2 ? k.trim : Kit.gold) }
+            m.put(c) { window(m, V(0, a + 0.02, h - 0.42), 0.1, 0.27, frame: k.post); m.put(.zero, z: -90) { window(m, V(0, a + 0.02, h - 0.42), 0.1, 0.27, frame: k.post) }; banner(m, V(0, a + 0.05, h - 0.62), 0.2, 0.62, foe) }
+            roof(m, c + V(0, 0, h + 0.08), a + 0.17, 0.06, t == 2 ? 0.62 : 0.85, rows: 4, k.roof, trim: k.trim, tip: k.tip); m.ball(c + V(0, 0, h + (t == 2 ? 0.76 : 0.99)), 0.09, Kit.gold)
+            if t == 3 { flag(m, c + V(0, 0, h + 0.9), 0.85, 3, foe) }
+        }
+        // A low fence round the sand, open at the front corner
+        for s in 0..<2 {
+            let q: [V] = (0..<3).map { let u = 1.5 + Float($0) * 0.45; return s == 0 ? V(2.82, u, 0) : V(u - 0.95, 2.82, 0) }
+            for p in q { if t < 2 { m.rod(p, p + V(0, 0, 0.34), 0.05, nil, k.post); m.ball(p + V(0, 0, 0.35), V(0.055, 0.055, 0.03), Kit.pale) } else { cut(m, p, V(0.09, 0.09, 0.17), k.stone); m.ball(p + V(0, 0, 0.4), 0.075, k.tip) } }
+            for i in 0..<2 { let a = q[i] + V(0, 0, 0.26), b = q[i + 1] + V(0, 0, 0.26), c = (a + b) / 2 - V(0, 0, 0.08), mat = t == 1 ? Kit.pale : Kit.rope; if t == 1 { m.rod(a, b, 0.035, nil, mat) } else { m.melt(0.02) { m.rod(a, c, 0.026, nil, mat); m.rod(c, b, 0.026, nil, mat) } } }
+        }
+        target(m, V(0.55, 2.1, 0.06), turn: -38, 0.4, t, foe); rack(m, V(2.42, 1.42, 0.06), turn: -8, t, foe)
+        dummy(m, V(1.38, 2.2, 0.06), turn: -40, 0.9, t, foe); if t > 0 { dummy(m, V(2.58, 1.95, 0.06), turn: -52, 0.8, t, foe) }
+        return m
+    }
+
+    // MARK: The smithy
+
+    private static let coal = Mat(color: rgb(0x3A3A42), stuff: .stone, shine: 0.3), steel = Mat(color: rgb(0xB9C6D2), stuff: .metal, shine: 0.5), hide = Mat(color: rgb(0xB5573A), stuff: .cloth, shine: 0.15)
+    /// A roof with one slope, falling to x, on two posts.
+    private static func lean(_ m: Model, _ p: V, turn: Float, _ out: Float, _ fall: Float, _ long: Float, _ t: Int) {
+        let k = kits[t], slope = (out * out + fall * fall).squareRoot(), rows = 4, n = max(2, Int(2 * long / (t == 0 ? 0.13 : 0.24))), d = slope / Float(rows), w = 2 * long / Float(n)
+        m.put(p, z: turn) {
+            for e: Float in [-1, 1] { m.rod(V(out * 0.9, e * long * 0.86, -p.z), V(out * 0.9, e * long * 0.86, -fall * 0.9), 0.06, nil, k.post); m.box(V(out * 0.9, e * long * 0.86, -p.z + 0.04), V(0.1, 0.1, 0.07), t == 0 ? Kit.dark : k.stone, rough: 0.008) }
+            m.rod(V(out * 0.9, -long, -fall * 0.9 - 0.05), V(out * 0.9, long, -fall * 0.9 - 0.05), 0.05, nil, k.post)
+            m.put(.zero, y: atan2(fall, out) * 180 / .pi) {
+                m.box(V(slope / 2, 0, 0), V(slope / 2, long, 0.03), Kit.tone(k.roof, 0.45))
+                for i in 0..<rows { for j in 0..<n { m.put(V(d * (Float(i) + 0.5), -long + w * (Float(j) + 0.5), 0.05), y: -5) { m.box(.zero, V(d * 0.62, w / 2 + (t == 0 ? 0.01 : -0.004), t == 0 ? 0.05 : 0.032), Kit.tone(k.roof, m.luck.any(0.78, 1.16)), r: 0.028, rough: t == 0 ? 0.015 : 0) } } }
+                for e in [-long, long] { m.box(V(slope / 2 + 0.02, e, 0.01), V(slope / 2 + 0.06, 0.045, 0.07), k.trim, r: 0.03) }
+            }
+        }
+    }
+    /// Great bellows; p: their nozzle, which looks to x. They stand on a frame.
+    private static func bellows(_ m: Model, _ p: V, turn: Float, _ s: Float, _ t: Int) {
+        let k = kits[t]
+        func pear(_ f: Float) -> [SIMD2<Float>] { [SIMD2(0, -0.05), SIMD2(0, 0.05), SIMD2(-0.35, 0.22 * f), SIMD2(-0.7, 0.38 * f), SIMD2(-0.95, 0.33 * f), SIMD2(-1.08, 0.14 * f), SIMD2(-1.08, -0.14 * f), SIMD2(-0.95, -0.33 * f), SIMD2(-0.7, -0.38 * f), SIMD2(-0.35, -0.22 * f)] }
+        m.put(p, z: turn, scale: s) {
+            m.rod(V(-0.1, 0, 0), V(0.32, 0, 0), 0.085, 0.05, t < 2 ? Kit.iron : k.band)
+            let n = 9
+            for i in 0..<n { let f = Float(i) / Float(n - 1), board = i == 0 || i == n - 1; m.put(.zero, y: -6 + f * 36) { m.put(.zero, x: 90) { m.slab(.zero, pear(board ? 1.06 : i % 2 == 0 ? 1 : 0.86), board ? 0.04 : 0.036, board ? Kit.pale : Kit.tone(hide, i % 2 == 0 ? 1.05 : 0.75), r: 0.03) } } }
+            m.put(.zero, y: 30) { m.rod(V(-0.95, 0, 0.05), V(-1.35, 0, 0.1), 0.04, nil, Kit.oak); m.ball(V(-1.36, 0, 0.1), 0.06, k.tip); m.lathe(V(-0.68, 0, 0.03), [SIMD2(0, 0), SIMD2(0.13, 0), SIMD2(0.13, 0.03), SIMD2(0, 0.03)], k.band) }
+            for (x, e) in [(-0.3, 0.16), (-0.3, -0.16), (-0.85, 0.3), (-0.85, -0.3)] as [(Float, Float)] { m.rod(V(x, e, -p.z / s), V(x, e, 0.02), 0.045, nil, Kit.oak) }
+        }
+    }
+    private static func anvil(_ m: Model, _ p: V, turn: Float, _ s: Float, _ t: Int) {
+        let mat = Kit.tone(Kit.iron, 0.95), top = Kit.tone(steel, 0.9)
+        m.put(p, z: turn, scale: s) {
+            m.rod(.zero, V(0, 0, 0.3), 0.25, 0.23, Kit.wood); m.lathe(V(0, 0, 0.3), [SIMD2(0, 0), SIMD2(0.22, 0), SIMD2(0.22, 0.02), SIMD2(0, 0.02)], Kit.pale); m.ring(V(0, 0, 0.2), 0.245, 0.028, t == 0 ? Kit.rope : kits[t].band)
+            m.melt(0.04) { m.box(V(0, 0, 0.37), V(0.2, 0.13, 0.05), mat); m.box(V(0, 0, 0.47), V(0.1, 0.08, 0.1), mat); m.box(V(0.03, 0, 0.6), V(0.25, 0.12, 0.075), mat); m.rod(V(-0.2, 0, 0.61), V(-0.5, 0, 0.65), 0.09, 0.015, mat) }
+            m.box(V(0.03, 0, 0.675), V(0.26, 0.125, 0.015), top, r: 0.01)
+            // A blade that still glows
+            m.put(V(0.06, 0, 0.71), z: 32) { m.box(V(-0.1, 0, 0), V(0.3, 0.045, 0.018), flame, r: 0.012); m.box(V(0.22, 0, 0), V(0.03, 0.11, 0.03), Kit.iron); m.rod(V(0.22, 0, 0), V(0.4, 0, 0), 0.028, nil, Kit.oak) }
+            m.lamps.append(Lamp(at: m.place(V(0, 0.1, 0.95)), color: V(1.6, 0.8, 0.25), reach: 0.7))
+        }
+    }
+    private static func hammer(_ m: Model, _ p: V, _ long: Float, _ head: Mat) { m.rod(p, p - V(0, 0, long), 0.034, nil, Kit.pale); m.box(p - V(0, 0, long), V(0.135, 0.07, 0.08), head, r: 0.025) }
+
+    /// A round hearth like a stone bottle with its fire in front; its roofs, its stones and its chimney grow finer.
+    static func smithy(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), k = kits[t], c = V(1.12, 1.12, 0), r: Float = 0.7, high: Float = [1.45, 1.85, 2.15, 2.5][t], rows = [6, 7, 8, 10][t]
+        Kit.yard(m, 3, Kit.earth)
+        func wide(_ z: Float) -> Float { let f = z / high; return r * (f < 0.38 ? 1 - 0.08 * f : 0.97 - 0.62 * pow((f - 0.38) / 0.62, 0.72)) }
+        m.lathe(c, [SIMD2(0, 0)] + (0...8).map { SIMD2(wide(high * Float($0) / 8) * 0.97, high * Float($0) / 8) } + [SIMD2(0, high)], Kit.mortar)
+        let h = high / Float(rows)
+        for i in 0..<rows { let z = h * (Float(i) + 0.5), q = wide(z), n = max(7, Int(2 * .pi * q / 0.3)), lean = atan2(wide(z - h / 2) - wide(z + h / 2), h) * 180 / .pi; for j in 0..<n { let a = (Float(j) + (i % 2 == 0 ? 0 : 0.5)) * 360 / Float(n); if z < 0.9 && abs(a - 45) < 30 { continue }; m.put(c + V(0, 0, z), z: a) { m.put(V(q - 0.02, 0, 0), y: -lean) { m.box(.zero, V(0.055 + m.luck.any(0, 0.02), .pi * q / Float(n) - 0.006, h / 2 - 0.004), Kit.tone(t == 0 ? Kit.stone : k.stone, m.luck.any(0.84, 1.1)), r: t < 2 ? 0.055 : 0.035, rough: t < 2 ? 0.014 : 0.006) } } } }
+        // The chimney's mouth glows
+        let top = c + V(0, 0, high), q = wide(high)
+        m.lathe(top, [SIMD2(0, 0), SIMD2(q + 0.06, 0), SIMD2(q + 0.1, 0.12), SIMD2(0, 0.12)], t == 0 ? Kit.dark : t == 1 ? Kit.iron : k.band, r: 0.03); m.lathe(top + V(0, 0, 0.12), [SIMD2(0, 0), SIMD2(q - 0.03, 0), SIMD2(q - 0.03, 0.012), SIMD2(0, 0.012)], Kit.tone(coal, 0.5)); m.ring(top + V(0, 0, 0.12), q + 0.02, 0.05, t == 0 ? Kit.stone : t == 1 ? Kit.iron : k.band); m.melt(0.05) { m.ball(top + V(0, 0, 0.13), V(0.17, 0.17, 0.06), fire); m.rod(top + V(-0.03, -0.03, 0.13), top + V(-0.02, -0.02, 0.44), 0.12, 0.015, fire) }; m.rod(top + V(0.07, 0.07, 0.14), top + V(0.06, 0.06, 0.32), 0.07, 0.012, flame)
+        m.lamps.append(Lamp(at: top + V(0, 0, 0.35), color: V(3, 1.5, 0.45), reach: 0.9))
+        if t > 0 { let z = high * 0.72; m.ring(c + V(0, 0, z), wide(z) + 0.03, 0.045, t == 1 ? Kit.iron : k.band) }
+        if t == 3 { for i in 0..<8 { let a = Float(i) * .pi / 4; m.ball(top + V(cos(a), sin(a), 0) * (q + 0.1) + V(0, 0, 0.14), 0.05, Kit.gold) } }
+        front(m, c) {
+            // The mouth of the hearth in its arch
+            let w: Float = 0.36, tall: Float = 0.86, side = tall - w, y: Float = 0.7, n = 9, stone = t == 0 ? Kit.dark : k.stone
+            m.slab(V(0, y - 0.1, 0), arch(w + 0.02, tall), 0.1, Kit.tone(coal, 0.6))
+            for e: Float in [-1, 1] { for i in 0..<3 { m.box(V(e * (w + 0.09), y + 0.02, side * (Float(i) + 0.5) / 3), V(0.11 + Float(i % 2) * 0.02, 0.17, side / 6 - 0.004), Kit.tone(stone, m.luck.any(0.95, 1.12)), r: 0.035, rough: 0.008) } }
+            for i in 0..<n { m.put(V(0, y + 0.02, side), y: -90 + 180 * (Float(i) + 0.5) / Float(n)) { let key = i == n / 2; m.box(V(0, key ? 0.03 : 0, w + (key ? 0.13 : 0.1)), V(.pi * (w + 0.11) / Float(n) / 2 - 0.004, 0.17, key ? 0.16 : 0.12), key ? (t == 0 ? Kit.stone : t == 1 ? Kit.iron : Kit.gold) : Kit.tone(stone, m.luck.any(0.95, 1.12)), r: 0.035) } }
+            m.box(V(0, y + 0.1, 0.1), V(w + 0.2, 0.22, 0.1), Kit.tone(stone, 1.05), r: 0.04, rough: 0.01)
+            for _ in 0..<12 { rock(m, V(m.luck.any(-w, w), y + m.luck.any(0.02, 0.24), 0.17), 0.055, m.luck.next() < 0.5 ? coal : fire) }
+            m.melt(0.06) { m.ball(V(0, y + 0.02, 0.26), V(0.3, 0.1, 0.1), fire); for i in 0..<5 { let x = (Float(i) - 2) * 0.125; m.rod(V(x, y + 0.02, 0.27), V(x * 0.85 + 0.03, y + 0.02, [0.56, 0.7, 0.84, 0.74, 0.54][i]), 0.095, 0.014, fire) } }
+            m.melt(0.05) { m.ball(V(0, y + 0.14, 0.25), V(0.2, 0.08, 0.08), flame); for i in 0..<3 { let x = (Float(i) - 1) * 0.12; m.rod(V(x, y + 0.14, 0.26), V(x + 0.02, y + 0.14, [0.44, 0.6, 0.48][i]), 0.075, 0.012, flame) } }; m.ball(V(0, y + 0.2, 0.26), V(0.1, 0.05, 0.09), Kit.lamp)
+            m.lamps.append(Lamp(at: m.place(V(0, y + 0.45, 0.5)), color: V(6.5, 3.1, 0.9), reach: 2.0))
+            banner(m, V(0, wide(1.5) + [0.1, 0.1, 0.07, 0.06][t], [1.42, 1.62, 1.74, 1.9][t]), t == 0 ? 0.16 : 0.19, t == 0 ? 0.4 : 0.52, foe)
+        }
+        // The bellows under their roof, the tools under another
+        front(m, V(1.5, 1.5, 0)) {
+            lean(m, V(-0.5, -0.2, [1.3, 1.4, 1.44, 1.48][t]), turn: 180, 0.95, 0.34, 0.42, t)
+            bellows(m, V(-0.5, 0.32, 0.4), turn: -20, 0.64, t)
+            if t > 1 { lean(m, V(0.5, -0.25, [0, 0, 1.44, 1.48][t]), turn: 0, 0.9, 0.34, 0.42, t) }
+            if t > 1 { for e: Float in [-1, 1] { Kit.lantern(m, V(e * 1.36, 0.28, 0.92), 0.9) } }
+            // Tools on a beam
+            let a = V(0.6, 0.2, 1.06), b = V(1.46, 0.2, 1.06)
+            for p in [a, b] { m.rod(V(p.x, p.y, 0), p + V(0, 0, 0.06), 0.05, nil, k.post); m.ball(p + V(0, 0, 0.08), 0.06, k.tip) }; m.rod(a, b, 0.045, nil, Kit.pale)
+            hammer(m, V(0.78, 0.27, 1.06), 0.36, t == 0 ? Kit.dark : Kit.iron); hammer(m, V(1.28, 0.27, 1.06), 0.28, t < 2 ? Kit.iron : k.band)
+            m.melt(0.01) { m.rod(V(1.0, 0.27, 1.08), V(1.07, 0.27, 0.66), 0.027, nil, steel); m.rod(V(1.07, 0.27, 1.08), V(1.0, 0.27, 0.66), 0.027, nil, steel); m.put(V(1.035, 0.27, 0.6), x: 90) { m.ring(.zero, 0.06, 0.025, steel) } }
+            // The grindstone
+            m.put(V(1.12, 0.58, 0), z: -28, scale: 0.86) {
+                m.put(V(0, 0, 0.38), x: 90) { m.lathe(V(0, 0, -0.08), [SIMD2(0, 0), SIMD2(0.3, 0), SIMD2(0.3, 0.16), SIMD2(0, 0.16)], Kit.tone(Kit.stone, 1.1), r: 0.03, rough: 0.006); m.lathe(V(0, 0, -0.1), [SIMD2(0, 0), SIMD2(0.08, 0), SIMD2(0.08, 0.2), SIMD2(0, 0.2)], k.band) }
+                for e: Float in [-1, 1] { for x: Float in [-1, 1] { m.rod(V(x * 0.26, e * 0.15, 0), V(x * 0.04, e * 0.15, 0.4), 0.04, nil, k.post) } }; m.rod(V(0, 0.1, 0.38), V(0, 0.28, 0.38), 0.03, nil, Kit.iron); m.rod(V(0, 0.27, 0.38), V(0.13, 0.27, 0.48), 0.025, nil, Kit.iron); m.rod(V(0.13, 0.25, 0.48), V(0.13, 0.38, 0.48), 0.035, nil, Kit.oak)
+            }
+            anvil(m, V(0.44, 1.14, 0.04), turn: 12, 1.0, t)
+            // Coal, a tub of water, iron bars
+            for (x, y, z) in [(-0.17, 0, 0), (0.17, 0.02, 0), (0, 0.13, 0), (0, -0.12, 0), (-0.1, 0.09, 0), (0.1, 0.1, 0), (0, 0, 0), (-0.08, 0.02, 0.12), (0.08, 0.03, 0.12), (0, 0.02, 0.22)] as [(Float, Float, Float)] { rock(m, V(-0.72 + x, 1.0 + y, 0.03 + z), 0.095, Kit.tone(coal, 1.25)) }
+            m.put(V(-0.24, 1.26, 0.03)) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.15, 0), SIMD2(0.18, 0.27), SIMD2(0, 0.27)], Kit.wood); m.lathe(V(0, 0, 0.262), [SIMD2(0, 0), SIMD2(0.15, 0), SIMD2(0.15, 0.015), SIMD2(0, 0.015)], Mat(color: rgb(0x4FC3E8), stuff: .gloss, shine: 1)); for z: Float in [0.07, 0.24] { m.ring(V(0, 0, z), 0.155 + z * 0.1, 0.022, t == 0 ? Kit.rope : k.band) } }
+        }
+        return m
+    }
+
+    // MARK: The herb hut
+
+    private static let brew = Mat(color: rgb(0x2F9A22), stuff: .glow), foam = Mat(color: rgb(0x8CDD3C), stuff: .glow), glass = Mat(color: rgb(0x7CD3C8), stuff: .gloss, shine: 1), leaves = Mat(color: rgb(0x5FA83A), stuff: .gloss, shine: 0.8), lilac = Mat(color: rgb(0x9A66D6), stuff: .leaf), rose = Mat(color: rgb(0xE8557F), stuff: .leaf)
+    /// A round pointed roof in rows whose tip leans by `bend` along x; c: the middle of its foot.
+    private static func crook(_ m: Model, _ c: V, _ r: Float, _ high: Float, rows: Int, _ mat: Mat, trim: Mat, tip: Mat, bend: Float) {
+        let isStraw = mat.stuff == .straw, h = high / Float(rows), low = isStraw ? 0.9 : Float(rows - 1) / Float(rows) - 0.03
+        func mid(_ f: Float) -> V { c + V(bend * f * f, 0, f * high) }
+        func wide(_ f: Float) -> Float { 0.07 + (r - 0.07) * pow(max(0, 1 - f), 1.25) }
+        for i in 0..<rows {
+            let f = Float(i) / Float(rows), g = Float(i + 1) / Float(rows), a = wide(f), b = wide(g), q = (a + b) / 2, o = (mid(f) + mid(g)) / 2
+            // The tip covers the last row
+            if f > low { continue }
+            m.lathe(mid(f), [SIMD2(0, 0), SIMD2(a * 0.95, 0), SIMD2(g > low ? b * 0.5 : b * 0.95, h + 0.02), SIMD2(0, h + 0.02)], Kit.tone(mat, isStraw ? 0.65 : 0.45))
+            if isStraw {
+                let n = max(8, Int(a * 2 * .pi / 0.1)), e = min(1, f + 1.6 / Float(rows))
+                for j in 0..<n { let t = (Float(j) + m.luck.any(-0.2, 0.2)) * 2 * .pi / Float(n), d = V(cos(t), sin(t), 0); m.rod(mid(f) + d * (a + 0.04) + V(0, 0, m.luck.any(-0.05, 0.03)), mid(e) + d * (wide(e) + 0.01), 0.058, 0.035, Kit.tone(mat, m.luck.any(0.8, 1.16))) }
+            } else {
+                let n = max(7, Int(q * 2 * .pi / 0.25)), shift = bend * (g * g - f * f)
+                for j in 0..<n { let t = (Float(j) + (i % 2 == 0 ? 0 : 0.5)) * 2 * .pi / Float(n), run = a - b - shift * cos(t), lean = atan2(run, h) * 180 / .pi, long = (run * run + h * h).squareRoot(); m.put(o, z: t * 180 / .pi) { m.put(V(q + 0.02, 0, 0), y: 5 - lean) { m.box(.zero, V(0.034, .pi * q / Float(n) + 0.006, long * 0.62), Kit.tone(mat, m.luck.any(0.78, 1.16)), r: 0.028) } } }
+            }
+        }
+        if !isStraw { m.ring(c - V(0, 0, 0.01), r + 0.01, 0.05, trim) }
+        let end = mid(1)
+        m.melt(0.06) { m.rod(mid(low), end + V(0.02, 0, 0.04), wide(low) + 0.075, 0.075, tip); m.rod(end + V(0.02, 0, 0.04), end + V(0.13, 0, 0.16), 0.07, 0.03, tip) }; m.ball(end + V(0.15, 0, 0.18), 0.07, tip)
+        if !isStraw { m.ball(mid(low - 0.02), V(wide(low) + 0.13, wide(low) + 0.13, 0.1), tip) }
+        if isStraw { for f: Float in [0.5, 0.88] { m.ring(mid(f), wide(f) + 0.05, 0.03, Kit.rope) } }
+    }
+    /// A round wall; logs, or stones in rows.
+    private static func round(_ m: Model, _ c: V, _ r: Float, _ high: Float, rows: Int, _ t: Int) {
+        m.lathe(c, [SIMD2(0, 0), SIMD2(r * 0.96, 0), SIMD2(r * 0.96, high), SIMD2(0, high)], t == 0 ? hole : Kit.mortar)
+        if t == 0 {
+            let n = 19; for i in 0..<n { let a = Float(i) * 2 * .pi / Float(n), d = V(cos(a), sin(a), 0) * r; m.rod(c + d, c + d * 1.03 + V(0, 0, high + m.luck.any(-0.03, 0.05)), 0.125, 0.11, Kit.tone(i % 2 == 0 ? Kit.wood : Kit.pale, m.luck.any(0.85, 1.08))) }
+            for z: Float in [0.2, 0.7] { m.ring(c + V(0, 0, high * z), r + 0.1, 0.035, Kit.rope) }
+            return
+        }
+        let h = high / Float(rows), n = max(8, Int(r * 2 * .pi / 0.34))
+        for i in 0..<rows { for j in 0..<n { m.put(c + V(0, 0, h * (Float(i) + 0.5)), z: (Float(j) + (i % 2 == 0 ? 0 : 0.5)) * 360 / Float(n)) { m.box(V(r - 0.01, 0, 0), V(0.06 + m.luck.any(0, 0.025), .pi * r / Float(n) - 0.004, h / 2 - 0.004), Kit.tone(kits[t].stone, m.luck.any(0.85, 1.1)), r: t == 1 ? 0.055 : 0.035, rough: t == 1 ? 0.014 : 0.006) } } }
+    }
+    /// Herbs hung up to dry; p: where their string is tied.
+    private static func bundle(_ m: Model, _ p: V, _ s: Float, _ i: Int) {
+        let mat = [lilac, Kit.grass, rose, Kit.honey][i % 4]
+        m.rod(p, p - V(0, 0, 0.08 * s), 0.015, nil, Kit.rope)
+        m.melt(0.008) { for a in 0..<7 { let d = a == 6 ? .zero : V(cos(Float(a) * 1.05), sin(Float(a) * 1.05), 0) * 0.1 * s; m.rod(p + d * 0.35 - V(0, 0, 0.05 * s), p + d * 0.7 - V(0, 0, 0.22 * s), 0.025 * s, nil, Kit.tone(Kit.grass, 0.85)); m.ball(p + d - V(0, 0, m.luck.any(0.26, 0.33) * s), V(0.047, 0.047, 0.1) * s, Kit.tone(mat, m.luck.any(0.8, 1.15))) } }
+        m.ring(p - V(0, 0, 0.1 * s), 0.05 * s, 0.022 * s, Kit.rope)
+    }
+    /// A raised bed of herbs along x.
+    private static func bed(_ m: Model, _ p: V, turn: Float, _ w: Float, _ d: Float, _ kinds: [Int], _ t: Int) {
+        m.put(p, z: turn) {
+            m.box(V(0, 0, 0.07), V(w, d, 0.07), Kit.tone(Kit.earth, 0.62), rough: 0.02)
+            if t == 0 { for e: Float in [-1, 1] { log(m, V(-w - 0.06, e * d, 0.08), V(w + 0.06, e * d, 0.08), 0.06); m.rod(V(e * w, -d, 0.08), V(e * w, d, 0.08), 0.055, nil, Kit.wood) } } else {
+                let n = 4; for e: Float in [-1, 1] { for i in 0..<n { m.box(V(-w + 2 * w * (Float(i) + 0.5) / Float(n), e * d, 0.08), V(w / Float(n) - 0.004, 0.055, 0.08), Kit.tone(kits[t].stone, m.luck.any(0.88, 1.1)), r: 0.035, rough: 0.008) }; m.box(V(e * (w + 0.03), 0, 0.08), V(0.055, d + 0.05, 0.085), Kit.tone(kits[t].stone, m.luck.any(0.92, 1.08)), r: 0.035, rough: 0.008) }
+                if t == 3 { for e: Float in [-1, 1] { for g: Float in [-1, 1] { m.ball(V(e * (w + 0.03), g * d, 0.19), 0.05, Kit.gold) } } }
+            }
+            for (i, k) in kinds.enumerated() {
+                let o = V(-w + 2 * w * (Float(i) + 0.5) / Float(kinds.count), 0, 0.12)
+                switch k {
+                case 0: for a in 0..<6 { let q = Float(a) * 1.05; m.put(o, z: q * 180 / .pi) { m.put(V(0.085, 0, 0.05), y: -35) { m.ball(.zero, V(0.085, 0.075, 0.03), Kit.tone(Kit.grass, m.luck.any(0.9, 1.15))) } } }; m.ball(o + V(0, 0, 0.09), V(0.08, 0.08, 0.075), Mat(color: rgb(0xB9DC6A), stuff: .leaf))
+                case 1: for a in 0..<7 { let q = Float(a) * 0.9, d = V(cos(q), sin(q), 0) * (a == 0 ? 0 : 0.1), up = m.luck.any(0.17, 0.24); m.rod(o + d * 0.4, o + d + V(0, 0, up), 0.018, nil, Kit.grass); m.rod(o + d + V(0, 0, up), o + d * 1.15 + V(0, 0, up + 0.15), 0.045, 0.018, Kit.tone(lilac, m.luck.any(0.85, 1.15))) }
+                default: for a in 0..<4 { let q = Float(a) * 1.57 + 0.5; bloom(m, o + V(cos(q), sin(q), 0) * 0.085, petals[k == 2 ? 1 : 3], m.luck.any(1.3, 1.75)) }
+                }
+            }
+        }
+    }
+    /// The kettle over its fire; what boils in it glows.
+    private static func kettle(_ m: Model, _ p: V, _ s: Float, _ t: Int) {
+        let k = kits[t], up: Float = 0.5
+        m.put(p, scale: s) {
+            for i in 0..<9 { let a = Float(i) * 0.698; rock(m, V(cos(a), sin(a), 0) * 0.36, 0.09, t == 0 ? Kit.dark : k.stone) }
+            for i in 0..<3 { let a = Float(i) * 2.09 + 0.4, d = V(cos(a), sin(a), 0); m.rod(d * 0.3 + V(0, 0, 0.05), V(0, 0, 0.13), 0.05, nil, Kit.oak); m.rod(d * 0.3, d * 0.2 + V(0, 0, up), 0.035, nil, Kit.iron) }
+            m.melt(0.05) { for i in 0..<6 { let a = Float(i) * 1.05 + 0.2, d = V(cos(a), sin(a), 0); m.rod(d * 0.14 + V(0, 0, 0.08), d * 0.2 + V(0, 0, 0.32), 0.06, 0.012, i % 2 == 0 ? flame : fire) } }
+            m.lathe(V(0, 0, 0.24), [SIMD2(0, 0), SIMD2(0.16, 0), SIMD2(0.29, 0.1), SIMD2(0.32, 0.22), SIMD2(0.27, 0.36), SIMD2(0.31, 0.42), SIMD2(0, 0.42)], Kit.tone(Kit.iron, 0.85), r: 0.03)
+            m.ring(V(0, 0, 0.66), 0.3, 0.045, t < 2 ? Kit.iron : k.band)
+            for e: Float in [-1, 1] { m.put(V(e * 0.33, 0, 0.52), y: 90) { m.ring(.zero, 0.06, 0.022, t < 2 ? Kit.iron : k.band) } }
+            m.melt(0.04) { m.ball(V(0, 0, 0.67), V(0.27, 0.27, 0.06), brew); for (x, y, r) in [(-0.1, 0.06, 0.085), (0.11, 0.1, 0.065), (0.04, -0.1, 0.09)] as [(Float, Float, Float)] { m.ball(V(x, y, 0.72), r, foam) }; m.rod(V(0.12, 0.28, 0.66), V(0.13, 0.33, 0.5), 0.04, 0.03, brew) }
+            for (x, z, r) in [(-0.1, 0.92, 0.06), (0.08, 1.04, 0.045), (-0.02, 1.18, 0.035)] as [(Float, Float, Float)] { m.ball(V(x, 0, z), r, foam) }
+            m.rod(V(-0.1, -0.05, 0.66), V(-0.34, -0.12, 1.06), 0.03, nil, Kit.pale); m.ball(V(-0.35, -0.12, 1.08), 0.045, k.tip)
+            m.lamps.append(Lamp(at: m.place(V(0, 0.05, 1.0)), color: V(1.3, 4.2, 0.6), reach: 1.5)); m.lamps.append(Lamp(at: m.place(V(0, 0.45, 0.2)), color: V(2.2, 1, 0.3), reach: 0.8))
+        }
+    }
+    /// Leaves that press against the glass from inside.
+    private static func thicket(_ m: Model, _ n: Int, _ spot: (Float) -> V) { for i in 0..<n { m.ball(spot(Float(i) / Float(n)) + V(0, 0, m.luck.any(0, 0.13)), V(0.12, 0.12, 0.15) * m.luck.any(0.8, 1.2), i % 4 == 3 ? rose : Kit.tone(leaves, m.luck.any(0.8, 1.2))) } }
+    private static func glasshouse(_ m: Model, _ p: V, _ t: Int) {
+        let k = kits[t]
+        if t == 1 {
+            // A low frame with sloping panes
+            m.put(p, z: 45) {
+                m.slab(.zero, [SIMD2(-0.42, 0), SIMD2(0.42, 0), SIMD2(0.42, 0.2), SIMD2(-0.42, 0.46)], 0.36, Kit.wood, r: 0.03)
+                m.put(V(0, 0, 0.34), y: 17.2) { for y: Float in [-0.17, 0.17] { m.box(V(0, y, 0), V(0.38, 0.15, 0.025), glass); for i in 0..<3 { m.ball(V(-0.24 + Float(i) * 0.24, y, 0.005), V(0.085, 0.085, 0.035), leaves) } }; for y: Float in [-0.35, 0, 0.35] { m.rod(V(-0.44, y, 0.02), V(0.44, y, 0.02), 0.035, nil, Kit.pale) }; for x: Float in [-0.43, 0.43] { m.rod(V(x, -0.35, 0.02), V(x, 0.35, 0.02), 0.035, nil, Kit.pale) } }
+            }
+        } else if t == 2 {
+            m.put(p, z: 45) {
+                let w: Float = 0.4, l: Float = 0.44, a: Float = 0.16, b: Float = 0.6, c: Float = 0.98, bar = copper
+                masonry(m, .zero, w + 0.05, l + 0.05, a, rows: 1, k.stone, wide: 0.24)
+                m.box(V(0, 0, (a + b) / 2), V(w, l, (b - a) / 2), glass, r: 0.01); m.slab(V(0, 0, b), [SIMD2(-w, 0), SIMD2(w, 0), SIMD2(0, c - b)], l, glass)
+                thicket(m, 5) { V(w - 0.05, -l + 0.1 + ($0 + 0.1) * (2 * l - 0.1), a + 0.08) }; thicket(m, 5) { V(-w + 0.1 + ($0 + 0.1) * (2 * w - 0.1), l - 0.05, a + 0.08) }
+                for y in [-l, 0, l] { for e: Float in [-1, 1] { m.rod(V(e * w, y, a), V(e * w, y, b), 0.035, nil, bar); m.rod(V(e * w, y, b), V(0, y, c), 0.035, nil, bar) } }
+                for e: Float in [-1, 1] { m.rod(V(e * w, -l, b), V(e * w, l, b), 0.04, nil, bar); m.rod(V(-w, e * l, b), V(w, e * l, b), 0.035, nil, bar) }
+                m.rod(V(0, l, a), V(0, l, c), 0.03, nil, bar); m.rod(V(0, -l - 0.04, c + 0.02), V(0, l + 0.04, c + 0.02), 0.05, nil, bar); for e: Float in [-1, 1] { m.ball(V(0, e * (l + 0.05), c + 0.03), 0.07, Kit.gold) }
+            }
+        } else {
+            let r: Float = 0.54, a: Float = 0.18, b: Float = 0.62, d: Float = 0.56, n = 10
+            round(m, p, r + 0.02, a, rows: 1, t)
+            m.lathe(p + V(0, 0, a), [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, b - a), SIMD2(0, b - a)], glass); m.ball(p + V(0, 0, b), V(r, r, d), glass)
+            thicket(m, 15) { p + V(cos($0 * 2 * .pi), sin($0 * 2 * .pi), 0) * (r - 0.035) + V(0, 0, a + 0.1) }
+            for i in 0..<n { let q = (Float(i) + 0.5) * 2 * .pi / Float(n), o = V(cos(q), sin(q), 0) * (r + 0.01); m.rod(p + o + V(0, 0, a), p + o + V(0, 0, b), 0.032, nil, Kit.gold); m.melt(0.01) { for j in 0..<6 { let f = Float(j) * .pi / 12, g = Float(j + 1) * .pi / 12; m.rod(p + o * cos(f) + V(0, 0, b + d * sin(f)), p + o * cos(g) + V(0, 0, b + d * sin(g)), 0.03, nil, Kit.gold) } } }
+            for z in [a + 0.01, b] { m.ring(p + V(0, 0, z), r + 0.01, 0.045, Kit.gold) }
+            m.lathe(p + V(0, 0, b + d - 0.03), [SIMD2(0, 0), SIMD2(0.16, 0), SIMD2(0.11, 0.08), SIMD2(0, 0.08)], blue); m.ball(p + V(0, 0, b + d + 0.12), 0.085, Kit.gold)
+        }
+    }
+
+    /// A round crooked hut; its walls, its bent roof and its glasshouse grow finer.
+    static func hut(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), k = kits[t], c = V(-0.3, -0.5, 0), r: Float = [0.68, 0.74, 0.76, 0.76][t], wall: Float = [0.86, 0.92, 0.98, 1.02][t], high: Float = [1.15, 1.3, 1.45, 1.6][t], wide = r + 0.3
+        Kit.yard(m, 3, lawn)
+        front(m, V(1.5, 1.5, 0)) {
+            // A path of flat stones to the door
+            for (x, y) in [(-0.28, 0.5), (-0.16, 0.8), (-0.02, 1.1), (0.0, 1.42)] as [(Float, Float)] { m.put(V(x, y, 0.03), z: m.luck.any(0, 90)) { m.ball(.zero, V(0.19, 0.15, 0.05), Kit.tone(t == 0 ? Kit.pale : k.stone, m.luck.any(0.9, 1.08)), rough: 0.015) } }
+            if t == 3 { let p = c + V(-0.72, -0.05, 0); round(m, p, 0.36, 1.5, rows: 6, t); m.ring(p + V(0, 0, 1.5), 0.4, 0.05, Kit.gold); m.put(p, z: 10) { window(m, V(0, 0.38, 1.02), 0.09, 0.3, frame: deep) }; crook(m, p + V(0, 0, 1.53), 0.56, 0.85, rows: 5, blue, trim: deep, tip: Kit.gold, bend: -0.2) }
+            round(m, c, r, wall, rows: 4, t)
+            if t == 1 { for a: Float in [-75, -28, 28, 75] { m.put(c, z: a) { m.rod(V(0, r + 0.05, 0), V(0, r + 0.07, wall), 0.07, nil, Kit.wood) } } }
+            crook(m, c + V(0, 0, wall), wide, high, rows: [5, 6, 7, 8][t], k.roof, trim: k.trim, tip: t == 2 ? patina : k.tip, bend: [0.34, 0.4, 0.42, 0.4][t])
+            // The chimney
+            if t > 0 { let p = c + V(0.66, 0.12, wall + 0.2); for i in 0..<4 { m.put(p + V(Float(i % 2) * 0.03, 0, Float(i) * 0.2), z: Float(i) * 9) { m.box(V(0, 0, 0.1), V(0.14, 0.14, 0.1), Kit.tone(k.stone, m.luck.any(0.88, 1.08)), r: 0.04, rough: 0.01) } }; m.lathe(p + V(0.02, 0, 0.8), [SIMD2(0, 0), SIMD2(0.19, 0), SIMD2(0.21, 0.08), SIMD2(0, 0.08)], t == 1 ? Kit.iron : k.band, r: 0.03) }
+            // The door and the windows
+            m.put(c, z: -3) {
+                m.slab(V(0, r, 0), arch(0.33, 0.78), 0.12, t == 0 ? Kit.oak : k.trim, r: 0.04); m.melt(0.004) { m.slab(V(0, r + 0.06, 0.02), arch(0.24, 0.66), 0.1, Kit.tone(Kit.wood, 1.1)); for x: Float in [-0.08, 0.08] { m.box(V(x, r + 0.16, 0.33), V(0.008, 0.02, 0.34), Kit.oak, r: 0.003, cut: true) } }
+                m.put(V(0, r + 0.16, 0.44), x: -90) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.085, 0), SIMD2(0.085, 0.015), SIMD2(0, 0.015)], pane); m.ring(V(0, 0, 0.01), 0.09, 0.025, t == 0 ? Kit.rope : k.band) }
+                m.ball(V(0.16, r + 0.18, 0.28), 0.04, Kit.gold); m.box(V(0, r + 0.24, 0.035), V(0.3, 0.13, 0.05), t == 0 ? Kit.pale : k.stone, r: 0.03, rough: 0.008)
+            }
+            for a: Float in [-52, 48] { m.put(c, z: a) { window(m, V(0, r + 0.06, 0.34), 0.12, 0.34, frame: t == 0 ? Kit.oak : k.trim) } }
+            // Herbs under the eaves
+            for (i, a) in ([-76, -27, 24, 72] as [Float]).enumerated() { m.put(c, z: a) { bundle(m, V(0, wide - 0.05, wall - 0.02), 1.0, i) } }
+            if t < 2 {
+                let a = V(0.72, 0.0, 0.92), b = V(1.58, 0.0, 0.92)
+                for p in [a, b] { m.rod(V(p.x, p.y, 0), p + V(0, 0, 0.07), 0.055, nil, k.post); m.ball(p + V(0, 0, 0.09), 0.065, k.tip) }; m.rod(a, b, 0.04, nil, Kit.pale); for i in 0..<3 { bundle(m, V(0.93 + Float(i) * 0.22, 0.02, 0.9), 1.25, i + 1) }
+            }
+            if t > 0 { glasshouse(m, V(t == 1 ? 1.15 : 1.14, t == 1 ? 0.42 : 0.1, 0), t) }
+            bed(m, V(-1.3, 0.4, 0), turn: 45, 0.36, 0.17, [0, 1, 0], t); bed(m, V(-0.66, 1.04, 0), turn: 45, 0.36, 0.17, [2, 0, 3], t)
+            kettle(m, V(0.52, 1.0, 0.02), 0.92, t)
+            // The clan's cloth on a pole
+            let p = V(-1.5, 0.08, 0); m.rod(p, p + V(0, 0, 1.3), 0.045, 0.035, k.post); m.ball(p + V(0, 0, 1.34), 0.07, k.tip); banner(m, p + V(0, 0.03, 1.2), 0.17, 0.5, foe)
         }
         return m
     }
