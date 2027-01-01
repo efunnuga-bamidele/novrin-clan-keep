@@ -20,7 +20,7 @@ import SwiftUI
         }.image
     }
     static func troop(_ t: Troop) -> CGImage { keep("t \(t)") { TroopArt.picture(t, .stand, isFoe: false, scale: 3, isNight: false).image } }
-    static func help(_ h: Help) -> CGImage { keep("h \(h)") { Picture.draw(CGRect(x: -20, y: -4, width: 40, height: 42), scale: 3, isNight: false) { TroopArt.draw($0, h) }.image } }
+    static func help(_ h: Help) -> CGImage { keep("h \(h)") { TroopArt.picture(h, scale: 3, isNight: false).image } }
     /// A whole village from above.
     static func village(_ b: Base, _ land: Land, isLight: Bool, key: String, width: Double = 520) -> CGImage {
         keep("v \(key) \(land) \(isLight) \(width)") {

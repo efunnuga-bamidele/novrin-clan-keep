@@ -158,6 +158,7 @@ enum TroopArt {
         }
     }
 
+    static func picture(_ h: Help, scale: Double, isNight: Bool) -> Picture { Art.picture("help.\(h)", scale: scale, isNight: isNight) ?? Picture.draw(CGRect(x: -20, y: -4, width: 40, height: 42), scale: scale, isNight: isNight) { draw($0, h) } }
     /// The three helps, for buttons.
     static func draw(_ g: Pen, _ h: Help) {
         switch h {
