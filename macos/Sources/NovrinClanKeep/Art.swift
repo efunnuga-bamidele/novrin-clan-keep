@@ -74,7 +74,8 @@ enum Art {
             guard green > 0 || plot > 0 || dark > 0, c[i + 3] > 0 else { continue }
             var a = Double(c[i + 3]) / 255, k = SIMD3(Double(c[i]), Double(c[i + 1]), Double(c[i + 2])) / 255
             let shine = light(i) / a / (green > 0.5 ? grass : soil)
-            if green > 0 { k += (field * min(1.22, shine) - k / a) * green * a }
+            // A little more light and shade than on the field, or the mound of a cellar could not be told from it
+            if green > 0 { k += (field * min(1.26, 1.05 * pow(shine, 1.4)) - k / a) * green * a }
             if plot > 0 {
                 // The plot is a little higher than the field
                 let g = Iso.ground(CGPoint(x: (Double(x) + 0.5 - Double(s.ax)) / scale, y: (Double(s.h - y) - 0.5 - Double(s.ay)) / scale - 2)), f = min(1, max(0, (min(g.x, g.y, side - g.x, side - g.y) - 0.08) / 0.36)), gone = (1 - f * f * (3 - 2 * f)) * plot
