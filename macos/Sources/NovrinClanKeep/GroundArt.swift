@@ -50,6 +50,22 @@ enum GroundArt {
             let path = CGMutablePath(); path.addLines(between: [Iso.point(3, 3), Iso.point(29, 3), Iso.point(29, 29), Iso.point(3, 29)]); path.closeSubpath()
             g.c.addPath(path); g.c.setFillColor(g.color(k.field, 0.75)); g.c.setStrokeColor(g.color(k.field, 0.75)); g.c.setLineWidth(26); g.c.setLineJoin(.round); g.c.drawPath(using: .fillStroke)
             for _ in 0..<420 { let x = any(3, 29), y = any(3, 29), w = any(8, 44); g.oval(Iso.point(x, y), w, w * 0.42, d.below(2) == 0 ? k.spot : k.field * 1.06, 0.2) }
+            // Small paired strokes give the meadow a finer surface at high zoom.
+            let shade = k.spot * 0.78, shine = k.field * 1.13
+            for _ in 0..<650 {
+                let x = any(3, 29), y = any(3, 29), s = any(0.035, 0.095)
+                g.line([Iso.point(x, y), Iso.point(x + s, y)], shade, 1.3, 0.38)
+                g.line([Iso.point(x + 0.02, y + 0.05), Iso.point(x + s, y + 0.05)], shine, 1.1, 0.36)
+            }
+            // A broken line of pale stones marks the edge of the settled land.
+            for n in 0..<104 {
+                let t = Double(n % 26) + 3.5
+                let x = n / 26 == 0 ? t : n / 26 == 1 ? 28.8 : n / 26 == 2 ? t : 3.2
+                let y = n / 26 == 0 ? 3.2 : n / 26 == 1 ? t : n / 26 == 2 ? 28.8 : t
+                let p = Iso.point(x, y)
+                g.oval(CGPoint(x: p.x + 1, y: p.y - 1), 5, 2.3, shade, 0.36)
+                g.oval(p, 4, 1.8, shine, 0.45)
+            }
             g.c.restoreGState()
         }
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Weekly festivals with persistent raid, star and defence objectives and claimable gifts.
+- More detailed terrain and stone markers around the village.
+
 ## 0.1.0
 
 First version, for Macs with Apple silicon and macOS 14 or later.

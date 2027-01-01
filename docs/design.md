@@ -93,6 +93,10 @@ The raiders' plan is worked out when they come, and then watched like a replay; 
 
 ## Building up
 
+### Weekly festivals
+
+The Festival page rotates its name each Monday at 00:00 UTC. Objectives count completed raids, new campaign stars and held defences since the first time the game opens that week. Each gift can be collected once. Progress and claims are saved with the village; older saves start a fresh festival when opened. Festivals do not require a connection.
+
 - A new building stands at once. Only raising it takes time: from a few seconds to two and a half minutes, by two crews at the same time, and it can be set to "none". A building goes on working while it is raised.
 - Buildings cannot be sold or lost, only moved, for nothing, at any time.
 - Quarries and hives also bring something while the game is closed, until the stores are full, for at most eight hours. A Mac clock that was set back or far forward does no harm.

@@ -7,6 +7,7 @@ struct RootView: View {
     private static let sections = [
         AppSection("village", "Village", emblem: .keep, palette: .teal), AppSection("raids", "Raids", emblem: .raids, palette: .orange),
         AppSection("battles", "Battles", emblem: .battles, palette: .blue), AppSection("learn", "How to Play", emblem: .learn, palette: .pink),
+        AppSection("festivals", "Festival", emblem: .keep, palette: .orange),
         AppSection("settings", "Settings", emblem: .settings, palette: .violet, atBottom: true),
     ]
     var body: some View {
@@ -15,6 +16,7 @@ struct RootView: View {
                 switch id {
                 case "raids": RaidsPage(model: model)
                 case "battles": BattlesPage(model: model)
+                case "festivals": FestivalPage(model: model)
                 case "learn": LearnPage(model: model)
                 case "settings": SettingsPage(model: model)
                 default: VillagePage(model: model)

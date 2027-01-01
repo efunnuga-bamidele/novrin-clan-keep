@@ -6,7 +6,7 @@ typealias Settings = KeepCore.Settings
 
 /// Everything the window shows and every step that can be taken in it.
 @MainActor @Observable final class AppModel {
-    enum Page: String { case village, raids, battles, learn, settings }
+    enum Page: String { case village, raids, battles, festivals, learn, settings }
     enum Panel: Equatable { case build, army, smithy }
     enum Hand: Equatable { case placing(Kind), moving(Int) }
     struct Plan: Equatable {
@@ -228,12 +228,19 @@ typealias Settings = KeepCore.Settings
         if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
     }
     private func passTime() {
+        if realm.syncFestival(at: now()) { saveSoon() }
         let p = realm.pass(to: now())
         if !p.done.isEmpty { done(p.done) }
         // What the quarries bring is worked out from the time anyway, so it need not be written every second
         if p.stone + p.honey > 0 { isUnsaved = true }
         if !p.done.isEmpty { saveSoon() }
         if !realm.jobs.isEmpty || !p.done.isEmpty, isVillageShown { refresh() }
+    }
+    func claimFestival(_ index: Int) {
+        if realm.syncFestival(at: now()) { saveSoon() }
+        guard realm.claimFestival(index) else { return }
+        saveSoon()
+        say("Festival reward collected.", .done)
     }
     private func done(_ what: [Realm.Job.What]) {
         plan?.follow(realm.base)

@@ -19,6 +19,8 @@ public struct Realm: Codable, Equatable, Sendable {
     public private(set) var raid: Raid?
     /// Counts battles, so each has its own number.
     public private(set) var battles = 0
+    /// Optional so villages saved before festivals remain readable.
+    public private(set) var festival: Festival?
     /// Seconds since 1970, when time was last added up.
     private var seen: Double?
     /// Seconds of play until raiders come, their strength in hundredths, and how often the village held and fell.
@@ -38,6 +40,37 @@ public struct Realm: Codable, Equatable, Sendable {
     }
 
     public static let crews = 2, mostAway = 8 * 3600.0, wallPrice = Kind.wall.price(1).stone, most = 1_000_000_000
+
+    public struct Festival: Codable, Equatable, Sendable {
+        public let week: Int, startingStars: Int, startingHolds: Int
+        public fileprivate(set) var raids = 0
+        public fileprivate(set) var claimed: Set<Int> = []
+        public var name: String { ["Harvest Fair", "Lantern Week", "Highland Gathering", "Spring Revel"][week % 4] }
+        public static let goals = [3, 2, 1]
+        public static let titles = ["Return from raids", "Earn new stars", "Hold the Keep"]
+        public static let rewards = [Purse(stone: 120, honey: 80), Purse(stone: 180, honey: 100), Purse(stone: 220, honey: 140)]
+    }
+
+    /// Weeks start on Monday in UTC. Progress starts when this version first opens the week.
+    @discardableResult public mutating func syncFestival(at time: Double) -> Bool {
+        guard time.isFinite, time >= 0, time < 4_000_000_000 else { return false }
+        let week = (Int(time / 86400) + 3) / 7
+        guard festival?.week != week else { return false }
+        festival = Festival(week: week, startingStars: allStars, startingHolds: held)
+        return true
+    }
+    public func festivalProgress(_ index: Int) -> Int {
+        guard let f = festival, Festival.goals.indices.contains(index) else { return 0 }
+        let values = [f.raids, max(0, allStars - f.startingStars), max(0, held - f.startingHolds)]
+        return min(Festival.goals[index], values[index])
+    }
+    @discardableResult public mutating func claimFestival(_ index: Int) -> Bool {
+        guard var f = festival, Festival.goals.indices.contains(index), !f.claimed.contains(index), festivalProgress(index) >= Festival.goals[index] else { return false }
+        let gift = Festival.rewards[index]
+        giveBack(stone: gift.stone, honey: gift.honey)
+        f.claimed.insert(index); festival = f
+        return true
+    }
 
     /// A new village.
     public init() {
@@ -290,6 +323,7 @@ public struct Realm: Codable, Equatable, Sendable {
     public mutating func settle(_ battle: Battle) -> Report? {
         guard let r = raid, r.target != .home, battle.isOver, battle.setup == r.replay.setup else { return nil }
         raid = nil
+        if var f = festival { f.raids = min(Festival.goals[0], f.raids + 1); festival = f }
         let o = battle.outcome
         var report = Report(id: r.id, target: r.target, outcome: o)
         report.home = battle.home
@@ -372,6 +406,11 @@ public struct Realm: Codable, Equatable, Sendable {
 
     public var isSound: Bool {
         func isTime(_ t: Double) -> Bool { t.isFinite && (0...1e6).contains(t) }
+        if let f = festival {
+            guard (0...6000).contains(f.week), (0...Self.most).contains(f.startingStars),
+                  (0...Self.most).contains(f.startingHolds), (0...Festival.goals[0]).contains(f.raids),
+                  f.claimed.allSatisfy({ Festival.goals.indices.contains($0) }) else { return false }
+        }
         let ids = Set(base.buildings.map(\.id))
         guard base.isSound, base.isAllowed(keep: level), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
               stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,

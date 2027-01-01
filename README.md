@@ -7,6 +7,7 @@ A strategy game for the Mac. Build a village, train troops, raid the villages of
 - **Thirty villages to raid** in five lands, each made by hand, and villages without end: the same number gives the same village on every Mac.
 - **See every battle again**, at one, two or four times the speed, from any moment.
 - **Raiders come to you**, now and then, only while you play. You may send them away.
+- **Weekly festivals** offer three objectives for raids, new stars and successful defences. Collect each gift once before the next Monday UTC.
 - **Fair:** no advertising, no purchases, no account. Raising a building takes seconds or a few minutes, or no time at all if you like. Nothing is ever lost because you were away.
 - **For everybody:** mouse, trackpad or keyboard alone, VoiceOver, day and evening, and four short lessons.
 
