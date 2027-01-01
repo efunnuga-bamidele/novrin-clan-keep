@@ -440,7 +440,7 @@ enum Economy {
 
     /// Tents round a fire: one, two, three, and a great pavilion.
     static func green(_ t: Int, _ foe: Bool) -> Model {
-        let m = Model(), k = kits[t], clan = Kit.cloth(foe)
+        let m = Model(), clan = Kit.cloth(foe)
         Kit.yard(m, 3, lawn)
         let at = [V(1.95, 2.1, 0.05), V(1.9, 2.05, 0.05), V(1.95, 1.95, 0.05), V(2.3, 2.3, 0.05)][t]
         m.melt(0.1, rough: 0.02) { m.ball(at, V(1, 1, 0) * min(0.78, 2.84 - at.x) + V(0, 0, 0.04), Kit.earth); m.ball(V(1.5, 1.5, 0.05), V(0.95, 0.95, 0.035), Kit.earth) }

@@ -22,7 +22,7 @@ struct VillagePage: View {
             .overlay(alignment: .bottomLeading) { if model.panel == nil { ZoomButtons(field: model.field).padding(12) } }
             .overlay(alignment: .topLeading) {
                 if model.panel == nil && !isAsked {
-                    NamePlaque(land: "THE FELLS", name: "Birch Vale", line: model.hover ?? "Clan village · Keep level \(r.level)", level: r.level).padding(12).allowsHitTesting(false)
+                    NamePlaque(land: "HOME", name: "Birch Vale", line: model.hover ?? "Clan village · Keep level \(r.level)", level: r.level).padding(12).allowsHitTesting(false)
                 }
             }
             .overlay(alignment: .topTrailing) {

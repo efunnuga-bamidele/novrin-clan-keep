@@ -248,6 +248,8 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         var pace: Int
         var splash = 0, flight = 0
     }
+    /// Steps from one blow to the next.
+    public var beat: Int { arms.every }
     var arms: Arms {
         switch self {
         case .spear: Arms(health: 72, harm: 13, every: 20, reach: 1100, pace: 85)
