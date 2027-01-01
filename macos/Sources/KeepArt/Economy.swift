@@ -5,10 +5,12 @@ import simd
 enum Economy {
     static var all: [Look] {
         func set(_ kind: String, _ n: Int, _ up: [Int], _ model: @escaping (Int) -> Model) -> [Look] { up.enumerated().map { t, u in Look("\(kind)\(t)", squares: n, up: u) { model(t) } } }
+        func clan(_ kind: String, _ up: [Int], _ model: @escaping (Int, Bool) -> Model) -> [Look] { up.enumerated().flatMap { t, u in [Look("\(kind)\(t)", squares: 3, up: u) { model(t, false) }, Look("\(kind)\(t).foe", squares: 3, up: u) { model(t, true) }] } }
         return set("quarry", 2, [80, 80, 90, 100], quarry) + set("hive", 2, [60, 60, 60, 90], hive)
             + set("stoneyard", 3, [70, 80, 90, 130], stoneyard)
             + set("cellar", 3, [70, 75, 110, 140], cellar)
             + set("green", 3, [70, 80, 90, 110]) { green($0, false) } + set("green", 3, [70, 80, 90, 110]) { green($0, true) }.map { Look("\($0.name).foe", squares: 3, up: 110, model: $0.model) }
+            + clan("drill", [75, 85, 105, 145], drill)
             + [(keep0, 90), (keep1, 120), (keep2, 145), (keep3, 190)].enumerated().flatMap { t, k in [Look("keep\(t)", squares: 4, up: k.1) { k.0(false) }, Look("keep\(t).foe", squares: 4, up: k.1) { k.0(true) }] }
     }
 
@@ -465,6 +467,103 @@ enum Economy {
             for i in 0..<3 { let a = Float(i) * 2.094 + 0.5, d = V(cos(a), sin(a), 0); m.rod(at + d * 0.42, at + V(0, 0, 1.0) - d * 0.05, 0.026, nil, Kit.oak) }
             m.rod(at + V(0, 0, 0.95), at + V(0, 0, 0.76), 0.012, nil, Kit.iron); m.lathe(at + V(0, 0, 0.5), [SIMD2(0, 0), SIMD2(0.12, 0), SIMD2(0.19, 0.1), SIMD2(0.16, 0.24), SIMD2(0, 0.24)], t == 2 ? copper : Kit.iron, r: 0.03)
         }
+        return m
+    }
+
+    // MARK: The drill yard
+
+    private static let sand = Mat(color: rgb(0xEBCB8C), stuff: .earth, shine: 0)
+    /// A long house, its door in the wall that looks to y; p: the middle of its foot.
+    private static func hall(_ m: Model, _ p: V, _ hx: Float, _ hy: Float, _ high: Float, _ rise: Float, _ t: Int, door: Float, windows: [Float]) {
+        let k = kits[t]
+        m.put(p) {
+            switch t {
+            case 0:
+                m.box(V(0, 0, high / 2), V(hx * 0.95, hy * 0.95, high / 2), Kit.tone(Kit.oak, 0.6))
+                let n = Int(hx / 0.085), q = Int(hy / 0.085)
+                for i in 0..<n { let x = -hx + 2 * hx * (Float(i) + 0.5) / Float(n); m.rod(V(x, hy, 0), V(x, hy, high), 0.088, nil, Kit.tone(Kit.wood, m.luck.any(0.85, 1.15))) }
+                for i in 0..<q { let y = -hy + 2 * hy * (Float(i) + 0.5) / Float(q); m.rod(V(hx, y, 0), V(hx, y, high), 0.088, nil, Kit.tone(Kit.wood, m.luck.any(0.85, 1.15))) }
+                for z in [high * 0.3, high * 0.84] { m.rod(V(-hx, hy + 0.08, z), V(hx + 0.08, hy + 0.08, z), 0.03, nil, Kit.rope); m.rod(V(hx + 0.08, hy + 0.08, z), V(hx + 0.08, -hy, z), 0.03, nil, Kit.rope) }
+            case 1:
+                masonry(m, .zero, hx, hy, high * 0.52, rows: 2, k.stone); m.box(V(0, 0, high * 0.75), V(hx * 0.97, hy * 0.97, high * 0.27), plaster)
+                for x in [-hx, -hx / 3, hx / 3, hx] { m.box(V(x, hy, high * 0.75), V(0.05, 0.05, high * 0.25), k.post) }; m.box(V(hx, 0, high * 0.75), V(0.05, 0.05, high * 0.25), k.post)
+                for z in [high * 0.53, high - 0.02] { m.box(V(0, hy, z), V(hx + 0.04, 0.06, 0.05), k.post); m.box(V(hx, 0, z), V(0.06, hy + 0.04, 0.05), k.post) }
+            default:
+                masonry(m, .zero, hx + 0.05, hy + 0.05, 0.16, rows: 1, t == 3 ? Kit.stone : Kit.dark); masonry(m, V(0, 0, 0.14), hx, hy, high - 0.14, rows: 4, k.stone); m.box(V(0, 0, high), V(hx + 0.05, hy + 0.05, 0.04), t == 3 ? Kit.gold : k.trim)
+            }
+            m.put(V(hx, 0, high), z: -90) { m.slab(V(0, -0.05, -0.02), [SIMD2(-hy, 0), SIMD2(hy, 0), SIMD2(0, rise)], 0.05, t == 0 ? Kit.pale : plaster); if t > 0 { window(m, V(0, 0, 0.08), 0.08, 0.2, frame: k.post) } else { m.box(V(0, 0.02, rise * 0.45), V(0.04, 0.04, rise * 0.45), Kit.oak) } }
+            m.put(V(0, 0, high + rise + 0.05), z: 90) { gable(m, .zero, hy + 0.1, rise * (hy + 0.1) / hy, hx + 0.1, rows: 4, k.roof, trim: k.trim, thick: t == 0 ? 0.05 : 0.032, edge: 0.07) }
+            for e: Float in [-1, 1] { m.ball(V(e * (hx + 0.12), 0, high + rise + 0.15), t == 0 ? 0.07 : 0.09, k.tip) }
+            if t == 0 { m.put(V(door, hy + 0.08, 0)) { m.slab(.zero, [SIMD2(-0.24, 0), SIMD2(0.24, 0), SIMD2(0.24, 0.62), SIMD2(-0.24, 0.62)], 0.04, hole); for e: Float in [-1, 1] { m.rod(V(e * 0.27, 0.02, 0), V(e * 0.27, 0.02, 0.68), 0.05, nil, Kit.pale) }; m.rod(V(-0.35, 0.02, 0.68), V(0.35, 0.02, 0.68), 0.055, nil, Kit.pale); for i in 0..<3 { m.box(V(-0.15 + Float(i) * 0.11, 0.06, 0.3), V(0.053, 0.025, 0.29), Kit.tone(Kit.pale, m.luck.any(0.8, 1))) }; m.box(V(-0.04, 0.09, 0.42), V(0.17, 0.02, 0.035), Kit.oak) } }
+            else { gate(m, V(door, hy, 0), 0.22, 0.6, k.stone) }
+            for x in windows { window(m, V(x, hy + 0.02, high * 0.46), 0.1, 0.27, frame: k.post) }
+        }
+    }
+    /// A man of straw on a post, with a pot for a helmet.
+    private static func dummy(_ m: Model, _ p: V, turn: Float, _ s: Float, _ t: Int, _ foe: Bool) {
+        let k = kits[t], sack = Mat(color: rgb(0xF0D9A4), stuff: .cloth)
+        m.put(p, z: turn, scale: s) {
+            m.ball(V(0, 0, 0.02), V(0.2, 0.2, 0.06), Kit.tone(sand, 0.85)); m.rod(.zero, V(0, 0, 0.5), 0.055, nil, Kit.oak); m.rod(V(-0.5, 0, 0.78), V(0.5, 0, 0.78), 0.045, nil, Kit.oak)
+            m.melt(0.05) { m.ball(V(0, 0, 0.62), V(0.23, 0.19, 0.27), Kit.straw); m.ball(V(0, 0, 0.42), V(0.2, 0.17, 0.1), Kit.straw); m.rod(V(-0.4, 0, 0.78), V(0.4, 0, 0.78), 0.1, nil, Kit.straw) }
+            for i in 0..<14 { let a = Float(i) * 0.449, d = V(cos(a) * 0.2, sin(a) * 0.17, 0); m.rod(d * 0.9 + V(0, 0, 0.44), d * 1.35 + V(0, 0, 0.24 + m.luck.any(-0.03, 0.03)), 0.035, 0.015, Kit.tone(Kit.straw, m.luck.any(0.85, 1.15))) }
+            for e: Float in [-1, 1] { for i in 0..<6 { let a = Float(i) * 1.047; m.rod(V(e * 0.38, cos(a) * 0.05, 0.78 + sin(a) * 0.05), V(e * 0.57, cos(a) * 0.12, 0.78 + sin(a) * 0.12), 0.035, 0.014, Kit.tone(Kit.straw, m.luck.any(0.85, 1.15))) }; m.put(V(e * 0.37, 0, 0.78), y: 90) { m.ring(.zero, 0.1, 0.028, Kit.rope) } }
+            m.put(V(0, 0, 0.47)) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.235, 0), SIMD2(0.24, 0.1), SIMD2(0, 0.1)], Kit.cloth(foe), r: 0.03) }
+            m.put(V(0, 0.2, 0.68), x: -84) { for (r, mat) in [(0.13, bone), (0.085, Kit.cloth(foe)), (0.04, Kit.gold)] as [(Float, Mat)] { m.lathe(V(0, 0, 0.03 - r * 0.25), [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, 0.03), SIMD2(0, 0.03)], mat, r: 0.01) } }
+            m.ball(V(0, 0, 1.06), V(0.18, 0.17, 0.19), sack); for e: Float in [-1, 1] { m.ball(V(e * 0.065, 0.165, 1.06), V(0.026, 0.02, 0.036), hole) }; m.rod(V(-0.05, 0.17, 0.97), V(0.05, 0.17, 0.97), 0.012, nil, hole); m.ring(V(0, 0, 0.9), 0.1, 0.035, Kit.rope)
+            let pot = t == 0 ? Kit.pale : t == 1 ? Kit.iron : k.band
+            m.lathe(V(0, 0, 1.12), [SIMD2(0, 0), SIMD2(0.21, 0), SIMD2(0.19, 0.12), SIMD2(0.09, 0.22), SIMD2(0, 0.24)], pot, r: 0.02); m.ring(V(0, 0, 1.13), 0.205, 0.028, t == 0 ? Kit.rope : k.tip); if t > 0 { m.ball(V(0, 0, 1.38), 0.05, k.tip) }
+        }
+    }
+    /// A round target of straw on three legs, with arrows in it.
+    private static func target(_ m: Model, _ p: V, turn: Float, _ r: Float, _ t: Int, _ foe: Bool) {
+        let k = kits[t], up = r + 0.3
+        m.put(p, z: turn) {
+            for e: Float in [-1, 1] { m.rod(V(e * r * 0.8, 0.12, 0), V(e * 0.05, -0.1, up + r + 0.12), 0.045, nil, k.post) }; m.rod(V(0, -0.55, 0), V(0, -0.1, up + r), 0.045, nil, k.post)
+            m.put(V(0, 0.08, up), x: -80) {
+                m.lathe(V(0, 0, -0.06), [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, 0.1), SIMD2(0, 0.1)], Kit.straw, r: 0.03); m.ring(V(0, 0, 0), r, 0.06, t == 0 ? Kit.rope : t == 1 ? Kit.pale : k.band)
+                for (i, f) in ([0.86, 0.66, 0.45, 0.22] as [Float]).enumerated() { m.lathe(V(0, 0, 0.045 + Float(i) * 0.014), [SIMD2(0, 0), SIMD2(r * f, 0), SIMD2(r * f, 0.02), SIMD2(0, 0.02)], [bone, Kit.cloth(foe), bone, Kit.gold][i], r: 0.008) }
+                for (x, y) in [(0.05, 0.04), (-0.13, -0.09), (0.16, -0.14)] as [(Float, Float)] { let a = V(x, y, 0.05), b = a + V(-0.05, 0.07, 0.34); m.rod(a, b, 0.018, nil, Kit.oak); for g: Float in [0, 120, 240] { m.put(b, z: g) { m.box(V(0.035, 0, -0.03), V(0.035, 0.008, 0.06), bone, r: 0.006) } } }
+            }
+        }
+    }
+    /// Spears and swords on a stand.
+    private static func rack(_ m: Model, _ p: V, turn: Float, _ t: Int, _ foe: Bool) {
+        let k = kits[t], steel = Mat(color: rgb(0xB9C6D2), stuff: .metal, shine: 0.5)
+        m.put(p, z: turn) {
+            for e: Float in [-1, 1] { m.rod(V(e * 0.5, 0, 0), V(e * 0.5, 0, 0.72), 0.055, nil, k.post); m.ball(V(e * 0.5, 0, 0.76), 0.07, k.tip); m.box(V(e * 0.5, 0.04, 0.04), V(0.07, 0.22, 0.045), k.post) }
+            for z: Float in [0.28, 0.6] { m.box(V(0, 0, z), V(0.5, 0.04, 0.045), Kit.pale) }
+            for (i, x) in ([-0.34, -0.12, 0.34] as [Float]).enumerated() { let a = V(x, 0.2, 0.03), b = V(x + 0.02, 0.0, 1.0 + Float(i % 2) * 0.1), d = simd_normalize(b - a); m.rod(a, b, 0.028, nil, Kit.pale); m.rod(b, b + d * 0.24, 0.07, 0.008, t == 0 ? Kit.tone(Kit.stone, 0.9) : steel); m.ring(b, 0.035, 0.022, t == 0 ? Kit.rope : k.band) }
+            m.put(V(0.12, 0.1, 0.12), x: 8) { m.box(V(0, 0, 0.28), V(0.05, 0.018, 0.28), t == 0 ? Kit.tone(Kit.pale, 1.1) : steel, r: 0.014); m.box(V(0, 0, 0.58), V(0.13, 0.035, 0.03), k.tip); m.rod(V(0, 0, 0.58), V(0, 0, 0.72), 0.028, nil, Kit.oak); m.ball(V(0, 0, 0.75), 0.045, k.tip) }
+        }
+        m.put(p, z: turn) { shield(m, V(-0.3, 0.3, 0.03), turn: 0, 0.2, foe, t == 0 ? Kit.rope : k.band) }
+    }
+
+    /// A yard of sand for practice before a house that grows from a log cabin to a guardhouse with a tower.
+    static func drill(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), k = kits[t]
+        Kit.yard(m, 3, lawn)
+        m.melt(0.1, rough: 0.015) { m.box(V(1.55, 1.95, 0.05), V(1.15, 0.78, 0.035), sand); m.ball(V(1.5, 1.5, 0.05), V(1.15, 1.0, 0.035), sand) }
+        for _ in 0..<16 { let p = V(m.luck.any(0.6, 2.5), m.luck.any(1.5, 2.6), 0.085); m.ball(p, V(0.05, 0.03, 0.008), Kit.tone(sand, 0.8)) }
+        switch t {
+        case 0: hall(m, V(1.45, 0.8, 0.02), 0.78, 0.42, 0.84, 0.46, 0, door: -0.18, windows: []); flag(m, V(0.4, 0.7, 0), 1.75, 0, foe)
+        case 1: hall(m, V(1.45, 0.78, 0.02), 0.95, 0.44, 0.94, 0.5, 1, door: -0.2, windows: [-0.68, 0.5]); flag(m, V(0.28, 1.1, 0), 1.95, 1, foe)
+        default:
+            let c = V(0.76, 0.74, 0.02), h: Float = t == 2 ? 1.5 : 1.95, a: Float = t == 2 ? 0.42 : 0.46
+            hall(m, V(1.72, 0.76, 0.02), 0.95, 0.43, 0.95, 0.52, t, door: -0.2, windows: [0.5])
+            masonry(m, c, a + 0.05, a + 0.05, 0.16, rows: 1, t == 3 ? Kit.stone : Kit.dark); masonry(m, c, a, a, h, rows: t == 2 ? 7 : 9, k.stone, wide: 0.27)
+            for z in t == 2 ? [h] : [h * 0.62, h] { m.box(c + V(0, 0, z), V(a + 0.06, a + 0.06, 0.045), t == 2 ? k.trim : Kit.gold) }
+            m.put(c) { window(m, V(0, a + 0.02, h - 0.42), 0.1, 0.27, frame: k.post); m.put(.zero, z: -90) { window(m, V(0, a + 0.02, h - 0.42), 0.1, 0.27, frame: k.post) }; banner(m, V(0, a + 0.05, h - 0.62), 0.2, 0.62, foe) }
+            roof(m, c + V(0, 0, h + 0.08), a + 0.17, 0.06, t == 2 ? 0.62 : 0.85, rows: 4, k.roof, trim: k.trim, tip: k.tip); m.ball(c + V(0, 0, h + (t == 2 ? 0.76 : 0.99)), 0.09, Kit.gold)
+            if t == 3 { flag(m, c + V(0, 0, h + 0.9), 0.85, 3, foe) }
+        }
+        // A low fence round the sand, open at the front corner
+        for s in 0..<2 {
+            let q: [V] = (0..<3).map { let u = 1.5 + Float($0) * 0.45; return s == 0 ? V(2.82, u, 0) : V(u - 0.95, 2.82, 0) }
+            for p in q { if t < 2 { m.rod(p, p + V(0, 0, 0.34), 0.05, nil, k.post); m.ball(p + V(0, 0, 0.35), V(0.055, 0.055, 0.03), Kit.pale) } else { cut(m, p, V(0.09, 0.09, 0.17), k.stone); m.ball(p + V(0, 0, 0.4), 0.075, k.tip) } }
+            for i in 0..<2 { let a = q[i] + V(0, 0, 0.26), b = q[i + 1] + V(0, 0, 0.26), c = (a + b) / 2 - V(0, 0, 0.08), mat = t == 1 ? Kit.pale : Kit.rope; if t == 1 { m.rod(a, b, 0.035, nil, mat) } else { m.melt(0.02) { m.rod(a, c, 0.026, nil, mat); m.rod(c, b, 0.026, nil, mat) } } }
+        }
+        target(m, V(0.55, 2.1, 0.06), turn: -38, 0.4, t, foe); rack(m, V(2.42, 1.42, 0.06), turn: -8, t, foe)
+        dummy(m, V(1.38, 2.2, 0.06), turn: -40, 0.9, t, foe); if t > 0 { dummy(m, V(2.58, 1.95, 0.06), turn: -52, 0.8, t, foe) }
         return m
     }
 
