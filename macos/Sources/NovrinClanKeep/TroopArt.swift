@@ -4,9 +4,12 @@ import KeepCore
 /// The little people of the clans. Told apart by their shape: what they carry, how they stand, how large they are.
 enum TroopArt {
     enum Pose: Int, CaseIterable { case stand, step, strike }
-    static func box(_ t: Troop) -> CGRect { t == .owl ? CGRect(x: -34, y: -10, width: 68, height: 62) : t == .bull ? CGRect(x: -28, y: -8, width: 58, height: 66) : t == .ram ? CGRect(x: -32, y: -12, width: 66, height: 54) : CGRect(x: -22, y: -7, width: 48, height: 58) }
+    static func box(_ troop: Troop) -> CGRect { let t = standIn(troop); return t == .owl ? CGRect(x: -34, y: -10, width: 68, height: 62) : t == .bull ? CGRect(x: -28, y: -8, width: 58, height: 66) : t == .ram ? CGRect(x: -32, y: -12, width: 66, height: 54) : CGRect(x: -22, y: -7, width: 48, height: 58) }
+    /// The modern troops have no drawings of their own yet.
+    private static func standIn(_ t: Troop) -> Troop { switch t { case .gunner: .slinger; case .robot: .bull; case .drone: .owl; case .tank: .ram; default: t } }
     /// `frame`: of 8 steps or of the 5 moments of a blow. `isAway`: seen from behind. Only rendered troops know these two.
     static func picture(_ t: Troop, _ pose: Pose, frame: Int = 0, isAway: Bool = false, isFoe: Bool, scale: Double, isNight: Bool) -> Picture {
+        let t = standIn(t)
         let moment = pose == .stand ? "stand" : "\(pose == .step ? "walk" : "strike")\(frame)"
         if let n = Art.troop(t, moment, isAway: isAway, isFoe: isFoe), let p = Art.picture(n, scale: scale, isNight: isNight) { return p }
         return Picture.draw(box(t), scale: scale, isNight: isNight) { g in
@@ -32,6 +35,7 @@ enum TroopArt {
         func body(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ c: RGB) { g.fill([at(x - w * 0.62, y), at(x + w * 0.62, y), at(x + w * 0.45, y + h), at(x - w * 0.45, y + h)], c); g.fill([at(x + w * 0.1, y), at(x + w * 0.62, y), at(x + w * 0.45, y + h), at(x + w * 0.1, y + h)], c * 0.82) }
 
         switch t {
+        case .gunner, .robot, .drone, .tank: break
         case .spear:
             shade(10); legs(); body(0, 8, 13, 14, k); head(1, 27)
             g.fill([at(-6, 27), at(-4, 34), at(3, 35.5), at(7.5, 29), at(-1, 30)], rgb(0x8A8F96)); g.line([at(-6, 28), at(7.5, 29)], rgb(0x6A7078), 1.6)
@@ -99,6 +103,7 @@ enum TroopArt {
             g.fill([p(x, y + 2.3), p(x + 2, y), p(x, y - 2.3), p(x - 2, y)], color)
         }
         switch t {
+        case .gunner, .robot, .drone, .tank: break
         case .spear:
             g.line([p(-4, 22), p(0, 19), p(4, 22)], linen, 1.5)
             g.line([p(0, 32.5), p(2, 35)], gold, 1.5)

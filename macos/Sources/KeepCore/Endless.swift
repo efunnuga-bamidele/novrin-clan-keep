@@ -40,7 +40,7 @@ public enum Endless {
                 if d >= near - more, d <= far + more, isOpen(kind, at) { put(kind, at); return }
             }
         }
-        for kind in [Kind.sunglass, .bramble, .thrower, .kite, .nest] { for _ in 0..<kind.count(keep: level) { place(kind, from: 1, to: outer - 1) } }
+        for kind in [Kind.sunglass, .bramble, .thrower, .kite, .rockets, .shock, .gunpost, .nest] { for _ in 0..<kind.count(keep: level) { place(kind, from: 1, to: outer - 1) } }
         for kind in [Kind.stoneyard, .cellar, .green] { for _ in 0..<min(2, kind.count(keep: level)) { place(kind, from: inner + 1, to: outer + 4) } }
         for kind in [Kind.quarry, .hive] { for _ in 0..<min(3, kind.count(keep: level)) { place(kind, from: outer, to: outer + 6) } }
         return b

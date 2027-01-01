@@ -31,6 +31,14 @@ case "speed":
     let c = ContinuousClock()
     for v in villages { let t = c.measure { _ = Captain.fight(Campaign.setup(v, Force(keep: v.level), mix: 0), .init(side: 3, width: 4)) }; print(v.id, t) }
 case "win": for r in await both(villages, { report($0) }) { print(r) }
+case "drops":
+    // Wins by mix, and which mixes win in one heap; much faster than "win"
+    for r in await both(villages, { (v: Village) -> String in
+        let f = Force(keep: v.level), d = Captain.drops(v, f)
+        let won = plans.filter { m, p in Captain.fight(Campaign.setup(v, f, mix: m), p).outcome.isWin }.map(\.mix)
+        let heaps = Dictionary(grouping: d.wins) { $0.split(separator: ".")[0] }.mapValues(\.count).sorted { Int($0.key)! < Int($1.key)! }.map { "\($0.key):\($0.value)" }
+        return "\(v.id)\t\(won.count)/\(plans.count) \(Force.mixes.indices.map { m in won.count { $0 == m } }) heaps \(heaps.joined(separator: " "))"
+    }) { print(r) }
 case "tune":
     // Each village with weaker and stronger defences
     let all = villages.flatMap { v in stride(from: v.level, through: min(8, v.level + (v.id < 15 ? 3 : 2)), by: 1).map { Campaign.village(v.id - 1, arms: $0) } }
@@ -49,5 +57,5 @@ case "lesson":
     for l in Lesson.all { print(l.id, l.setup.base.isSound, plans.filter { $0.mix == 0 }.map { Captain.fight(l.setup, $0.plan).outcome.stars }, (0..<16).map { d in Captain.spot(l.setup.base, d).map { Captain.drop(l.setup, x: $0.0, y: $0.1).outcome.stars } ?? -1 }) }
 case "overlap":
     for v in villages { for a in v.base.buildings { for b in v.base.buildings where a.id < b.id && a.spots.contains(where: b.covers) { print(v.id, a, b) } } }
-default: print("show | speed | win [villages]")
+default: print("show | speed | win | drops | need | endless [villages]")
 }

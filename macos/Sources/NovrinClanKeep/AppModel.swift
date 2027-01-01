@@ -598,7 +598,7 @@ typealias Settings = KeepCore.Settings
         row = n
         switch panel {
         case .build: let k = Self.buildRows[n]; announce("\(k.name), \(realm.base.count(k)) of \(k.count(keep: realm.level)). \(realm.whyNotBuild(k)?.text ?? "")")
-        case .army: if n < 8 { let t = Troop.allCases[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - 8]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
+        case .army: if n < Troop.allCases.count { let t = Troop.allCases[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
         case .smithy: let t = Troop.allCases[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
         }
     }
@@ -606,12 +606,12 @@ typealias Settings = KeepCore.Settings
         guard let n = row else { moveRow(1); return }
         switch panel {
         case .build: choose(Self.buildRows[n])
-        case .army: if n < 8 { train(Troop.allCases[n]) } else { train(Help.allCases[n - 8]) }
+        case .army: if n < Troop.allCases.count { train(Troop.allCases[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
         case .smithy: raise(Troop.allCases[n])
         case nil: break
         }
     }
-    private func takeRow() { guard panel == .army, let n = row else { return }; if n < 8 { dismiss(Troop.allCases[n]) } else { dismiss(Help.allCases[n - 8]) } }
+    private func takeRow() { guard panel == .army, let n = row else { return }; if n < Troop.allCases.count { dismiss(Troop.allCases[n]) } else { dismiss(Help.allCases[n - Troop.allCases.count]) } }
     func raisePicked() { switch picked { case .building(let id): raise(id); case .wall: raiseWalls(); case nil: break } }
     func movePicked() { if case .building(let id)? = picked { startMoving(id) } }
     /// The next village on the raid page that is open.

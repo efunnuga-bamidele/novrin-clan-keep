@@ -21,7 +21,7 @@ private func wild(_ s: Setup, _ start: UInt64) -> Battle {
     while !b.isOver {
         if d.below(8) == 0 {
             let x = d.below(34_000) - 1000, y = d.below(34_000) - 1000
-            if d.below(6) == 0 { b.give(.help(Help.allCases[d.below(3)]), x: x, y: y) } else { b.give(.land(Troop.allCases[d.below(8)]), x: x, y: y) }
+            if d.below(6) == 0 { b.give(.help(Help.allCases[d.below(3)]), x: x, y: y) } else { b.give(.land(Troop.allCases[d.below(Troop.allCases.count)]), x: x, y: y) }
         }
         if !b.isOver { b.advance() }
         if d.below(3000) == 0 { b.give(.home) }
@@ -192,9 +192,9 @@ private func answer(_ want: Battle.Refusal?, _ got: Battle.Refusal?, at: SourceL
             while b.step < 200, (0..<3).allSatisfy({ lost(b, $0) == 0 }) { b.advance() }
             return b
         }
-        // One walker is hit, with two fifths of the harm; of the flyers all that are close together
+        // One walker is hit, with a quarter of the harm; of the flyers all that are close together
         let whole = Rules.grown(76, 3), low = first(.bull), high = first(.owl)
-        #expect((0..<3).map { lost(low, $0) }.sorted() == [0, 0, whole * 40 / 100])
+        #expect((0..<3).map { lost(low, $0) }.sorted() == [0, 0, whole * 25 / 100])
         #expect((0..<3).allSatisfy { lost(high, $0) == whole })
         // A flyer that comes into reach is shot at once, though the walker is nearer
         var b = lance(Army([.bull: 1, .owl: 1]))

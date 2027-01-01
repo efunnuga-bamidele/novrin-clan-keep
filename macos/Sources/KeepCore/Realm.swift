@@ -12,7 +12,7 @@ public struct Realm: Codable, Equatable, Sendable {
         public var part: Double { whole > 0 ? min(1, max(0, 1 - left / whole)) : 1 }
     }
     public private(set) var jobs: [Job] = []
-    public private(set) var ranks = Troop.allCases.map { _ in 1 }
+    @Ranks public private(set) var ranks = Troop.allCases.map { _ in 1 }
     public private(set) var army = Army(), last = Army()
     /// For each village of the campaign: 1 the Keep, 2 all defences, 4 everything.
     public private(set) var stars: [Int] = []
@@ -91,7 +91,9 @@ public struct Realm: Codable, Equatable, Sendable {
     public var honeyFlow: Int { base.buildings.reduce(0) { $0 + ($1.kind == .hive ? Kind.brings($1.level) : 0) } }
     public var troopRoom: Int { base.buildings.reduce(0) { $0 + ($1.kind == .green ? Kind.room($1.level) : 0) } }
     public var helpRoom: Int { base.buildings.reduce(0) { $0 + ($1.kind == .hut ? Kind.helpRoom($1.level) : 0) } }
-    public func knows(_ t: Troop) -> Bool { level(.drill) >= t.yard }
+    public func knows(_ t: Troop) -> Bool { level(t.school) >= t.yard }
+    /// What is missing for a troop nobody can train yet.
+    public static func missing(_ t: Troop) -> Refusal { t.school == .works ? .works(t.yard) : .yard(t.yard) }
     public var topRank: Int { level(.smithy) + 1 }
     public func job(_ id: Int) -> Job? { jobs.first { $0.what == .building(id) } }
     public var troopJob: (troop: Troop, job: Job)? { for j in jobs { if case .troop(let t) = j.what { return (t, j) } }; return nil }
@@ -105,7 +107,7 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), crews, smithy, keep(Int), yard(Int), forge(Int), top, place, room, unknown, count, busy
+        case stone(Int), honey(Int), crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
@@ -114,6 +116,7 @@ public struct Realm: Codable, Equatable, Sendable {
             case .smithy: "The Smithy is at work on another troop."
             case .keep(let n): "This needs a Keep of level \(n)."
             case .yard(let n): "This needs a Drill Yard of level \(n)."
+            case .works(let n): "This needs Iron Works of level \(n)."
             case .forge(let n): "This needs a Smithy of level \(n)."
             case .top: "This is as good as it gets."
             case .place: "There is no room here."
@@ -200,7 +203,7 @@ public struct Realm: Codable, Equatable, Sendable {
 
     public func whyNotTrain(_ t: Troop) -> Refusal? {
         guard raid == nil else { return .busy }
-        guard knows(t) else { return .yard(t.yard) }
+        guard knows(t) else { return Self.missing(t) }
         guard army.room + t.room <= troopRoom else { return .room }
         return honey < t.price ? .honey(t.price - honey) : nil
     }
@@ -222,7 +225,7 @@ public struct Realm: Codable, Equatable, Sendable {
         return came
     }
     public func whyNotRaise(_ t: Troop) -> Refusal? {
-        guard knows(t) else { return .yard(t.yard) }
+        guard knows(t) else { return Self.missing(t) }
         let r = ranks[t.number]
         guard r < Rules.top else { return .top }
         guard level(.smithy) > 0, r < topRank else { return .forge(r) }
@@ -455,12 +458,12 @@ public struct Realm: Codable, Equatable, Sendable {
         func can(_ k: Kind) -> Bool { whyNotBuild(k) == nil }
         if base.count(.nest) == 0 { return can(.nest) ? (.build(.nest), "Build an Arrow Nest, so that the village can defend itself.") : (.wait, "Save \(Kind.nest.price(1).stone) stone for an Arrow Nest.") }
         if army.canFight == false, honey >= Troop.spear.price { return (.train, "Train some troops at the Muster Green. A raid brings more than any quarry.") }
-        for k in [Kind.stoneyard, .cellar, .smithy, .hut, .green, .thrower, .quarry, .hive, .nest, .bramble, .sunglass, .kite] where can(k) { return (.build(k), "Your Keep allows a new \(k.name). \(k.about)") }
+        for k in [Kind.stoneyard, .cellar, .smithy, .hut, .green, .works, .thrower, .quarry, .hive, .nest, .gunpost, .bramble, .sunglass, .kite, .rockets, .shock] where can(k) { return (.build(k), "Your Keep allows a new \(k.name). \(k.about)") }
         if base.walls.count + 8 <= Kind.wall.count(keep: level), stone >= 40 { return (.build(.wall), "Set some walls. They keep walkers under your nests for longer.") }
         // The Drill Yard and greens first, then what is lowest; the Keep when most is done
         let raisable = base.buildings.filter { $0.kind != .keep && whyNotRaise($0.id) == nil }
         let waiting = base.buildings.filter { b in b.kind != .keep && b.level < b.kind.top(keep: level) && job(b.id) == nil }
-        if let b = raisable.first(where: { $0.kind == .drill }) ?? raisable.first(where: { $0.kind == .green }) { return (.raise(b.id), "Raise the \(b.kind.name) to level \(b.level + 1).") }
+        if let b = raisable.first(where: { $0.kind == .drill || $0.kind == .works }) ?? raisable.first(where: { $0.kind == .green }) { return (.raise(b.id), "Raise the \(b.kind.name) to level \(b.level + 1).") }
         if whyNotRaiseWalls == nil, base.walls.count > 10 { return (.walls, "Raise your walls to level \(base.wallLevel + 1).") }
         if let t = Troop.allCases.first(where: { whyNotRaise($0) == nil && army[$0] > 0 }) { return (.smith, "The Smithy can make your \(t.name) better.") }
         if waiting.count * 2 <= base.buildings.count, let k = base.buildings.first(where: { $0.kind == .keep }), whyNotRaise(k.id) == nil { return (.raise(k.id), "Raise the Keep to level \(k.level + 1). It opens new buildings.") }

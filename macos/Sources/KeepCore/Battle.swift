@@ -10,7 +10,8 @@ public struct Purse: Codable, Equatable, Sendable {
 public struct Setup: Codable, Equatable, Sendable {
     public var base: Base, army: Army
     /// Of each kind of troop, and of the Herb Hut.
-    public var ranks: [Int], helpLevel: Int
+    @Ranks public var ranks: [Int]
+    public var helpLevel: Int
     public var loot: Purse
     /// Strength of the attackers, in hundredths.
     public var might: Int
@@ -72,7 +73,7 @@ public struct Battle: Sendable {
         var cell: Int { (y / 1000) * Rules.side + x / 1000 }
     }
     public struct Shot: Sendable {
-        public enum Kind: Sendable { case arrow, boulder, lance, stone, storm }
+        public enum Kind: Sendable { case arrow, boulder, lance, stone, storm, bullet, rocket, spark, shell }
         public let kind: Kind, fromX: Int, fromY: Int, start: Int, end: Int
         public internal(set) var toX: Int, toY: Int
         /// A fighter when a building shot, a piece when a troop did. -1: only a place.
@@ -244,7 +245,7 @@ public struct Battle: Sendable {
                 // A boulder falls where the group was; a lance bursts at its target
                 let x = s.target >= 0 ? fighters[s.target].x : s.toX, y = s.target >= 0 ? fighters[s.target].y : s.toY, isAir = s.target >= 0
                 events.append(.burst(x: x, y: y))
-                for f in fighters.indices where fighters[f].isUp && fighters[f].troop.flies == isAir && Self.square(fighters[f].x - x, fighters[f].y - y) <= s.splash * s.splash { hurt(fighter: f, s.harm) }
+                for f in fighters.indices where fighters[f].isUp && (s.kind == .rocket || fighters[f].troop.flies == isAir) && Self.square(fighters[f].x - x, fighters[f].y - y) <= s.splash * s.splash { hurt(fighter: f, s.harm) }
             } else if s.target >= 0 { hurt(fighter: s.target, s.harm) }
         }
         // Drawn towards where their target is now
@@ -297,8 +298,30 @@ public struct Battle: Sendable {
         } else {
             let f = fighters[t], isLess = a.walkers < 100 && !f.troop.flies
             events.append(.shot(p.kind, n))
-            shots.append(Shot(kind: p.kind == .nest ? .arrow : p.kind == .kite ? .lance : .boulder, fromX: x, fromY: y, start: step, end: step + a.flight, toX: f.x, toY: f.y,
-                              target: p.kind == .thrower ? -1 : t, harm: isLess ? harm * a.walkers / 100 : harm, splash: isLess ? 0 : a.splash, isAttack: false))
+            let kind: Shot.Kind = switch p.kind { case .nest: .arrow; case .kite: .lance; case .gunpost: .bullet; case .rockets: .rocket; case .shock: .spark; default: .boulder }
+            // The rockets of a salvo come down one after another
+            for k in 0..<a.salvo {
+                shots.append(Shot(kind: kind, fromX: x, fromY: y, start: step, end: step + a.flight + k * 4, toX: f.x, toY: f.y,
+                                  target: kind == .boulder || kind == .rocket ? -1 : t, harm: isLess ? harm * a.walkers / 100 : harm, splash: isLess ? 0 : a.splash, isAttack: false))
+            }
+            jump(from: t, harm, a)
+        }
+    }
+
+    /// A stroke goes on to the nearest one it has not hit, each time with six tenths of the harm.
+    private mutating func jump(from first: Int, _ harm: Int, _ a: Kind.Arms) {
+        var hit = [first], harm = harm
+        for _ in 0..<a.jumps {
+            let last = fighters[hit.last!]
+            var best = 2000 * 2000 + 1, found = -1
+            for f in fighters.indices where fighters[f].isUp && !hit.contains(f) {
+                let d = Self.square(fighters[f].x - last.x, fighters[f].y - last.y)
+                if d < best { best = d; found = f }
+            }
+            guard found >= 0 else { return }
+            harm = harm * 6 / 10
+            hit.append(found)
+            shots.append(Shot(kind: .spark, fromX: last.x, fromY: last.y, start: step, end: step + a.flight, toX: fighters[found].x, toY: fighters[found].y, target: found, harm: harm, splash: 0, isAttack: false))
         }
     }
 
@@ -313,7 +336,7 @@ public struct Battle: Sendable {
         }
         switch f.troop {
         case .magpie: let t = nearest(\.isStore); return t >= 0 ? t : nearest { _ in true }
-        case .bull: let t = nearest(\.isDefence); return t >= 0 ? t : nearest { _ in true }
+        case .bull, .robot: let t = nearest(\.isDefence); return t >= 0 ? t : nearest { _ in true }
         default: return nearest { _ in true }
         }
     }
@@ -356,7 +379,7 @@ public struct Battle: Sendable {
             hurt(piece: t, harm)
         default:
             if a.flight > 0 {
-                shots.append(Shot(kind: f.troop == .storm ? .storm : .stone, fromX: f.x, fromY: f.y, start: step, end: step + a.flight, toX: p.midX, toY: p.midY, target: t, harm: harm, splash: a.splash, isAttack: true))
+                shots.append(Shot(kind: f.troop == .storm ? .storm : f.troop == .tank ? .shell : f.troop == .slinger ? .stone : .bullet, fromX: f.x, fromY: f.y, start: step, end: step + a.flight, toX: p.midX, toY: p.midY, target: t, harm: harm, splash: a.splash, isAttack: true))
             } else { hurt(piece: t, harm) }
         }
     }

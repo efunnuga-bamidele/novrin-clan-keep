@@ -12,7 +12,7 @@ public enum Rules {
 }
 
 public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentable {
-    case keep, quarry, hive, stoneyard, cellar, green, drill, smithy, hut, nest, thrower, bramble, sunglass, kite, wall
+    case keep, quarry, hive, stoneyard, cellar, green, drill, works, smithy, hut, nest, thrower, bramble, sunglass, kite, gunpost, rockets, shock, wall
 
     public static let buildings = allCases.filter { $0 != .wall }
     public var name: String {
@@ -20,6 +20,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .keep: "Keep"; case .quarry: "Quarry"; case .hive: "Hive"; case .stoneyard: "Stoneyard"; case .cellar: "Honey Cellar"
         case .green: "Muster Green"; case .drill: "Drill Yard"; case .smithy: "Smithy"; case .hut: "Herb Hut"
         case .nest: "Arrow Nest"; case .thrower: "Stone Thrower"; case .bramble: "Bramble Ring"; case .sunglass: "Sunglass"; case .kite: "Kite Lance"
+        case .works: "Iron Works"; case .gunpost: "Machine Gun"; case .rockets: "Rocket Battery"; case .shock: "Shock Tower"
         case .wall: "Wall"
         }
     }
@@ -32,31 +33,35 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .cellar: "Holds more honey."
         case .green: "Room for troops."
         case .drill: "Each level brings a new kind of troop."
+        case .works: "Each level brings a new modern troop: Gunner, Robot, Drone and Tank."
         case .smithy: "Makes troops better, one kind at a time."
         case .hut: "Room for helps: Balm, Ward and Roots."
         case .nest: "Quick arrows at one target, on the ground or in the air. Weak against many at once."
         case .thrower: "Hits a whole group on the ground from far away. Slow, and blind close by."
         case .bramble: "Hits and slows all walkers around it. Cannot reach far."
         case .sunglass: "A ray that grows hotter on the same target. Starts again with each new one, so many small troops beat it."
-        case .kite: "Shoots at flyers first, and very hard. Walkers it hits only when no flyer is in reach, one at a time and with less than half the harm."
+        case .kite: "Shoots at flyers first, and very hard. Walkers it hits only when no flyer is in reach, one at a time and with a quarter of the harm."
+        case .gunpost: "Fires without a pause, on the ground and in the air. Each shot does little, so it is slow against what is very tough."
+        case .rockets: "Three rockets at a time on a whole group, on the ground and in the air, from very far. Slow, and blind close by."
+        case .shock: "A hard stroke that jumps on to troops close by, each time weaker. Keep them apart."
         case .wall: "Holds up walkers. All walls have the same level."
         }
     }
     public var size: Int {
         switch self {
         case .keep: 4
-        case .quarry, .hive, .nest, .thrower, .bramble, .sunglass, .kite: 2
-        case .stoneyard, .cellar, .green, .drill, .smithy, .hut: 3
+        case .quarry, .hive, .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock: 2
+        case .stoneyard, .cellar, .green, .drill, .works, .smithy, .hut: 3
         case .wall: 1
         }
     }
-    public var isDefence: Bool { switch self { case .nest, .thrower, .bramble, .sunglass, .kite: true; default: false } }
+    public var isDefence: Bool { switch self { case .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock: true; default: false } }
     public var isStore: Bool { switch self { case .quarry, .hive, .stoneyard, .cellar: true; default: false } }
     /// Strength at level 1.
     var health: Int {
         switch self {
-        case .keep: 1700; case .quarry, .hive: 260; case .stoneyard, .cellar: 420; case .green: 260; case .drill, .smithy, .hut: 330
-        case .nest: 360; case .thrower: 340; case .bramble: 460; case .sunglass: 430; case .kite: 400; case .wall: 300
+        case .keep: 1700; case .quarry, .hive: 260; case .stoneyard, .cellar: 420; case .green: 260; case .drill, .works, .smithy, .hut: 330
+        case .nest: 360; case .thrower: 340; case .bramble: 460; case .sunglass: 430; case .kite: 400; case .gunpost: 380; case .rockets: 350; case .shock: 420; case .wall: 300
         }
     }
     public func health(_ level: Int) -> Int { Rules.grown(health, level) }
@@ -74,6 +79,10 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .bramble: [0, 0, 1, 1, 2, 2, 3, 3]
         case .sunglass: [0, 0, 0, 1, 1, 1, 2, 2]
         case .kite: [0, 0, 0, 0, 1, 2, 2, 3]
+        case .works: [0, 0, 0, 1, 1, 1, 1, 1]
+        case .gunpost: [0, 0, 1, 1, 2, 2, 3, 3]
+        case .rockets: [0, 0, 0, 0, 1, 1, 2, 2]
+        case .shock: [0, 0, 0, 0, 0, 1, 1, 2]
         case .wall: [24, 44, 64, 84, 104, 124, 144, 164]
         }
     }
@@ -84,6 +93,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
     public func top(keep level: Int) -> Int {
         switch self {
         case .drill: min(level, 7)
+        case .works: min(max(1, level - first + 1), 4)
         case .smithy, .hut: max(1, level - first + 1)
         default: level
         }
@@ -113,6 +123,10 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .bramble: Price(stone: k * 10, time: t)
         case .sunglass: Price(stone: k * 9, honey: k * 3, time: t)
         case .kite: Price(stone: k * 11, time: t)
+        case .works: Price(stone: k * 5, honey: k * 7, time: t)
+        case .gunpost: Price(stone: k * 10, time: t)
+        case .rockets: Price(stone: k * 12, time: t)
+        case .shock: Price(stone: k * 9, honey: k * 4, time: t)
         // One piece. Raising all of them is `Realm.wallPrice`
         case .wall: Price(stone: 5)
         }
@@ -136,6 +150,8 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         var flight = 0
         /// Hundredths of the harm for walkers. Below 100, flyers come first and walkers feel no splash.
         var walkers = 100
+        /// Shots at a time, and how often a stroke jumps on.
+        var salvo = 1, jumps = 0
     }
     var arms: Arms? {
         switch self {
@@ -143,7 +159,10 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .thrower: Arms(harm: 42, every: 64, reach: 9500, blind: 2500, splash: 2000, flight: 18)
         case .bramble: Arms(harm: 15, every: 12, reach: 3400)
         case .sunglass: Arms(harm: 6, every: 5, reach: 6200, air: true)
-        case .kite: Arms(harm: 76, every: 24, reach: 8500, splash: 1300, air: true, flight: 8, walkers: 40)
+        case .kite: Arms(harm: 76, every: 24, reach: 8500, splash: 1300, air: true, flight: 8, walkers: 25)
+        case .gunpost: Arms(harm: 6, every: 5, reach: 6000, air: true, flight: 3)
+        case .rockets: Arms(harm: 20, every: 110, reach: 11_000, blind: 3000, splash: 1700, air: true, flight: 20, salvo: 3)
+        case .shock: Arms(harm: 90, every: 50, reach: 6500, air: true, flight: 2, jumps: 3)
         default: nil
         }
     }
@@ -151,16 +170,19 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
     public var reach: Double? { arms.map { Double($0.reach) / 1000 } }
     public var blind: Double { Double(arms?.blind ?? 0) / 1000 }
     /// Harm a second on one target. The Sunglass begins with this and ends with eight times as much.
-    public func harm(_ level: Int) -> Int { arms.map { Rules.grown($0.harm * 10, level) * Rules.second / $0.every / 10 } ?? 0 }
+    public func harm(_ level: Int) -> Int { arms.map { Rules.grown($0.harm * $0.salvo * 10, level) * Rules.second / $0.every / 10 } ?? 0 }
 }
 
 public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentable {
     case spear, slinger, magpie, ram, bull, herb, owl, storm
+    // New ones only at the end: files hold troops by their number
+    case gunner, robot, drone, tank
 
     public var name: String {
         switch self {
         case .spear: "Spearfolk"; case .slinger: "Slinger"; case .magpie: "Magpie"; case .ram: "Ram Crew"
         case .bull: "Bullhide"; case .herb: "Herbalist"; case .owl: "Owl Rider"; case .storm: "Stormcaller"
+        case .gunner: "Gunner"; case .robot: "Robot"; case .drone: "Drone"; case .tank: "Tank"
         }
     }
     public var strong: String {
@@ -173,6 +195,10 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .herb: "Heals all friends around the one it follows."
         case .owl: "Flies over walls, and hits hard."
         case .storm: "Hits several things at once from far away."
+        case .gunner: "Fires fast, over walls too. Sturdier than a Slinger."
+        case .robot: "Very tough, and hits defences hard."
+        case .drone: "Flies over walls and shoots from a distance."
+        case .tank: "Takes very much. Its shells hit several things from far away."
         }
     }
     public var weak: String {
@@ -185,29 +211,36 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .herb: "Cannot fight."
         case .owl: "The Kite Lance, which shoots at flyers before all others."
         case .storm: "Falls at the first hit. Needs others in front."
+        case .gunner: "Must come closer than a Slinger. Groups suffer from splash."
+        case .robot: "Takes much room. The Sunglass melts it."
+        case .drone: "Falls quickly. The Kite Lance and the Machine Gun."
+        case .tank: "Very slow, and takes the most room and honey."
         }
     }
     public var goesFor: String {
         switch self {
-        case .spear, .slinger, .owl, .storm: "The nearest building"
+        case .spear, .slinger, .owl, .storm, .gunner, .drone, .tank: "The nearest building"
         case .magpie: "Stores, quarries and hives first"
         case .ram: "The first wall on the way to the nearest building"
-        case .bull: "Defences first"
+        case .bull, .robot: "Defences first"
         case .herb: "Follows the nearest friend who fights"
         }
     }
-    public var room: Int { switch self { case .spear, .slinger, .magpie: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4 } }
+    public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 3; case .robot: 8; case .tank: 20 } }
     /// Honey. The same at each rank.
-    public var price: Int { switch self { case .spear: 4; case .slinger, .magpie: 5; case .ram: 10; case .bull: 24; case .herb: 22; case .owl: 26; case .storm: 28 } }
+    public var price: Int { switch self { case .spear: 4; case .slinger, .magpie: 5; case .ram: 10; case .bull: 24; case .herb: 22; case .owl: 26; case .storm: 28; case .gunner: 6; case .drone: 20; case .robot: 46; case .tank: 110 } }
     public var number: Int { Self.allCases.firstIndex(of: self)! }
-    /// The level of the Drill Yard that brings it.
-    public var yard: Int { max(1, number) }
+    /// What brings it, and the level it needs.
+    public var school: Kind { switch self { case .gunner, .robot, .drone, .tank: .works; default: .drill } }
+    public var yard: Int { school == .works ? number - Self.gunner.number + 1 : max(1, number) }
+    /// Files up to 0.3.0 hold only the first eight troops. The missing ones are filled in.
+    static func filled(_ list: [Int], with n: Int) -> [Int] { list.count == 8 ? list + allCases.dropFirst(8).map { _ in n } : list }
     /// Honey for the next rank, and the seconds it takes.
     public static func rankPrice(_ rank: Int) -> Kind.Price {
         let n = min(max(rank, 1), Rules.top) - 1
         return .init(honey: Kind.steps[n] * 6, time: Kind.times[n])
     }
-    public var flies: Bool { self == .owl }
+    public var flies: Bool { self == .owl || self == .drone }
 
     struct Arms: Sendable {
         var health: Int, harm: Int, every: Int, reach: Int
@@ -225,6 +258,10 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .herb: Arms(health: 130, harm: 10, every: 14, reach: 2600, pace: 85)
         case .owl: Arms(health: 160, harm: 38, every: 26, reach: 900, pace: 115, splash: 900)
         case .storm: Arms(health: 64, harm: 38, every: 34, reach: 4000, pace: 75, splash: 1300, flight: 10)
+        case .gunner: Arms(health: 36, harm: 6, every: 9, reach: 3600, pace: 85, flight: 3)
+        case .robot: Arms(health: 740, harm: 42, every: 30, reach: 1100, pace: 70)
+        case .drone: Arms(health: 56, harm: 8, every: 12, reach: 3000, pace: 130, flight: 3)
+        case .tank: Arms(health: 900, harm: 110, every: 70, reach: 4500, pace: 45, splash: 1000, flight: 10)
         }
     }
     public func health(_ rank: Int) -> Int { Rules.grown(arms.health, rank) }
@@ -255,12 +292,25 @@ public enum Help: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
     static let balmHeals = 9, rootsHarm = 900
 }
 
+/// The rank of each troop, saved as a plain list.
+@propertyWrapper public struct Ranks: Codable, Equatable, Sendable {
+    public var wrappedValue: [Int]
+    public init(wrappedValue: [Int]) { self.wrappedValue = wrappedValue }
+    public init(from d: any Decoder) throws { wrappedValue = Troop.filled(try d.singleValueContainer().decode([Int].self), with: 1) }
+    public func encode(to e: any Encoder) throws { var c = e.singleValueContainer(); try c.encode(wrappedValue) }
+}
+
 /// So many of each troop and help. Never less than none.
 public struct Army: Codable, Equatable, Sendable {
     public private(set) var troops: [Int], helps: [Int]
     public init(_ t: [Troop: Int] = [:], _ h: [Help: Int] = [:]) {
         troops = Troop.allCases.map { max(0, t[$0] ?? 0) }
         helps = Help.allCases.map { max(0, h[$0] ?? 0) }
+    }
+    public init(from d: any Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        troops = Troop.filled(try c.decode([Int].self, forKey: .troops), with: 0)
+        helps = try c.decode([Int].self, forKey: .helps)
     }
     public subscript(_ t: Troop) -> Int { get { troops[t.number] } set { troops[t.number] = max(0, newValue) } }
     public subscript(_ h: Help) -> Int { get { helps[h.number] } set { helps[h.number] = max(0, newValue) } }
