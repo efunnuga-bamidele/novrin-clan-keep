@@ -5,7 +5,7 @@ import KeepView
 // KeepArt --look <folder> <names>: renders what begins with one of the names into single files to look at
 let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "troops": Troops.all, "lands": Lands.all, "things": Things.all]
 func render(_ one: Look) -> Shot {
-    let began = Date(), shot = Light.render(one.model(), one.box)
+    let began = Date(), shot = Light.render(one.model(), one.box, isTurned: one.isTurned)
     print(one.name, String(format: "%.1f s", Date().timeIntervalSince(began)))
     return shot
 }

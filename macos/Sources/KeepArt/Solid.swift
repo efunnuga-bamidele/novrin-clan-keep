@@ -24,7 +24,7 @@ struct Luck {
     mutating func any(_ a: Float, _ b: Float) -> Float { a + (b - a) * next() }
 }
 
-enum Stuff: Int32 { case plain, stone, wood, cloth, straw, leaf, metal, skin, glow, earth }
+enum Stuff: Int32 { case plain, stone, wood, cloth, straw, leaf, metal, skin, glow, earth, plaid, fur, gloss }
 struct Mat { var color: V, stuff: Stuff = .plain, shine: Float = 0.12 }
 
 enum Shape: Int32 { case box, ball, rod, lathe, slab, ring }

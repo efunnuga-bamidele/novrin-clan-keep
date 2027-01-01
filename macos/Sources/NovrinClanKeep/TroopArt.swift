@@ -5,8 +5,11 @@ import KeepCore
 enum TroopArt {
     enum Pose: Int, CaseIterable { case stand, step, strike }
     static func box(_ t: Troop) -> CGRect { t == .owl ? CGRect(x: -34, y: -10, width: 68, height: 62) : t == .bull ? CGRect(x: -28, y: -8, width: 58, height: 66) : t == .ram ? CGRect(x: -32, y: -12, width: 66, height: 54) : CGRect(x: -22, y: -7, width: 48, height: 58) }
-    static func picture(_ t: Troop, _ pose: Pose, isFoe: Bool, scale: Double, isNight: Bool) -> Picture {
-        Picture.draw(box(t), scale: scale, isNight: isNight) { g in
+    /// `frame`: of 8 steps or of the 5 moments of a blow. `isAway`: seen from behind. Only rendered troops know these two.
+    static func picture(_ t: Troop, _ pose: Pose, frame: Int = 0, isAway: Bool = false, isFoe: Bool, scale: Double, isNight: Bool) -> Picture {
+        let moment = pose == .stand ? "stand" : "\(pose == .step ? "walk" : "strike")\(frame)"
+        if let n = Art.troop(t, moment, isAway: isAway, isFoe: isFoe), let p = Art.picture(n, scale: scale, isNight: isNight) { return p }
+        return Picture.draw(box(t), scale: scale, isNight: isNight) { g in
             let clan = isFoe ? BuildingArt.foe : BuildingArt.clan
             switch t {
             case .owl: CharacterArt.owl(g, pose, clan)

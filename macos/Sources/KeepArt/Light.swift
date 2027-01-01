@@ -29,13 +29,18 @@ enum Light {
         case .straw: bump = (noise(V(q.x * 40, q.y * 40, q.z * 7)) - 0.5) * 0.6; rough(30, 0.006)
         case .leaf: bump = (noise(w * 9) - 0.5) * 0.45 + (noise(w * 30) - 0.5) * 0.25; rough(18, 0.012)
         case .earth: bump = (noise(w * 4) - 0.5) * 0.35 + (noise(w * 22) - 0.5) * 0.25; rough(20, 0.006)
+        case .plaid:
+            // Broad dark bands both ways, with a thin light thread between them
+            let a = (q.x * 0.7 + q.y + q.z) * 6.5, b = (q.x * 0.7 + q.y - q.z) * 6.5
+            for t in [a - floor(a), b - floor(b)] { if t < 0.45 { c *= 0.55 } else if t > 0.66, t < 0.8 { c = simd_mix(c, V(0.95, 0.72, 0.2), V(repeating: 0.45)) } }
+        case .fur: bump = (noise(V(q.x * 34, q.y * 34, q.z * 9)) - 0.5) * 0.7; rough(26, 0.008)
         default: bump = (noise(w * 8) - 0.5) * 0.08
         }
         c *= 1 + bump
         // Edges that stick out are worn lighter, hollows darker
         var k = 0
         let r: Float = 0.022, bend = min(1, max(-1, (s.distance(s.things[h.thing], w - n * r, &k) + r) / r * 2.4))
-        if m.stuff != .glow { c = bend > 0 ? simd_mix(c, c * 1.35 + 0.1, V(repeating: bend * 0.6)) : c * (1 + bend * 0.3) }
+        if m.stuff != .glow, m.stuff != .gloss { c = bend > 0 ? simd_mix(c, m.stuff == .skin || m.stuff == .plaid ? c * 1.15 : c * 1.35 + 0.1, V(repeating: bend * 0.6)) : c * (1 + bend * 0.3) }
         return (c, m)
     }
     static func turned(_ n: V, _ u: Float, _ v: Float) -> V {
@@ -72,8 +77,8 @@ enum Light {
     }
     static func byte(_ x: Float) -> UInt8 { let y = x < 0.7 ? x : 0.7 + 0.3 * (1 - exp(-(x - 0.7) / 0.3)); return UInt8(min(255, max(0, pow(max(0, y), 1 / 2.2) * 255 + 0.5))) }
 
-    /// `box` in points round the zero point, as in `Picture`.
-    static func render(_ m: Model, _ box: CGRect, grid: Int = 8, shadow: Float = 1) -> Shot {
+    /// `box` in points round the zero point, as in `Picture`. `isTurned`: the app shows it mirrored too, so its shadow lies straight below it.
+    static func render(_ m: Model, _ box: CGRect, grid: Int = 8, shadow: Float = 1, isTurned: Bool = false) -> Shot {
         let s = Solid(m); defer { s.free() }
         let w = Int(box.width) * scale, h = Int(box.height) * scale, px = Float(scale)
         var color = [UInt8](repeating: 0, count: w * h * 4), glow = color
@@ -94,7 +99,7 @@ enum Light {
                             if p.z > -0.002 { let (a, b) = shade(s, hit, p, u); day += simd_min(a, V(repeating: 3)); night += b; solid += 1; continue }
                         }
                         // The ground takes only shadow, darkest where things touch it
-                        let g = o - toEye * (o.z / toEye.z) + V(0, 0, 0.003), l = simd_normalize(sun + (V(u.x, u.y, u.z) - 0.5) * 0.3)
+                        let g = o - toEye * (o.z / toEye.z) + V(0, 0, 0.003), l = simd_normalize((isTurned ? V(0, 0, 1) : sun) + (V(u.x, u.y, u.z) - 0.5) * 0.3)
                         if let a = s.hit(g, l, from: 0.002, to: 2.6, any: true) { dark += 0.44 * (1 - a.t / 2.9) }
                         if let a = s.hit(g, turned(V(0, 0, 1), u.y, u.w), from: 0.002, to: 0.7, any: true) { dark += 0.4 * (1 - a.t / 0.75) }
                         for q in s.lamps { let to = q.at - g, far = simd_length(to); if far < q.reach, s.hit(g, to / far, from: 0.01, to: max(0.01, far - 0.16), any: true) == nil { let k = 1 - far / q.reach; lamp += q.color * V(0.2, 0.26, 0.09) * (k * k * to.z / far) } }

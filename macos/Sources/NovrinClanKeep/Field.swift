@@ -230,7 +230,7 @@ struct FieldLook: Equatable {
 
     // MARK: A battle
 
-    private struct Fighter { let node: SKSpriteNode, bar: SKSpriteNode, back: SKSpriteNode; var pose = -1, isGone = false }
+    private struct Fighter { let node: SKSpriteNode, bar: SKSpriteNode, back: SKSpriteNode; var pose = -1, isGone = false, isAway = false, walked = 0.0, seen: CGPoint? }
     private struct Drawn {
         var pieces: [(kind: Kind, level: Int, at: Spot)], landing: [Bool], up: [Bool], health: [Int], isFoe: Bool
         var showsBorder = false
@@ -246,6 +246,7 @@ struct FieldLook: Equatable {
         fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at) }, landing: b.landing, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
+        Art.prepare(["troops"], isNight: isNight)
         dressFight()
         mark()
     }
@@ -322,7 +323,7 @@ struct FieldLook: Equatable {
             }
             fight!.bars[n]!.children[0].xScale = max(0.02, Double(p.health) / Double(p.most))
         }
-        let s = sharpness, night = isNight, foe = fight!.isFoe
+        let s = sharpness, night = isNight, foe = fight!.isFoe, isStill = isCalm()
         for n in b.fighters.indices {
             let f = b.fighters[n]
             if n >= fight!.fighters.count {
@@ -336,14 +337,20 @@ struct FieldLook: Equatable {
             let now = CGPoint(x: Double(f.x) / 1000, y: Double(f.y) / 1000), old = n < before.count ? before[n] : now
             let x = old.x + (now.x - old.x) * part, y = old.y + (now.y - old.y) * part, ground = Iso.point(x, y, f.troop.flies ? 0.7 : 0), around = Double(n) * 2.4, wide = 5 + Double(n % 5) * 3.5, at = CGPoint(x: ground.x + cos(around) * wide, y: ground.y + sin(around) * wide / 2)
             // Many stand on the same spot in the rules; drawn a little apart, each can be seen
-            let pose: TroopArt.Pose = b.step - f.struck < 6 ? .strike : f.isMoving && (b.step + n) / (f.troop == .owl ? 4 : 3) % 2 == 0 ? .step : f.troop == .owl && (b.step + n) / 5 % 2 == 0 ? .step : .stand
-            if d.pose != pose.rawValue { dress(d.node, "troop \(f.troop) \(pose) \(foe)") { TroopArt.picture(f.troop, pose, isFoe: foe, scale: s, isNight: night) }; d.pose = pose.rawValue }
+            let isRendered = Art.troops.contains(f.troop), right = Double(f.lookX - f.x) - Double(f.lookY - f.y), down = Double(f.lookX - f.x) + Double(f.lookY - f.y)
+            if isRendered, abs(down) > 60 { d.isAway = down < 0 }
+            if let old = d.seen { d.walked += hypot(x - old.x, y - old.y) }
+            d.seen = CGPoint(x: x, y: y)
+            let isStep = isRendered ? f.isMoving : f.isMoving && (b.step + n) / (f.troop == .owl ? 4 : 3) % 2 == 0 || f.troop == .owl && (b.step + n) / 5 % 2 == 0
+            let pose: TroopArt.Pose = isStill ? .stand : b.step - f.struck < 6 ? .strike : isStep ? .step : .stand
+            // Two steps of the feet for 0.72 squares, so that they do not slide
+            let frame = !isRendered || pose == .stand ? 0 : pose == .strike ? min(4, max(0, b.step - f.struck)) : (Int(d.walked / 0.72 * 8) + n) % 8, isAway = d.isAway, key = (pose.rawValue * 8 + frame) * 2 + (isAway ? 1 : 0)
+            if d.pose != key { dress(d.node, "troop \(f.troop) \(pose) \(frame) \(isAway) \(foe)") { TroopArt.picture(f.troop, pose, frame: frame, isAway: isAway, isFoe: foe, scale: s, isNight: night) }; d.pose = key }
             d.node.position = at
             d.node.zPosition = (f.troop.flies ? 4000 : 5) + (x + y) * 10 - sin(around) * wide / 32 * 10
-            let right = Double(f.lookX - f.x) - Double(f.lookY - f.y)
             if abs(right) > 60 { d.node.xScale = right < 0 ? -1 : 1 }
             d.back.isHidden = f.health == f.most
-            if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + (f.troop == .bull ? 62 : 52)); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
+            if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + (f.troop == .bull ? 72 : 52)); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
             fight!.fighters[n] = d
         }
         // What flies through the air

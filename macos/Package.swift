@@ -18,7 +18,7 @@ let package = Package(
             "KeepCore", "KeepView", .product(name: "NovrinKit", package: "novrin-kit"), .product(name: "NovrinUI", package: "novrin-kit"),
         ], resources: [.copy("Art")]),
         .testTarget(name: "KeepCoreTests", dependencies: ["KeepCore"]),
-        .testTarget(name: "NovrinClanKeepTests", dependencies: ["NovrinClanKeep", "KeepCore", "KeepView"]),
+        .testTarget(name: "NovrinClanKeepTests", dependencies: ["NovrinClanKeep", "KeepArt", "KeepCore", "KeepView"]),
     ],
     swiftLanguageModes: [.v6]
 )

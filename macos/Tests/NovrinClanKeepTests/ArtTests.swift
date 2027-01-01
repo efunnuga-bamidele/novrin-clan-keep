@@ -3,6 +3,7 @@ import Foundation
 import KeepCore
 import KeepView
 import Testing
+@testable import KeepArt
 @testable import NovrinClanKeep
 
 /// The rendered pictures stand on the same squares as the drawn ones.
@@ -53,6 +54,42 @@ struct ArtTests {
         // Nothing is left over from an earlier time
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/NovrinClanKeep/Art")
         #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == Set(sheets + all.keys.map { "\($0).json" }))
+    }
+}
+
+/// The rendered people: every moment is there, stands on its ground point and has a shape of its own.
+struct TroopArtTests {
+    /// Where a picture is solid, in points round its ground point, 3 to a point; its shadow is not.
+    private func solid(_ name: String) throws -> Set<SIMD2<Int>> {
+        let p = try #require(Art.picture(name, scale: 3, isNight: false), "\(name)"), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
+        let ax = Int((p.anchor.x * Double(w)).rounded()), ay = Int((p.anchor.y * Double(h)).rounded())
+        var all = Set<SIMD2<Int>>()
+        for y in 0..<h { for x in 0..<w where px[y * p.image.bytesPerRow + x * 4 + 3] > 235 { all.insert(SIMD2(x - ax, h - 1 - y - ay)) } }
+        return all
+    }
+    private func name(_ f: Folk, _ side: Side, _ frame: Frame, _ isFoe: Bool) -> String { "\(f.name)-\(side.rawValue)-\(frame.name)\(isFoe ? "-foe" : "")" }
+
+    @Test func feetStandOnTheGroundPoint() throws {
+        #expect(Art.troops == Set(Troops.folk.compactMap { Troop(rawValue: $0.name) }) && Art.troops.count == Troops.folk.count)
+        for f in Troops.folk { for side in Side.allCases { for frame in Frame.all {
+            let feet = Troops.feet(f, side, frame), middle = CGPoint(x: (feet[0].at.x + feet[1].at.x) / 2, y: (feet[0].at.y + feet[1].at.y) / 2)
+            #expect(hypot(middle.x, middle.y) <= 1, "\(f.name) \(side) \(frame.name): its feet are not round the ground point")
+            let low = try #require(feet.compactMap(\.lowest).min { $0.y < $1.y }, "\(f.name) \(frame.name) flies")
+            for isFoe in [false, true] {
+                let n = name(f, side, frame, isFoe), x = Int((low.x * 3).rounded())
+                let sole = try #require(solid(n).filter { abs($0.x - x) <= 4 }.map(\.y).min(), "\(n)")
+                #expect(abs(Double(sole) / 3 - low.y) <= 1, "\(n): the shoe ends at \(Double(sole) / 3), the ground is at \(low.y)")
+            }
+        } } }
+    }
+    @Test func shapesDiffer() throws {
+        for side in Side.allCases { for frame in Frame.all {
+            let all = try Troops.folk.map { try solid(name($0, side, frame, false)) }
+            for a in all.indices { for b in all.indices where a < b {
+                let same = Double(all[a].intersection(all[b]).count) / Double(all[a].union(all[b]).count)
+                #expect(same < 0.6, "\(Troops.folk[a].name) and \(Troops.folk[b].name), \(side) \(frame.name): \(same)")
+            } }
+        } }
     }
 }
 
