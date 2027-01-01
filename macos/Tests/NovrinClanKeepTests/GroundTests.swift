@@ -12,7 +12,7 @@ private final class Painter: Sendable {
     func shut(_ on: Bool) { isShut.withLock { $0 = on } }
     func draw(_ k: Grounds.Key) -> NovrinClanKeep.Picture {
         all.withLock { $0.append(k) }
-        let end = Date().addingTimeInterval(20)
+        let end = Date().addingTimeInterval(300)
         while isShut.withLock({ $0 }), Date() < end { usleep(2000) }
         return .draw(CGRect(x: -2, y: -2, width: 4, height: 4), scale: 1, isNight: false) { _ in }
     }
@@ -22,8 +22,8 @@ private final class Painter: Sendable {
     private func scene(_ p: Painter) -> (FieldScene, Grounds) { let g = Grounds { p.draw($0) }; return (FieldScene(grounds: g), g) }
     private func look(_ l: Land, isLight: Bool = true) -> FieldLook { var f = FieldLook(); f.land = l; f.isLight = isLight; return f }
     private func wait(_ done: () -> Bool) async throws {
-        let end = Date().addingTimeInterval(20)
-        while !done(), Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        // Counted, not timed: other tests may hold the main thread for long
+        for _ in 0..<4000 where !done() { try await Task.sleep(for: .milliseconds(5)) }
         #expect(done())
     }
 
