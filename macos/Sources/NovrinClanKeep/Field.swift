@@ -16,8 +16,68 @@ struct FieldLook: Equatable {
     var cursor: Spot?
 }
 
+/// The grounds of the last lands. A missing one is drawn beside the main thread, one at a time.
+@MainActor final class Grounds {
+    struct Key: Hashable, Sendable {
+        let land: Land, scale: Double, isNight: Bool
+        init(_ land: Land, sharpness: Double, isNight: Bool) { self.land = land; scale = min(1.25, max(0.6, sharpness)); self.isNight = isNight }
+    }
+    /// One takes up to 34 MB.
+    static let most = 3
+    private let draw: @Sendable (Key) -> Picture
+    private let queue = DispatchQueue(label: "ground", qos: .userInitiated)
+    private var all: [Key: (SKTexture, CGSize, CGPoint)] = [:]
+    /// The one used longest ago comes first.
+    private(set) var kept: [Key] = []
+    private var now: Key?, ahead: Key?, busy: Key?, isAsked = false
+    var onDrawn: (() -> Void)?
+
+    init(draw: @escaping @Sendable (Key) -> Picture = { GroundArt.ground($0.land, scale: $0.scale, isNight: $0.isNight) }) { self.draw = draw }
+
+    /// The ground that is shown from now on. If it is missing it is drawn, and until then the same land in another sharpness will do.
+    func show(_ key: Key) -> (key: Key, picture: (SKTexture, CGSize, CGPoint))? {
+        now = key
+        if all[key] == nil { start() }
+        guard let k = all[key] != nil ? key : kept.last(where: { $0.land == key.land && $0.isNight == key.isNight }) else { return nil }
+        use(k)
+        return (k, all[k]!)
+    }
+    /// One that will soon be shown.
+    func drawAhead(_ key: Key) { ahead = key; if all[key] == nil { start() } else { use(key) } }
+
+    private func use(_ key: Key) { kept.removeAll { $0 == key }; kept.append(key) }
+    /// Waits for the end of this step of the main thread: land and sharpness often change together, and only the last counts.
+    private func start() {
+        guard !isAsked else { return }
+        isAsked = true
+        DispatchQueue.main.async { [weak self] in self?.isAsked = false; self?.next() }
+    }
+    private func next() {
+        guard busy == nil, let key = [now, ahead].compactMap({ $0 }).first(where: { all[$0] == nil }) else { return }
+        busy = key
+        queue.async { [weak self, draw] in
+            let p = draw(key)
+            DispatchQueue.main.async { self?.finish(key, p) }
+        }
+    }
+    private func finish(_ key: Key, _ p: Picture) {
+        busy = nil
+        all[key] = (SKTexture(cgImage: p.image), p.size, p.anchor)
+        use(key)
+        if let now, all[now] != nil { use(now) }
+        while kept.count > Self.most { all[kept.removeFirst()] = nil }
+        onDrawn?()
+        next()
+    }
+}
+
 /// Where SpriteKit draws. Every picture is made in code for the size it is seen at.
 @MainActor final class FieldScene: SKScene {
+    private let grounds: Grounds
+    /// The ground that lies there; nil while there is only its plain colour.
+    private(set) var laid: Grounds.Key?
+    /// The finished ground has come and wants to be seen.
+    var onGround: (() -> Void)?
     private var textures: [String: (SKTexture, CGSize, CGPoint)] = [:]
     /// Pixels to a point of the drawings.
     private(set) var sharpness = 2.0
@@ -35,13 +95,16 @@ struct FieldLook: Equatable {
     var isCalm: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     private var last: TimeInterval?
 
-    override init() {
+    override convenience init() { self.init(grounds: Grounds()) }
+    init(grounds: Grounds) {
+        self.grounds = grounds
         super.init(size: CGSize(width: 800, height: 500))
         scaleMode = .resizeFill
         anchorPoint = CGPoint(x: 0.5, y: 0.5)
         camera = lens
         addChild(lens)
         for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
+        grounds.onDrawn = { [weak self] in if let self, !self.isGrounded { self.lay(); self.onGround?() } }
     }
     required init?(coder: NSCoder) { fatalError() }
     override func update(_ now: TimeInterval) {
@@ -107,12 +170,32 @@ struct FieldLook: Equatable {
         if fight == nil { build() } else { shown.values.forEach { $0.node.removeFromParent() }; shown = [:]; works.values.forEach { $0.0.removeFromParent() }; works = [:] }
         mark()
     }
-    private func plant() {
-        backgroundColor = NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(GroundArt.look(look.land).around))!
+    private func plain(_ k: RGB) -> NSColor { NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(k))! }
+    private func key(_ land: Land, _ s: Double) -> Grounds.Key { .init(land, sharpness: s, isNight: isNight) }
+    /// The finished ground of this land, sharpness and light lies there.
+    var isGrounded: Bool { laid == key(look.land, sharpness) }
+    func hasGround(_ land: Land) -> Bool { grounds.kept.contains { $0.land == land && $0.isNight == isNight } }
+    func drawAhead(_ land: Land, sharpness s: Double) { grounds.drawAhead(key(land, s)) }
+    /// Puts down the ground, or the plain colour of the land until it is drawn.
+    private func lay() {
+        let found = grounds.show(key(look.land, sharpness))
+        laid = found?.key
         ground.removeAllChildren()
+        if let t = found?.picture {
+            let n = SKSpriteNode(texture: t.0, size: t.1)
+            n.anchorPoint = t.2
+            ground.addChild(n)
+        } else {
+            let n = SKShapeNode(path: diamond(0, 0, 32, 32))
+            n.fillColor = plain(GroundArt.look(look.land).ground); n.strokeColor = n.fillColor
+            ground.addChild(n)
+        }
+    }
+    private func plant() {
+        backgroundColor = plain(GroundArt.look(look.land).around)
+        lay()
         plants.removeAllChildren()
         let land = look.land, night = isNight, s = sharpness
-        ground.addChild(sprite("ground") { GroundArt.ground(land, scale: min(1.25, max(0.6, s)), isNight: night) })
         let all = GroundArt.places(land, 1)
         for p in all.inside + all.outside {
             let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, in: land, scale: s, isNight: night) }
@@ -423,6 +506,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         ignoresSiblingOrder = true
         preferredFramesPerSecond = 60
         presentScene(field)
+        field.onGround = { [weak self] in self?.wake() }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
         isPaused = true
     }
@@ -444,10 +528,14 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
 
     private var pixel: Double { Double(window?.backingScaleFactor ?? 2) }
     /// The step of sharpness that is enough for this size.
-    private var wanted: Double { let need = field.zoom * pixel; return [0.7, 1, 1.4, 2, 2.8, 4, 6].first { $0 >= need * 0.98 } ?? 6 }
+    private var wanted: Double { sharpness(field.zoom) }
+    private func sharpness(_ zoom: Double) -> Double { let need = zoom * pixel; return [0.7, 1, 1.4, 2, 2.8, 4, 6].first { $0 >= need * 0.98 } ?? 6 }
+    /// Draws the ground of a battle that may come next, as sharp as the whole field needs it.
+    func drawAhead(_ land: Land) { field.drawAhead(land, sharpness: sharpness(fitZoom(isWide: true))) }
     /// The whole field of a battle, or a village without the meadow round it.
     var isWide = true { didSet { if isWide != oldValue { fit() } } }
-    var fitZoom: Double { max(0.2, isWide ? min(bounds.width / 2120, bounds.height / 1130) : min(bounds.width / 1780, bounds.height / 980)) }
+    var fitZoom: Double { fitZoom(isWide: isWide) }
+    private func fitZoom(isWide: Bool) -> Double { max(0.2, isWide ? min(bounds.width / 2120, bounds.height / 1130) : min(bounds.width / 1780, bounds.height / 980)) }
     func show(_ look: FieldLook) { field.show(look, sharpness: wanted); wake(); tell() }
     func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
     private func settle() {

@@ -91,8 +91,13 @@ import KeepCore
             m.now = { 1_798_545_600 }
             for one in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
                 if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
+                // Scenes and pictures are made on the main thread, which cannot watch itself
+                let limit = DispatchWorkItem { print("\(one) is not done after five minutes"); exit(1) }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: limit)
+                defer { limit.cancel() }
                 set(one, m)
                 try? await Task.sleep(for: .seconds(0.9))
+                if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card
                 if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 m.field.display()
@@ -102,6 +107,12 @@ import KeepCore
             exit(0)
         }
         return true
+    }
+    /// Waits for the finished ground, at most a minute.
+    static func isGrounded(_ m: AppModel) async -> Bool {
+        let end = Date().addingTimeInterval(60)
+        while !m.field.field.isGrounded, Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+        return m.field.field.isGrounded
     }
     /// Every land without a village, and how long its ground takes to draw.
     private static func lands(to path: String, isNight: Bool) {
