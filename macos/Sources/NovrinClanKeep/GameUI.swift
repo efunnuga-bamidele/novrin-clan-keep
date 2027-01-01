@@ -93,7 +93,7 @@ struct GameButton: ButtonStyle {
         var body: some View {
             let isDown = configuration.isPressed, isPale = rank == .secondary || !isEnabled
             Group {
-                if isPale { configuration.label.foregroundStyle(isEnabled ? Craft.umber : Color(hex: 0x3B352E)) } else { configuration.label.inked() }
+                if isPale { configuration.label.foregroundStyle(isEnabled ? Craft.umber : Craft.ink) } else { configuration.label.inked() }
             }
             .font(Craft.font(size)).lineLimit(1).fixedSize().padding(.horizontal, size * 1.05).frame(height: size * 2.1).padding(.bottom, 4).offset(y: isDown ? 2 : 0)
             .background(Carved(stuff: !isEnabled ? .slate : rank == .primary ? .sea : rank == .danger ? .brick : .stone, corner: size * 0.85, isDown: isDown))

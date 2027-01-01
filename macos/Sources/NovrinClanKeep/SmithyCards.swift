@@ -25,7 +25,6 @@ enum RankState: Equatable {
 /// All troops and their next rank at once, hanging over the field.
 struct SmithyShelf: View {
     let model: AppModel
-    @State private var over: Int?
     private var r: Realm { model.realm }
     var body: some View {
         GeometryReader { g in
@@ -60,7 +59,7 @@ struct SmithyShelf: View {
     private func card(_ t: Troop, _ width: Double) -> some View {
         let state = RankState.of(t, r), n = r.ranks[t.number], isTop = n >= Rules.top, price = Troop.rankPrice(n + 1), isNarrow = width < 118
         return Button { model.raise(t) } label: {
-            GameCard(image: Thumbs.troop(t), stuff: t.school == .works ? .clay : .teal, badge: state.isLocked ? nil : isTop ? "\(n)" : "\(n) → \(n + 1)", isReady: state == .ready || state == .atWork, isLocked: state.isLocked, isQuiet: state.tag != nil, isChosen: model.row == t.number, zoom: 1.5) {
+            GameCard(image: Thumbs.troop(t), stuff: t.school == .works ? .clay : .teal, badge: state.isLocked ? nil : isTop ? "\(n)" : "\(n) → \(n + 1)", isReady: state == .ready || state == .atWork, isLocked: state.isLocked, isQuiet: state.tag != nil, isChosen: model.row(in: .smithy) == t.number, zoom: 1.5) {
                 VStack(spacing: 1) {
                     Text(t.name).font(Craft.font(12.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).frame(height: 17)
                     if !state.isLocked {
@@ -81,7 +80,7 @@ struct SmithyShelf: View {
                 .padding(.horizontal, 3).padding(.top, 2).padding(.bottom, 3)
             }
         }
-        .buttonStyle(CardStyle()).onHover { if $0 { over = t.number } else if over == t.number { over = nil } }.help(gain(t))
+        .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: t.number, in: .smithy) } }.help(gain(t))
         .accessibilityLabel("\(t.name). \(gain(t)) \(words(t, state, price))")
     }
     private func words(_ t: Troop, _ s: RankState, _ p: Kind.Price) -> String {
@@ -117,7 +116,7 @@ struct SmithyShelf: View {
         .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).background(Craft.ink.opacity(0.55), in: .rect(cornerRadius: 14)).accessibilityElement(children: .combine)
     }
     private var detail: some View {
-        let t = (over ?? model.row).map { Troop.allCases[$0] }, why = t.flatMap { r.troopJob?.troop == $0 ? nil : r.whyNotRaise($0) }
+        let t = model.row(in: .smithy).map { Troop.allCases[$0] }, why = t.flatMap { r.troopJob?.troop == $0 ? nil : r.whyNotRaise($0) }
         return DetailLine(name: t?.name, text: t.map(gain) ?? "Click a card to make that troop better. The heart marks strength, the bolt harm.", warning: why?.text)
     }
 }

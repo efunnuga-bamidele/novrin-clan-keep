@@ -35,6 +35,25 @@ import Testing
         key(.arrow(0, -1)); key(.arrow(-1, 0)); key(.enter)
         #expect(m.hand == .placing(.nest))
     }
+    /// The marked card and the line at the foot follow whichever moved last, the keys or the pointer.
+    @Test(arguments: [AppModel.Panel.build, .army, .smithy]) func keysAndPointerMarkOneCard(_ list: AppModel.Panel) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-list-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false); m.hidesWelcome = true; m.set(Demo.realm(4))
+        func key(_ k: FieldView.Key) { _ = m.field.onKey?(k) }
+        m.panel = list
+        key(.arrow(1, 0))
+        #expect(m.row(in: list) == 0)
+        m.point(at: 5, in: list)
+        #expect(m.row(in: list) == 5)
+        // The keys go on from where the pointer was
+        key(.arrow(1, 0))
+        #expect(m.row(in: list) == 6)
+        // A list that is closing neither shows a mark nor sets one
+        let other = list == .army ? AppModel.Panel.smithy : .army
+        m.point(at: 2, in: other)
+        #expect(m.row(in: list) == 6 && m.row(in: other) == nil)
+    }
     /// A locked troop or help names what really opens it.
     @Test(arguments: [1, 4, 8]) func aLockedTroopSaysWhatOpensIt(_ level: Int) {
         let r = Demo.realm(level, isFull: false)

@@ -122,7 +122,7 @@ struct VillagePage: View {
         }
     }
     private var welcome: some View {
-        GameDialog(title: "Welcome to the Fells", text: "You lead a small clan. Cut stone, gather honey, build round your Keep, and raid thirty villages between the reed shore and the snow. Nobody gets hurt: whoever is beaten runs home, and a raided village stands again at once.") {
+        GameDialog(title: "Welcome to the Fells", text: "You lead a small clan. Cut stone, gather honey, build round your Keep, and raid thirty villages between the reed shore and the snow. Nobody gets hurt: whoever is beaten runs home, and a raided village stands again at once.", width: 540, token: .village) {
             Button("Look round first") { model.hidesWelcome = true }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             Button("Play the short lesson") { model.startLesson(1) }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
         }

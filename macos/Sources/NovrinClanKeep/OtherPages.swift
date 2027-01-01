@@ -45,44 +45,67 @@ struct BattlesPage: View {
 /// Four small battles, and everything there is to know about buildings and troops.
 struct LearnPage: View {
     let model: AppModel
+    private static let rules = ["Troops land on the grass outside the white line.", "They choose their target themselves: the nearest building, or what they like best.", "Walkers go round walls when the way round is short. Otherwise they break through.", "A star each for the Keep, for all defences and for everything. One star is a win.", "It lasts at most two and a half minutes. Whoever still stands comes home.", "Leave in the middle, and the raid waits for you."]
+    private static let village = ["Quarries bring stone, hives bring honey, also while the app is closed, for up to eight hours.", "Raids bring more. What finds no room in your stores is left there.", "Two crews raise buildings. In Settings, waiting can be switched off.", "Moving costs nothing. “Plan” lets you try a whole layout first.", "Raiders come only while you play, and only from Keep level 2.", "Nothing is ever lost because you were away."]
+    private static let keys = [("Arrows, Return", "Move a place over the field; choose, put or land there"), ("Tab", "The next building"), ("1 to 9, 0, -", "Choose a troop, in the order of the bar"), ("D, F, G", "Choose Balm, Ward, Roots"), ("Space, X, H", "Pause and go on; speed; call home"), ("B, T, S, L", "Build, troops, Smithy, plan. In a list: arrows, Return, Delete"), ("R, M", "Raise or move the chosen building"), ("E", "Follow the Elder’s advice"), ("+, _", "Larger, smaller. Two fingers move the field, a pinch makes it larger"), ("Esc", "Put away, close, leave")]
     var body: some View {
-        VStack(spacing: 18) {
-            PageHead("How to Play", note: "Four short battles show everything. They cost nothing.")
-            SteadyScroll { width in
-                VStack(spacing: 16) {
-                    HStack(spacing: 12) {
-                        ForEach(Lesson.all) { l in
-                            Button { model.startLesson(l.id) } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Thumb(image: Thumbs.village(l.setup.base, .shore, isLight: model.isLight, key: "lesson \(l.id)", width: 420)).clipShape(.rect(cornerRadius: 10))
-                                    Text("\(l.id). \(l.title)").font(.system(size: 14, weight: .semibold)).multilineTextAlignment(.leading).frame(height: 36, alignment: .topLeading)
-                                }
-                                .padding(10).frame(maxWidth: .infinity).background(.white.opacity(0.1), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Tone.edge)).contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain).accessibilityLabel("Lesson \(l.id): \(l.title)")
-                        }
-                    }
-                    HStack(alignment: .top, spacing: 16) {
-                        Card("Rules of a battle") { ForEach(["Troops land on the grass outside the white line.", "They choose their target themselves: the nearest building, or what they like best.", "Walkers go round walls when the way round is short. Otherwise they break through.", "A star each for the Keep, for all defences and for everything. One star is a win.", "It lasts at most two and a half minutes. Whoever still stands comes home.", "Leave in the middle, and the raid waits for you."], id: \.self) { line($0) } }
-                        Card("Your village") { ForEach(["Quarries bring stone, hives bring honey, also while the app is closed, for up to eight hours.", "Raids bring more. What finds no room in your stores is left there.", "Two crews raise buildings. In Settings, waiting can be switched off.", "Moving costs nothing. “Plan” lets you try a whole layout first.", "Raiders come only while you play, and only from Keep level 2.", "Nothing is ever lost because you were away."], id: \.self) { line($0) } }
+        GamePage(title: "How to Play", note: "Four short battles show everything. They cost nothing.") {
+            SteadyScroll(margin: 14) { width in
+                VStack(spacing: 12) {
+                    HStack(spacing: 12) { ForEach(Lesson.all) { lesson($0) } }
+                    HStack(alignment: .top, spacing: 12) {
+                        Niche(title: "Rules of a battle") { ForEach(Self.rules, id: \.self) { line($0) } }
+                        Niche(title: "Your village") { ForEach(Self.village, id: \.self) { line($0) } }
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    Card("Troops") { ForEach(Troop.allCases, id: \.self) { t in fact(Thumbs.troop(t), t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)") } }
-                    Card("Helps") { ForEach(Help.allCases, id: \.self) { h in fact(Thumbs.help(h), h.name, h.about, nil) } }
-                    Card("Defences") { ForEach([Kind.nest, .thrower, .bramble, .sunglass, .kite, .wall], id: \.self) { k in fact(Thumbs.building(k, 3), k.name, k.about, nil) } }
-                    Card("Keys") { ForEach([("Arrows, Return", "Move a place over the field; choose, put or land there"), ("Tab", "The next building"), ("1 to 9, 0, -", "Choose a troop, in the order of the bar"), ("D, F, G", "Choose Balm, Ward, Roots"), ("Space, X, H", "Pause and go on; speed; call home"), ("B, T, S, L", "Build, troops, Smithy, plan. In a list: arrows, Return, Delete"), ("R, M", "Raise or move the chosen building"), ("E", "Follow the Elder’s advice"), ("+, _", "Larger, smaller. Two fingers move the field, a pinch makes it larger"), ("Esc", "Put away, close, leave")], id: \.0) { k in HStack(alignment: .top) { Text(k.0).font(.system(size: 13, weight: .semibold)).frame(width: 150, alignment: .leading); Text(k.1).font(.system(size: 13)).foregroundStyle(Tone.secondary) }.accessibilityElement(children: .combine) } }
+                    Niche(title: "Troops") { pairs(Troop.allCases) { t in fact(Thumbs.troop(t), t.school == .works ? .clay : .teal, t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)", zoom: 1.4) } }
+                    Niche(title: "Helps") { pairs(Help.allCases) { h in fact(Thumbs.help(h), .honey, h.name, h.about, nil) } }
+                    Niche(title: "Defences") { pairs([Kind.nest, .thrower, .bramble, .sunglass, .kite, .wall]) { k in fact(Thumbs.building(k, 3), .of(k), k.name, k.about, nil) } }
+                    Niche(title: "Keys") { ForEach(Self.keys, id: \.0) { key($0.0, $0.1) } }
                 }
-                .frame(width: min(960, width))
+                .padding(.top, 2).frame(width: min(1120, width))
             }
         }
-        .padding(.top, 6)
     }
-    private func line(_ t: String) -> some View { HStack(alignment: .firstTextBaseline, spacing: 9) { Circle().fill(.white.opacity(0.7)).frame(width: 5, height: 5).accessibilityHidden(true); Text(t).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true) } }
-    private func fact(_ i: CGImage, _ name: String, _ a: String, _ b: String?) -> some View {
+    private func lesson(_ l: Lesson) -> some View {
+        Button { model.startLesson(l.id) } label: {
+            VStack(spacing: 0) {
+                Thumb(image: Thumbs.village(l.setup.base, .shore, isLight: model.isLight, key: "lesson \(l.id)", width: 420))
+                HStack(spacing: 8) {
+                    Text("\(l.id)").font(Craft.font(15)).foregroundStyle(Craft.ink).frame(width: 26, height: 26).background(Craft.gold, in: .circle)
+                    Text(l.title).font(Craft.font(13.5)).foregroundStyle(.white).multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 9).frame(height: 46).background(Color(hex: 0x2E1A0E))
+            }
+            .clipShape(.rect(cornerRadius: 10, style: .continuous)).padding(4.5).padding(.bottom, 4).background(Carved(stuff: .timber, isGilded: true))
+        }
+        .buttonStyle(CardStyle()).accessibilityLabel("Lesson \(l.id): \(l.title)")
+    }
+    /// Two beside each other, read from left to right.
+    private func pairs<T, V: View>(_ all: [T], @ViewBuilder _ one: @escaping (T) -> V) -> some View {
+        ForEach(Array(stride(from: 0, to: all.count, by: 2)), id: \.self) { n in
+            HStack(alignment: .top, spacing: 18) { one(all[n]); if n + 1 < all.count { one(all[n + 1]) } else { Color.clear.frame(height: 1) } }
+        }
+    }
+    private func line(_ t: String) -> some View {
+        HStack(alignment: .top, spacing: 9) { TokenArt(token: .star).frame(width: 16, height: 16).accessibilityHidden(true); Text(t).font(Craft.font(13, .semibold)).foregroundStyle(Craft.paper).fixedSize(horizontal: false, vertical: true) }
+    }
+    private func fact(_ i: CGImage, _ stuff: Craft.Stuff, _ name: String, _ a: String, _ b: String?, zoom: Double = 1) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack { Carved(stuff: stuff, corner: 12, lip: 3); Thumb(image: i).scaleEffect(zoom).padding(6).padding(.bottom, 3) }.frame(width: 66, height: 62)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(Craft.font(14.5)).foregroundStyle(.white)
+                ForEach([a, b].compactMap(\.self), id: \.self) { Text($0).font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded).fixedSize(horizontal: false, vertical: true) }
+            }
+            .padding(.top, 3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+    }
+    /// The words on a key cap, then what it does.
+    private func key(_ k: String, _ what: String) -> some View {
         HStack(spacing: 14) {
-            Thumb(image: i).frame(width: 52, height: 46)
-            VStack(alignment: .leading, spacing: 2) { Text(name).font(.system(size: 14, weight: .semibold)); Text(a).font(.system(size: 12)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true); if let b { Text(b).font(.system(size: 12)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true) } }
-            Spacer(minLength: 0)
+            Text(k).font(Craft.font(12)).foregroundStyle(Craft.umber).padding(.horizontal, 10).padding(.bottom, 3).frame(height: 28).background(Carved(stuff: .stone, corner: 8, lip: 3)).fixedSize().frame(width: 150, alignment: .leading)
+            Text(what).font(Craft.font(13, .semibold)).foregroundStyle(Craft.paper).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -91,30 +114,29 @@ struct LearnPage: View {
 struct SettingsPage: View {
     @Bindable var model: AppModel
     var body: some View {
-        VStack(spacing: 18) {
-            PageHead("Settings")
-            SteadyScroll { width in
-                VStack(spacing: 16) {
-                    Card("Game") {
+        GamePage(title: "Settings") {
+            SteadyScroll(margin: 14) { width in
+                VStack(spacing: 12) {
+                    Niche(title: "Game") {
                         SettingRow("Building takes time", note: "Some seconds, two and a half minutes at most. Off: everything is ready at once.") { toggle($model.settings.hasTimes, "Building takes time") }
                         SettingRow("Raiders come by themselves", note: "Now and then, only while you play. You may always send them away.") { toggle($model.settings.hasRaiders, "Raiders come by themselves") }
                         SettingRow("The Elder’s advice", note: "One sensible next step, below the village.") { toggle($model.settings.showsElder, "The Elder’s advice") }
                         SettingRow("Show how far defences reach", note: "During the whole battle, not only before it.") { toggle($model.settings.showsReach, "Show how far defences reach") }
                     }
-                    Card("Light") {
+                    Niche(title: "Light") {
                         SettingRow("Day or evening", note: "In the evening the windows are lit.") {
                             Picker("Light", selection: $model.settings.light) { Text("As the Mac").tag(Settings.Light.system); Text("Day").tag(Settings.Light.light); Text("Evening").tag(Settings.Light.dark) }.pickerStyle(.segmented).labelsHidden().frame(width: 280)
                         }
                     }
-                    Card("Sound") {
+                    Niche(title: "Sound") {
                         SettingRow("Sounds") { toggle($model.settings.hasSound, "Sounds") }
                         SettingRow("Volume") { Slider(value: $model.settings.volume, in: 0...1) { if !$0 { model.sound(.build) } }.frame(width: 200).disabled(!model.settings.hasSound).accessibilityLabel("Volume") }
                     }
                 }
-                .frame(width: min(760, width))
+                .padding(.top, 2).frame(width: min(820, width))
             }
         }
-        .padding(.top, 6)
+        .tint(Color(hex: 0x2FB9AA))
     }
     private func toggle(_ b: Binding<Bool>, _ name: String) -> some View { Toggle(name, isOn: b).toggleStyle(.switch).labelsHidden() }
 }

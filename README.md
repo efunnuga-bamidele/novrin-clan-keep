@@ -3,7 +3,7 @@
 A strategy game for the Mac. Build a village, train troops, raid the villages of other clans.
 
 - **Your village:** a Keep with eight levels, quarries and hives, camps, walls and five kinds of defence. Move everything whenever you like, or try a whole layout in a plan first.
-- **Eight troops and three helps**, each with a strength and a weakness.
+- **Twelve troops and three helps**, each with a strength and a weakness.
 - **Thirty villages to raid** in five lands, each made by hand, and villages without end: the same number gives the same village on every Mac.
 - **See every battle again**, at one, two or four times the speed, from any moment.
 - **Raiders come to you**, now and then, only while you play. You may send them away.
