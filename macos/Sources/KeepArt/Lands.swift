@@ -17,7 +17,7 @@ enum Lands {
             + (0..<4).map { n in look("vale.bank\(n)", -52...70, -30...44) { bank($0, n) } }
             + [look("vale.tuft0", -22...30, -14...24, tuft), look("vale.bush0", -44...76, -26...60, bush), look("vale.stump0", -36...58, -24...46, stump), look("vale.log0", -58...74, -36...48, log)]
     }
-    static let moss = Mat(color: rgb(0x86A83A), stuff: .leaf, shine: 0.02), bark = Mat(color: rgb(0x7E5232), stuff: .wood, shine: 0.03), pale = Mat(color: rgb(0xEFE8D8), stuff: .cloth, shine: 0.08), gray = Mat(color: rgb(0xA59E92), stuff: .stone, shine: 0.06)
+    static let moss = Mat(color: rgb(0x86A83A), stuff: .leaf, shine: 0.02), bark = Mat(color: rgb(0x7E5232), stuff: .wood, shine: 0.03), pale = Mat(color: rgb(0xEFE8D8), stuff: .cloth, shine: 0.08), gray = Mat(color: rgb(0x8B8375), stuff: .stone, shine: 0.06)
 
     /// Round lobes, each covered with overlapping clumps of leaves: deep green below, warm and light towards the sun.
     private static func crown(_ m: Model, _ lobes: [(V, Float)], low: V, high: V, leaf: Float, flat: Float = 0.9) {
@@ -32,7 +32,7 @@ enum Lands {
                 // What lies inside another lobe or on the far side is never seen
                 if simd_dot(d, Light.toEye) < -0.45 || lobes.enumerated().contains(where: { $0.offset != i && simd_length((p - $0.element.0) / V(1, 1, flat)) < $0.element.1 * 0.94 }) { continue }
                 let up = (p.z - bottom) / (top - bottom), sun = simd_dot(d, Light.sun) * 0.5 + 0.5, t = min(1, max(0, up * 0.5 + sun * 0.62 - 0.16 + m.luck.any(-0.13, 0.13))), q = leaf * m.luck.any(0.82, 1.22)
-                m.put(p, z: a * 180 / .pi + m.luck.any(-22, 22), y: acos(z) * 180 / .pi - 24) { m.ball(.zero, V(q, q * 0.8, q * 0.42), Mat(color: simd_mix(low, high, V(repeating: t)), stuff: .leaf, shine: 0.05), rough: leaf * 0.12) }
+                m.put(p, z: a * 180 / .pi + m.luck.any(-22, 22), y: acos(z) * 180 / .pi - 24) { m.ball(.zero, V(q, q * 0.8, q * 0.42), Mat(color: simd_mix(low, high, V(repeating: t)), stuff: .leaf, shine: 0), rough: leaf * 0.12) }
             }
         }
     }
@@ -53,7 +53,7 @@ enum Lands {
             [(V(0, 0, 1.95), 0.72), (V(0.62, -0.42, 1.55), 0.52), (V(-0.46, 0.66, 1.5), 0.54), (V(0.5, 0.48, 1.38), 0.5), (V(-0.55, -0.3, 1.65), 0.5), (V(0.08, -0.05, 2.5), 0.46)],
             [(V(0.05, 0, 1.85), 0.74), (V(0.7, -0.5, 1.5), 0.46), (V(-0.62, 0.62, 1.62), 0.58), (V(0.44, 0.56, 1.36), 0.46), (V(0.3, -0.35, 2.3), 0.5), (V(-0.35, 0.2, 2.28), 0.46)],
             [(V(0, 0, 1.7), 0.7), (V(0.56, -0.56, 1.52), 0.56), (V(-0.58, 0.48, 1.42), 0.48), (V(0.58, 0.38, 1.4), 0.5), (V(-0.1, 0.05, 2.15), 0.56)]]
-        crown(m, shapes[n], low: rgb(0x1E5A22), high: rgb(0x86BE36), leaf: 0.135)
+        crown(m, shapes[n], low: rgb(0x1E5A22), high: rgb(0x6CAA2C), leaf: 0.135)
         blades(m, V(0.25, 0.25, 0), 9, 0.2, 0.2)
     }
     private static func birch(_ m: Model, _ n: Int) {
@@ -71,7 +71,7 @@ enum Lands {
             [(V(0, 0, 1.55), 0.5), (V(0.34, -0.3, 1.4), 0.36), (V(-0.3, 0.34, 1.34), 0.38), (V(0.1, 0.02, 2.1), 0.44), (V(0.14, -0.06, 2.6), 0.3), (V(0.24, 0.3, 1.3), 0.34)],
             [(V(0, 0, 1.6), 0.48), (V(-0.36, 0.34, 1.5), 0.4), (V(0.34, -0.2, 1.34), 0.36), (V(-0.1, 0.1, 2.2), 0.42), (V(-0.16, 0.16, 2.72), 0.28), (V(0.16, 0.32, 1.2), 0.32)],
             [(V(0, 0, 1.5), 0.5), (V(0.38, -0.34, 1.56), 0.36), (V(-0.34, 0.28, 1.28), 0.34), (V(0.04, 0.06, 2.0), 0.42), (V(0.28, 0.26, 1.24), 0.34)]]
-        crown(m, shapes[n], low: rgb(0x467F26), high: rgb(0xB2D044), leaf: 0.115, flat: 1)
+        crown(m, shapes[n], low: rgb(0x467F26), high: rgb(0x9AC038), leaf: 0.115, flat: 1)
         blades(m, V(0.1, 0.15, 0), 9, 0.2, 0.22)
     }
     /// A weathered stone with flat faces and moss where the rain stays.
@@ -117,7 +117,7 @@ enum Lands {
     }
     private static func bush(_ m: Model) {
         m.luck = Luck(140)
-        crown(m, [(V(0, 0, 0.36), 0.46), (V(0.44, -0.3, 0.26), 0.34), (V(-0.34, 0.4, 0.26), 0.36), (V(0.36, 0.3, 0.18), 0.28)], low: rgb(0x256324), high: rgb(0x7FB834), leaf: 0.12, flat: 0.86)
+        crown(m, [(V(0, 0, 0.36), 0.46), (V(0.44, -0.3, 0.26), 0.34), (V(-0.34, 0.4, 0.26), 0.36), (V(0.36, 0.3, 0.18), 0.28)], low: rgb(0x256324), high: rgb(0x64A02C), leaf: 0.12, flat: 0.86)
         for p in [V(0.3, 0.16, 0.66), V(0.02, 0.44, 0.5), V(0.62, -0.1, 0.44), V(-0.06, 0.64, 0.36), V(0.52, 0.42, 0.34), V(0.36, -0.1, 0.72)] { m.ball(p, 0.045, Mat(color: rgb(0xE2452F), stuff: .plain, shine: 0.6)) }
         blades(m, V(0.3, 0.55, 0), 9, 0.2, 0.16)
     }

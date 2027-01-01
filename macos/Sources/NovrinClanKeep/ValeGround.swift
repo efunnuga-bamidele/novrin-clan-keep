@@ -82,7 +82,7 @@ enum ValeGround {
         }
         let grass = blades(scale), steps = 1024
         // The bank across: how dark, how much bare earth, its two slopes
-        let cross = (0..<steps).map { k -> SIMD4<Float> in let d = Float(k) / Float(steps) * 5 - 2; return SIMD4(1 - 0.4 * bump(0.55, 1.5, d) + 0.1 * bump(-0.55, 0.35, d), 0.8 * bump(0.18, 0.95, d), bump(-1.1, 0.05, d) * 0.1, bump(0.1, 1.1, d) * 0.2) }
+        let cross = (0..<steps).map { k -> SIMD4<Float> in let d = Float(k) / Float(steps) * 5 - 2; return SIMD4(1 - 0.4 * bump(0.55, 1.5, d) + 0.1 * bump(-0.55, 0.35, d), 0.8 * bump(0.18, 0.95, d), bump(-1.1, 0.05, d) * 0.15, bump(0.1, 1.1, d) * 0.27) }
         let square = (0..<256).map { k -> Float in max(-1, min(1, sin(Float(k) / 128 * .pi) * 3.2)) }
         let points = net, soil = rgb3(0x9A7442), px = 1 / Float(scale)
         return image(w, h) { j, to in
@@ -112,9 +112,9 @@ enum ValeGround {
         while turn < 2 * .pi {
             var near = 8.0, away = 30.0
             for _ in 0..<14 { let m = (near + away) / 2; if edge(Float(16 + cos(turn) * m), Float(16 + sin(turn) * m)).0 < 0.3 { near = m } else { away = m } }
-            out.append((Iso.point(16 + cos(turn) * near, 16 + sin(turn) * near), d.below(4), 0.62 + Double(d.below(40)) / 100))
+            out.append((Iso.point(16 + cos(turn) * near, 16 + sin(turn) * near), d.below(4), d.below(4) == 0 ? 1.2 : 0.55 + Double(d.below(35)) / 100))
             // Two or three close together, then a gap
-            turn += d.below(5) < 3 ? 0.075 : 0.13 + Double(d.below(10)) / 100
+            turn += d.below(5) < 3 ? 0.06 : 0.2 + Double(d.below(14)) / 100
         }
         return out.sorted { $0.0.y > $1.0.y }.map { (at: $0.0, kind: $0.1, size: $0.2) }
     }
