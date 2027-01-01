@@ -114,13 +114,18 @@ final class Pen {
         line([p(x, y1, z), a, b, p(x1, y1, z)], RGB(1, 1, 1), 0.8, 0.2)
     }
     /// A roof with two slopes, its ridge along x.
-    func gable(_ x: Double, _ y: Double, _ z: Double, _ w: Double, _ d: Double, _ h: Double, _ k: RGB, end: RGB, over: Double = 0.12) {
+    func gable(_ x: Double, _ y: Double, _ z: Double, _ w: Double, _ d: Double, _ h: Double, _ k: RGB, end: RGB, over: Double = 0.12, isCloth: Bool = false) {
         let x0 = x - over, x1 = x + w + over, my = y + d / 2, y0 = y - over, y1 = y + d + over, drop = h * over / (d / 2)
         fill([p(x + w, y, z), p(x + w, y + d, z), p(x + w, my, z + h)], end * 0.62)
         fill([p(x0, y0, z - drop), p(x1, y0, z - drop), p(x1, my, z + h), p(x0, my, z + h)], k * 0.75)
         fill([p(x0, y1, z - drop), p(x1, y1, z - drop), p(x1, my, z + h), p(x0, my, z + h)], k * 0.98)
-        tiles(p(x0, y1, z - drop), p(x1, y1, z - drop), p(x1, my, z + h),
-              p(x0, my, z + h), k, rows: 4, columns: max(3, Int(w * 3)))
+        if isCloth {
+            // Soft folds from the ridge to the pegs
+            for f in [0.3, 0.68] { line([p(x0 + (x1 - x0) * f, my, z + h), p(x0 + (x1 - x0) * (f + 0.05), y1, z - drop)], k * 0.84, 1.4, 0.7) }
+        } else {
+            tiles(p(x0, y1, z - drop), p(x1, y1, z - drop), p(x1, my, z + h),
+                  p(x0, my, z + h), k, rows: 4, columns: max(3, Int(w * 3)))
+        }
         line([p(x0, my, z + h), p(x1, my, z + h), p(x1, y1, z - drop)], RGB(1, 1, 1), 1, 0.25)
         line([p(x1, my, z + h), p(x1, y0, z - drop)], k * 0.5, 1.4, 0.8)
     }
