@@ -16,7 +16,8 @@ enum BuildingArt {
         return CGRect(x: -n * 32 - 8, y: -n * 32 - 10, width: n * 64 + 28, height: n * 32 + 10 + up)
     }
     static func picture(_ kind: Kind, level: Int, isFoe: Bool = false, scale: Double, isNight: Bool) -> Picture {
-        Picture.draw(box(kind), scale: scale, isNight: isNight) { draw($0, kind, level, isFoe ? foe : clan) }
+        if let n = Art.building(kind, level: level, isFoe: isFoe), let p = Art.picture(n, scale: scale, isNight: isNight) { return p }
+        return Picture.draw(box(kind), scale: scale, isNight: isNight) { draw($0, kind, level, isFoe ? foe : clan) }
     }
 
     static func draw(_ g: Pen, _ kind: Kind, _ level: Int, _ banner: RGB) {
@@ -235,7 +236,7 @@ enum BuildingArt {
         if joined[1] { part(a + w + 0.04, a, a - 0.04, w, h) }
         if joined[3] { part(a, a + w + 0.04, w, a - 0.04, h) }
     }
-    static func wall(_ level: Int, _ mask: Int, scale: Double, isNight: Bool) -> Picture { Picture.draw(box(.wall), scale: scale, isNight: isNight) { wallPiece($0, level, (0..<4).map { mask >> $0 & 1 == 1 }) } }
+    static func wall(_ level: Int, _ mask: Int, scale: Double, isNight: Bool) -> Picture { Art.wall(level, mask).flatMap { Art.picture($0, scale: scale, isNight: isNight) } ?? Picture.draw(box(.wall), scale: scale, isNight: isNight) { wallPiece($0, level, (0..<4).map { mask >> $0 & 1 == 1 }) } }
 
     /// What is left until everybody rebuilds it.
     static func rubble(_ size: Int, scale: Double, isNight: Bool) -> Picture {

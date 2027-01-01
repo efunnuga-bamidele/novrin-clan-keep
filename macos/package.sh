@@ -7,6 +7,8 @@ source ./app.env
 ../../novrin-kit/scripts/package-app.sh "$PWD" --app-only >/dev/null
 app="dist/$NAME.app"
 /usr/libexec/PlistBuddy -c "Set :NSHumanReadableCopyright Copyright © 2026 Novrin. MIT licence." "$app/Contents/Info.plist"
+# The rendered pictures
+ditto Sources/NovrinClanKeep/Art "$app/Contents/Resources/Art"
 # The compiler leaves the folders of this computer in the program, and with them the user's name
 strip -S "$app/Contents/MacOS/$EXECUTABLE"
 if LC_ALL=C grep -raqiF -e "$HOME" -e "$(id -un)" "$app"; then echo "A path or user name of this computer is still in the app." >&2; exit 1; fi

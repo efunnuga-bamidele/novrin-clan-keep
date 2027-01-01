@@ -1,18 +1,9 @@
 import CoreGraphics
 import Foundation
+@_exported import KeepView
 
 typealias RGB = SIMD3<Double>
 func rgb(_ hex: UInt32) -> RGB { RGB(Double(hex >> 16 & 255), Double(hex >> 8 & 255), Double(hex & 255)) / 255 }
-
-/// The field seen at an angle: x goes to the lower right, y to the lower left, z up. One square is 64 wide and 32 high; y of the result goes up.
-enum Iso {
-    static let half = 32.0, quarter = 16.0
-    static func point(_ x: Double, _ y: Double, _ z: Double = 0) -> CGPoint { CGPoint(x: (x - y) * half, y: -(x + y) * quarter + z * half) }
-    /// The place on the ground, in squares.
-    static func ground(_ p: CGPoint) -> (x: Double, y: Double) { let a = p.x / half, b = -p.y / quarter; return ((a + b) / 2, (b - a) / 2) }
-    /// Half the width of a circle on the ground; it is half as high.
-    static func round(_ r: Double) -> Double { r * half * 2.0.squareRoot() }
-}
 
 /// Draws simple solid shapes in the field's view, lit from the upper left. In the evening everything is darker and bluer, and lamps glow.
 final class Pen {

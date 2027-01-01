@@ -68,6 +68,8 @@ Needs macOS 14 or later and Apple silicon. The app is not signed with a paid App
 ## Build
 
 - `macos/Sources/KeepCore`: rules, battles, villages, campaign, files and sounds, without the window.
+- `macos/Sources/KeepArt`: models buildings in code and renders them. `cd macos && swift build && .build/debug/KeepArt Sources/NovrinClanKeep/Art` writes all pictures anew; the same models give the same files.
+- `macos/Sources/KeepView`: the field's view and the list of pictures, shared by both.
 - `macos/Sources/NovrinClanKeep`: the app. It uses `novrin-kit`, which must be in the folder next to this one.
 
 ```bash
