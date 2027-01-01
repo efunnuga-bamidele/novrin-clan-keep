@@ -331,7 +331,8 @@ enum Defences {
         }
         switch t {
         case 0:
-            // Three logs in one bundle
+            // Three logs in one bundle, held by stones
+            for k in 0..<4 { m.put(c, z: Float(k) * 90 + 45) { m.ball(V(0.27, 0, 0.03), V(0.1, 0.13, 0.085), Kit.tone(field, m.luck.any(0.8, 1.05)), rough: 0.01) } }
             for (k, h) in [(0, 0.8), (1, 0.7), (2, 0.74)] as [(Int, Float)] {
                 let a = Float(k) * 2.094 + 3.4, p = c + V(cos(a), sin(a), 0) * 0.092
                 m.rod(p, p + V(0, 0, h), 0.1, 0.094, Kit.tone(bark, m.luck.any(0.92, 1.1))); m.rod(p + V(0, 0, h), p + V(0, 0, h + 0.13), 0.09, 0.012, Kit.pale)
