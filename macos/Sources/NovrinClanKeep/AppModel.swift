@@ -248,12 +248,14 @@ typealias Settings = KeepCore.Settings
     }
     private func done(_ what: [Realm.Job.What]) {
         plan?.follow(realm.base)
-        for w in what {
+        // One notice for all: a second one would take the place of the first
+        let told = what.compactMap { w in
             switch w {
-            case .building(let id): if let b = realm.base.building(id) { say("\(b.kind.name) is now level \(b.level).", .done) }
-            case .troop(let t): say("\(t.name): now rank \(realm.ranks[t.number]).", .done)
+            case .building(let id): realm.base.building(id).map { "\($0.kind.name) is now level \($0.level)." }
+            case .troop(let t): "\(t.name): now rank \(realm.ranks[t.number])."
             }
         }
+        if !told.isEmpty { say(told.joined(separator: "\n"), .done) }
         refresh()
     }
     private func pageChanged() {

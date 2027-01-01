@@ -67,6 +67,8 @@ import Testing
             m.leave(); p.time += 7200; m = p.model()
         }
         #expect(m.realm.jobs.isEmpty && m.realm.base.building(a.id)?.level == a.level + 1 && m.realm.base.building(b.id)?.level == b.level + 1 && m.realm.isSound)
+        // Both are told, not only the last one
+        #expect(m.notice?.contains("\(a.kind.name) is now level \(a.level + 1).") == true && m.notice?.contains("\(b.kind.name) is now level \(b.level + 1).") == true)
         m.leave(); m = p.model()
         #expect(m.realm.base.building(a.id)?.level == a.level + 1 && m.notice == nil)
     }
