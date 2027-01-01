@@ -590,11 +590,18 @@ typealias Settings = KeepCore.Settings
 
     // MARK: Lists by keys
 
-    static let buildRows = [Kind.wall] + Kind.buildings.filter { $0 != .keep }
-    private func moveRow(_ d: Int) {
+    struct BuildGroup: Sendable { let name: String, kinds: [Kind] }
+    /// The cards of the build list: the first group is one row, the others share the second.
+    static let buildGroups = [BuildGroup(name: "Defences", kinds: [.nest, .thrower, .bramble, .gunpost, .sunglass, .kite, .rockets, .shock, .wall]),
+                              BuildGroup(name: "Stores and works", kinds: [.quarry, .hive, .stoneyard, .cellar]),
+                              BuildGroup(name: "Army", kinds: [.green, .drill, .works, .smithy, .hut])]
+    static let buildRows = buildGroups.flatMap(\.kinds), buildColumns = buildGroups[0].kinds.count
+    /// To the card beside, or with `isDown` to the one above or below: the same column, or the last of a shorter row.
+    private func moveRow(_ d: Int, isDown: Bool = false) {
         guard let panel else { return }
         let most = switch panel { case .build: Self.buildRows.count; case .army: Troop.allCases.count + Help.allCases.count; case .smithy: Troop.allCases.count }
-        let n = row.map { ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
+        let wide = panel == .build ? Self.buildColumns : TroopRows.columns, lines = (most + wide - 1) / wide
+        let n = row.map { isDown ? min(most - 1, ($0 / wide + d + lines) % lines * wide + $0 % wide) : ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
         row = n
         switch panel {
         case .build: let k = Self.buildRows[n]; announce("\(k.name), \(realm.base.count(k)) of \(k.count(keep: realm.level)). \(realm.whyNotBuild(k)?.text ?? "")")
@@ -707,10 +714,10 @@ typealias Settings = KeepCore.Settings
         let f = shownBattle
         if f == nil, panel != nil, plan == nil {
             switch k {
-            case .arrow(_, let d) where d != 0: moveRow(d); return true
+            case .arrow(let x, let y): if x != 0 { moveRow(x) } else { moveRow(y, isDown: true) }; return true
             case .tab(let d): moveRow(d); return true
             case .enter: useRow(); return true
-            case .delete, .number(11): takeRow(); return true
+            case .delete: takeRow(); return true
             default: break
             }
         }
@@ -736,7 +743,7 @@ typealias Settings = KeepCore.Settings
             cursor = b.at; field.reveal(b.at); refresh(); announce("\(b.kind.name), level \(b.level)")
         case .number(let n):
             guard let f, f.isLive else { return false }
-            if n <= 8 { choose(.troop(Troop.allCases[n - 1])) } else { choose(.help(Help.allCases[n - 9])) }
+            if let c = BattleBar.choice(n, in: f.battle.setup.army) { choose(c) }
         case .space: guard f != nil else { return false }; pause()
         case .escape: if let f { if f.isDone { close() } else if !f.isBegun || { if case .replay = f.kind { true } else { false } }() { close() } else { return false } } else if plan != nil, hand == nil { endPlan(uses: false) } else { letGo() }
         case .delete: guard f == nil, plan == nil, case .wall? = picked else { return false }; takeWall()

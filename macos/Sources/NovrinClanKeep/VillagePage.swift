@@ -13,16 +13,13 @@ struct VillagePage: View {
             Group { if model.plan != nil { planBar } else { bar } }.frame(height: 72).zIndex(1)
             ZStack {
                 FieldHolder(field: model.field)
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    if let p = model.panel { SidePanel(model: model, panel: p).padding(12).transition(calm ? .opacity : .move(edge: .trailing).combined(with: .opacity)) }
-                }
+                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.showsWelcome { welcome }
                 if model.question == .dropPlan { dropPlan }
             }
             .clipShape(.rect(cornerRadius: 18, style: .continuous))
-            .overlay(alignment: .bottomLeading) { ZoomButtons(field: model.field).padding(12) }
+            .overlay(alignment: .bottomLeading) { if model.panel == nil { ZoomButtons(field: model.field).padding(12) } }
             .overlay(alignment: .topLeading) {
                 if model.panel == nil && !isAsked {
                     NamePlaque(land: "THE FELLS", name: "Birch Vale", line: model.hover ?? "Clan village · Keep level \(r.level)", level: r.level).padding(12).allowsHitTesting(false)
@@ -206,119 +203,5 @@ struct PickedCard: View {
             Button("Take this one away") { model.takeWall() }.buttonStyle(GameButton(rank: .danger))
         }
         .board(20).accessibilityElement(children: .contain)
-    }
-}
-
-/// Buildings, troops or the Smithy, at the right of the field.
-struct SidePanel: View {
-    let model: AppModel, panel: AppModel.Panel
-    private var r: Realm { model.realm }
-    var body: some View {
-        GamePanel(title: panel == .build ? "Build" : panel == .army ? "Troops" : "Smithy", close: { model.panel = nil }) {
-            ScrollViewReader { reader in
-                Group { switch panel { case .build: build; case .army: army; case .smithy: smithy } }.onChange(of: model.row) { if let r = model.row { reader.scrollTo(r) } }
-            }
-            .padding(.top, 8)
-        }
-        .frame(width: 396).frame(maxHeight: .infinity, alignment: .top)
-    }
-    private var build: some View {
-        SteadyScroll(margin: 14) { _ in
-            VStack(spacing: 8) {
-                ForEach(AppModel.buildRows, id: \.self) { k in
-                    let why = r.whyNotBuild(k), have = r.base.count(k), most = k.count(keep: r.level)
-                    Button { model.choose(k) } label: {
-                        HStack(spacing: 10) {
-                            Thumb(image: Thumbs.building(k, k == .wall ? r.base.wallLevel : 1)).frame(width: 58, height: 50).saturation(most == 0 ? 0 : 1)
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack { Text(k.name).font(.system(size: 14, weight: .semibold)); Spacer(); Text("\(have)/\(most)").font(.system(size: 12)).monospacedDigit().foregroundStyle(Tone.secondary) }
-                                Text(why.map { if case .keep(let n) = $0 { have > 0 ? "More with a Keep of level \(n)." : $0.text } else { k.about } } ?? k.about).font(.system(size: 11)).foregroundStyle(Tone.secondary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                if most > have { k.price(1).view(r, hasTimes: false, size: 12) }
-                            }
-                        }
-                        .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(why == nil ? 0.12 : 0.05), in: .rect(cornerRadius: 12)).opacity(why == nil ? 1 : 0.75).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).modifier(Row(number: AppModel.buildRows.firstIndex(of: k)!, now: model.row))
-                    .accessibilityLabel("\(k.name), \(have) of \(most). \(why?.text ?? k.about)")
-                }
-            }
-        }
-    }
-    private var army: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack { Text("Room \(r.army.room) of \(r.troopRoom)").font(.system(size: 13, weight: .medium)).monospacedDigit(); Spacer(); Goods(honey: r.honey) }
-                Button("Same army as last time") { model.trainAgain() }.buttonStyle(.chip).disabled(r.last.isEmpty || r.raid != nil)
-                if r.raid != nil { Text(Realm.Refusal.busy.text).font(.system(size: 12)).foregroundStyle(Tone.warning) }
-            }
-            .padding(.horizontal, 14)
-            SteadyScroll(margin: 14) { _ in
-                VStack(spacing: 8) {
-                    ForEach(Troop.allCases, id: \.self) { t in
-                        TrainRow(name: t.name, image: Thumbs.troop(t), count: r.army[t], price: t.price, note: r.knows(t) ? "\(t.strong) Weak: \(t.weak)" : Realm.missing(t).text, about: "Goes for: \(t.goesFor). Rank \(r.ranks[t.number]), strength \(t.health(r.ranks[t.number])), \(t == .herb ? "heals" : t == .ram ? "one blow of" : "harm") \(t.harm(r.ranks[t.number]))\(t == .ram ? "" : " a second"). Takes room for \(t.room).",
-                                 isKnown: r.knows(t), canAdd: r.whyNotTrain(t) == nil, canTake: r.army[t] > 0 && r.raid == nil) { model.train(t) } take: { model.dismiss(t) }.modifier(Row(number: t.number, now: model.row))
-                    }
-                    Text("Helps: \(r.army.helpRoom) of \(r.helpRoom)").font(.system(size: 13, weight: .medium)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
-                    if r.helpRoom == 0 { Text("A Herb Hut brings Balm, Ward and Roots. It needs a Keep of level \(Kind.hut.first).").font(.system(size: 11)).foregroundStyle(Tone.secondary).frame(maxWidth: .infinity, alignment: .leading) }
-                    ForEach(Help.allCases, id: \.self) { h in
-                        TrainRow(name: h.name, image: Thumbs.help(h), count: r.army[h], price: h.price, note: h.about, about: h.about, isKnown: r.helpRoom > 0, canAdd: r.whyNotTrain(h) == nil, canTake: r.army[h] > 0 && r.raid == nil) { model.train(h) } take: { model.dismiss(h) }.modifier(Row(number: 8 + h.number, now: model.row))
-                    }
-                }
-            }
-        }
-    }
-    private var smithy: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(r.troopJob.map { "At work on: \($0.troop.name). Ready in \(Goods.time(max(1, Int($0.job.left.rounded(.up)))))" } ?? "Each rank makes a troop stronger in everything. Your Smithy can go up to rank \(r.topRank).").font(.system(size: 12)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 14)
-            if let j = r.troopJob { ProgressView(value: j.job.part).tint(Tone.warning).padding(.horizontal, 14) }
-            SteadyScroll(margin: 14) { _ in
-                VStack(spacing: 8) {
-                    ForEach(Troop.allCases, id: \.self) { t in
-                        let n = r.ranks[t.number], why = r.whyNotRaise(t)
-                        HStack(spacing: 10) {
-                            Thumb(image: Thumbs.troop(t)).frame(width: 44, height: 48).saturation(r.knows(t) ? 1 : 0)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("\(t.name), rank \(n)").font(.system(size: 14, weight: .semibold))
-                                Text(n < Rules.top ? "Strength \(t.health(n)) → \(t.health(n + 1)), \(t == .herb ? "healing" : "harm") \(t.harm(n)) → \(t.harm(n + 1))" : "The highest rank").font(.system(size: 11)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
-                                if let why, why != .top { Text(why.text).font(.system(size: 11)).foregroundStyle(Tone.warning).fixedSize(horizontal: false, vertical: true) } else if why == nil { Troop.rankPrice(n + 1).view(r, hasTimes: model.settings.hasTimes, size: 12) }
-                            }
-                            Spacer(minLength: 0)
-                            Button("Better") { model.raise(t) }.buttonStyle(.chip).disabled(why != nil).accessibilityLabel("Make \(t.name) better")
-                        }
-                        .padding(8).background(.white.opacity(0.07), in: .rect(cornerRadius: 12)).modifier(Row(number: t.number, now: model.row))
-                    }
-                }
-            }
-        }
-    }
-}
-/// A row of a list, with a frame when the keys have chosen it.
-private struct Row: ViewModifier {
-    let number: Int, now: Int?
-    func body(content: Content) -> some View { content.overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: now == number ? 2.5 : 0)).id(number) }
-}
-private struct TrainRow: View {
-    let name: String, image: CGImage, count: Int, price: Int, note: String, about: String, isKnown: Bool, canAdd: Bool, canTake: Bool, add: () -> Void, take: () -> Void
-    var body: some View {
-        HStack(spacing: 8) {
-            Thumb(image: image).frame(width: 40, height: 46).saturation(isKnown ? 1 : 0).opacity(isKnown ? 1 : 0.6)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) { Text(name).font(.system(size: 14, weight: .semibold)); if isKnown { Goods(honey: price, size: 12) } }
-                Text(note).font(.system(size: 11)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-            if isKnown {
-                HStack(spacing: 4) {
-                    round("minus", "Send \(name) home for the full price", canTake, take)
-                    Text("\(count)").font(.system(size: 15, weight: .semibold)).monospacedDigit().frame(width: 26).accessibilityLabel("\(count) \(name)")
-                    round("plus", "Train \(name)", canAdd, add)
-                }
-            }
-        }
-        .padding(8).background(.white.opacity(0.07), in: .rect(cornerRadius: 12)).help(about)
-    }
-    private func round(_ icon: String, _ label: String, _ isOn: Bool, _ work: @escaping () -> Void) -> some View {
-        Button(action: work) { Image(systemName: icon).font(.system(size: 12, weight: .bold)).frame(width: 26, height: 26).background(.white.opacity(isOn ? 0.24 : 0.08), in: .circle).opacity(isOn ? 1 : 0.5).contentShape(Circle()) }
-            .buttonStyle(.plain).disabled(!isOn).buttonRepeatBehavior(.enabled).accessibilityLabel(label)
     }
 }

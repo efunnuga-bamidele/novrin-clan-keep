@@ -26,8 +26,8 @@ All rules are in [docs/design.md](docs/design.md).
 | Arrow keys | move a marked place over the field |
 | ↩ | choose, put, or land a troop there |
 | Tab, ⇧ Tab | next, previous building |
-| 1 to 8 | choose a troop |
-| 9, 0, - | choose Balm, Ward, Roots |
+| 1 to 9, 0, - | in a battle: choose the first eleven troops in the bar, from left to right |
+| D, F, G | in a battle: choose Balm, Ward, Roots |
 | Space or P | pause, go on |
 | B, T, S, L | build, troops, Smithy, plan the layout |
 | in a list | arrows choose, ↩ builds, trains or makes better, Delete sends a troop home |

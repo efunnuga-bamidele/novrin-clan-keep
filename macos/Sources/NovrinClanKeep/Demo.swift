@@ -17,7 +17,7 @@ import KeepCore
     static func cleanUp() { if let root, root.lastPathComponent.hasPrefix("novrin-clan-keep-demo-") { try? FileManager.default.removeItem(at: root) } }
 
     /// A village as it may look at a Keep level, built by the game's own steps.
-    static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true) -> Realm {
+    static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true, hasWorks: Bool = false) -> Realm {
         var r = Realm(), t = 0.0
         func rest() { for _ in 0..<12 { t += 28_000; r.pass(to: t) } }
         r.pass(to: t)
@@ -29,6 +29,8 @@ import KeepCore
                                       .works: [Spot(22, 8)], .gunpost: [Spot(17, 6), Spot(6, 18), Spot(23, 20)], .rockets: [Spot(13, 17), Spot(17, 13)], .shock: [Spot(20, 13), Spot(13, 13)]]
         while true {
             rest()
+            // Before the walls take the last large place
+            if hasWorks, r.whyNotBuild(.works) == nil, let s = (3...27).flatMap({ x in (3...27).map { Spot(x, $0) } }).first(where: { r.base.fits(.works, at: $0) }) { _ = try? r.build(.works, at: s); rest() }
             for k in Kind.buildings { for s in wanted[k] ?? [] where r.whyNotBuild(k) == nil && r.base.fits(k, at: s) { _ = try? r.build(k, at: s); rest() } }
             for s in ring where r.whyNotBuild(.wall) == nil && r.base.fits(.wall, at: s) { _ = try? r.build(.wall, at: s); rest() }
             guard isFull || r.level < level else { break }
@@ -40,6 +42,20 @@ import KeepCore
         }
         rest()
         if let mix { let a = Force(keep: r.level).army(mix); for x in Troop.allCases { for _ in 0..<a[x] { try? r.train(x) } }; for h in Help.allCases { for _ in 0..<a[h] { try? r.train(h) } } }
+        return r
+    }
+    /// Keep level 8 with all troops and helps, every kind in the army.
+    static func modern() -> Realm {
+        var r = realm(8, hasWorks: true)
+        for t in Troop.allCases { try? r.train(t) }
+        for h in Help.allCases { try? r.train(h) }
+        for t in [Troop.spear, .gunner, .slinger] { for _ in 0..<12 { try? r.train(t) } }
+        return r
+    }
+    /// Keep level 5 with a Smithy that has just become better, so that there is something to raise.
+    static func forge() -> Realm {
+        var r = realm(5, isFull: false)
+        if let b = r.base.buildings.first(where: { $0.kind == .smithy }) { try? r.raise(b.id); r.finishJobs() }
         return r
     }
     static func run(_ m: AppModel, seconds: Double) { for _ in 0..<Int(seconds * 30) { m.frame(1.0 / 30) } }
@@ -120,8 +136,17 @@ import KeepCore
         case "village8": m.set(Demo.realm(8, army: 1)); m.pick(.building(m.realm.base.buildings.first { $0.kind == .thrower }!.id))
         case "work": m.set(Demo.realm(3)); for b in m.realm.base.buildings.suffix(2) { m.raise(b.id) }; m.raise(1)
         case "build": m.set(Demo.realm(2, isFull: false)); m.panel = .build
+        case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
+        case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
         case "army": m.set(Demo.realm(4, army: 0)); m.panel = .army
+        case "army2": m.set(Demo.realm(2, army: 0)); m.panel = .army; for _ in 0..<10 { _ = m.field.onKey?(.arrow(1, 0)) }
+        case "army8": m.set(Demo.realm(8, army: 1)); m.panel = .army; _ = m.field.onKey?(.arrow(1, 0))
+        case "smithy8": m.set(Demo.realm(8)); m.panel = .smithy
         case "smithy": m.set(Demo.realm(5, isFull: false)); m.panel = .smithy
+        case "army9": m.set(Demo.modern()); m.panel = .army
+        case "smithy9": m.set(Demo.modern()); m.panel = .smithy
+        case "smithywork": m.set(Demo.forge()); m.raise(.magpie); m.panel = .smithy; _ = m.field.onKey?(.arrow(1, 0))
+        case "bar15": m.set(Demo.modern()); m.scout(.village(16)); Demo.run(m, seconds: 1); _ = m.field.onKey?(.number(3))
         case "placing": m.set(Realm()); m.choose(.nest)
         case "wall": m.set(Demo.realm(4)); m.pick(.wall(m.realm.base.walls.min()!))
         case "plan": m.set(Demo.realm(5)); m.startPlan(); m.planTakeAllWalls(); m.planUndo(); m.planWalls(false)

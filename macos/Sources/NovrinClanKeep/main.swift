@@ -5,8 +5,8 @@ import NovrinUI
 import SwiftUI
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
-    private(set) var model: AppModel!
-    private(set) var window: NSWindow!
+    var model: AppModel!
+    var window: NSWindow!
     private var lock: Lock?
     private var appearance: NSKeyValueObservation?
 
@@ -54,8 +54,11 @@ import SwiftUI
 
     // MARK: Menu
 
-    enum Command: Int { case build, army, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message }
-    private func menu() -> NSMenu {
+    private static func command(_ h: Help) -> Command { switch h { case .balm: .balm; case .ward: .ward; case .roots: .roots } }
+    private static func help(_ c: Command?) -> Help? { Help.allCases.first { command($0) == c } }
+
+    enum Command: Int { case build, army, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message, balm, ward, roots }
+    func menu() -> NSMenu {
         func item(_ c: Command, _ title: String, _ key: String, _ flags: NSEvent.ModifierFlags = []) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: #selector(command(_:)), keyEquivalent: key)
             i.keyEquivalentModifierMask = flags; i.tag = c.rawValue; i.target = self
@@ -64,7 +67,7 @@ import SwiftUI
         let game = NSMenu(title: "Village"), fight = NSMenu(title: "Battle"), go = NSMenu(title: "Go"), view = NSMenu(title: "View")
         for i in [item(.build, "Build", "b"), item(.army, "Troops", "t"), item(.again, "Same Army as Last Time", "a"), item(.smithy, "Smithy", "s"), .separator(), item(.raise, "Raise What Is Chosen", "r"), item(.move, "Move What Is Chosen", "m"), .separator(),
                   item(.plan, "Plan the Layout", "l"), item(.walls, "Plan: Buildings or Walls", "w"), item(.takeWalls, "Plan: Take Up All Walls", "k"), item(.use, "Plan: Use It", "u"), .separator(), item(.practise, "Practice with Your Own Troops", ""), item(.raiders, "Call Raiders Now", "")] { game.addItem(i) }
-        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", "v"), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
+        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator()] + Help.allCases.map({ item(Self.command($0), "Choose \($0.name)", $0.key.lowercased()) }) + [.separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", "v"), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
         for (title, page, key) in AppModel.Page.menu {
             let i = NSMenuItem(title: title, action: #selector(goTo(_:)), keyEquivalent: key); i.representedObject = page.rawValue; i.target = self; go.addItem(i)
         }
@@ -107,6 +110,7 @@ import SwiftUI
         case .takeWalls: model.planTakeAllWalls()
         case .advice: model.follow(model.realm.advice.what)
         case .message: model.closeTrouble()
+        case .balm, .ward, .roots: if let h = Self.help(c) { model.choose(.help(h)) }
         }
     }
     @objc func undoStep(_ sender: Any?) { model.planUndo() }
@@ -130,6 +134,7 @@ import SwiftUI
             case .takeWalls: return model.page == .village && f == nil && model.plan?.base.walls.isEmpty == false && model.question == nil
             case .advice: return isHome && model.realm.advice.what != .wait
             case .message: return !model.troubles.isEmpty
+            case .balm, .ward, .roots: return f?.isLive == true && f?.isDone == false && model.question == nil && Self.help(Command(rawValue: item.tag)).map { f!.battle.setup.army[$0] > 0 } == true
             case .next, .previous: return !(window.firstResponder is NSText) && model.page == .raids && f == nil
             case .newest: return !model.chronicle.entries.isEmpty && !model.isRaidOn && model.plan == nil && f == nil && !model.areRaidersNear
             case .speed: return f != nil && f?.isDone == false

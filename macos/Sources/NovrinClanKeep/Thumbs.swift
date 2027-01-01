@@ -15,7 +15,8 @@ import SwiftUI
     static func building(_ k: Kind, _ level: Int) -> CGImage { keep("b \(k) \(level)") { k == .wall ? walls(level) : BuildingArt.picture(k, level: level, scale: k == .keep ? 1.4 : 2, isNight: false).image } }
     private static func walls(_ level: Int) -> CGImage {
         Picture.draw(CGRect(x: -44, y: -62, width: 100, height: 96), scale: 2, isNight: false) { g in
-            for (x, y, m) in [(0.0, 0.0, 2 | 8), (1, 0, 1), (0, 1, 4)] { let q = Iso.point(x, y); g.c.saveGState(); g.c.translateBy(x: q.x, y: q.y); BuildingArt.wallPiece(g, level, (0..<4).map { m >> $0 & 1 == 1 }); g.c.restoreGState() }
+            g.c.interpolationQuality = .high
+            for (x, y, m) in [(0.0, 0.0, 2 | 8), (1, 0, 1), (0, 1, 4)] { let q = Iso.point(x, y), p = BuildingArt.wall(level, m, scale: 2, isNight: false); g.c.draw(p.image, in: CGRect(x: q.x - p.anchor.x * p.size.width, y: q.y - p.anchor.y * p.size.height, width: p.size.width, height: p.size.height)) }
         }.image
     }
     static func troop(_ t: Troop) -> CGImage { keep("t \(t)") { TroopArt.picture(t, .stand, isFoe: false, scale: 3, isNight: false).image } }
