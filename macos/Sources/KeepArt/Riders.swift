@@ -9,8 +9,8 @@ enum Riders {
 
 /// Two stout folk with a log between them in rope slings.
 enum RamCrew {
-    static let folk = Folk(name: "ram", box: CGRect(x: -66, y: -48, width: 140, height: 116), build: build, pose: pose, dress: dress, places: places)
-    static let build = Build(hip: 0.26, legs: 0.1, thigh: 0.13, shin: 0.12, thick: 0.07, shoe: V(0.125, 0.085, 0.055), shoulder: V(0.01, 0.2, 0.25), upper: 0.17, lower: 0.17, head: V(0.05, 0, 0.43), skull: 1, size: 0.94)
+    static let folk = Folk(name: "ram", box: CGRect(x: -70, y: -52, width: 150, height: 124), build: build, pose: pose, dress: dress, places: places)
+    static let build = Build(hip: 0.26, legs: 0.1, thigh: 0.13, shin: 0.12, thick: 0.07, shoe: V(0.125, 0.085, 0.055), shoulder: V(0.01, 0.2, 0.25), upper: 0.17, lower: 0.17, head: V(0.05, 0, 0.43), skull: 1, size: 1)
     /// The one in front and the one behind, on different sides of the log, so that neither hides the other.
     static let places: @Sendable (Side) -> [V] = { let s: Float = $0 == .front ? 1 : -1; return [V(0.27, -0.33 * s, 0), V(-0.27, 0.33 * s, 0)] }
 
@@ -106,7 +106,8 @@ enum RamCrew {
                 m.melt(0.03) { for s in [Float(1), -1] { m.rod(V(0.18, s * 0.025, -0.065), V(0.15, s * 0.14, -0.095), 0.045, 0.03, hair); m.rod(V(0.15, s * 0.14, -0.095), V(0.12, s * 0.2, -0.03), 0.03, 0.01, hair) } }
                 m.ball(V(-0.05, 0, -0.01), V(0.16, 0.2, 0.17), hair)
                 m.put(V(-0.015, 0, 0.085), y: -8) {
-                    m.lathe(.zero, [SIMD2(0, -0.02), SIMD2(0.205, -0.02), SIMD2(0.2, 0.09), SIMD2(0.13, 0.15), SIMD2(0, 0.165)], Troops.steel, r: 0.02)
+                    m.lathe(.zero, [SIMD2(0, -0.02), SIMD2(0.205, -0.02), SIMD2(0.2, 0.09), SIMD2(0.13, 0.15), SIMD2(0, 0.165)], Mat(color: rgb(0x74808E), stuff: .metal, shine: 0.6), r: 0.02)
+                    for i in 0..<8 { let a = Float(i) / 8 * 2 * .pi; m.ball(V(cos(a) * 0.212, sin(a) * 0.212, 0.06), 0.02, gold) }
                     m.ring(.zero, 0.212, 0.027, f.clan); m.ring(V(0, 0, 0.17), 0.035, 0.014, gold)
                 }
             } else {
@@ -123,9 +124,9 @@ enum RamCrew {
 
 /// A small rider on a great round owl. The body of the figure is the owl's.
 enum OwlRider {
-    static let folk = Folk(name: "owl", box: CGRect(x: -72, y: -48, width: 144, height: 130), build: build, pose: pose, dress: dress, aloft: 0.7)
-    static let high: Float = 0.5716
-    static let build = Build(hip: high + 0.29, legs: 0.1, thigh: 0.1, shin: 0.1, thick: 0.05, shoe: V(0.11, 0.075, 0.035), shoulder: .zero, upper: 0.1, lower: 0.1, head: V(0.15, 0, 0.22))
+    static let folk = Folk(name: "owl", box: CGRect(x: -82, y: -52, width: 164, height: 146), build: build, pose: pose, dress: dress, aloft: 0.7, tips: [V(-0.07, 0, 0.02)] + (-1...1).map { V(cos(Float($0) * 0.6) * 0.135 + 0.01, sin(Float($0) * 0.6) * 0.135, 0.014) })
+    static let size: Float = 1.14, high: Float = 0.7 * 32 / (Light.point * Light.up.z * size)
+    static let build = Build(hip: high + 0.29, legs: 0.1, thigh: 0.1, shin: 0.1, thick: 0.05, shoe: V(0.11, 0.075, 0.035), shoulder: .zero, upper: 0.1, lower: 0.1, head: V(0.15, 0, 0.22), size: size)
 
     /// `aim.x`: how far the wings are up, in degrees, `aim.y` their tips. The feet are the claws, lifted or lowered from their height.
     static func pose(_ f: Frame) -> Pose {
@@ -136,7 +137,7 @@ enum OwlRider {
         case .stand: break
         case .walk(let n):
             let a = Float(n) / 8 * 2 * .pi
-            p.aim = V(14 + 44 * cos(a), 30 * sin(a), 0); p.lean = 10; p.nod = -8; p.sway = 0.08
+            p.aim = V(8 + 34 * cos(a), 30 * sin(a), 0); p.lean = 10; p.nod = -8; p.sway = 0.08
             fly(-0.045 * cos(a + 0.5))
         case .strike(let n):
             switch n {
@@ -176,7 +177,7 @@ enum OwlRider {
             for s in [Float(1), -1] { wing(f, s, brown, dark, cream) }
             // The clan's blanket and its collar
             m.ball(V(-0.09, 0, 0.1), V(0.2, 0.215, 0.18), f.plaid); m.ball(V(-0.1, 0, 0.19), V(0.13, 0.12, 0.1), Kit.tone(Troops.leather, 0.9))
-            m.put(V(0.1, 0, 0.1), y: 24) { m.ring(.zero, 0.19, 0.036, f.clan) }
+            m.put(V(0.1, 0, 0.1), y: 24) { m.ring(.zero, 0.195, 0.046, f.clan) }
             m.ball(V(0.315, 0, 0.0), 0.04, gold)
             rider(f)
         }
@@ -206,7 +207,7 @@ enum OwlRider {
             for k in 0..<4 { feather(V(-0.03, s * (0.03 + Float(k) * 0.085), -0.01), 74 - Float(k) * 9, 0.28, 0.055, k % 2 == 0 ? dark : brown, end: cream) }
             m.melt(0.04) { m.rod(V(0.02, 0, 0.005), V(0.055, s * 0.32, 0.005), 0.062, 0.05, brown); m.ball(V(-0.03, s * 0.17, 0), V(0.1, 0.19, 0.034), brown) }
             // A band in the clan's colour, seen from above and below
-            for k in 0..<4 { feather(V(-0.02, s * (0.05 + Float(k) * 0.08), 0.0), 72 - Float(k) * 8, 0.13, 0.048, f.clan, end: nil) }
+            for k in 0..<4 { for z in [Float(-0.022), 0.022] { feather(V(-0.015, s * (0.05 + Float(k) * 0.085), z), 76 - Float(k) * 9, 0.17, 0.05, f.clan, end: nil) } }
             m.put(V(0.045, s * 0.32, 0), x: s * tip) {
                 for k in 0..<5 { feather(V(-0.015 * Float(k), s * 0.005, -0.002 * Float(k)), 2 + Float(k) * 15, 0.36 - Float(k) * 0.022, 0.05, k % 2 == 0 ? dark : brown, end: cream) }
                 m.ball(V(-0.01, s * 0.05, 0), V(0.065, 0.09, 0.036), brown)
@@ -229,7 +230,7 @@ enum OwlRider {
                 for s in [Float(1), -1] { m.melt(0.02) { m.rod(V(-0.07, s * 0.02, 0.2), V(-0.18, s * 0.05, 0.17 + owl.p.sway), 0.03, 0.035, gold); m.rod(V(-0.18, s * 0.05, 0.17 + owl.p.sway), V(-0.28, s * 0.07, 0.19 + owl.p.sway * 0.5), 0.035, 0.03, gold) } }
             }
             f.head {
-                let r = V(0.17, 0.18, 0.17), cap = Kit.tone(leather, 0.9)
+                let r = V(0.17, 0.18, 0.17), cap = f.clan
                 m.melt(0.05) { m.ball(.zero, r, skin); m.ball(V(0.03, 0, -0.08), V(0.125, 0.135, 0.1), skin) }
                 f.face(r, cap, skin: skin)
                 m.melt(0.006) { m.ball(V(-0.012, 0, 0.012), r * 1.1, cap); m.box(V(0.3, 0, -0.15), V(0.26, 0.5, 0.24), cap, r: 0.03, cut: true) }
@@ -244,27 +245,27 @@ enum OwlRider {
 
 /// A tall hooded figure with a storm cloud on a crooked staff.
 enum Stormcaller {
-    static let folk = Folk(name: "storm", box: CGRect(x: -72, y: -38, width: 148, height: 158), build: build, pose: pose, dress: dress)
-    static let build = Build(hip: 0.42, legs: 0.07, thigh: 0.2, shin: 0.2, thick: 0.05, shoe: V(0.12, 0.07, 0.05), shoulder: V(0, 0.145, 0.3), upper: 0.19, lower: 0.19, head: V(0.05, 0, 0.475), skull: 1, size: 1.1)
+    static let folk = Folk(name: "storm", box: CGRect(x: -84, y: -42, width: 172, height: 184), build: build, pose: pose, dress: dress)
+    static let build = Build(hip: 0.42, legs: 0.07, thigh: 0.2, shin: 0.2, thick: 0.05, shoe: V(0.12, 0.07, 0.05), shoulder: V(0, 0.145, 0.3), upper: 0.19, lower: 0.19, head: V(0.05, 0, 0.475), skull: 1, size: 1.24)
 
     static func pose(_ f: Frame) -> Pose {
         var p = Pose()
         p.feet = [Foot(x: 0.05, y: 0.1), Foot(x: -0.05, y: -0.1)]
-        p.hands = [V(0.16, 0.17, 0.13), V(0.18, -0.25, 0.2)]; p.aim = V(0.08, -0.1, 1); p.lean = 5
+        p.hands = [V(0.16, 0.17, 0.13), V(0.16, -0.3, 0.2)]; p.aim = V(0.08, -0.16, 1); p.lean = 5
         switch f {
         case .stand: break
         case .walk(let n):
             let s = Moves.swing(n), up = Moves.bob(n)
             p.feet = Moves.feet(n, 0.15, 0.09, wide: 0.085)
             p.hip = V(0, 0, 0.02 * up); p.lean = 12; p.turn = -6 * s; p.nod = 3; p.sway = 0.07 - 0.03 * up
-            p.hands = [V(0.14 - 0.1 * s, 0.2, 0.1), V(0.2 + 0.04 * s, -0.25, 0.2 + 0.015 * up)]; p.aim = V(0.2 + 0.09 * s, -0.1, 1)
+            p.hands = [V(0.14 - 0.1 * s, 0.2, 0.1), V(0.17 + 0.04 * s, -0.3, 0.2 + 0.015 * up)]; p.aim = V(0.16 + 0.09 * s, -0.16, 1)
         case .strike(let n):
             p.feet = [Foot(x: 0.1, y: 0.11), Foot(x: -0.1, y: -0.11)]
             switch n {
             case 0: p.hip.z = -0.03; p.lean = 12; p.hands = [V(0.2, 0.14, 0.2), V(0.12, -0.25, 0.2)]; p.aim = V(-0.15, -0.15, 1); p.hit = 0.15
             case 1: p.hip.z = 0.0; p.lean = -10; p.nod = -8; p.hands = [V(0.1, 0.32, 0.36), V(0.06, -0.24, 0.5)]; p.aim = V(-0.25, -0.1, 1); p.sway = -0.04; p.hit = 0.4
-            case 2: p.hip = V(0.03, 0, -0.02); p.lean = 14; p.turn = 14; p.nod = -4; p.hands = [V(0.0, 0.34, 0.34), V(0.28, -0.16, 0.42)]; p.aim = V(0.5, 0.02, 1); p.sway = 0.14; p.hit = 1
-            case 3: p.hip = V(0.03, 0, -0.03); p.lean = 15; p.turn = 12; p.hands = [V(0.02, 0.33, 0.24), V(0.28, -0.17, 0.36)]; p.aim = V(0.45, 0.02, 1); p.sway = 0.08; p.hit = 0.6
+            case 2: p.hip = V(0.03, 0, -0.02); p.lean = 14; p.turn = 14; p.nod = -4; p.hands = [V(0.0, 0.34, 0.34), V(0.24, -0.25, 0.46)]; p.aim = V(0.42, -0.22, 1); p.sway = 0.14; p.hit = 1
+            case 3: p.hip = V(0.03, 0, -0.03); p.lean = 15; p.turn = 12; p.hands = [V(0.02, 0.33, 0.24), V(0.24, -0.25, 0.38)]; p.aim = V(0.38, -0.2, 1); p.sway = 0.08; p.hit = 0.6
             default: p.lean = 8; p.hands = [V(0.12, 0.24, 0.16), V(0.22, -0.23, 0.25)]; p.aim = V(0.2, -0.06, 1); p.hit = 0.2
             }
         }
@@ -284,9 +285,9 @@ enum Stormcaller {
             let back = V(-p.sway, 0, 0)
             m.melt(0.05) {
                 m.rod(V(0, 0, 0.1), back * 0.5 + V(0, 0, -0.14), 0.135, 0.165, robe)
-                for i in 0..<13 { let a = Float(i) / 13 * 2 * .pi, d = V(cos(a), sin(a), 0), low: Float = i % 2 == 0 ? -0.31 : -0.27; m.rod(d * 0.1 + V(0, 0, 0.02), d * 0.185 + back * (1 - d.x * 0.5) + V(0, 0, low), 0.05, 0.034, i % 3 == 0 ? Kit.tone(robe, 0.85) : robe) }
+                for i in 0..<13 { let a = Float(i) / 13 * 2 * .pi, d = V(cos(a), sin(a), 0), low: Float = i % 2 == 0 ? -0.255 : -0.215; m.rod(d * 0.1 + V(0, 0, 0.02), d * 0.185 + back * (0.55 - d.x * 0.35) + V(0, 0, low), 0.05, 0.034, i % 3 == 0 ? Kit.tone(robe, 0.85) : robe) }
             }
-            m.ring(back * 0.6 + V(0, 0, -0.2), 0.192, 0.026, f.clan)
+            m.ring(back * 0.4 + V(0, 0, -0.16), 0.19, 0.026, f.clan)
             m.ring(V(0, 0, 0.055), 0.142, 0.028, gold)
             m.box(V(0.165 - p.sway * 0.3, 0, -0.08), V(0.018, 0.045, 0.14), f.clan, r: 0.015)
         }
@@ -313,7 +314,7 @@ enum Stormcaller {
                 for i in 0..<3 { m.ball(V(0, 0.056, Float(i - 1) * 0.04), V(0.045, 0.026, 0.024), glove) }
             }
             // The cloud, darker below, with a spark under it
-            let big = 1 + p.hit * 0.22, up = f.inChest(V(0, 0, 1)), look = f.inChest(f.eye), across = simd_normalize(simd_cross(look, up)), pale = Mat(color: rgb(0xE6EAFB), stuff: .plain, shine: 0.1), grey = Mat(color: rgb(0x8290CC), stuff: .plain, shine: 0.1)
+            let big = 1.14 + p.hit * 0.2, up = f.inChest(V(0, 0, 1)), look = f.inChest(f.eye), across = simd_normalize(simd_cross(look, up)), pale = Mat(color: rgb(0x8B98CC), stuff: .plain, shine: 0.1), grey = Mat(color: rgb(0x434C86), stuff: .plain, shine: 0.1)
             m.melt(0.05) {
                 for (x, z, r) in [(Float(-0.13), Float(0.0), Float(0.085)), (0.0, 0.05, 0.125), (0.13, 0.01, 0.095), (0.06, 0.11, 0.09), (-0.07, 0.09, 0.085)] { m.ball(cloud + (across * x + up * z) * big, V(repeating: r * big), pale) }
                 for x in [Float(-0.08), 0.03, 0.11] { m.ball(cloud + (across * x - up * 0.035) * big, V(repeating: 0.075 * big), grey) }
@@ -321,8 +322,8 @@ enum Stormcaller {
             if p.hit < 0.5 { f.along(cloud - up * 0.05 + across * 0.12 + look * 0.03, -up) { bolt(m, 0.25 + p.hit * 0.2, 0.1, flash) } }
             else {
                 // The stroke goes out ahead
-                f.along(cloud + f.inChest(V(0.08, 0, -0.03)), f.inChest(V(1, 0, -0.42))) { bolt(m, 0.62 * p.hit, 0.2, flash) }
-                for s in [Float(1), -1] { f.along(cloud + across * s * 0.1, across * s + up * 0.5) { m.put(V(0, 0, 0.09)) { bolt(m, 0.2 * p.hit, 0.09, flash) } } }
+                f.along(cloud + f.inChest(V(0.08, 0, -0.03)), f.inChest(V(1, 0, -0.42))) { bolt(m, 0.8 * p.hit, 0.24, flash) }
+                for s in [Float(1), -1] { f.along(cloud + across * s * 0.1, across * s + up * 0.5) { m.put(V(0, 0, 0.09)) { bolt(m, 0.28 * p.hit, 0.12, flash) } } }
             }
             m.ball(f.hand(0) + f.inChest(V(0.02, 0.03, 0.09)), 0.028 + 0.03 * p.hit, eyes)
             m.lamps.append(Lamp(at: m.place(cloud - up * 0.2 + look * 0.1), color: V(2.6, 2.4, 1.0) * (0.5 + p.hit * 1.3), reach: 0.6 + p.hit * 0.5))

@@ -144,6 +144,8 @@ struct Folk: Sendable { let name: String, box: CGRect, build: Build, pose: @Send
     var places: @Sendable (Side) -> [V] = { _ in [.zero] }
     /// How high the field shows a flyer, in squares. Its claws hang there, its shadow lies on the ground below.
     var aloft: Float = 0
+    /// The ends of its claws, from the foot.
+    var tips: [V] = []
     /// The same height in the model.
     var height: Float { aloft * 32 / (Light.point * Light.up.z * build.size) }
 }
@@ -175,7 +177,9 @@ enum Troops {
             let all = simd_quatf(angle: side.degrees * .pi / 180, axis: V(0, 0, 1)), own = all * simd_quatf(angle: (i == 0 ? 9 : -9) * .pi / 180, axis: V(0, 0, 1)), d = own.inverse.act(-Light.up)
             let box = V(shoe.x * 0.3, 0, shoe.z) + simd_sign(d) * (shoe - r) + d * r, h = shoe * V(0.5, 0.98, 0.95), toe = V(shoe.x * 0.75, 0, shoe.z * 1.15) + d * h * h / simd_length(d * h)
             let at = all.act(spot + V(foot.x, foot.y, 0))
-            if f.aloft > 0 { return (seen(at), seen(at + V(0, 0, foot.z) + own.act(toe))) }
+            if f.aloft > 0 { return (seen(at), f.tips.map { seen(at + V(0, 0, foot.z) + own.act($0)) }.min { $0.y < $1.y }) }
+            // The log lies before the shoes of one of the two
+            if spots.count == 2, spot != spots[side == .front ? 1 : 0] { return (seen(at), nil) }
             return (seen(at), foot.z > 0 || foot.tip != 0 ? nil : seen(at + own.act(simd_dot(box, d) > simd_dot(toe, d) ? box : toe)))
         }
     }
