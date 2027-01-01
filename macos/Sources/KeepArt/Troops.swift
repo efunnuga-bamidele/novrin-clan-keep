@@ -408,7 +408,7 @@ enum Slinger {
     }
 
     static func dress(_ f: Figure) {
-        let m = f.m, p = f.p, green = Mat(color: rgb(0x2F8F3C), stuff: .cloth, shine: 0.2), ochre = Mat(color: rgb(0xEBA63A), stuff: .cloth, shine: 0.2), hair = Mat(color: rgb(0xF0C458), stuff: .straw, shine: 0.3), skin = Troops.skin, leather = Troops.leather, gold = Kit.gold, pebble = Mat(color: rgb(0xB9C0C8), stuff: .gloss, shine: 0.4)
+        let m = f.m, p = f.p, hood = Mat(color: rgb(0xC96A2B), stuff: .cloth, shine: 0.2), ochre = Mat(color: rgb(0xEBA63A), stuff: .cloth, shine: 0.2), hair = Mat(color: rgb(0xF0C458), stuff: .straw, shine: 0.3), skin = Troops.skin, leather = Troops.leather, gold = Kit.gold, pebble = Mat(color: rgb(0xB9C0C8), stuff: .gloss, shine: 0.4)
         f.legs(Mat(color: rgb(0x6A4A38), stuff: .cloth), sock: Troops.linen, shoe: leather)
         f.hips {
             m.melt(0.025) {
@@ -447,11 +447,11 @@ enum Slinger {
             m.melt(0.02) { for (y, z) in [(Float(-0.09), Float(0.115)), (-0.03, 0.125), (0.035, 0.12), (0.095, 0.11)] { m.rod(V(0.1, y * 0.7, 0.17), V(0.178, y, z), 0.04, 0.014, hair) } }
             // Hood with a long tip
             m.melt(0.05) {
-                m.ball(V(-0.05, 0, 0.01), V(0.19, 0.212, 0.215), green)
+                m.ball(V(-0.05, 0, 0.01), V(0.19, 0.212, 0.215), hood)
                 let a = V(-0.1, 0, 0.17), b = V(-0.24 - p.sway * 0.4, 0, 0.19 + p.sway * 0.4), c = V(-0.35 - p.sway, 0, 0.07 + p.sway * 1.2)
-                m.rod(a, b, 0.11, 0.07, green); m.rod(b, c, 0.07, 0.022, green)
+                m.rod(a, b, 0.11, 0.07, hood); m.rod(b, c, 0.07, 0.022, hood)
             }
-            m.put(V(0.055, 0, 0.01), y: 84) { m.ring(.zero, 0.186, 0.034, Kit.tone(green, 1.35)) }
+            m.put(V(0.055, 0, 0.01), y: 84) { m.ring(.zero, 0.186, 0.034, Kit.tone(hood, 1.35)) }
             // Goggles pushed up
             m.put(V(-0.02, 0, 0.1), y: -24) { m.ring(.zero, 0.196, 0.022, Kit.tone(leather, 0.6)) }
             for s in [Float(1), -1] {
