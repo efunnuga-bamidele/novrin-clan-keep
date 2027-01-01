@@ -1,11 +1,573 @@
 {
   "glows" : {
-
+    "herb-back-stand" : {
+      "ax" : 0,
+      "ay" : -20,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 468,
+      "y" : 0
+    },
+    "herb-back-stand-foe" : {
+      "ax" : 0,
+      "ay" : -20,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 495,
+      "y" : 0
+    },
+    "herb-back-strike0" : {
+      "ax" : -2,
+      "ay" : -21,
+      "h" : 23,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 920,
+      "y" : 0
+    },
+    "herb-back-strike0-foe" : {
+      "ax" : -2,
+      "ay" : -21,
+      "h" : 23,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 950,
+      "y" : 0
+    },
+    "herb-back-strike1" : {
+      "ax" : -7,
+      "ay" : -16,
+      "h" : 17,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1604,
+      "y" : 0
+    },
+    "herb-back-strike1-foe" : {
+      "ax" : -7,
+      "ay" : -16,
+      "h" : 17,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1633,
+      "y" : 0
+    },
+    "herb-back-strike2" : {
+      "ax" : 13,
+      "ay" : -15,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 41,
+      "x" : 0,
+      "y" : 0
+    },
+    "herb-back-strike2-foe" : {
+      "ax" : 13,
+      "ay" : -15,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 41,
+      "x" : 43,
+      "y" : 0
+    },
+    "herb-back-strike3" : {
+      "ax" : 10,
+      "ay" : -16,
+      "h" : 41,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 130,
+      "y" : 0
+    },
+    "herb-back-strike3-foe" : {
+      "ax" : 10,
+      "ay" : -16,
+      "h" : 41,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 170,
+      "y" : 0
+    },
+    "herb-back-strike4" : {
+      "ax" : 2,
+      "ay" : -19,
+      "h" : 32,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 31,
+      "x" : 334,
+      "y" : 0
+    },
+    "herb-back-strike4-foe" : {
+      "ax" : 2,
+      "ay" : -19,
+      "h" : 32,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 31,
+      "x" : 367,
+      "y" : 0
+    },
+    "herb-back-walk0" : {
+      "ax" : -4,
+      "ay" : -25,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 634,
+      "y" : 0
+    },
+    "herb-back-walk0-foe" : {
+      "ax" : -4,
+      "ay" : -25,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 663,
+      "y" : 0
+    },
+    "herb-back-walk1" : {
+      "ax" : -4,
+      "ay" : -25,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 692,
+      "y" : 0
+    },
+    "herb-back-walk1-foe" : {
+      "ax" : -4,
+      "ay" : -25,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 721,
+      "y" : 0
+    },
+    "herb-back-walk2" : {
+      "ax" : -3,
+      "ay" : -23,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 522,
+      "y" : 0
+    },
+    "herb-back-walk2-foe" : {
+      "ax" : -3,
+      "ay" : -23,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 550,
+      "y" : 0
+    },
+    "herb-back-walk3" : {
+      "ax" : -1,
+      "ay" : -19,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 750,
+      "y" : 0
+    },
+    "herb-back-walk3-foe" : {
+      "ax" : -1,
+      "ay" : -19,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 778,
+      "y" : 0
+    },
+    "herb-back-walk4" : {
+      "ax" : 0,
+      "ay" : -17,
+      "h" : 23,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 980,
+      "y" : 0
+    },
+    "herb-back-walk4-foe" : {
+      "ax" : 0,
+      "ay" : -17,
+      "h" : 23,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 1007,
+      "y" : 0
+    },
+    "herb-back-walk5" : {
+      "ax" : -1,
+      "ay" : -19,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 806,
+      "y" : 0
+    },
+    "herb-back-walk5-foe" : {
+      "ax" : -1,
+      "ay" : -19,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 834,
+      "y" : 0
+    },
+    "herb-back-walk6" : {
+      "ax" : -3,
+      "ay" : -23,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 578,
+      "y" : 0
+    },
+    "herb-back-walk6-foe" : {
+      "ax" : -3,
+      "ay" : -23,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 606,
+      "y" : 0
+    },
+    "herb-back-walk7" : {
+      "ax" : -4,
+      "ay" : -25,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 862,
+      "y" : 0
+    },
+    "herb-back-walk7-foe" : {
+      "ax" : -4,
+      "ay" : -25,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 891,
+      "y" : 0
+    },
+    "herb-front-stand" : {
+      "ax" : 23,
+      "ay" : -22,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1034,
+      "y" : 0
+    },
+    "herb-front-stand-foe" : {
+      "ax" : 23,
+      "ay" : -22,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1063,
+      "y" : 0
+    },
+    "herb-front-strike0" : {
+      "ax" : 20,
+      "ay" : -16,
+      "h" : 18,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1492,
+      "y" : 0
+    },
+    "herb-front-strike0-foe" : {
+      "ax" : 20,
+      "ay" : -16,
+      "h" : 18,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1522,
+      "y" : 0
+    },
+    "herb-front-strike1" : {
+      "ax" : 34,
+      "ay" : -17,
+      "h" : 16,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1662,
+      "y" : 0
+    },
+    "herb-front-strike1-foe" : {
+      "ax" : 34,
+      "ay" : -17,
+      "h" : 16,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1691,
+      "y" : 0
+    },
+    "herb-front-strike2" : {
+      "ax" : 27,
+      "ay" : -19,
+      "h" : 39,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 42,
+      "x" : 210,
+      "y" : 0
+    },
+    "herb-front-strike2-foe" : {
+      "ax" : 27,
+      "ay" : -14,
+      "h" : 44,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 42,
+      "x" : 86,
+      "y" : 0
+    },
+    "herb-front-strike3" : {
+      "ax" : 25,
+      "ay" : -19,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 254,
+      "y" : 0
+    },
+    "herb-front-strike3-foe" : {
+      "ax" : 25,
+      "ay" : -19,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 294,
+      "y" : 0
+    },
+    "herb-front-strike4" : {
+      "ax" : 24,
+      "ay" : -16,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 400,
+      "y" : 0
+    },
+    "herb-front-strike4-foe" : {
+      "ax" : 24,
+      "ay" : -16,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 434,
+      "y" : 0
+    },
+    "herb-front-walk0" : {
+      "ax" : 16,
+      "ay" : -17,
+      "h" : 18,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 24,
+      "x" : 1552,
+      "y" : 0
+    },
+    "herb-front-walk0-foe" : {
+      "ax" : 16,
+      "ay" : -17,
+      "h" : 18,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 24,
+      "x" : 1578,
+      "y" : 0
+    },
+    "herb-front-walk1" : {
+      "ax" : 18,
+      "ay" : -19,
+      "h" : 19,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 1384,
+      "y" : 0
+    },
+    "herb-front-walk1-foe" : {
+      "ax" : 18,
+      "ay" : -19,
+      "h" : 19,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 1411,
+      "y" : 0
+    },
+    "herb-front-walk2" : {
+      "ax" : 21,
+      "ay" : -21,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1092,
+      "y" : 0
+    },
+    "herb-front-walk2-foe" : {
+      "ax" : 21,
+      "ay" : -21,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1120,
+      "y" : 0
+    },
+    "herb-front-walk3" : {
+      "ax" : 25,
+      "ay" : -20,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1148,
+      "y" : 0
+    },
+    "herb-front-walk3-foe" : {
+      "ax" : 25,
+      "ay" : -20,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1178,
+      "y" : 0
+    },
+    "herb-front-walk4" : {
+      "ax" : 26,
+      "ay" : -19,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1208,
+      "y" : 0
+    },
+    "herb-front-walk4-foe" : {
+      "ax" : 26,
+      "ay" : -19,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1238,
+      "y" : 0
+    },
+    "herb-front-walk5" : {
+      "ax" : 25,
+      "ay" : -20,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1268,
+      "y" : 0
+    },
+    "herb-front-walk5-foe" : {
+      "ax" : 25,
+      "ay" : -20,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1298,
+      "y" : 0
+    },
+    "herb-front-walk6" : {
+      "ax" : 21,
+      "ay" : -21,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1328,
+      "y" : 0
+    },
+    "herb-front-walk6-foe" : {
+      "ax" : 21,
+      "ay" : -21,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1356,
+      "y" : 0
+    },
+    "herb-front-walk7" : {
+      "ax" : 18,
+      "ay" : -19,
+      "h" : 19,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 1438,
+      "y" : 0
+    },
+    "herb-front-walk7-foe" : {
+      "ax" : 18,
+      "ay" : -19,
+      "h" : 19,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 1465,
+      "y" : 0
+    }
   },
   "scale" : 3,
   "sheets" : [
     "troops0.heic",
-    "troops1.heic"
+    "troops1.heic",
+    "troops2.heic",
+    "troops3.heic",
+    "troops-glow0.heic"
   ],
   "sprites" : {
     "bull-back-stand" : {
@@ -15,8 +577,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 253,
-      "x" : 900,
-      "y" : 786
+      "x" : 995,
+      "y" : 1347
     },
     "bull-back-stand-foe" : {
       "ax" : 110,
@@ -25,48 +587,48 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 253,
-      "x" : 1155,
-      "y" : 786
+      "x" : 1250,
+      "y" : 1347
     },
     "bull-back-strike0" : {
       "ax" : 105,
-      "ay" : 50,
-      "h" : 244,
-      "sheet" : 0,
+      "ay" : 48,
+      "h" : 242,
+      "sheet" : 1,
       "size" : 0,
       "w" : 219,
-      "x" : 932,
-      "y" : 1290
+      "x" : 1660,
+      "y" : 0
     },
     "bull-back-strike0-foe" : {
       "ax" : 105,
-      "ay" : 50,
-      "h" : 244,
-      "sheet" : 0,
+      "ay" : 48,
+      "h" : 242,
+      "sheet" : 1,
       "size" : 0,
       "w" : 219,
-      "x" : 1153,
-      "y" : 1290
+      "x" : 0,
+      "y" : 248
     },
     "bull-back-strike1" : {
       "ax" : 117,
       "ay" : 54,
       "h" : 237,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 219,
-      "x" : 0,
-      "y" : 1779
+      "x" : 215,
+      "y" : 492
     },
     "bull-back-strike1-foe" : {
       "ax" : 117,
       "ay" : 54,
       "h" : 237,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 219,
-      "x" : 221,
-      "y" : 1779
+      "x" : 436,
+      "y" : 492
     },
     "bull-back-strike2" : {
       "ax" : 105,
@@ -75,8 +637,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 242,
-      "x" : 1410,
-      "y" : 786
+      "x" : 1505,
+      "y" : 1347
     },
     "bull-back-strike2-foe" : {
       "ax" : 105,
@@ -85,68 +647,68 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 242,
-      "x" : 1654,
-      "y" : 786
+      "x" : 1749,
+      "y" : 1347
     },
     "bull-back-strike3" : {
       "ax" : 105,
       "ay" : 44,
       "h" : 240,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 242,
-      "x" : 0,
-      "y" : 1537
+      "x" : 221,
+      "y" : 248
     },
     "bull-back-strike3-foe" : {
       "ax" : 105,
       "ay" : 44,
       "h" : 240,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 242,
-      "x" : 244,
-      "y" : 1537
+      "x" : 465,
+      "y" : 248
     },
     "bull-back-strike4" : {
       "ax" : 108,
-      "ay" : 45,
-      "h" : 245,
+      "ay" : 46,
+      "h" : 246,
       "sheet" : 0,
       "size" : 0,
       "w" : 252,
-      "x" : 1378,
-      "y" : 1040
+      "x" : 1732,
+      "y" : 1601
     },
     "bull-back-strike4-foe" : {
       "ax" : 108,
-      "ay" : 45,
-      "h" : 245,
-      "sheet" : 0,
+      "ay" : 46,
+      "h" : 246,
+      "sheet" : 1,
       "size" : 0,
       "w" : 252,
-      "x" : 1632,
-      "y" : 1040
+      "x" : 0,
+      "y" : 0
     },
     "bull-back-walk0" : {
       "ax" : 112,
       "ay" : 48,
       "h" : 244,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
-      "w" : 240,
-      "x" : 1374,
-      "y" : 1290
+      "w" : 235,
+      "x" : 1186,
+      "y" : 0
     },
     "bull-back-walk0-foe" : {
       "ax" : 112,
       "ay" : 48,
       "h" : 244,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
-      "w" : 240,
-      "x" : 1616,
-      "y" : 1290
+      "w" : 235,
+      "x" : 1423,
+      "y" : 0
     },
     "bull-back-walk1" : {
       "ax" : 110,
@@ -156,7 +718,7 @@
       "size" : 0,
       "w" : 238,
       "x" : 0,
-      "y" : 1040
+      "y" : 1601
     },
     "bull-back-walk1-foe" : {
       "ax" : 110,
@@ -166,7 +728,7 @@
       "size" : 0,
       "w" : 238,
       "x" : 240,
-      "y" : 1040
+      "y" : 1601
     },
     "bull-back-walk2" : {
       "ax" : 106,
@@ -175,8 +737,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 245,
-      "x" : 1467,
-      "y" : 267
+      "x" : 1248,
+      "y" : 830
     },
     "bull-back-walk2-foe" : {
       "ax" : 106,
@@ -185,8 +747,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 245,
-      "x" : 1714,
-      "y" : 267
+      "x" : 1495,
+      "y" : 830
     },
     "bull-back-walk3" : {
       "ax" : 102,
@@ -195,8 +757,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 258,
-      "x" : 0,
-      "y" : 531
+      "x" : 1742,
+      "y" : 830
     },
     "bull-back-walk3-foe" : {
       "ax" : 102,
@@ -205,8 +767,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 258,
-      "x" : 260,
-      "y" : 531
+      "x" : 0,
+      "y" : 1092
     },
     "bull-back-walk4" : {
       "ax" : 102,
@@ -215,8 +777,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 262,
-      "x" : 520,
-      "y" : 531
+      "x" : 260,
+      "y" : 1092
     },
     "bull-back-walk4-foe" : {
       "ax" : 102,
@@ -225,8 +787,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 262,
-      "x" : 784,
-      "y" : 531
+      "x" : 524,
+      "y" : 1092
     },
     "bull-back-walk5" : {
       "ax" : 102,
@@ -235,8 +797,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 258,
-      "x" : 1048,
-      "y" : 531
+      "x" : 788,
+      "y" : 1092
     },
     "bull-back-walk5-foe" : {
       "ax" : 102,
@@ -245,8 +807,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 258,
-      "x" : 1308,
-      "y" : 531
+      "x" : 1048,
+      "y" : 1092
     },
     "bull-back-walk6" : {
       "ax" : 108,
@@ -255,8 +817,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 247,
-      "x" : 0,
-      "y" : 786
+      "x" : 1720,
+      "y" : 1092
     },
     "bull-back-walk6-foe" : {
       "ax" : 108,
@@ -265,8 +827,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 247,
-      "x" : 249,
-      "y" : 786
+      "x" : 0,
+      "y" : 1347
     },
     "bull-back-walk7" : {
       "ax" : 112,
@@ -276,7 +838,7 @@
       "size" : 0,
       "w" : 239,
       "x" : 480,
-      "y" : 1040
+      "y" : 1601
     },
     "bull-back-walk7-foe" : {
       "ax" : 112,
@@ -286,47 +848,47 @@
       "size" : 0,
       "w" : 239,
       "x" : 721,
-      "y" : 1040
+      "y" : 1601
     },
     "bull-front-stand" : {
       "ax" : 117,
       "ay" : 67,
       "h" : 239,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 257,
-      "x" : 904,
-      "y" : 1537
+      "x" : 1125,
+      "y" : 248
     },
     "bull-front-stand-foe" : {
       "ax" : 117,
       "ay" : 67,
       "h" : 239,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 257,
-      "x" : 1163,
-      "y" : 1537
+      "x" : 1384,
+      "y" : 248
     },
     "bull-front-strike0" : {
       "ax" : 101,
       "ay" : 57,
       "h" : 238,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 213,
-      "x" : 1422,
-      "y" : 1537
+      "x" : 1643,
+      "y" : 248
     },
     "bull-front-strike0-foe" : {
       "ax" : 101,
       "ay" : 57,
       "h" : 238,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 213,
-      "x" : 1637,
-      "y" : 1537
+      "x" : 0,
+      "y" : 492
     },
     "bull-front-strike1" : {
       "ax" : 112,
@@ -336,7 +898,7 @@
       "size" : 0,
       "w" : 206,
       "x" : 962,
-      "y" : 1040
+      "y" : 1601
     },
     "bull-front-strike1-foe" : {
       "ax" : 112,
@@ -346,47 +908,47 @@
       "size" : 0,
       "w" : 206,
       "x" : 1170,
-      "y" : 1040
+      "y" : 1601
     },
     "bull-front-strike2" : {
       "ax" : 94,
       "ay" : 77,
       "h" : 217,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 218,
-      "x" : 1039,
-      "y" : 692
+      "w" : 221,
+      "x" : 1800,
+      "y" : 222
     },
     "bull-front-strike2-foe" : {
       "ax" : 94,
       "ay" : 77,
       "h" : 217,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 218,
-      "x" : 1259,
-      "y" : 692
+      "w" : 221,
+      "x" : 0,
+      "y" : 443
     },
     "bull-front-strike3" : {
       "ax" : 97,
       "ay" : 75,
       "h" : 194,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 231,
-      "x" : 0,
-      "y" : 1127
+      "x" : 454,
+      "y" : 1087
     },
     "bull-front-strike3-foe" : {
       "ax" : 97,
       "ay" : 75,
       "h" : 194,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 231,
-      "x" : 233,
-      "y" : 1127
+      "x" : 687,
+      "y" : 1087
     },
     "bull-front-strike4" : {
       "ax" : 105,
@@ -395,8 +957,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 248,
-      "x" : 1010,
-      "y" : 0
+      "x" : 1028,
+      "y" : 968
     },
     "bull-front-strike4-foe" : {
       "ax" : 105,
@@ -405,28 +967,28 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 248,
-      "x" : 1260,
-      "y" : 0
+      "x" : 1278,
+      "y" : 968
     },
     "bull-front-walk0" : {
       "ax" : 109,
       "ay" : 59,
       "h" : 219,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 271,
-      "x" : 1214,
-      "y" : 465
+      "x" : 0,
+      "y" : 222
     },
     "bull-front-walk0-foe" : {
       "ax" : 109,
       "ay" : 59,
       "h" : 219,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 271,
-      "x" : 1487,
-      "y" : 465
+      "x" : 273,
+      "y" : 222
     },
     "bull-front-walk1" : {
       "ax" : 107,
@@ -435,8 +997,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 259,
-      "x" : 812,
-      "y" : 236
+      "x" : 641,
+      "y" : 1436
     },
     "bull-front-walk1-foe" : {
       "ax" : 107,
@@ -445,48 +1007,48 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 259,
-      "x" : 1073,
-      "y" : 236
+      "x" : 902,
+      "y" : 1436
     },
     "bull-front-walk2" : {
       "ax" : 113,
       "ay" : 66,
       "h" : 234,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 251,
-      "x" : 1438,
-      "y" : 1779
+      "x" : 0,
+      "y" : 732
     },
     "bull-front-walk2-foe" : {
       "ax" : 113,
       "ay" : 66,
       "h" : 234,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 251,
-      "x" : 1691,
-      "y" : 1779
+      "x" : 253,
+      "y" : 732
     },
     "bull-front-walk3" : {
       "ax" : 117,
       "ay" : 75,
       "h" : 237,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 248,
-      "x" : 442,
-      "y" : 1779
+      "x" : 657,
+      "y" : 492
     },
     "bull-front-walk3-foe" : {
       "ax" : 117,
       "ay" : 75,
       "h" : 237,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 248,
-      "x" : 692,
-      "y" : 1779
+      "x" : 907,
+      "y" : 492
     },
     "bull-front-walk4" : {
       "ax" : 122,
@@ -495,8 +1057,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 250,
-      "x" : 0,
-      "y" : 0
+      "x" : 506,
+      "y" : 732
     },
     "bull-front-walk4-foe" : {
       "ax" : 122,
@@ -505,28 +1067,28 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 250,
-      "x" : 252,
-      "y" : 0
+      "x" : 758,
+      "y" : 732
     },
     "bull-front-walk5" : {
       "ax" : 118,
       "ay" : 75,
       "h" : 237,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 246,
-      "x" : 942,
-      "y" : 1779
+      "x" : 1157,
+      "y" : 492
     },
     "bull-front-walk5-foe" : {
       "ax" : 118,
       "ay" : 75,
       "h" : 237,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 246,
-      "x" : 1190,
-      "y" : 1779
+      "x" : 1405,
+      "y" : 492
     },
     "bull-front-walk6" : {
       "ax" : 113,
@@ -535,8 +1097,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 251,
-      "x" : 504,
-      "y" : 0
+      "x" : 1010,
+      "y" : 732
     },
     "bull-front-walk6-foe" : {
       "ax" : 113,
@@ -545,8 +1107,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 251,
-      "x" : 757,
-      "y" : 0
+      "x" : 1263,
+      "y" : 732
     },
     "bull-front-walk7" : {
       "ax" : 107,
@@ -555,8 +1117,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 259,
-      "x" : 1334,
-      "y" : 236
+      "x" : 1163,
+      "y" : 1436
     },
     "bull-front-walk7-foe" : {
       "ax" : 107,
@@ -565,8 +1127,1688 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 259,
-      "x" : 1595,
-      "y" : 236
+      "x" : 1424,
+      "y" : 1436
+    },
+    "herb-back-stand" : {
+      "ax" : 98,
+      "ay" : 45,
+      "h" : 183,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 200,
+      "x" : 1006,
+      "y" : 1285
+    },
+    "herb-back-stand-foe" : {
+      "ax" : 98,
+      "ay" : 45,
+      "h" : 183,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 200,
+      "x" : 1208,
+      "y" : 1285
+    },
+    "herb-back-strike0" : {
+      "ax" : 100,
+      "ay" : 45,
+      "h" : 180,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 214,
+      "x" : 1760,
+      "y" : 1285
+    },
+    "herb-back-strike0-foe" : {
+      "ax" : 100,
+      "ay" : 45,
+      "h" : 180,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 214,
+      "x" : 0,
+      "y" : 1476
+    },
+    "herb-back-strike1" : {
+      "ax" : 105,
+      "ay" : 49,
+      "h" : 168,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 230,
+      "x" : 643,
+      "y" : 1834
+    },
+    "herb-back-strike1-foe" : {
+      "ax" : 105,
+      "ay" : 49,
+      "h" : 168,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 230,
+      "x" : 875,
+      "y" : 1834
+    },
+    "herb-back-strike2" : {
+      "ax" : 105,
+      "ay" : 46,
+      "h" : 224,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 217,
+      "x" : 623,
+      "y" : 1665
+    },
+    "herb-back-strike2-foe" : {
+      "ax" : 105,
+      "ay" : 46,
+      "h" : 224,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 217,
+      "x" : 842,
+      "y" : 1665
+    },
+    "herb-back-strike3" : {
+      "ax" : 101,
+      "ay" : 46,
+      "h" : 217,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 213,
+      "x" : 223,
+      "y" : 443
+    },
+    "herb-back-strike3-foe" : {
+      "ax" : 101,
+      "ay" : 46,
+      "h" : 217,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 213,
+      "x" : 438,
+      "y" : 443
+    },
+    "herb-back-strike4" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 198,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 216,
+      "x" : 658,
+      "y" : 877
+    },
+    "herb-back-strike4-foe" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 198,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 216,
+      "x" : 876,
+      "y" : 877
+    },
+    "herb-back-walk0" : {
+      "ax" : 106,
+      "ay" : 46,
+      "h" : 196,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 225,
+      "x" : 0,
+      "y" : 1087
+    },
+    "herb-back-walk0-foe" : {
+      "ax" : 106,
+      "ay" : 46,
+      "h" : 196,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 225,
+      "x" : 227,
+      "y" : 1087
+    },
+    "herb-back-walk1" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 197,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 223,
+      "x" : 1094,
+      "y" : 877
+    },
+    "herb-back-walk1-foe" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 197,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 223,
+      "x" : 1319,
+      "y" : 877
+    },
+    "herb-back-walk2" : {
+      "ax" : 96,
+      "ay" : 45,
+      "h" : 192,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 209,
+      "x" : 920,
+      "y" : 1087
+    },
+    "herb-back-walk2-foe" : {
+      "ax" : 96,
+      "ay" : 45,
+      "h" : 192,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 209,
+      "x" : 1131,
+      "y" : 1087
+    },
+    "herb-back-walk3" : {
+      "ax" : 94,
+      "ay" : 46,
+      "h" : 177,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 201,
+      "x" : 636,
+      "y" : 1476
+    },
+    "herb-back-walk3-foe" : {
+      "ax" : 94,
+      "ay" : 46,
+      "h" : 177,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 201,
+      "x" : 839,
+      "y" : 1476
+    },
+    "herb-back-walk4" : {
+      "ax" : 94,
+      "ay" : 48,
+      "h" : 173,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 200,
+      "y" : 1658
+    },
+    "herb-back-walk4-foe" : {
+      "ax" : 94,
+      "ay" : 48,
+      "h" : 173,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 396,
+      "y" : 1658
+    },
+    "herb-back-walk5" : {
+      "ax" : 95,
+      "ay" : 45,
+      "h" : 176,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 202,
+      "x" : 1042,
+      "y" : 1476
+    },
+    "herb-back-walk5-foe" : {
+      "ax" : 95,
+      "ay" : 45,
+      "h" : 176,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 202,
+      "x" : 1246,
+      "y" : 1476
+    },
+    "herb-back-walk6" : {
+      "ax" : 98,
+      "ay" : 45,
+      "h" : 192,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 211,
+      "x" : 1342,
+      "y" : 1087
+    },
+    "herb-back-walk6-foe" : {
+      "ax" : 98,
+      "ay" : 45,
+      "h" : 192,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 211,
+      "x" : 1555,
+      "y" : 1087
+    },
+    "herb-back-walk7" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 197,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 223,
+      "x" : 1544,
+      "y" : 877
+    },
+    "herb-back-walk7-foe" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 197,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 223,
+      "x" : 1769,
+      "y" : 877
+    },
+    "herb-front-stand" : {
+      "ax" : 99,
+      "ay" : 47,
+      "h" : 179,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 208,
+      "x" : 216,
+      "y" : 1476
+    },
+    "herb-front-stand-foe" : {
+      "ax" : 99,
+      "ay" : 47,
+      "h" : 179,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 208,
+      "x" : 426,
+      "y" : 1476
+    },
+    "herb-front-strike0" : {
+      "ax" : 92,
+      "ay" : 50,
+      "h" : 159,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 201,
+      "x" : 714,
+      "y" : 0
+    },
+    "herb-front-strike0-foe" : {
+      "ax" : 92,
+      "ay" : 50,
+      "h" : 159,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 201,
+      "x" : 917,
+      "y" : 0
+    },
+    "herb-front-strike1" : {
+      "ax" : 122,
+      "ay" : 45,
+      "h" : 168,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 228,
+      "x" : 1107,
+      "y" : 1834
+    },
+    "herb-front-strike1-foe" : {
+      "ax" : 122,
+      "ay" : 45,
+      "h" : 168,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 228,
+      "x" : 1337,
+      "y" : 1834
+    },
+    "herb-front-strike2" : {
+      "ax" : 107,
+      "ay" : 45,
+      "h" : 219,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 210,
+      "x" : 546,
+      "y" : 222
+    },
+    "herb-front-strike2-foe" : {
+      "ax" : 107,
+      "ay" : 45,
+      "h" : 219,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 210,
+      "x" : 758,
+      "y" : 222
+    },
+    "herb-front-strike3" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 207,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 207,
+      "x" : 240,
+      "y" : 877
+    },
+    "herb-front-strike3-foe" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 207,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 207,
+      "x" : 449,
+      "y" : 877
+    },
+    "herb-front-strike4" : {
+      "ax" : 98,
+      "ay" : 47,
+      "h" : 186,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 203,
+      "x" : 596,
+      "y" : 1285
+    },
+    "herb-front-strike4-foe" : {
+      "ax" : 98,
+      "ay" : 47,
+      "h" : 186,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 203,
+      "x" : 801,
+      "y" : 1285
+    },
+    "herb-front-walk0" : {
+      "ax" : 90,
+      "ay" : 55,
+      "h" : 167,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 195,
+      "x" : 1567,
+      "y" : 1834
+    },
+    "herb-front-walk0-foe" : {
+      "ax" : 90,
+      "ay" : 55,
+      "h" : 167,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 195,
+      "x" : 1764,
+      "y" : 1834
+    },
+    "herb-front-walk1" : {
+      "ax" : 89,
+      "ay" : 55,
+      "h" : 171,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 592,
+      "y" : 1658
+    },
+    "herb-front-walk1-foe" : {
+      "ax" : 89,
+      "ay" : 55,
+      "h" : 171,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 788,
+      "y" : 1658
+    },
+    "herb-front-walk2" : {
+      "ax" : 90,
+      "ay" : 49,
+      "h" : 174,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 196,
+      "x" : 1450,
+      "y" : 1476
+    },
+    "herb-front-walk2-foe" : {
+      "ax" : 90,
+      "ay" : 49,
+      "h" : 174,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 196,
+      "x" : 1648,
+      "y" : 1476
+    },
+    "herb-front-walk3" : {
+      "ax" : 99,
+      "ay" : 45,
+      "h" : 170,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 205,
+      "x" : 1376,
+      "y" : 1658
+    },
+    "herb-front-walk3-foe" : {
+      "ax" : 99,
+      "ay" : 45,
+      "h" : 170,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 205,
+      "x" : 1583,
+      "y" : 1658
+    },
+    "herb-front-walk4" : {
+      "ax" : 102,
+      "ay" : 47,
+      "h" : 169,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 216,
+      "x" : 207,
+      "y" : 1834
+    },
+    "herb-front-walk4-foe" : {
+      "ax" : 102,
+      "ay" : 47,
+      "h" : 169,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 216,
+      "x" : 425,
+      "y" : 1834
+    },
+    "herb-front-walk5" : {
+      "ax" : 99,
+      "ay" : 45,
+      "h" : 170,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 205,
+      "x" : 1790,
+      "y" : 1658
+    },
+    "herb-front-walk5-foe" : {
+      "ax" : 99,
+      "ay" : 45,
+      "h" : 170,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 205,
+      "x" : 0,
+      "y" : 1834
+    },
+    "herb-front-walk6" : {
+      "ax" : 92,
+      "ay" : 49,
+      "h" : 174,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 198,
+      "x" : 1846,
+      "y" : 1476
+    },
+    "herb-front-walk6-foe" : {
+      "ax" : 92,
+      "ay" : 49,
+      "h" : 174,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 198,
+      "x" : 0,
+      "y" : 1658
+    },
+    "herb-front-walk7" : {
+      "ax" : 89,
+      "ay" : 55,
+      "h" : 171,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 984,
+      "y" : 1658
+    },
+    "herb-front-walk7-foe" : {
+      "ax" : 89,
+      "ay" : 55,
+      "h" : 171,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 1180,
+      "y" : 1658
+    },
+    "magpie-back-stand" : {
+      "ax" : 94,
+      "ay" : 52,
+      "h" : 159,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 179,
+      "x" : 1120,
+      "y" : 0
+    },
+    "magpie-back-stand-foe" : {
+      "ax" : 94,
+      "ay" : 52,
+      "h" : 159,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 179,
+      "x" : 1301,
+      "y" : 0
+    },
+    "magpie-back-strike0" : {
+      "ax" : 93,
+      "ay" : 54,
+      "h" : 182,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 173,
+      "x" : 1410,
+      "y" : 1285
+    },
+    "magpie-back-strike0-foe" : {
+      "ax" : 93,
+      "ay" : 54,
+      "h" : 182,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 173,
+      "x" : 1585,
+      "y" : 1285
+    },
+    "magpie-back-strike1" : {
+      "ax" : 96,
+      "ay" : 60,
+      "h" : 160,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 175,
+      "x" : 360,
+      "y" : 0
+    },
+    "magpie-back-strike1-foe" : {
+      "ax" : 96,
+      "ay" : 60,
+      "h" : 160,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 175,
+      "x" : 537,
+      "y" : 0
+    },
+    "magpie-back-strike2" : {
+      "ax" : 91,
+      "ay" : 44,
+      "h" : 133,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 205,
+      "x" : 1362,
+      "y" : 620
+    },
+    "magpie-back-strike2-foe" : {
+      "ax" : 91,
+      "ay" : 44,
+      "h" : 133,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 205,
+      "x" : 1569,
+      "y" : 620
+    },
+    "magpie-back-strike3" : {
+      "ax" : 90,
+      "ay" : 45,
+      "h" : 130,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 202,
+      "x" : 1776,
+      "y" : 620
+    },
+    "magpie-back-strike3-foe" : {
+      "ax" : 90,
+      "ay" : 45,
+      "h" : 130,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 202,
+      "x" : 0,
+      "y" : 762
+    },
+    "magpie-back-strike4" : {
+      "ax" : 93,
+      "ay" : 50,
+      "h" : 149,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 182,
+      "x" : 902,
+      "y" : 169
+    },
+    "magpie-back-strike4-foe" : {
+      "ax" : 93,
+      "ay" : 50,
+      "h" : 149,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 182,
+      "x" : 1086,
+      "y" : 169
+    },
+    "magpie-back-walk0" : {
+      "ax" : 101,
+      "ay" : 53,
+      "h" : 140,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 188,
+      "x" : 1696,
+      "y" : 472
+    },
+    "magpie-back-walk0-foe" : {
+      "ax" : 101,
+      "ay" : 53,
+      "h" : 140,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 188,
+      "x" : 0,
+      "y" : 620
+    },
+    "magpie-back-walk1" : {
+      "ax" : 99,
+      "ay" : 52,
+      "h" : 142,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 185,
+      "x" : 572,
+      "y" : 472
+    },
+    "magpie-back-walk1-foe" : {
+      "ax" : 99,
+      "ay" : 52,
+      "h" : 142,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 185,
+      "x" : 759,
+      "y" : 472
+    },
+    "magpie-back-walk2" : {
+      "ax" : 97,
+      "ay" : 51,
+      "h" : 143,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 185,
+      "x" : 198,
+      "y" : 472
+    },
+    "magpie-back-walk2-foe" : {
+      "ax" : 97,
+      "ay" : 51,
+      "h" : 143,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 185,
+      "x" : 385,
+      "y" : 472
+    },
+    "magpie-back-walk3" : {
+      "ax" : 96,
+      "ay" : 53,
+      "h" : 139,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 190,
+      "x" : 190,
+      "y" : 620
+    },
+    "magpie-back-walk3-foe" : {
+      "ax" : 96,
+      "ay" : 53,
+      "h" : 139,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 190,
+      "x" : 382,
+      "y" : 620
+    },
+    "magpie-back-walk4" : {
+      "ax" : 99,
+      "ay" : 53,
+      "h" : 135,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 200,
+      "x" : 958,
+      "y" : 620
+    },
+    "magpie-back-walk4-foe" : {
+      "ax" : 99,
+      "ay" : 53,
+      "h" : 135,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 200,
+      "x" : 1160,
+      "y" : 620
+    },
+    "magpie-back-walk5" : {
+      "ax" : 96,
+      "ay" : 53,
+      "h" : 139,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 190,
+      "x" : 574,
+      "y" : 620
+    },
+    "magpie-back-walk5-foe" : {
+      "ax" : 96,
+      "ay" : 53,
+      "h" : 139,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 190,
+      "x" : 766,
+      "y" : 620
+    },
+    "magpie-back-walk6" : {
+      "ax" : 97,
+      "ay" : 50,
+      "h" : 142,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 184,
+      "x" : 946,
+      "y" : 472
+    },
+    "magpie-back-walk6-foe" : {
+      "ax" : 97,
+      "ay" : 50,
+      "h" : 142,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 184,
+      "x" : 1132,
+      "y" : 472
+    },
+    "magpie-back-walk7" : {
+      "ax" : 101,
+      "ay" : 52,
+      "h" : 142,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 187,
+      "x" : 1318,
+      "y" : 472
+    },
+    "magpie-back-walk7-foe" : {
+      "ax" : 101,
+      "ay" : 52,
+      "h" : 142,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 187,
+      "x" : 1507,
+      "y" : 472
+    },
+    "magpie-front-stand" : {
+      "ax" : 89,
+      "ay" : 46,
+      "h" : 151,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 184,
+      "x" : 1840,
+      "y" : 0
+    },
+    "magpie-front-stand-foe" : {
+      "ax" : 89,
+      "ay" : 46,
+      "h" : 151,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 184,
+      "x" : 0,
+      "y" : 169
+    },
+    "magpie-front-strike0" : {
+      "ax" : 96,
+      "ay" : 39,
+      "h" : 167,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 178,
+      "x" : 0,
+      "y" : 0
+    },
+    "magpie-front-strike0-foe" : {
+      "ax" : 96,
+      "ay" : 39,
+      "h" : 167,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 178,
+      "x" : 180,
+      "y" : 0
+    },
+    "magpie-front-strike1" : {
+      "ax" : 110,
+      "ay" : 37,
+      "h" : 189,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 184,
+      "x" : 1768,
+      "y" : 1087
+    },
+    "magpie-front-strike1-foe" : {
+      "ax" : 110,
+      "ay" : 37,
+      "h" : 189,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 184,
+      "x" : 0,
+      "y" : 1285
+    },
+    "magpie-front-strike2" : {
+      "ax" : 85,
+      "ay" : 66,
+      "h" : 156,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 177,
+      "x" : 1482,
+      "y" : 0
+    },
+    "magpie-front-strike2-foe" : {
+      "ax" : 85,
+      "ay" : 66,
+      "h" : 156,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 177,
+      "x" : 1661,
+      "y" : 0
+    },
+    "magpie-front-strike3" : {
+      "ax" : 89,
+      "ay" : 60,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 184,
+      "x" : 1652,
+      "y" : 169
+    },
+    "magpie-front-strike3-foe" : {
+      "ax" : 89,
+      "ay" : 60,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 184,
+      "x" : 1838,
+      "y" : 169
+    },
+    "magpie-front-strike4" : {
+      "ax" : 88,
+      "ay" : 47,
+      "h" : 149,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 189,
+      "x" : 1270,
+      "y" : 169
+    },
+    "magpie-front-strike4-foe" : {
+      "ax" : 88,
+      "ay" : 47,
+      "h" : 149,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 189,
+      "x" : 1461,
+      "y" : 169
+    },
+    "magpie-front-walk0" : {
+      "ax" : 92,
+      "ay" : 50,
+      "h" : 146,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 196,
+      "x" : 1850,
+      "y" : 322
+    },
+    "magpie-front-walk0-foe" : {
+      "ax" : 92,
+      "ay" : 50,
+      "h" : 146,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 196,
+      "x" : 0,
+      "y" : 472
+    },
+    "magpie-front-walk1" : {
+      "ax" : 88,
+      "ay" : 47,
+      "h" : 147,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 188,
+      "x" : 1088,
+      "y" : 322
+    },
+    "magpie-front-walk1-foe" : {
+      "ax" : 88,
+      "ay" : 47,
+      "h" : 147,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 188,
+      "x" : 1278,
+      "y" : 322
+    },
+    "magpie-front-walk2" : {
+      "ax" : 90,
+      "ay" : 47,
+      "h" : 150,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 176,
+      "x" : 186,
+      "y" : 169
+    },
+    "magpie-front-walk2-foe" : {
+      "ax" : 90,
+      "ay" : 47,
+      "h" : 150,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 176,
+      "x" : 364,
+      "y" : 169
+    },
+    "magpie-front-walk3" : {
+      "ax" : 94,
+      "ay" : 49,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 180,
+      "x" : 0,
+      "y" : 322
+    },
+    "magpie-front-walk3-foe" : {
+      "ax" : 94,
+      "ay" : 49,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 180,
+      "x" : 182,
+      "y" : 322
+    },
+    "magpie-front-walk4" : {
+      "ax" : 94,
+      "ay" : 53,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 179,
+      "x" : 364,
+      "y" : 322
+    },
+    "magpie-front-walk4-foe" : {
+      "ax" : 94,
+      "ay" : 53,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 179,
+      "x" : 545,
+      "y" : 322
+    },
+    "magpie-front-walk5" : {
+      "ax" : 94,
+      "ay" : 49,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 179,
+      "x" : 726,
+      "y" : 322
+    },
+    "magpie-front-walk5-foe" : {
+      "ax" : 94,
+      "ay" : 49,
+      "h" : 148,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 179,
+      "x" : 907,
+      "y" : 322
+    },
+    "magpie-front-walk6" : {
+      "ax" : 90,
+      "ay" : 47,
+      "h" : 150,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 178,
+      "x" : 542,
+      "y" : 169
+    },
+    "magpie-front-walk6-foe" : {
+      "ax" : 90,
+      "ay" : 47,
+      "h" : 150,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 178,
+      "x" : 722,
+      "y" : 169
+    },
+    "magpie-front-walk7" : {
+      "ax" : 89,
+      "ay" : 47,
+      "h" : 147,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 189,
+      "x" : 1468,
+      "y" : 322
+    },
+    "magpie-front-walk7-foe" : {
+      "ax" : 89,
+      "ay" : 47,
+      "h" : 147,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 189,
+      "x" : 1659,
+      "y" : 322
+    },
+    "slinger-back-stand" : {
+      "ax" : 114,
+      "ay" : 42,
+      "h" : 283,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 203,
+      "x" : 1104,
+      "y" : 0
+    },
+    "slinger-back-stand-foe" : {
+      "ax" : 114,
+      "ay" : 42,
+      "h" : 283,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 203,
+      "x" : 1309,
+      "y" : 0
+    },
+    "slinger-back-strike0" : {
+      "ax" : 90,
+      "ay" : 41,
+      "h" : 216,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 185,
+      "x" : 653,
+      "y" : 443
+    },
+    "slinger-back-strike0-foe" : {
+      "ax" : 90,
+      "ay" : 41,
+      "h" : 216,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 185,
+      "x" : 840,
+      "y" : 443
+    },
+    "slinger-back-strike1" : {
+      "ax" : 158,
+      "ay" : 70,
+      "h" : 233,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 248,
+      "x" : 528,
+      "y" : 968
+    },
+    "slinger-back-strike1-foe" : {
+      "ax" : 158,
+      "ay" : 70,
+      "h" : 233,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 248,
+      "x" : 778,
+      "y" : 968
+    },
+    "slinger-back-strike2" : {
+      "ax" : 86,
+      "ay" : 39,
+      "h" : 226,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 215,
+      "x" : 1685,
+      "y" : 1436
+    },
+    "slinger-back-strike2-foe" : {
+      "ax" : 86,
+      "ay" : 39,
+      "h" : 226,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 215,
+      "x" : 0,
+      "y" : 1665
+    },
+    "slinger-back-strike3" : {
+      "ax" : 86,
+      "ay" : 39,
+      "h" : 214,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 247,
+      "x" : 1027,
+      "y" : 443
+    },
+    "slinger-back-strike3-foe" : {
+      "ax" : 86,
+      "ay" : 39,
+      "h" : 214,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 247,
+      "x" : 1276,
+      "y" : 443
+    },
+    "slinger-back-strike4" : {
+      "ax" : 129,
+      "ay" : 43,
+      "h" : 220,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 223,
+      "x" : 1769,
+      "y" : 1665
+    },
+    "slinger-back-strike4-foe" : {
+      "ax" : 129,
+      "ay" : 43,
+      "h" : 220,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 223,
+      "x" : 0,
+      "y" : 0
+    },
+    "slinger-back-walk0" : {
+      "ax" : 116,
+      "ay" : 49,
+      "h" : 285,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 210,
+      "x" : 680,
+      "y" : 0
+    },
+    "slinger-back-walk0-foe" : {
+      "ax" : 116,
+      "ay" : 49,
+      "h" : 285,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 210,
+      "x" : 892,
+      "y" : 0
+    },
+    "slinger-back-walk1" : {
+      "ax" : 79,
+      "ay" : 45,
+      "h" : 288,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 169,
+      "x" : 338,
+      "y" : 0
+    },
+    "slinger-back-walk1-foe" : {
+      "ax" : 79,
+      "ay" : 45,
+      "h" : 288,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 169,
+      "x" : 509,
+      "y" : 0
+    },
+    "slinger-back-walk2" : {
+      "ax" : 73,
+      "ay" : 41,
+      "h" : 268,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 174,
+      "x" : 1874,
+      "y" : 0
+    },
+    "slinger-back-walk2-foe" : {
+      "ax" : 73,
+      "ay" : 41,
+      "h" : 268,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 174,
+      "x" : 0,
+      "y" : 296
+    },
+    "slinger-back-walk3" : {
+      "ax" : 79,
+      "ay" : 44,
+      "h" : 234,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 192,
+      "x" : 1516,
+      "y" : 732
+    },
+    "slinger-back-walk3-foe" : {
+      "ax" : 79,
+      "ay" : 44,
+      "h" : 234,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 192,
+      "x" : 1710,
+      "y" : 732
+    },
+    "slinger-back-walk4" : {
+      "ax" : 79,
+      "ay" : 48,
+      "h" : 222,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 175,
+      "x" : 1061,
+      "y" : 1665
+    },
+    "slinger-back-walk4-foe" : {
+      "ax" : 79,
+      "ay" : 48,
+      "h" : 222,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 175,
+      "x" : 1238,
+      "y" : 1665
+    },
+    "slinger-back-walk5" : {
+      "ax" : 87,
+      "ay" : 42,
+      "h" : 221,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 175,
+      "x" : 1415,
+      "y" : 1665
+    },
+    "slinger-back-walk5-foe" : {
+      "ax" : 87,
+      "ay" : 42,
+      "h" : 221,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 175,
+      "x" : 1592,
+      "y" : 1665
+    },
+    "slinger-back-walk6" : {
+      "ax" : 145,
+      "ay" : 41,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 229,
+      "x" : 1528,
+      "y" : 968
+    },
+    "slinger-back-walk6-foe" : {
+      "ax" : 145,
+      "ay" : 41,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 229,
+      "x" : 1759,
+      "y" : 968
+    },
+    "slinger-back-walk7" : {
+      "ax" : 157,
+      "ay" : 45,
+      "h" : 261,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 248,
+      "x" : 1057,
+      "y" : 566
+    },
+    "slinger-back-walk7-foe" : {
+      "ax" : 157,
+      "ay" : 45,
+      "h" : 261,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 248,
+      "x" : 1307,
+      "y" : 566
+    },
+    "slinger-front-stand" : {
+      "ax" : 86,
+      "ay" : 43,
+      "h" : 234,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 262,
+      "x" : 0,
+      "y" : 968
+    },
+    "slinger-front-stand-foe" : {
+      "ax" : 86,
+      "ay" : 43,
+      "h" : 234,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 262,
+      "x" : 264,
+      "y" : 968
+    },
+    "slinger-front-strike0" : {
+      "ax" : 87,
+      "ay" : 51,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 170,
+      "x" : 0,
+      "y" : 1204
+    },
+    "slinger-front-strike0-foe" : {
+      "ax" : 87,
+      "ay" : 51,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 170,
+      "x" : 172,
+      "y" : 1204
+    },
+    "slinger-front-strike1" : {
+      "ax" : 87,
+      "ay" : 47,
+      "h" : 294,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 167,
+      "x" : 0,
+      "y" : 0
+    },
+    "slinger-front-strike1-foe" : {
+      "ax" : 87,
+      "ay" : 47,
+      "h" : 294,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 167,
+      "x" : 169,
+      "y" : 0
+    },
+    "slinger-front-strike2" : {
+      "ax" : 84,
+      "ay" : 89,
+      "h" : 257,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 196,
+      "x" : 490,
+      "y" : 830
+    },
+    "slinger-front-strike2-foe" : {
+      "ax" : 84,
+      "ay" : 89,
+      "h" : 257,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 196,
+      "x" : 688,
+      "y" : 830
+    },
+    "slinger-front-strike3" : {
+      "ax" : 84,
+      "ay" : 95,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 170,
+      "x" : 651,
+      "y" : 1347
+    },
+    "slinger-front-strike3-foe" : {
+      "ax" : 84,
+      "ay" : 95,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 170,
+      "x" : 823,
+      "y" : 1347
+    },
+    "slinger-front-strike4" : {
+      "ax" : 89,
+      "ay" : 47,
+      "h" : 220,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 276,
+      "x" : 225,
+      "y" : 0
+    },
+    "slinger-front-strike4-foe" : {
+      "ax" : 89,
+      "ay" : 47,
+      "h" : 220,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 276,
+      "x" : 503,
+      "y" : 0
+    },
+    "slinger-front-walk0" : {
+      "ax" : 87,
+      "ay" : 49,
+      "h" : 229,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 269,
+      "x" : 344,
+      "y" : 1204
+    },
+    "slinger-front-walk0-foe" : {
+      "ax" : 87,
+      "ay" : 49,
+      "h" : 229,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 269,
+      "x" : 615,
+      "y" : 1204
+    },
+    "slinger-front-walk1" : {
+      "ax" : 84,
+      "ay" : 47,
+      "h" : 229,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 240,
+      "x" : 886,
+      "y" : 1204
+    },
+    "slinger-front-walk1-foe" : {
+      "ax" : 84,
+      "ay" : 47,
+      "h" : 229,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 240,
+      "x" : 1128,
+      "y" : 1204
+    },
+    "slinger-front-walk2" : {
+      "ax" : 82,
+      "ay" : 66,
+      "h" : 248,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 175,
+      "x" : 1378,
+      "y" : 1601
+    },
+    "slinger-front-walk2-foe" : {
+      "ax" : 82,
+      "ay" : 66,
+      "h" : 248,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 175,
+      "x" : 1555,
+      "y" : 1601
+    },
+    "slinger-front-walk3" : {
+      "ax" : 92,
+      "ay" : 57,
+      "h" : 236,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 185,
+      "x" : 1653,
+      "y" : 492
+    },
+    "slinger-front-walk3-foe" : {
+      "ax" : 92,
+      "ay" : 57,
+      "h" : 236,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 185,
+      "x" : 1840,
+      "y" : 492
+    },
+    "slinger-front-walk4" : {
+      "ax" : 95,
+      "ay" : 44,
+      "h" : 220,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 186,
+      "x" : 781,
+      "y" : 0
+    },
+    "slinger-front-walk4-foe" : {
+      "ax" : 95,
+      "ay" : 44,
+      "h" : 220,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 186,
+      "x" : 969,
+      "y" : 0
+    },
+    "slinger-front-walk5" : {
+      "ax" : 87,
+      "ay" : 44,
+      "h" : 254,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 179,
+      "x" : 886,
+      "y" : 830
+    },
+    "slinger-front-walk5-foe" : {
+      "ax" : 87,
+      "ay" : 44,
+      "h" : 254,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 179,
+      "x" : 1067,
+      "y" : 830
+    },
+    "slinger-front-walk6" : {
+      "ax" : 82,
+      "ay" : 43,
+      "h" : 272,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 178,
+      "x" : 1514,
+      "y" : 0
+    },
+    "slinger-front-walk6-foe" : {
+      "ax" : 82,
+      "ay" : 43,
+      "h" : 272,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 178,
+      "x" : 1694,
+      "y" : 0
+    },
+    "slinger-front-walk7" : {
+      "ax" : 84,
+      "ay" : 45,
+      "h" : 260,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 243,
+      "x" : 0,
+      "y" : 830
+    },
+    "slinger-front-walk7-foe" : {
+      "ax" : 84,
+      "ay" : 45,
+      "h" : 260,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 243,
+      "x" : 245,
+      "y" : 830
     },
     "spear-back-stand" : {
       "ax" : 91,
@@ -575,8 +2817,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 204,
-      "x" : 1568,
-      "y" : 531
+      "x" : 1308,
+      "y" : 1092
     },
     "spear-back-stand-foe" : {
       "ax" : 91,
@@ -585,8 +2827,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 204,
-      "x" : 1774,
-      "y" : 531
+      "x" : 1514,
+      "y" : 1092
     },
     "spear-back-strike0" : {
       "ax" : 107,
@@ -595,8 +2837,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 220,
-      "x" : 1510,
-      "y" : 0
+      "x" : 1370,
+      "y" : 1204
     },
     "spear-back-strike0-foe" : {
       "ax" : 107,
@@ -605,68 +2847,68 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 220,
-      "x" : 1732,
-      "y" : 0
+      "x" : 1592,
+      "y" : 1204
     },
     "spear-back-strike1" : {
       "ax" : 97,
       "ay" : 46,
       "h" : 187,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 203,
-      "x" : 466,
-      "y" : 1127
+      "x" : 186,
+      "y" : 1285
     },
     "spear-back-strike1-foe" : {
       "ax" : 97,
       "ay" : 46,
       "h" : 187,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 203,
-      "x" : 671,
-      "y" : 1127
+      "x" : 391,
+      "y" : 1285
     },
     "spear-back-strike2" : {
       "ax" : 89,
-      "ay" : 50,
-      "h" : 209,
-      "sheet" : 1,
+      "ay" : 49,
+      "h" : 208,
+      "sheet" : 2,
       "size" : 0,
       "w" : 238,
-      "x" : 924,
-      "y" : 913
+      "x" : 1764,
+      "y" : 662
     },
     "spear-back-strike2-foe" : {
       "ax" : 89,
-      "ay" : 50,
-      "h" : 209,
-      "sheet" : 1,
+      "ay" : 49,
+      "h" : 208,
+      "sheet" : 2,
       "size" : 0,
       "w" : 238,
-      "x" : 1164,
-      "y" : 913
+      "x" : 0,
+      "y" : 877
     },
     "spear-back-strike3" : {
       "ax" : 82,
       "ay" : 49,
       "h" : 211,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 252,
-      "x" : 416,
-      "y" : 913
+      "x" : 832,
+      "y" : 662
     },
     "spear-back-strike3-foe" : {
       "ax" : 82,
       "ay" : 49,
       "h" : 211,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 252,
-      "x" : 670,
-      "y" : 913
+      "x" : 1086,
+      "y" : 662
     },
     "spear-back-strike4" : {
       "ax" : 83,
@@ -675,8 +2917,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 199,
-      "x" : 498,
-      "y" : 786
+      "x" : 249,
+      "y" : 1347
     },
     "spear-back-strike4-foe" : {
       "ax" : 83,
@@ -685,8 +2927,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 199,
-      "x" : 699,
-      "y" : 786
+      "x" : 450,
+      "y" : 1347
     },
     "spear-back-walk0" : {
       "ax" : 95,
@@ -694,9 +2936,9 @@
       "h" : 262,
       "sheet" : 0,
       "size" : 0,
-      "w" : 207,
-      "x" : 1654,
-      "y" : 0
+      "w" : 209,
+      "x" : 1832,
+      "y" : 296
     },
     "spear-back-walk0-foe" : {
       "ax" : 95,
@@ -704,9 +2946,9 @@
       "h" : 262,
       "sheet" : 0,
       "size" : 0,
-      "w" : 207,
+      "w" : 209,
       "x" : 0,
-      "y" : 267
+      "y" : 566
     },
     "spear-back-walk1" : {
       "ax" : 91,
@@ -715,8 +2957,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 204,
-      "x" : 1055,
-      "y" : 267
+      "x" : 1557,
+      "y" : 566
     },
     "spear-back-walk1-foe" : {
       "ax" : 91,
@@ -725,28 +2967,28 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 204,
-      "x" : 1261,
-      "y" : 267
+      "x" : 1763,
+      "y" : 566
     },
     "spear-back-walk2" : {
       "ax" : 84,
-      "ay" : 40,
-      "h" : 264,
+      "ay" : 41,
+      "h" : 265,
       "sheet" : 0,
       "size" : 0,
       "w" : 196,
-      "x" : 406,
-      "y" : 0
+      "x" : 176,
+      "y" : 296
     },
     "spear-back-walk2-foe" : {
       "ax" : 84,
-      "ay" : 40,
-      "h" : 264,
+      "ay" : 41,
+      "h" : 265,
       "sheet" : 0,
       "size" : 0,
       "w" : 196,
-      "x" : 604,
-      "y" : 0
+      "x" : 374,
+      "y" : 296
     },
     "spear-back-walk3" : {
       "ax" : 89,
@@ -755,8 +2997,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 211,
-      "x" : 802,
-      "y" : 0
+      "x" : 980,
+      "y" : 296
     },
     "spear-back-walk3-foe" : {
       "ax" : 89,
@@ -765,8 +3007,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 211,
-      "x" : 1015,
-      "y" : 0
+      "x" : 1193,
+      "y" : 296
     },
     "spear-back-walk4" : {
       "ax" : 86,
@@ -775,8 +3017,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 213,
-      "x" : 209,
-      "y" : 267
+      "x" : 211,
+      "y" : 566
     },
     "spear-back-walk4-foe" : {
       "ax" : 86,
@@ -785,8 +3027,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 213,
-      "x" : 424,
-      "y" : 267
+      "x" : 426,
+      "y" : 566
     },
     "spear-back-walk5" : {
       "ax" : 89,
@@ -795,8 +3037,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 211,
-      "x" : 1228,
-      "y" : 0
+      "x" : 1406,
+      "y" : 296
     },
     "spear-back-walk5-foe" : {
       "ax" : 89,
@@ -805,8 +3047,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 211,
-      "x" : 1441,
-      "y" : 0
+      "x" : 1619,
+      "y" : 296
     },
     "spear-back-walk6" : {
       "ax" : 89,
@@ -814,9 +3056,9 @@
       "h" : 265,
       "sheet" : 0,
       "size" : 0,
-      "w" : 201,
-      "x" : 0,
-      "y" : 0
+      "w" : 202,
+      "x" : 572,
+      "y" : 296
     },
     "spear-back-walk6-foe" : {
       "ax" : 89,
@@ -824,9 +3066,9 @@
       "h" : 265,
       "sheet" : 0,
       "size" : 0,
-      "w" : 201,
-      "x" : 203,
-      "y" : 0
+      "w" : 202,
+      "x" : 776,
+      "y" : 296
     },
     "spear-back-walk7" : {
       "ax" : 93,
@@ -835,8 +3077,8 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 206,
-      "x" : 639,
-      "y" : 267
+      "x" : 641,
+      "y" : 566
     },
     "spear-back-walk7-foe" : {
       "ax" : 93,
@@ -845,48 +3087,48 @@
       "sheet" : 0,
       "size" : 0,
       "w" : 206,
-      "x" : 847,
-      "y" : 267
+      "x" : 849,
+      "y" : 566
     },
     "spear-front-stand" : {
       "ax" : 102,
       "ay" : 55,
       "h" : 240,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 206,
-      "x" : 488,
-      "y" : 1537
+      "x" : 709,
+      "y" : 248
     },
     "spear-front-stand-foe" : {
       "ax" : 102,
       "ay" : 55,
       "h" : 240,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 206,
-      "x" : 696,
-      "y" : 1537
+      "x" : 917,
+      "y" : 248
     },
     "spear-front-strike0" : {
-      "ax" : 86,
+      "ax" : 87,
       "ay" : 57,
       "h" : 225,
       "sheet" : 1,
       "size" : 0,
-      "w" : 200,
-      "x" : 0,
-      "y" : 465
+      "w" : 201,
+      "x" : 217,
+      "y" : 1665
     },
     "spear-front-strike0-foe" : {
-      "ax" : 86,
+      "ax" : 87,
       "ay" : 57,
       "h" : 225,
       "sheet" : 1,
       "size" : 0,
-      "w" : 200,
-      "x" : 202,
-      "y" : 465
+      "w" : 201,
+      "x" : 420,
+      "y" : 1665
     },
     "spear-front-strike1" : {
       "ax" : 88,
@@ -895,8 +3137,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 169,
-      "x" : 0,
-      "y" : 236
+      "x" : 1814,
+      "y" : 1204
     },
     "spear-front-strike1-foe" : {
       "ax" : 88,
@@ -905,48 +3147,48 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 169,
-      "x" : 171,
-      "y" : 236
+      "x" : 0,
+      "y" : 1436
     },
     "spear-front-strike2" : {
       "ax" : 107,
       "ay" : 103,
       "h" : 245,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 224,
-      "x" : 0,
-      "y" : 1290
+      "x" : 254,
+      "y" : 0
     },
     "spear-front-strike2-foe" : {
       "ax" : 107,
       "ay" : 103,
       "h" : 245,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 224,
-      "x" : 226,
-      "y" : 1290
+      "x" : 480,
+      "y" : 0
     },
     "spear-front-strike3" : {
       "ax" : 107,
       "ay" : 109,
       "h" : 245,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 238,
-      "x" : 452,
-      "y" : 1290
+      "x" : 706,
+      "y" : 0
     },
     "spear-front-strike3-foe" : {
       "ax" : 107,
       "ay" : 109,
       "h" : 245,
-      "sheet" : 0,
+      "sheet" : 1,
       "size" : 0,
       "w" : 238,
-      "x" : 692,
-      "y" : 1290
+      "x" : 946,
+      "y" : 0
     },
     "spear-front-strike4" : {
       "ax" : 102,
@@ -955,8 +3197,8 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 233,
-      "x" : 342,
-      "y" : 236
+      "x" : 171,
+      "y" : 1436
     },
     "spear-front-strike4-foe" : {
       "ax" : 102,
@@ -965,168 +3207,168 @@
       "sheet" : 1,
       "size" : 0,
       "w" : 233,
-      "x" : 577,
-      "y" : 236
+      "x" : 406,
+      "y" : 1436
     },
     "spear-front-walk0" : {
-      "ax" : 92,
-      "ay" : 54,
-      "h" : 208,
-      "sheet" : 1,
+      "ax" : 94,
+      "ay" : 55,
+      "h" : 209,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 208,
-      "x" : 1404,
-      "y" : 913
+      "w" : 210,
+      "x" : 1340,
+      "y" : 662
     },
     "spear-front-walk0-foe" : {
-      "ax" : 92,
-      "ay" : 54,
-      "h" : 208,
-      "sheet" : 1,
+      "ax" : 94,
+      "ay" : 55,
+      "h" : 209,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 208,
-      "x" : 1614,
-      "y" : 913
+      "w" : 210,
+      "x" : 1552,
+      "y" : 662
     },
     "spear-front-walk1" : {
       "ax" : 95,
       "ay" : 54,
       "h" : 212,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 206,
-      "x" : 0,
-      "y" : 913
+      "x" : 416,
+      "y" : 662
     },
     "spear-front-walk1-foe" : {
       "ax" : 95,
       "ay" : 54,
       "h" : 212,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 206,
-      "x" : 208,
-      "y" : 913
+      "x" : 624,
+      "y" : 662
     },
     "spear-front-walk2" : {
       "ax" : 97,
-      "ay" : 57,
-      "h" : 218,
-      "sheet" : 1,
+      "ay" : 53,
+      "h" : 214,
+      "sheet" : 2,
       "size" : 0,
       "w" : 208,
-      "x" : 205,
-      "y" : 692
+      "x" : 1525,
+      "y" : 443
     },
     "spear-front-walk2-foe" : {
       "ax" : 97,
-      "ay" : 57,
-      "h" : 218,
-      "sheet" : 1,
+      "ay" : 53,
+      "h" : 214,
+      "sheet" : 2,
       "size" : 0,
       "w" : 208,
-      "x" : 415,
-      "y" : 692
+      "x" : 1735,
+      "y" : 443
     },
     "spear-front-walk3" : {
       "ax" : 98,
       "ay" : 58,
       "h" : 220,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 200,
-      "x" : 404,
-      "y" : 465
+      "x" : 1157,
+      "y" : 0
     },
     "spear-front-walk3-foe" : {
       "ax" : 98,
       "ay" : 58,
       "h" : 220,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 200,
-      "x" : 606,
-      "y" : 465
+      "x" : 1359,
+      "y" : 0
     },
     "spear-front-walk4" : {
       "ax" : 103,
       "ay" : 59,
       "h" : 219,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 203,
-      "x" : 1760,
-      "y" : 465
+      "x" : 970,
+      "y" : 222
     },
     "spear-front-walk4-foe" : {
       "ax" : 103,
       "ay" : 59,
       "h" : 219,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 203,
-      "x" : 0,
-      "y" : 692
+      "x" : 1175,
+      "y" : 222
     },
     "spear-front-walk5" : {
-      "ax" : 99,
+      "ax" : 98,
       "ay" : 58,
       "h" : 220,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 201,
-      "x" : 808,
-      "y" : 465
+      "w" : 200,
+      "x" : 1561,
+      "y" : 0
     },
     "spear-front-walk5-foe" : {
-      "ax" : 99,
+      "ax" : 98,
       "ay" : 58,
       "h" : 220,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 201,
-      "x" : 1011,
-      "y" : 465
+      "w" : 200,
+      "x" : 1763,
+      "y" : 0
     },
     "spear-front-walk6" : {
-      "ax" : 94,
+      "ax" : 97,
       "ay" : 57,
       "h" : 218,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 205,
-      "x" : 625,
-      "y" : 692
+      "w" : 208,
+      "x" : 1380,
+      "y" : 222
     },
     "spear-front-walk6-foe" : {
-      "ax" : 94,
+      "ax" : 97,
       "ay" : 57,
       "h" : 218,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
-      "w" : 205,
-      "x" : 832,
-      "y" : 692
+      "w" : 208,
+      "x" : 1590,
+      "y" : 222
     },
     "spear-front-walk7" : {
       "ax" : 95,
       "ay" : 55,
       "h" : 213,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 206,
-      "x" : 1479,
-      "y" : 692
+      "x" : 0,
+      "y" : 662
     },
     "spear-front-walk7-foe" : {
       "ax" : 95,
       "ay" : 55,
       "h" : 213,
-      "sheet" : 1,
+      "sheet" : 2,
       "size" : 0,
       "w" : 206,
-      "x" : 1687,
-      "y" : 692
+      "x" : 208,
+      "y" : 662
     }
   }
 }
