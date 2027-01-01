@@ -11,7 +11,7 @@ struct RootView: View {
         AppSection("settings", "Settings", emblem: .settings, palette: .violet, atBottom: true),
     ]
     var body: some View {
-        Shell(Self.sections, current: Binding { model.page.rawValue } set: { model.page = .init(rawValue: $0) ?? .village }, compact: model.page == .village || model.shownBattle != nil) { id in
+        GameShell(sections: Self.sections, current: Binding { model.page.rawValue } set: { model.page = .init(rawValue: $0) ?? .village }, showsTitle: model.page == .village || model.shownBattle != nil) { id in
             if let f = model.shownBattle, f.page.rawValue == id { FightPage(model: model, fight: f) } else {
                 switch id {
                 case "raids": RaidsPage(model: model)
@@ -27,17 +27,55 @@ struct RootView: View {
     }
 }
 
+/// The window: the coloured air of the page behind, a rail of painted buttons, the page.
+struct GameShell<Page: View>: View {
+    let sections: [AppSection]
+    @Binding var current: String
+    /// Working pages have no heading of their own.
+    let showsTitle: Bool
+    @ViewBuilder let page: (String) -> Page
+    @Environment(\.accessibilityReduceMotion) private var calm
+    static var rail: Double { 84 }
+
+    var body: some View {
+        let on = sections.first { $0.id == current } ?? sections[0]
+        ZStack(alignment: .top) {
+            Backdrop(on.palette)
+            HStack(spacing: 0) {
+                VStack(spacing: 7) {
+                    ForEach(sections.filter { !$0.atBottom }) { entry($0, $0.id == on.id) }
+                    Spacer(minLength: 0)
+                    ForEach(sections.filter(\.atBottom)) { entry($0, $0.id == on.id) }
+                }
+                .padding(.top, 54).padding(.bottom, 20).frame(width: Self.rail).accessibilityElement(children: .contain).accessibilityLabel("Sections")
+                page(on.id).id(on.id).transition(.opacity).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, 44)
+            }
+            if showsTitle { Text(on.title).font(Craft.font(13, .bold)).foregroundStyle(.white).frame(height: 44).allowsHitTesting(false).accessibilityHidden(true) }
+        }
+        .ignoresSafeArea().foregroundStyle(.white).tint(on.palette.bright).environment(\.palette, on.palette).environment(\.colorScheme, .dark)
+        .animation(calm ? nil : .easeOut(duration: 0.25), value: current)
+    }
+    private func entry(_ s: AppSection, _ isOn: Bool) -> some View {
+        Button { current = s.id } label: { Text(s.title) }.buttonStyle(ActionStyle(token: .of(s.id), title: s.title, isOn: isOn, letters: s.title.count > 9 ? 10 : 12))
+            .overlay { if isOn { RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(.white, lineWidth: 3).padding(-3).allowsHitTesting(false) } }
+            .help(s.title).accessibilityLabel(s.title).accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+extension Token {
+    /// The emblem of a page.
+    static func of(_ page: String) -> Token { switch page { case "raids": .raids; case "battles": .battles; case "learn": .learn; case "festivals": .festival; case "settings": .settings; default: .village } }
+}
+
 /// Something about saved files that the user must know.
 struct TroubleBar: View {
     let text: String, close: () -> Void
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Tone.warning).accessibilityHidden(true)
-            Text(text).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-            Button("OK", action: close).buttonStyle(.chip).help("Close (O)")
+            Text(text).font(Craft.font(13, .semibold)).fixedSize(horizontal: false, vertical: true)
+            Button("OK", action: close).buttonStyle(GameButton(rank: .primary)).help("Close (O)")
         }
-        .foregroundStyle(.white).padding(14)
-        .background(Color(hex: 0x1B1430, opacity: 0.97), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Tone.edge))
+        .board()
         .frame(maxWidth: 640).padding(20)
     }
 }

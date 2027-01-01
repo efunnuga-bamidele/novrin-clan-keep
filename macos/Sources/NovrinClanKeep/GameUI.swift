@@ -149,7 +149,7 @@ struct Glyph: View {
 /// The big square buttons beside the field.
 struct ActionStyle: ButtonStyle {
     let token: Token, title: String
-    var count: String?, isOn = false
+    var count: String?, isOn = false, letters = 13.0
     static let side = 66.0
     func makeBody(configuration: Configuration) -> some View { Face(style: self, configuration: configuration) }
     private struct Face: View {
@@ -161,10 +161,10 @@ struct ActionStyle: ButtonStyle {
             ZStack(alignment: .bottom) {
                 RadialGradient(colors: [Color(hex: style.isOn ? 0xFFF0B8 : 0xFFE1A8, opacity: style.isOn ? 0.85 : 0.4), .clear], center: .center, startRadius: 2, endRadius: 34).padding(.bottom, 6)
                 TokenArt(token: style.token).frame(width: 46, height: 46).padding(.bottom, 18).scaleEffect(isOver && isEnabled ? 1.05 : 1)
-                Text(style.title).font(Craft.font(13)).inked(1.2).fixedSize().padding(.bottom, 7)
+                Text(style.title).font(Craft.font(style.letters)).inked(1.2).fixedSize().padding(.bottom, 7)
             }
             .frame(width: ActionStyle.side, height: ActionStyle.side).saturation(isEnabled ? 1 : 0).offset(y: isDown ? 2 : 0)
-            .background(Carved(stuff: !isEnabled ? .slate : style.isOn ? .teal : .timber, corner: 17, lip: 5, isGilded: true, isDown: isDown))
+            .background(Carved(stuff: !isEnabled ? .slate : style.isOn ? .sea : .timber, corner: 17, lip: 5, isGilded: true, isDown: isDown))
             .overlay(alignment: .topTrailing) {
                 if let n = style.count { Text(n).font(Craft.font(10)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 6).frame(height: 16).background(Craft.ink, in: .capsule).overlay(Capsule().strokeBorder(Craft.gold, lineWidth: 1)).fixedSize().offset(x: 4, y: -5) }
             }
@@ -289,6 +289,7 @@ struct PicturePlate: View {
 /// How far a work has come.
 struct WorkBar: View {
     let part: Double
+    var name = "Work"
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
@@ -297,7 +298,7 @@ struct WorkBar: View {
                 Capsule().strokeBorder(Craft.gold, lineWidth: 1)
             }
         }
-        .frame(height: 14).accessibilityElement().accessibilityLabel("Work").accessibilityValue("\(Int(part * 100)) percent")
+        .frame(height: 14).accessibilityElement().accessibilityLabel(name).accessibilityValue("\(Int(part * 100)) percent")
     }
 }
 
@@ -349,6 +350,34 @@ struct GamePanel<Content: View>: View {
             .accessibilityElement(children: .contain)
     }
 }
+/// A whole page on wood: cloth with its title, a line below it, then the content.
+struct GamePage<Content: View>: View {
+    let title: String
+    var note: String?
+    @ViewBuilder let content: Content
+    var body: some View {
+        GamePanel(title: title) {
+            VStack(spacing: 10) {
+                if let note { Text(note).font(Craft.font(13, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+                content
+            }
+            .padding(.top, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .fontDesign(.rounded).padding(EdgeInsets(top: 0, leading: 6, bottom: 14, trailing: 16))
+    }
+}
+/// A hollow in the wood that holds what belongs together.
+struct Niche<Content: View>: View {
+    var title: String?
+    @ViewBuilder let content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) { if let title { GroupTitle(text: title) }; content }
+            .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).hollow()
+    }
+}
+extension View {
+    func hollow(_ corner: Double = 13) -> some View { background(Craft.ink.opacity(0.62), in: .rect(cornerRadius: corner)).overlay(RoundedRectangle(cornerRadius: corner).strokeBorder(Craft.gold, lineWidth: 1).opacity(0.4)) }
+}
 /// A question in the middle of the field.
 struct GameDialog<Buttons: View>: View {
     let title: String, text: String
@@ -372,7 +401,7 @@ struct GameDialog<Buttons: View>: View {
 // MARK: Emblems
 
 /// Own drawings for goods and actions. A hundred units wide and high.
-enum Token: CaseIterable { case stone, honey, crews, time, build, troops, smithy, plan, defence }
+enum Token: CaseIterable { case stone, honey, crews, time, build, troops, smithy, plan, defence, village, raids, battles, learn, festival, settings, star }
 struct TokenArt: View {
     let token: Token
     var body: some View {
@@ -413,8 +442,45 @@ private struct TokenPen {
         put(turned(round(x - 3.5, y, 7, 84, 3), turn, x, y), 0xD5924F, 0x8C5226)
         put(turned(poly([(x, y - 14), (x + 9, y + 4), (x, y + 13), (x - 9, y + 4)]), turn, x, y), 0xFFFFFF, 0xA9B9BC)
     }
+    private func star(_ x: Double, _ y: Double, _ r: Double) -> Path { poly((0..<10).map { n in let a = Double(n) * .pi / 5 - .pi / 2, k = n % 2 == 0 ? r : r * 0.5; return (x + k * cos(a), y + k * sin(a)) }) }
+    private func sword(_ turn: Double) {
+        func t(_ q: Path) -> Path { turned(q, turn, 50, 52) }
+        put(t(round(45.5, 72, 9, 24, 4)), 0xD5924F, 0x8C5226)
+        put(t(poly([(50, -6), (58, 8), (57, 68), (43, 68), (42, 8)])), 0xFFFFFF, 0xA9B9BC)
+        flat(t(poly([(50, 2), (53, 9), (52, 66), (50, 66)])), 0x7F9298, 0.6)
+        put(t(round(33, 66, 34, 9, 4)), 0xFFDB73, 0xCB8418)
+    }
     func draw(_ t: Token) {
         switch t {
+        case .village:
+            put(poly([(50, 1), (76, 8), (50, 16)]), 0xFF9A72, 0xC7452A); put(round(47, 1, 6, 22, 2), 0xD5924F, 0x8C5226)
+            put(poly([(5, 62), (5, 52), (17, 52), (17, 60), (83, 60), (83, 52), (95, 52), (95, 62), (95, 93), (5, 93)]), 0xF3E5C6, 0xB7A57F)
+            put(round(28, 42, 44, 51, 2), 0xFFF8E6, 0xD3BF96)
+            put(poly([(50, 17), (80, 44), (76, 51), (24, 51), (20, 44)]), 0x3ED0BE, 0x0D7A70)
+            put(round(41, 64, 18, 29, 9), 0x9C6133, 0x5E3417)
+            for x in [11.0, 79] { flat(round(x, 72, 10, 5, 2), 0x8D7A57) }
+        case .raids:
+            put(ShieldShape().path(in: CGRect(x: 19, y: 12, width: 62, height: 76)), 0xF58B62, 0xA83820)
+            sword(-45); sword(45)
+        case .battles:
+            put(disc(50, 50, 45), 0xFFDB73, 0xCB8418); put(disc(50, 50, 34), 0x35BFB0, 0x0A5B55)
+            put(poly([(41, 31), (41, 69), (71, 50)]), 0xFFFFFF, 0xE2D3B0)
+            put(poly([(2, 30), (30, 34), (14, 56)]), 0xFF9A72, 0xC7452A)
+        case .learn:
+            put(poly([(4, 22), (96, 22), (96, 88), (4, 88)]), 0xF58B62, 0xA83820)
+            for m in [1.0, -1] {
+                put(Path { q in q.move(to: p(50, 24)); q.addCurve(to: p(50 + 40 * m, 15), control1: p(50 + 10 * m, 12), control2: p(50 + 26 * m, 10)); q.addLine(to: p(50 + 40 * m, 77)); q.addCurve(to: p(50, 86), control1: p(50 + 26 * m, 72), control2: p(50 + 10 * m, 74)); q.closeSubpath() }, 0xFFFBEF, 0xDCC595)
+                for y in [34.0, 47, 60] { flat(round(m > 0 ? 59 : 19, y, 22, 5, 2), 0x8C5A2B, 0.75) }
+            }
+        case .festival:
+            put(star(50, 64, 33), 0xFFE58A, 0xE8911A)
+            let cord = Path { q in q.move(to: p(2, 10)); q.addQuadCurve(to: p(98, 10), control: p(50, 34)) }
+            c.stroke(cord, with: .color(Craft.ink), lineWidth: line)
+            for (x, y, k, d) in [(6.0, 11.0, 0x3ED0BE as UInt32, 0x0D7A70 as UInt32), (38, 20, 0xFF9A72, 0xC7452A), (70, 11, 0x3ED0BE, 0x0D7A70)] { put(poly([(x, y), (x + 24, y), (x + 12, y + 27)]), k, d) }
+        case .settings:
+            put(poly((0..<32).map { n in let a = (Double(n) - 0.5) * .pi / 16, r = n % 4 < 2 ? 46.0 : 34; return (50 + r * cos(a), 50 + r * sin(a)) }), 0xDCE6E8, 0x6F828B)
+            put(disc(50, 50, 16), 0xFFDB73, 0xCB8418); flat(disc(50, 50, 7), 0x24140B)
+        case .star: put(star(50, 53, 47), 0xFFE58A, 0xE8911A); flat(star(50, 50, 22), 0xFFFFFF, 0.35)
         case .stone: block(29, 50, 22, 23); block(71, 50, 22, 23); block(50, 25, 22, 21)
         case .honey:
             let drop = Path { q in q.move(to: p(50, 5)); q.addCurve(to: p(84, 62), control1: p(56, 26), control2: p(84, 40)); q.addCurve(to: p(16, 62), control1: p(84, 106), control2: p(16, 106)); q.addCurve(to: p(50, 5), control1: p(16, 40), control2: p(44, 26)) }

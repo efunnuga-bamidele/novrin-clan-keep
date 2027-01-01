@@ -7,32 +7,37 @@ struct BattlesPage: View {
     let model: AppModel
     var body: some View {
         let all = model.chronicle.entries
-        if all.isEmpty {
-            IntroPage(.battles, title: "Battles", tagline: "Every raid is kept, to be seen again.", features: ["Your last twenty battles", "At one, two or four times the speed", "Raiders at home, too"]) { Button("To the raids") { model.page = .raids }.buttonStyle(.chip) }
-        } else {
-            VStack(spacing: 18) {
-                PageHead("Battles", note: "Your last battles, the newest first.")
-                SteadyScroll { width in
-                    VStack(spacing: 10) { ForEach(Array(all.enumerated()), id: \.offset) { _, e in row(e) } }.frame(width: min(860, width))
-                }
-            }
-            .padding(.top, 6)
+        GamePage(title: "Battles", note: all.isEmpty ? nil : "Your last battles, the newest first.") {
+            if all.isEmpty { nothing } else { SteadyScroll(margin: 14) { width in VStack(spacing: 9) { ForEach(Array(all.enumerated()), id: \.offset) { _, e in row(e) } }.padding(.top, 2).frame(width: width) } }
         }
+    }
+    private var nothing: some View {
+        HStack(spacing: 44) {
+            Coin(token: .battles).frame(width: 190, height: 190).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Every raid is kept, to be seen again.").font(Craft.font(20)).inked().fixedSize(horizontal: false, vertical: true)
+                ForEach(["Your last twenty battles", "At one, two or four times the speed", "Raiders at home, too"], id: \.self) { t in
+                    HStack(spacing: 11) { TokenArt(token: .star).frame(width: 24, height: 24).accessibilityHidden(true); Text(t).font(Craft.font(15, .semibold)).foregroundStyle(Craft.paper) }
+                }
+                Button("To the raids") { model.page = .raids }.buttonStyle(GameButton(rank: .primary, size: 16)).padding(.top, 6)
+            }
+        }
+        .padding(34).hollow(20).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     private func row(_ e: Chronicle.Entry) -> some View {
         let isHome = e.target == .home, land = AppModel.land(e.target)
         return HStack(spacing: 16) {
-            Thumb(image: Thumbs.village(e.replay.setup.base, land, isLight: model.isLight, key: "battle \(e.id) \(e.date)", width: 260)).frame(width: 118, height: 68).clipShape(.rect(cornerRadius: 10))
+            Thumb(image: Thumbs.village(e.replay.setup.base, land, isLight: model.isLight, key: "battle \(e.id) \(e.date)", width: 260)).frame(width: 118, height: 68).clipShape(.rect(cornerRadius: 8)).padding(4).padding(.bottom, 3).background(Carved(stuff: .timber, corner: 11, lip: 3, isGilded: true))
             VStack(alignment: .leading, spacing: 4) {
-                Text(AppModel.title(e.target)).font(.system(size: 15, weight: .semibold))
-                Text("\(Date(timeIntervalSince1970: e.date).formatted(date: .abbreviated, time: .shortened)) · \(e.replay.setup.army.count) troops").font(.system(size: 12)).foregroundStyle(Tone.secondary)
+                Text(AppModel.title(e.target)).font(Craft.font(17)).inked()
+                Text("\(Date(timeIntervalSince1970: e.date).formatted(date: .abbreviated, time: .shortened)) · \(e.replay.setup.army.count) troops").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
             }
             Spacer()
-            if isHome { Text(e.outcome.keep ? "The Keep fell" : "Held").font(.system(size: 14, weight: .semibold)) } else { Stars(count: e.outcome.stars, size: 15) }
-            Text("\(e.outcome.share) %").font(.system(size: 14, weight: .semibold)).monospacedDigit().frame(width: 52, alignment: .trailing)
-            Button("Watch") { model.watch(e) }.buttonStyle(.chip).disabled(!e.replay.isCurrent).accessibilityLabel("Watch \(AppModel.title(e.target))").help(e.replay.isCurrent ? "See it again" : "Fought by older rules")
+            if isHome { HStack(spacing: 6) { TokenArt(token: .defence).frame(width: 24, height: 24).accessibilityHidden(true); Text(e.outcome.keep ? "The Keep fell" : "Held").font(Craft.font(14)) } } else { Stars(count: e.outcome.stars, size: 19) }
+            ShareBar(share: e.outcome.share).frame(width: 84)
+            Button("Watch") { model.watch(e) }.buttonStyle(GameButton()).disabled(!e.replay.isCurrent).accessibilityLabel("Watch \(AppModel.title(e.target))").help(e.replay.isCurrent ? "See it again" : "Fought by older rules")
         }
-        .padding(10).background(.white.opacity(0.08), in: .rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Tone.edge))
+        .padding(.leading, 9).padding(.trailing, 14).padding(.vertical, 8).hollow()
         .accessibilityElement(children: .contain)
     }
 }

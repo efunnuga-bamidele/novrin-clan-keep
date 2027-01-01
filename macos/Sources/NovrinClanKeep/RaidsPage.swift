@@ -6,16 +6,14 @@ struct RaidsPage: View {
     @Bindable var model: AppModel
     private var r: Realm { model.realm }
     var body: some View {
-        VStack(spacing: 14) {
-            PageHead("Raids", note: "\(r.allStars) of \(Campaign.villages.count * 3) stars. Each village opens when the one before has a star.")
-            HStack(alignment: .top, spacing: 18) {
-                SteadyScroll(margin: 14) { width in
-                    VStack(spacing: 14) { ForEach(Land.allCases, id: \.self) { l in LandCard(model: model, land: l, width: width) } }
+        GamePage(title: "Raids", note: "\(r.allStars) of \(Campaign.villages.count * 3) stars. Each village opens when the one before has a star.") {
+            HStack(alignment: .top, spacing: 0) {
+                SteadyScroll(margin: 12) { width in
+                    VStack(spacing: 10) { ForEach(Land.allCases, id: \.self) { l in LandCard(model: model, land: l, width: width) } }.padding(.top, 2)
                 }
-                SteadyScroll(margin: 0) { _ in VStack(spacing: 14) { TargetCard(model: model); EndlessCard(model: model) } }.frame(width: 330).padding(.trailing, 18)
+                SteadyScroll(margin: 0) { _ in VStack(spacing: 10) { TargetCard(model: model); EndlessCard(model: model) }.padding(.top, 2) }.frame(width: 326).padding(.trailing, 12)
             }
         }
-        .padding(.top, 6)
     }
 }
 /// One of the five lands with its six villages along a path.
@@ -27,31 +25,35 @@ private struct LandCard: View {
         ZStack(alignment: .topLeading) {
             LinearGradient(colors: [color(k.around * 0.72), color(k.ground * 0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)
             Path { p in
-                for i in 0..<6 { let c = at(i, step), q = CGPoint(x: c.x, y: c.y - 22); if i == 0 { p.move(to: q) } else { let a = at(i - 1, step), b = CGPoint(x: a.x, y: a.y - 22); p.addCurve(to: q, control1: CGPoint(x: b.x + step / 2, y: b.y), control2: CGPoint(x: q.x - step / 2, y: q.y)) } }
+                for i in 0..<6 { let c = at(i, step), q = CGPoint(x: c.x, y: c.y - 24); if i == 0 { p.move(to: q) } else { let a = at(i - 1, step), b = CGPoint(x: a.x, y: a.y - 24); p.addCurve(to: q, control1: CGPoint(x: b.x + step / 2, y: b.y), control2: CGPoint(x: q.x - step / 2, y: q.y)) } }
             }
-            .stroke(.white.opacity(0.55), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 9]))
-            Text(land.name).font(.system(size: 14, weight: .semibold)).padding(12).accessibilityAddTraits(.isHeader)
+            .stroke(Craft.paper.opacity(0.8), style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [1, 10])).shadow(color: Craft.ink, radius: 0, y: 1.5)
+            Text(land.name).font(Craft.font(13.5)).inked().padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 8).background(Carved(stuff: .dark, corner: 10, lip: 3, isGilded: true)).padding(8).accessibilityAddTraits(.isHeader)
             ForEach(Array(villages.enumerated()), id: \.element.id) { i, v in medal(v, step).position(at(i, step)) }
         }
-        .frame(width: width, height: 148).clipShape(.rect(cornerRadius: 18, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Tone.edge))
+        .frame(width: width, height: 156).clipShape(.rect(cornerRadius: 13, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Craft.ink, lineWidth: 4); RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Craft.gold, lineWidth: 2) }
         .accessibilityElement(children: .contain)
     }
-    private func at(_ i: Int, _ step: Double) -> CGPoint { CGPoint(x: step * (Double(i) + 0.5), y: 84 + [10.0, -6, 8, -8, 6, -4][i]) }
+    private func at(_ i: Int, _ step: Double) -> CGPoint { CGPoint(x: step * (Double(i) + 0.5), y: 94 + [10.0, -6, 8, -8, 6, -4][i]) }
     private func color(_ k: RGB) -> Color { Color(.sRGB, red: k.x, green: k.y, blue: k.z) }
     private func medal(_ v: Village, _ step: Double) -> some View {
         let isOpen = model.realm.isOpen(v.id), isOn = model.target == .village(v.id), stars = model.realm.starCount(v.id)
         return Button { model.target = .village(v.id); model.sound(.tap) } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 1) {
                 ZStack {
-                    Circle().fill(isOpen ? Color(hex: 0xF4EAD2) : Color(hex: 0x40484E)).overlay(Circle().strokeBorder(isOn ? .white : .black.opacity(0.35), lineWidth: isOn ? 4 : 2)).frame(width: 44, height: 44)
-                    if isOpen { Text("\(v.id)").font(.system(size: 17, weight: .bold)).foregroundStyle(Color(hex: 0x3A2C1C)) } else { Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.white.opacity(0.7)) }
+                    if isOn { ShieldShape().fill(Craft.ink).padding(-6); ShieldShape().fill(.white).padding(-4) }
+                    ShieldShape().fill(Craft.ink)
+                    ShieldShape().fill(Craft.gold).padding(1.5).opacity(isOpen ? 1 : 0.45)
+                    ShieldShape().fill(LinearGradient(colors: (isOpen ? (stars > 0 ? [0x1A8A7E, 0x07504B] : [0xCC5238, 0x7A2414]) : [0x55483D, 0x2E241C]).map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom)).padding(4)
+                    if isOpen { Text("\(v.id)").font(Craft.font(18)).inked(1.2).offset(y: -2) } else { Image(systemName: "lock.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Craft.faded).offset(y: -2) }
                 }
-                Stars(count: stars, size: 9).opacity(isOpen ? 1 : 0)
-                Text(v.name).font(.system(size: 10.5, weight: isOn ? .bold : .medium)).lineLimit(2).multilineTextAlignment(.center).frame(width: min(92, step - 4), height: 27, alignment: .top)
+                .frame(width: 42, height: 48)
+                HStack(spacing: 1) { ForEach(0..<3, id: \.self) { Image(systemName: "star.fill").font(.system(size: 11, weight: .black)).foregroundStyle($0 < stars ? Color(hex: 0xFFD56B) : Color(hex: 0x3B2213)).shadow(color: Craft.ink, radius: 0, x: 1, y: 1).shadow(color: Craft.ink, radius: 0, x: -1, y: -0.5) } }.opacity(isOpen ? 1 : 0)
+                Text(v.name).font(Craft.font(11, .bold)).foregroundStyle(isOn ? Craft.ink : .white).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 6).frame(height: 18).background(isOn ? AnyShapeStyle(Craft.paper) : AnyShapeStyle(Craft.ink.opacity(0.78)), in: .capsule).frame(maxWidth: step - 3)
             }
-            .shadow(color: .black.opacity(0.5), radius: 2).contentShape(Rectangle())
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardStyle())
         .accessibilityLabel("\(v.id), \(v.name), \(isOpen ? "\(stars) of 3 stars" : "closed")").accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
@@ -61,17 +63,17 @@ private struct TargetCard: View {
     private var r: Realm { model.realm }
     var body: some View {
         let t = model.target
-        Card {
+        Niche {
             if let b = r.base(of: t) {
                 let v: Village? = if case .village(let n) = t { Campaign.villages[n - 1] } else { nil }, isOpen = v.map { r.isOpen($0.id) } ?? true
-                Thumb(image: Thumbs.village(b, AppModel.land(t), isLight: model.isLight, key: AppModel.title(t))).clipShape(.rect(cornerRadius: 12)).frame(maxWidth: .infinity).frame(height: 165)
-                HStack { Text(AppModel.title(t)).font(.system(size: 18, weight: .semibold)).accessibilityAddTraits(.isHeader); Spacer(); if let v { Stars(count: r.starCount(v.id), size: 15) } }
-                Text(v?.word ?? "Drawn from its number. The same number gives the same village on every Mac.").font(.system(size: 13)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
-                HStack { Text("Loot").font(.system(size: 13)); Spacer(); Goods(stone: Realm.loot(t).stone, honey: Realm.loot(t).honey) }
-                if let v { HStack { Text("Can be won with").font(.system(size: 13)); Spacer(); Text("Keep level \(v.level)").font(.system(size: 13, weight: .semibold)).foregroundStyle(r.level < v.level ? Tone.warning : .white) } }
-                if !isOpen { Text("Win a star at \(Campaign.villages[max(0, v!.id - 2)].name) first.").font(.system(size: 13)).foregroundStyle(Tone.warning) }
-                Button { model.scout(t) } label: { Text("Go there").frame(maxWidth: .infinity) }.buttonStyle(.chip).disabled(!isOpen).keyboardShortcut(.defaultAction)
-                HStack { Text("Your army: \(r.army.count) troops, room \(r.army.room) of \(r.troopRoom)").font(.system(size: 12)).foregroundStyle(Tone.secondary); Spacer(); Button("Train") { model.page = .village; model.panel = .army }.buttonStyle(.chip) }
+                Thumb(image: Thumbs.village(b, AppModel.land(t), isLight: model.isLight, key: AppModel.title(t))).clipShape(.rect(cornerRadius: 9)).padding(4).padding(.bottom, 3).background(Carved(stuff: .timber, corner: 12, lip: 3, isGilded: true)).frame(maxWidth: .infinity).frame(height: 165)
+                HStack { Text(AppModel.title(t)).font(Craft.font(19)).inked().accessibilityAddTraits(.isHeader); Spacer(); if let v { Stars(count: r.starCount(v.id), size: 15) } }
+                Text(v?.word ?? "Drawn from its number. The same number gives the same village on every Mac.").font(Craft.font(13, .semibold)).foregroundStyle(Craft.paper).fixedSize(horizontal: false, vertical: true)
+                HStack { Text("Loot").font(Craft.font(13, .semibold)); Spacer(); Goods(stone: Realm.loot(t).stone, honey: Realm.loot(t).honey) }
+                if let v { HStack { Text("Can be won with").font(Craft.font(13, .semibold)); Spacer(); Text("Keep level \(v.level)").font(Craft.font(13)).foregroundStyle(r.level < v.level ? Tone.warning : .white) } }
+                if !isOpen { Text("Win a star at \(Campaign.villages[max(0, v!.id - 2)].name) first.").font(Craft.font(13, .semibold)).foregroundStyle(Tone.warning) }
+                Button { model.scout(t) } label: { Text("Go there").frame(width: 262) }.buttonStyle(GameButton(rank: .primary, size: 15)).disabled(!isOpen).keyboardShortcut(.defaultAction)
+                HStack { Text("Your army: \(r.army.count) troops, room \(r.army.room) of \(r.troopRoom)").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded); Spacer(); Button("Train") { model.page = .village; model.panel = .army }.buttonStyle(GameButton(size: 12)) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -83,14 +85,14 @@ private struct EndlessCard: View {
     @State private var strength = 0
     var body: some View {
         let s = strength == 0 ? model.realm.level : strength
-        Card("Villages without end") {
+        Niche(title: "Villages without end") {
             HStack {
-                Text("Number").font(.system(size: 13)); Spacer()
+                Text("Number").font(Craft.font(13, .semibold)); Spacer()
                 NumberField("Number of the village", value: $number, in: 1...999_999, width: 84)
-                Button("Any") { number = Double(model.start() % 999_999 + 1); show(s) }.buttonStyle(.chip).help("Another number")
+                Button("Any") { number = Double(model.start() % 999_999 + 1); show(s) }.buttonStyle(GameButton(size: 12)).help("Another number")
             }
-            HStack { Text("Strength").font(.system(size: 13)); Spacer(); Stepper("\(s)", value: Binding { s } set: { strength = min(8, max(1, $0)); show(strength) }, in: 1...8).font(.system(size: 14, weight: .semibold)).accessibilityLabel("Strength").accessibilityValue("\(s)") }
-            Button { show(s) } label: { Text("Show it").frame(maxWidth: .infinity) }.buttonStyle(.chip)
+            HStack { Text("Strength").font(Craft.font(13, .semibold)); Spacer(); Stepper("\(s)", value: Binding { s } set: { strength = min(8, max(1, $0)); show(strength) }, in: 1...8).font(Craft.font(14)).accessibilityLabel("Strength").accessibilityValue("\(s)") }
+            Button { show(s) } label: { Text("Show it").frame(width: 262) }.buttonStyle(GameButton(size: 13))
         }
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { if case .endless(let n, let t) = model.target { number = Double(n); strength = t } }
