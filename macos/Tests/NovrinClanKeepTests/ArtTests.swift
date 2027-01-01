@@ -56,6 +56,16 @@ struct ArtTests {
         }
         #expect(layouts.count == Land.allCases.count)
     }
+    /// The landmarks of the cliffs are seen whole in a window of 1200 x 740.
+    @Test func cliffsLandmarksAreWhole() throws {
+        let index = try #require(Art.indexes["lands"]), k = Double(index.scale), view = CGRect(x: -1125, y: -1073, width: 2250, height: 1132)
+        let marks = GroundArt.places(.cliffs, 1).outside.filter { $0.thing == .bridge || $0.thing == .arch }
+        #expect(Set(marks.map { "\($0.thing)\($0.kind)" }) == ["bridge0", "arch0", "arch1"])
+        for p in marks {
+            let s = try #require(index.sprites["cliffs.\(p.thing)\(p.kind)"]), at = Iso.point(p.x, p.y)
+            #expect(view.contains(CGRect(x: at.x - Double(s.ax) / k, y: at.y - Double(s.ay) / k, width: Double(s.w) / k, height: Double(s.h) / k)), "\(p.thing)\(p.kind)")
+        }
+    }
     /// Rubble stays on its squares and has no meadow colour, so that it can lie in every land.
     @Test func rubbleFitsEveryLand() throws {
         for size in Set(Kind.buildings.map(\.size)) {

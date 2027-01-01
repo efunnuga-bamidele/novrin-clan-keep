@@ -478,7 +478,7 @@ extension Lands {
             + (0..<2).map { n in look("cliffs.rock\(n)", -70...100, -44...90) { mesa($0, n) } } + (0..<2).map { n in look("cliffs.stone\(n)", -60...110, -40...110) { hoodoo($0, n) } }
             + (0..<4).map { n in look("cliffs.bank\(n)", -80...96, -44...60) { slabs($0, n) } } + (0..<2).map { n in look("cliffs.tuft\(n)", -30...44, -20...40) { m in m.luck = Luck(610 + n); blades(m, .zero, 26 - n * 8, 0.3, 0.42 - Float(n) * 0.12, dry.0, dry.1) } }
             + (0..<2).map { n in look("cliffs.flower\(n)", -26...34, -18...28) { bells($0, n) } }
-            + [look("cliffs.nest0", -66...96, -42...84, nest), look("cliffs.arch0", -130...190, -80...150, arch), look("cliffs.stack0", -76...130, -56...170, stack), look("cliffs.bridge0", -90...190, -64...270, bridge)]
+            + [look("cliffs.nest0", -66...96, -42...84, nest), look("cliffs.arch0", -130...190, -80...150, arch), look("cliffs.arch1", -230...330, -130...270, greatArch), look("cliffs.stack0", -76...130, -56...170, stack), look("cliffs.bridge0", -90...190, -64...270, bridge)]
     }
     /// Striped rock, one layer on the other, each as wide as `widths` says. Gives back how high it is.
     @discardableResult private static func strata(_ m: Model, _ p: V, _ widths: [Float], _ high: Float, turn: Float, first: Int = 0, flat: Float = 0.84, isGreen: Bool = false) -> Float {
@@ -560,6 +560,18 @@ extension Lands {
             m.melt(0.08, rough: 0.03) { m.ball(V(-0.4, 0, 0.68), V(0.9, 0.38, 0.09), sward); m.ball(V(0.5, 0.06, 0.67), V(0.6, 0.34, 0.08), sward) }
         }
         broomOn(m, V(-0.45, 0.35, 2.1)); gull(m, V(0.55, -0.55, 2.1), turn: 60, 1.1)
+    }
+    /// The landmark behind the field: a table mountain and a lower tower, and the layers that still join them.
+    private static func greatArch(_ m: Model) {
+        m.luck = Luck(730)
+        strata(m, V(-1.25, 1.25, -0.04), [1.3, 1.14, 1.04, 1.1, 0.98, 1.04, 0.92, 0.98, 0.84], 0.42, turn: -45, isGreen: true)
+        strata(m, V(1.4, -1.4, -0.04), [0.98, 0.82, 0.74, 0.78, 0.7, 0.84], 0.42, turn: -40)
+        strata(m, V(0.5, 1.9, -0.04), [0.6, 0.5, 0.4], 0.36, turn: 20, first: 2, isGreen: true)
+        m.put(V(0.1, -0.1, 2.42), z: -45) {
+            for (k, (z, half)) in ([(0.1, 2.3), (0.44, 2.45), (0.76, 2.1)] as [(Float, Float)]).enumerated() { m.melt(0.09, rough: 0.03) { m.box(V(Float(k) * -0.06, 0, z), V(half, 0.66 - Float(k) * 0.05, 0.19), tint(layers[(k + 1) % 5], .stone, 0.06), r: 0.13) } }
+            m.melt(0.1, rough: 0.03) { m.ball(V(0.2, 0, 0.97), V(1.1, 0.54, 0.11), sward); m.ball(V(1.4, 0.06, 0.95), V(0.8, 0.5, 0.1), sward) }
+        }
+        broomOn(m, V(0.9, -0.7, 3.5)); gull(m, V(1.7, -1.7, 3.45), turn: 60, 1.3)
     }
     private static func broomOn(_ m: Model, _ p: V) { crown(m, [(p, 0.24), (p + V(0.2, -0.18, -0.03), 0.17)], low: rgb(0x5E7434), high: rgb(0xB9BE5C), leaf: 0.09, flat: 0.8) }
     private static func stack(_ m: Model) {
