@@ -60,7 +60,7 @@ import KeepCore
     }
     static func run(_ m: AppModel, seconds: Double) { for _ in 0..<Int(seconds * 30) { m.frame(1.0 / 30) } }
     /// Fights the raid on the screen like the automatic player.
-    static func lead(_ m: AppModel, side: Int, seconds: Double) {
+    static func lead(_ m: AppModel, side: Int, seconds: Double, until isEnough: (Battle) -> Bool = { _ in false }) {
         guard let f = m.fight else { return }
         // Its first wave may come later, but the time begins only with the first troop
         if !f.isBegun, let p = Captain.spot(f.battle.setup.base, side) { m.order(Double(p.0) / 1000, Double(p.1) / 1000) }
@@ -74,6 +74,7 @@ import KeepCore
                 m.order(Double(o.x) / 1000, Double(o.y) / 1000)
             }
             m.frame(1.0 / 20)
+            if isEnough(f.battle) { return }
         }
     }
 }
@@ -91,6 +92,8 @@ import KeepCore
             m.now = { 1_798_545_600 }
             for one in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
                 if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
+                if one.hasPrefix("blasts") { await blasts(one, m, to: path); continue }
+                if one.hasPrefix("shots") { await shots(one, m, to: path); continue }
                 // Scenes and pictures are made on the main thread, which cannot watch itself
                 let limit = DispatchWorkItem { print("\(one) is not done after five minutes"); exit(1) }
                 DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: limit)
@@ -124,6 +127,58 @@ import KeepCore
             print(l.rawValue, String(format: "ground %.0f ms, middle of five, %.0f ms of processor", times.sorted()[2], Double(clock() - begun) / 5000))
             let image = Thumbs.village(Base(), l, isLight: !isNight, key: "bare", width: 1900)
             try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/land-\(l.rawValue)\(isNight ? "-dark" : "").png"))
+        }
+    }
+    /// `shots`: a battle stopped while each kind of shot is in the air, to the right and to the left, seen from near. Only the field is drawn, so no time passes before the picture.
+    private static func shots(_ scene: String, _ m: AppModel, to path: String) async {
+        let kinds: [Battle.Shot.Kind] = [.arrow, .boulder, .lance, .stone, .bullet, .rocket, .shell, .spark, .storm]
+        m.settings.light = scene.hasSuffix(":dark") ? .dark : .light
+        for k in kinds { for isLeft in [false, true] {
+            clear(m)
+            m.set(Demo.modern())
+            // Against the own village, which has every defence
+            m.practise()
+            guard let f = m.fight, await isGrounded(m) else { continue }
+            func wanted(_ b: Battle) -> Battle.Shot? { b.shots.first { s in
+                let way = (s.toX - s.fromX) - (s.toY - s.fromY), part = Double(b.step - s.start) / Double(max(1, s.end - s.start))
+                return s.kind == k && (isLeft ? way < -700 : way > 700) && part > 0.25 && part < 0.8
+            } }
+            for side in [2, 10, 6, 14] where wanted(f.battle) == nil { Demo.lead(m, side: side, seconds: 25) { wanted($0) != nil } }
+            guard let s = wanted(f.battle) else { print("no \(k) to the \(isLeft ? "left" : "right")"); continue }
+            let v = m.field, part = Double(f.battle.step - s.start) / Double(max(1, s.end - s.start)), at = Iso.point((Double(s.fromX) + Double(s.toX - s.fromX) * part) / 1000, (Double(s.fromY) + Double(s.toY - s.fromY) * part) / 1000, 1)
+            v.zoom(by: 2.2 / v.field.zoom)
+            v.field.middle = CGPoint(x: at.x, y: at.y + (k == .boulder ? sin(part * .pi) * 100 : 0))
+            v.field.draw(f.battle, before: f.before, part: f.part)
+            if let t = v.texture(from: v.field) { try? NSBitmapImageRep(cgImage: t.cgImage()).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/shot-\(k)-\(isLeft ? "left" : "right").png")) }
+        } }
+    }
+    /// `blasts`: a battle stopped some steps after each kind of effect began, seen from near.
+    private static func blasts(_ scene: String, _ m: AppModel, to path: String) async {
+        m.settings.light = scene.hasSuffix(":dark") ? .dark : .light
+        typealias What = Blasts.What
+        let wanted: [(String, [Int], (What) -> Bool)] = [("boulder", [2, 8, 16], { $0 == .blast(.boulder) }), ("shell", [2, 10], { $0 == .blast(.shell) }), ("rocket", [2, 10], { $0 == .blast(.rocket) }), ("storm", [2, 10], { $0 == .blast(.storm) }), ("lance", [2, 8], { $0 == .blast(.lance) }),
+            ("muzzle", [1], { $0 == .muzzle }), ("bolt", [3], { $0 == .bolt }), ("store", [6, 14, 50], { if case .fall(let k) = $0 { k.isStore } else { false } }), ("calm", [2, 8], { $0 == .blast(.boulder) })]
+        for (name, ages, isWanted) in wanted {
+            clear(m)
+            m.set(Demo.modern())
+            // The own village has no rockets
+            let armed = (1...12).map { Realm.Target.endless(number: 4711, strength: $0) }.first { m.realm.setup($0)?.base.count(.rockets) ?? 0 > 0 }
+            if name == "rocket", let armed { m.scout(armed) } else { m.practise() }
+            guard let f = m.fight, await isGrounded(m) else { continue }
+            let v = m.field, old = v.field.isCalm
+            v.field.isCalm = { name == "calm" }
+            defer { v.field.isCalm = old }
+            func found() -> Blasts.Effect? { v.field.blasts.effects.last { isWanted($0.what) && ($0.flashes || name == "store") } }
+            for side in [2, 10, 6, 14] where found() == nil { Demo.lead(m, side: side, seconds: 40) { _ in found() != nil } }
+            guard let e = found() else { print("no \(name)"); continue }
+            let at = Iso.point(e.x, e.y, 1)
+            v.zoom(by: 2 / v.field.zoom)
+            for age in ages {
+                while !f.isDone, Double(f.battle.step) < e.born + Double(age) { Demo.run(m, seconds: 1.0 / 30) }
+                v.field.middle = at
+                v.field.draw(f.battle, before: f.before, part: f.part)
+                if let t = v.texture(from: v.field) { try? NSBitmapImageRep(cgImage: t.cgImage()).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/blast-\(name)-\(age).png")) }
+            }
         }
     }
     static func hide(_ w: NSWindow, size: String?) {
