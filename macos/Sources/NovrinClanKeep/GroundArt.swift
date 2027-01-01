@@ -3,7 +3,7 @@ import KeepCore
 
 /// The five lands: their ground, what lies round the field, and what grows there.
 enum GroundArt {
-    enum Thing: Int { case birch, oak, fir, reed, rock, heather, stone, tuft, flower, salt, snowRock, lily }
+    enum Thing: Int { case birch, oak, fir, reed, rock, heather, stone, tuft, flower, salt, snowRock, lily, meadow }
     struct Look { let ground, spot, field, around, wave: RGB; let big: [Thing], small: [Thing]; let isWater: Bool }
     static func look(_ l: Land) -> Look {
         switch l {
@@ -23,6 +23,13 @@ enum GroundArt {
             func any(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
             g.c.setFillColor(g.color(k.around)); g.c.fill(box)
             for _ in 0..<420 { let w = any(20, 90); g.oval(CGPoint(x: any(-1500, 1500), y: any(-1420, 400)), w, k.isWater ? w * 0.06 : w * 0.3, k.wave, k.isWater ? 0.5 : 0.22) }
+            if k.isWater {
+                for _ in 0..<220 {
+                    let x = any(-1500, 1500), y = any(-1420, 400), w = any(9, 40)
+                    g.line([CGPoint(x: x - w, y: y), CGPoint(x: x, y: y + 2),
+                            CGPoint(x: x + w, y: y + 0.8)], k.wave * 1.22, 1.4, 0.5)
+                }
+            }
             // The field with an uneven edge, and lighter bands where the water meets it
             func edge(_ grow: Double, _ wild: Double, _ seed: UInt64) -> CGPath {
                 var e = Dice(seed), pts: [CGPoint] = []
@@ -49,6 +56,24 @@ enum GroundArt {
             // Where buildings may stand
             let path = CGMutablePath(); path.addLines(between: [Iso.point(3, 3), Iso.point(29, 3), Iso.point(29, 29), Iso.point(3, 29)]); path.closeSubpath()
             g.c.addPath(path); g.c.setFillColor(g.color(k.field, 0.75)); g.c.setStrokeColor(g.color(k.field, 0.75)); g.c.setLineWidth(26); g.c.setLineJoin(.round); g.c.drawPath(using: .fillStroke)
+            g.c.saveGState()
+            g.c.addPath(path); g.c.clip()
+            let seed = l.rawValue.utf8.reduce(7) { $0 &* 31 &+ Int($1) } & 0xffff
+            if let texture = TerrainPaint.image(k.field, seed: seed, night: isNight) {
+                g.c.setAlpha(0.62)
+                g.c.interpolationQuality = .high
+                g.c.draw(texture, in: box)
+            }
+            g.c.restoreGState()
+            g.c.saveGState()
+            g.c.addPath(path); g.c.clip()
+            if let glaze = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                colors: [g.color(k.field * 1.15, 0.55), g.color(k.ground, 0.06),
+                         g.color(k.spot * 0.70, 0.38)] as CFArray, locations: [0, 0.47, 1]) {
+                g.c.drawLinearGradient(glaze, start: CGPoint(x: -650, y: 100),
+                    end: CGPoint(x: 700, y: -1100), options: [])
+            }
+            g.c.restoreGState()
             for _ in 0..<420 { let x = any(3, 29), y = any(3, 29), w = any(8, 44); g.oval(Iso.point(x, y), w, w * 0.42, d.below(2) == 0 ? k.spot : k.field * 1.06, 0.2) }
             // Small paired strokes give the meadow a finer surface at high zoom.
             let shade = k.spot * 0.78, shine = k.field * 1.13
@@ -77,11 +102,16 @@ enum GroundArt {
         let m = Double(n)
         switch t {
         case .birch:
-            shade(19); g.line([at(0, 0), at(1 + m, 46)], rgb(0xEFEDE4), 5); g.line([at(0.6, 20), at(9, 36)], rgb(0xEFEDE4), 2.6); for y in [6.0, 15, 24, 33] { g.line([at(-2, y), at(1.4, y + 0.6)], rgb(0x4A4640), 1.5) }
-            for (x, y, r) in [(0.0, 52.0, 17.0), (-11, 44, 12), (12, 45, 12), (2, 66, 13)] { g.oval(at(x + m, y), r, r * 0.92, rgb(0x7FAF45) * (0.86 + y / 400)); g.oval(at(x + m - r * 0.3, y + r * 0.3), r * 0.55, r * 0.5, rgb(0xA6CB5E)) }
+            shade(22); g.line([at(0, 0), at(1 + m, 46)], rgb(0xEFEDE4), 5); g.line([at(0.6, 20), at(9, 36)], rgb(0xEFEDE4), 2.6)
+            for y in [6.0, 15, 24, 33] { g.line([at(-2, y), at(1.4, y + 0.6)], rgb(0x4A4640), 1.5) }
+            for (x, y, r) in [(0.0, 52.0, 17.0), (-11, 44, 12), (12, 45, 12), (2, 66, 13)] {
+                crown(g, at(x + m, y), r, rgb(0x84AD46))
+            }
         case .oak:
             shade(24); g.line([at(0, 0), at(0, 30)], rgb(0x6A4A30), 8); g.line([at(1, 18), at(10, 32)], rgb(0x6A4A30), 4)
-            for (x, y, r) in [(-13.0, 38.0, 16.0), (13, 38, 16), (0, 48, 20), (-7, 60, 13), (9, 59, 12)] { g.oval(at(x, y), r, r * 0.9, rgb(0x4F8A3C) * (0.8 + y / 260)); g.oval(at(x - r * 0.3, y + r * 0.28), r * 0.55, r * 0.45, rgb(0x74A84C)) }
+            for (x, y, r) in [(-13.0, 38.0, 16.0), (13, 38, 16), (0, 48, 20), (-7, 60, 13), (9, 59, 12)] {
+                crown(g, at(x, y), r, rgb(0x527F39))
+            }
         case .fir:
             shade(18); g.line([at(0, 0), at(0, 14)], rgb(0x5A4030), 6)
             for i in 0..<4 { let y = 9 + Double(i) * 17, w = 25 - Double(i) * 5.4; g.fill([at(-w, y), at(w, y), at(0, y + 31)], rgb(0x3D7060) * (0.86 + Double(i) * 0.06)); g.fill([at(w * 0.15, y), at(w, y), at(0, y + 31)], rgb(0x2A5450)); g.fill([at(-w * 0.62, y + 11.6), at(-w * 0.1, y + 13), at(w * 0.2, y + 10.6), at(0, y + 31)], rgb(0xF2F6FA)) }
@@ -96,6 +126,29 @@ enum GroundArt {
         case .heather: g.oval(at(4, -1), 17, 6, rgb(0x0A1420), 0.16, lit: true); for i in 0..<8 { let x = Double(i) * 4.4 - 15, y = 6 + Double((i * 5 + n) % 4) * 2; g.oval(at(x, y - 2), 5.4, 5, rgb(0x6A6A4A)); g.oval(at(x, y + 3), 4.6, 4.2, [rgb(0xB05A94), rgb(0x9A4C8C), rgb(0xC878A8)][(i + n) % 3]) }
         case .tuft: for (x, h) in [(-6.0, 8.0), (-3, 12), (0, 9), (3, 13), (6, 7)] { g.line([at(x * 0.5, 0), at(x, h * 0.8)], rgb(0x5F8A3E), 1.7, 0.8) }
         case .flower: for (i, (x, y)) in [(-7.0, 3.0), (0, 7), (6, 2), (-1, 0)].enumerated() { g.line([at(x, y - 4), at(x, y)], rgb(0x5F8A3E), 1.2); g.oval(at(x, y + 1), 2.6, 2.3, [rgb(0xFFF3B0), rgb(0xF6B6C8), rgb(0xFFFFFF)][(i + n) % 3]); g.oval(at(x, y + 1), 0.9, 0.9, rgb(0xE59A2A)) }
+        case .meadow:
+            g.oval(at(1, 0), 23, 6, rgb(0x3E622E), 0.22)
+            for i in 0..<21 {
+                let x = Double((i * 17 + n * 7) % 41) - 20
+                let y = Double((i * 11 + n * 3) % 11) - 4
+                let h = 4 + Double((i * 3 + n) % 6)
+                let k = [rgb(0x668D36), rgb(0x8BAC49), rgb(0xABC35F)][i % 3]
+                g.fill([at(x - 1, y), at(x + 1.2, y), at(x + 3, y + h)], k)
+                if i % 5 == 0 {
+                    g.oval(at(x + 3, y + h), 2.3, 1.8, n == 1 ? rgb(0xEBA6B4) : rgb(0xF5D574))
+                    g.oval(at(x + 3, y + h), 0.8, 0.8, rgb(0xB97732))
+                }
+            }
+        }
+    }
+    private static func crown(_ g: Pen, _ m: CGPoint, _ r: Double, _ k: RGB) {
+        g.oval(CGPoint(x: m.x + 2, y: m.y - 2), r, r * 0.86, k * 0.58)
+        for i in 0..<9 {
+            let a = Double(i) * 2.4, spread = r * (0.25 + Double(i % 4) * 0.15)
+            let x = m.x + cos(a) * spread, y = m.y + sin(a) * spread * 0.8
+            let s = r * (0.36 + Double(i % 3) * 0.045)
+            g.oval(CGPoint(x: x, y: y), s, s * 0.8, k * (0.87 + Double(i % 4) * 0.09))
+            g.oval(CGPoint(x: x - s * 0.3, y: y + s * 0.32), s * 0.47, s * 0.27, k * 1.35, 0.72)
         }
     }
     private static func rock(_ g: Pen, _ w: Double, _ h: Double, _ k: RGB) {
@@ -110,16 +163,20 @@ enum GroundArt {
         let k = look(l)
         var d = Dice(UInt64(seed &* 97 &+ 13)), out: [Place] = [], within: [Place] = []
         func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
-        while out.count < 74 {
+        let treeCount = l == .vale ? 148 : 100
+        while out.count < treeCount {
             let x = f(-9, 41), y = f(-9, 41)
             let off = max(max(-x, x - 32), max(-y, y - 32))
             // Water plants near the shore, trees everywhere round
-            guard off > (k.isWater ? 1.9 : 1.3), off < (k.isWater ? 5 : 9), !out.contains(where: { abs($0.x - x) + abs($0.y - y) < 1.3 }) else { continue }
+            guard off > (k.isWater ? 1.9 : 1.3), off < (k.isWater ? 5 : 9), !out.contains(where: { abs($0.x - x) + abs($0.y - y) < 1.05 }) else { continue }
             var t = k.big[d.below(k.big.count)]
             if l == .cliffs, off < 2.4 { t = .rock }
             out.append(Place(thing: t, kind: d.below(3), x: x, y: y))
         }
-        for _ in 0..<64 { within.append(Place(thing: k.small[d.below(k.small.count)], kind: d.below(3), x: f(0.5, 31.5), y: f(0.5, 31.5))) }
+        for i in 0..<112 {
+            let thing: Thing = l == .vale && i % 3 != 0 ? .meadow : k.small[d.below(k.small.count)]
+            within.append(Place(thing: thing, kind: d.below(3), x: f(0.5, 31.5), y: f(0.5, 31.5)))
+        }
         return (out, within)
     }
 }

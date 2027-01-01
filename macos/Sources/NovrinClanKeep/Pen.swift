@@ -86,12 +86,31 @@ final class Pen {
         }
     }
     /// A roof with four slopes and a ridge or a point.
+    private func tiles(_ a: CGPoint, _ b: CGPoint, _ c1: CGPoint, _ d: CGPoint, _ k: RGB, rows: Int, columns: Int) {
+        func mix(_ a: CGPoint, _ b: CGPoint, _ t: Double) -> CGPoint {
+            CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+        }
+        func point(_ u: Double, _ v: Double) -> CGPoint { mix(mix(a, b, u), mix(d, c1, u), v) }
+        for row in 0..<rows {
+            let v = Double(row) / Double(rows), next = Double(row + 1) / Double(rows)
+            line([point(0, v), point(1, v)], k * 0.48, 1.25, 0.55)
+            line([point(0, min(1, v + 0.035)), point(1, min(1, v + 0.035))], k * 1.4, 0.8, 0.55)
+            for col in 0..<columns {
+                let u = (Double(col) + (row % 2 == 0 ? 0.5 : 0)) / Double(columns)
+                if u > 0 && u < 1 { line([point(u, v), point(u, next)], k * 0.48, 0.9, 0.48) }
+            }
+        }
+    }
     func hip(_ x: Double, _ y: Double, _ z: Double, _ w: Double, _ d: Double, _ h: Double, _ k: RGB, ridge: Double = 0) {
         let x1 = x + w, y1 = y + d, my = y + d / 2, mx = x + w / 2, a = p(mx - ridge, my, z + h), b = p(mx + ridge, my, z + h)
         fill([p(x, y, z), p(x1, y, z), b, a], k * 0.98)
         fill([p(x, y, z), p(x, y1, z), a], k * 1.08)
         fill([p(x, y1, z), p(x1, y1, z), b, a], k * 0.9)
         fill([p(x1, y, z), p(x1, y1, z), b], k * 0.66)
+        if w >= 1 {
+            tiles(p(x, y1, z), p(x1, y1, z), b, a, k, rows: 5, columns: max(3, Int(w * 3)))
+            tiles(p(x1, y1, z), p(x1, y, z), b, b, k * 0.74, rows: 4, columns: 4)
+        }
         line([p(x, y1, z), a, b, p(x1, y1, z)], RGB(1, 1, 1), 0.8, 0.2)
     }
     /// A roof with two slopes, its ridge along x.
@@ -100,7 +119,8 @@ final class Pen {
         fill([p(x + w, y, z), p(x + w, y + d, z), p(x + w, my, z + h)], end * 0.62)
         fill([p(x0, y0, z - drop), p(x1, y0, z - drop), p(x1, my, z + h), p(x0, my, z + h)], k * 0.75)
         fill([p(x0, y1, z - drop), p(x1, y1, z - drop), p(x1, my, z + h), p(x0, my, z + h)], k * 0.98)
-        for t in [0.33, 0.66] { line([p(x0, y1 + (my - y1) * t, z - drop + (h + drop) * t), p(x1, y1 + (my - y1) * t, z - drop + (h + drop) * t)], k * 0.6, 0.8, 0.4) }
+        tiles(p(x0, y1, z - drop), p(x1, y1, z - drop), p(x1, my, z + h),
+              p(x0, my, z + h), k, rows: 4, columns: max(3, Int(w * 3)))
         line([p(x0, my, z + h), p(x1, my, z + h), p(x1, y1, z - drop)], RGB(1, 1, 1), 1, 0.25)
         line([p(x1, my, z + h), p(x1, y0, z - drop)], k * 0.5, 1.4, 0.8)
     }

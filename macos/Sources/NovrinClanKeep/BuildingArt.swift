@@ -184,6 +184,32 @@ enum BuildingArt {
         g.oval(g.p(2, 2, top), 3.4, 3.4, trim); g.flag(2, 2, top, 0.72, banner, size: 1.5)
         if level >= 7 { for (x, y) in [(3.62, 0.9), (0.9, 3.62)] { g.flag(x, y, 0, 1.9, banner, size: 1.3) } }
         if level >= 3 { g.box(3.08, 3.08, 0, 0.42, 0.42, 0.62, plinth); let l = g.p(3.29, 3.29, 0.8); g.halo(l, 30); g.oval(l, 4, 5, honey, lit: true) }
+        // Carved corner pillars, a stone arch and woven pennants.
+        for (x, y) in [(0.76, 3.25), (3.25, 0.76), (3.25, 3.25)] {
+            g.box(x - 0.06, y - 0.06, 0.42, 0.14, 0.14, 1.12, plinth)
+            g.box(x - 0.1, y - 0.1, 1.43, 0.22, 0.22, 0.13, trim)
+        }
+        let arch = [g.p(1.6, 3.27, 0.43), g.p(1.6, 3.27, 1.08),
+                    g.p(1.79, 3.27, 1.32), g.p(2.21, 3.27, 1.32),
+                    g.p(2.4, 3.27, 1.08), g.p(2.4, 3.27, 0.43)]
+        g.line(arch, plinth * 0.7, 5)
+        g.line(arch, plinth * 1.2, 2.4)
+        for y in [1.12, 2.22] {
+            let q = [g.p(3.27, y, 1.48), g.p(3.27, y + 0.38, 1.48),
+                     g.p(3.27, y + 0.38, 0.68), g.p(3.27, y + 0.19, 0.49),
+                     g.p(3.27, y, 0.68)]
+            g.fill(q, banner * 0.85)
+            g.line([g.p(3.28, y, 1.4), g.p(3.28, y + 0.38, 1.4)], honey, 1.8)
+            let m = g.p(3.29, y + 0.19, 0.99)
+            g.fill([CGPoint(x: m.x, y: m.y + 4), CGPoint(x: m.x + 3, y: m.y),
+                    CGPoint(x: m.x, y: m.y - 4), CGPoint(x: m.x - 3, y: m.y)], honey)
+        }
+        for x in [1.05, 2.72] {
+            let l = g.p(x, 3.34, 0.68)
+            g.halo(l, 22)
+            g.oval(l, 3.2, 4.2, rgb(0x4D4032))
+            g.oval(l, 1.9, 2.7, rgb(0xFFD37A), lit: true)
+        }
     }
 
     /// Joined to its neighbours at -x, +x, -y, +y.

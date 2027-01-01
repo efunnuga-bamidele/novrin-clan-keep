@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Added connected village paths and a live field map.
+- Reworked character sprites with shaded clothing, faces and a detailed flying mount.
+- Added roof tiles, carved Keep details, richer woodland, textured terrain and water highlights.
+
 ## 0.2.1
 
 - Added distinct clothing embroidery, trim and insignia to all eight troop designs.

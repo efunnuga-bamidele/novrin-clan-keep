@@ -5,7 +5,16 @@ import KeepCore
 enum TroopArt {
     enum Pose: Int, CaseIterable { case stand, step, strike }
     static func box(_ t: Troop) -> CGRect { t == .owl ? CGRect(x: -34, y: -10, width: 68, height: 62) : t == .bull ? CGRect(x: -28, y: -8, width: 58, height: 66) : t == .ram ? CGRect(x: -32, y: -12, width: 66, height: 54) : CGRect(x: -22, y: -7, width: 48, height: 58) }
-    static func picture(_ t: Troop, _ pose: Pose, isFoe: Bool, scale: Double, isNight: Bool) -> Picture { Picture.draw(box(t), scale: scale, isNight: isNight) { draw($0, t, pose, isFoe ? BuildingArt.foe : BuildingArt.clan) } }
+    static func picture(_ t: Troop, _ pose: Pose, isFoe: Bool, scale: Double, isNight: Bool) -> Picture {
+        Picture.draw(box(t), scale: scale, isNight: isNight) { g in
+            let clan = isFoe ? BuildingArt.foe : BuildingArt.clan
+            switch t {
+            case .owl: CharacterArt.owl(g, pose, clan)
+            case .ram: draw(g, t, pose, clan)
+            default: CharacterArt.draw(g, t, pose, clan)
+            }
+        }
+    }
 
     /// Looks to the right; the other way round it is mirrored.
     static func draw(_ g: Pen, _ t: Troop, _ pose: Pose, _ k: RGB) {

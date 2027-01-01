@@ -22,7 +22,22 @@ struct VillagePage: View {
             }
             .clipShape(.rect(cornerRadius: 18, style: .continuous))
             .overlay(alignment: .bottomLeading) { VStack(alignment: .leading, spacing: 10) { ZoomButtons(field: model.field) }.padding(12) }
-            .overlay(alignment: .topLeading) { if let h = model.hover, model.panel == nil { Text(h).font(.system(size: 12, weight: .medium)).modifier(Pill()).padding(12).allowsHitTesting(false).accessibilityHidden(true) } }
+            .overlay(alignment: .topLeading) {
+                if model.panel == nil && !model.showsWelcome && !model.areRaidersNear {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("THE FELLS").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.white.opacity(0.75))
+                        Text("Birch Vale").font(.system(size: 18, weight: .semibold, design: .serif)).foregroundStyle(.white)
+                        Text(model.hover ?? "Clan village · Keep level \(r.level)")
+                            .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.85))
+                    }
+                    .modifier(Pill()).padding(12).allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if model.panel == nil && model.plan == nil && model.hand == nil && !model.showsWelcome && !model.areRaidersNear {
+                    FieldCompass(base: r.base) { model.field.fit() }.padding(12)
+                }
+            }
             .overlay(alignment: .bottom) { bottom.padding(12).padding(.horizontal, 44) }
         }
         .padding(EdgeInsets(top: 0, leading: 6, bottom: 14, trailing: 16))

@@ -24,6 +24,7 @@ struct FieldLook: Equatable {
     private(set) var look = FieldLook()
     private let lens = SKCameraNode()
     private let ground = SKNode(), plants = SKNode(), houses = SKNode(), marks = SKNode(), action = SKNode()
+    private var paths = SKNode()
     private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
     var onFrame: ((Double) -> Void)?
@@ -79,9 +80,15 @@ struct FieldLook: Equatable {
 
     /// Draws what changed. `isWhole`: everything anew, for another size, land or light.
     func show(_ new: FieldLook, sharpness s: Double) {
+        let pathsChanged = new.base != look.base || new.land != look.land || new.isLight != look.isLight || paths.parent == nil
         let isWhole = new.land != look.land || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
         look = new
         sharpness = s
+        if pathsChanged {
+            paths.removeFromParent()
+            paths = VillagePaths.draw(new.base, land: new.land, light: new.isLight)
+            addChild(paths)
+        }
         if isWhole {
             textures.removeAll()
             shown.values.forEach { $0.node.removeFromParent() }
@@ -107,7 +114,10 @@ struct FieldLook: Equatable {
             let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, scale: s, isNight: night) }
             n.position = Iso.point(p.x, p.y)
             let isInside = p.x > 0 && p.y > 0 && p.x < 32 && p.y < 32
-            if isInside { n.setScale(0.8); n.zPosition = -50 + (p.x + p.y) * 0.1; n.alpha = 0.85 } else { n.zPosition = (p.x + p.y) * 10 }
+            if isInside { n.setScale(0.8); n.zPosition = -50 + (p.x + p.y) * 0.1; n.alpha = 0.85 } else {
+                n.setScale(0.86 + Double(p.kind) * 0.14)
+                n.zPosition = (p.x + p.y) * 10
+            }
             plants.addChild(n)
         }
     }
