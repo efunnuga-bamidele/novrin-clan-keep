@@ -109,7 +109,7 @@ struct TroopArtTests {
 
     @Test func feetStandOnTheGroundPoint() throws {
         #expect(Art.troops == Set(Troops.folk.compactMap { Troop(rawValue: $0.name) }) && Art.troops.count == Troops.folk.count)
-        for f in Troops.folk { for side in Side.allCases { for frame in Frame.all {
+        for f in Troops.folk where !f.flies { for side in Side.allCases { for frame in Frame.all {
             let feet = Troops.feet(f, side, frame), middle = CGPoint(x: (feet[0].at.x + feet[1].at.x) / 2, y: (feet[0].at.y + feet[1].at.y) / 2)
             #expect(hypot(middle.x, middle.y) <= 1, "\(f.name) \(side) \(frame.name): its feet are not round the ground point")
             let low = try #require(feet.compactMap(\.lowest).min { $0.y < $1.y }, "\(f.name) \(frame.name) flies")
@@ -120,9 +120,25 @@ struct TroopArtTests {
             }
         } } }
     }
+    /// A flyer has no feet: the field lifts its picture, so its shadow lies as much lower, and the flyer stays well above it.
+    @Test func flyersHoverOverTheirShadow() throws {
+        #expect(Troops.folk.filter(\.flies).map(\.name) == Troops.folk.map(\.name).filter { Troop(rawValue: $0)?.flies == true } && Troops.folk.contains(where: \.flies))
+        let ground = Double(Iso.point(0, 0, -0.7).y)
+        for f in Troops.folk where f.flies { for side in Side.allCases { for frame in Frame.all { for isFoe in [false, true] {
+            let n = name(f, side, frame, isFoe), low = try Double(#require(solid(n).map(\.y).min())) / 3
+            #expect(low > ground + 10, "\(n) ends at \(low), its ground is at \(ground)")
+            let p = try #require(Art.picture(n, scale: 3, isNight: false)), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
+            var all = 0.0, x0 = 0.0, y0 = 0.0
+            for y in 0..<h { for x in 0..<w {
+                let a = Double(px[y * p.image.bytesPerRow + x * 4 + 3]), at = Double(h - 1 - y) / 3 - p.anchor.y * Double(h) / 3
+                if at < low - 1 { all += a; x0 += a * (Double(x) / 3 - p.anchor.x * Double(w) / 3); y0 += a * at }
+            } }
+            #expect(all > 0 && abs(x0 / all) < 8 && abs(y0 / all - ground) < 8, "\(n): its shadow is round \(x0 / all), \(y0 / all)")
+        } } } }
+    }
     /// The hit is seen right at the blow, the wind-up before the next one.
     @Test func blowsHitWhenTheyStrike() {
-        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot"])
+        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot", "drone", "tank"])
         for t in Art.troops {
             let beat = TroopArt.beat(t), all = (0..<beat).map { TroopArt.strikeFrame(since: $0, beat: beat) }
             #expect(beat == t.arms.every, "\(t)")
