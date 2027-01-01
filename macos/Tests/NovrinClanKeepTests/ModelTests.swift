@@ -65,6 +65,100 @@ import Testing
         m.pause(); Demo.run(m, seconds: 1)
         #expect(!m.fight!.isPaused && m.fight!.battle.print != print)
     }
+    private static func toTheEnd(_ m: AppModel) { for _ in 0..<60 where m.fight?.isDone == false { Demo.run(m, seconds: 10) } }
+    /// Calling home early: the battle stands still until the answer, then everybody who stands or waits is back, and what was won is counted once.
+    @Test func callingHomeEarlyKeepsWhatWasWon() throws {
+        let p = Place()
+        var m = Self.raid(p)
+        for _ in 0..<600 where m.fight!.battle.outcome.loot == Purse() { Demo.run(m, seconds: 0.5) }
+        let before = m.realm, b = m.fight!.battle
+        #expect(!b.isOver && !b.home.isEmpty && b.outcome.loot != Purse())
+        m.callHome()
+        #expect(m.question == .callHome && m.realm.raid != nil && m.realm.army.isEmpty && m.realm.stone == before.stone && m.realm.honey == before.honey)
+        m.callHome(isSure: true)
+        let r = try #require(m.fight?.report), after = m.realm
+        #expect(m.fight!.isDone && m.question == nil && after.raid == nil && after.army == b.home && r.outcome.loot == b.outcome.loot)
+        #expect(after.stone == before.stone + r.won.stone + r.gift.stone && after.honey == before.honey + r.won.honey + r.gift.honey)
+        #expect(r.won.stone + r.left.stone == b.outcome.loot.stone && r.won.honey + r.left.honey == b.outcome.loot.honey && r.won != Purse())
+        #expect(after.starCount(1) == r.outcome.stars && after.festival?.raids == 1)
+        // Once more changes nothing, nor does a new start
+        m.callHome(isSure: true); m.pause(); Demo.run(m, seconds: 2)
+        #expect(m.realm == after && m.chronicle.entries.count == 1)
+        m.leave(); m = p.model()
+        #expect(m.realm == after && m.fight == nil && m.chronicle.entries.count == 1)
+    }
+    /// Called home before anybody was hurt: the whole army is back, and nothing is won.
+    @Test func callingHomeAtOnceCostsNobody() {
+        let p = Place(), m = p.model()
+        for _ in 0..<10 { m.train(.spear) }
+        let before = m.realm
+        m.scout(.village(1)); m.callHome()
+        #expect(m.fight == nil && m.question == nil && m.realm == before)
+        m.scout(.village(1)); Demo.lead(m, side: 4, seconds: 0.1)
+        #expect(m.realm.raid != nil)
+        m.callHome(); m.callHome(isSure: true)
+        #expect(m.realm.raid == nil && m.realm.army == before.army && m.realm.stone == before.stone && m.realm.honey == before.honey && m.realm.starCount(1) == 0 && m.realm.festival?.raids == 0)
+    }
+    /// A pause stops the battle and changes nothing about how it ends. The same for an end of the app, also while the question is up.
+    @Test func aRaidEndsTheSameWithPausesAndNewStarts() {
+        let one = Place(), two = Place(), three = Place(), a = Self.raid(one), b = Self.raid(two)
+        var c = Self.raid(three)
+        let start = a.fight!.battle.print
+        #expect(b.fight!.battle.print == start && c.fight!.battle.print == start && a.realm.raid != nil)
+        Self.toTheEnd(a)
+        for n in 0..<5 where !b.fight!.isDone {
+            b.pause()
+            let print = b.fight!.battle.print
+            Demo.run(b, seconds: 5)
+            #expect(b.fight!.isPaused && b.fight!.battle.print == print)
+            b.pause(); Demo.run(b, seconds: Double(n + 1))
+        }
+        Self.toTheEnd(b)
+        for n in 0..<5 where c.realm.raid != nil {
+            if n % 2 == 1 { c.callHome() }
+            c.leave(); c = three.model()
+            #expect(c.question == nil && c.fight?.isPaused == true && c.chronicle.entries.isEmpty)
+            c.pause(); Demo.run(c, seconds: Double(n + 1))
+        }
+        Self.toTheEnd(c)
+        for m in [b, c] { #expect(m.fight!.isDone && m.fight!.battle.print == a.fight!.battle.print && m.fight!.report == a.fight!.report && m.realm == a.realm && m.chronicle.entries.count == 1) }
+        #expect(a.fight!.report!.won != Purse() && a.realm.raid == nil)
+    }
+    /// Seeing a battle again, moving about in it, and quitting in the middle leave the village as it was.
+    @Test func aReplayLeavesTheVillageAsItWas() {
+        let p = Place()
+        var m = Self.raid(p)
+        Self.toTheEnd(m)
+        let after = m.realm, print = m.fight!.battle.print
+        m.watchAgain()
+        #expect(m.fight?.isLive == false && m.fight?.isDone == false)
+        Demo.run(m, seconds: 3); m.seek(60); m.pause(); m.pause(); m.order(5, 15)
+        Self.toTheEnd(m)
+        #expect(m.fight!.isDone && m.fight!.battle.print == print && m.fight!.report == nil)
+        m.watchAgain(); Demo.run(m, seconds: 2)
+        #expect(m.realm == after && m.chronicle.entries.count == 1)
+        m.leave(); m = p.model()
+        #expect(m.realm == after && m.fight == nil && m.chronicle.entries.count == 1)
+    }
+    /// From the card at the end straight into the next raid, with those who came back: a star already won brings no second gift.
+    @Test func aSecondRaidStraightAfterCountsForItself() throws {
+        let p = Place(), m = Self.raid(p)
+        // Home with the first star, while somebody still stands
+        for _ in 0..<600 where m.fight!.battle.outcome.stars == 0 { Demo.run(m, seconds: 0.5) }
+        m.callHome(isSure: true)
+        let first = try #require(m.fight?.report), between = m.realm
+        #expect(first.newStars > 0 && first.gift != Purse() && between.army == first.home && !between.army.isEmpty)
+        m.scout(.village(1))
+        #expect(m.fight?.isBegun == false && m.fight?.isDone == false && m.fight?.battle.setup.army == between.army)
+        Demo.lead(m, side: 4, seconds: 4)
+        #expect(m.realm.raid?.id == first.id + 1 && m.realm.last == between.army)
+        Self.toTheEnd(m)
+        let second = try #require(m.fight?.report), both = first.outcome, o = second.outcome
+        let new = (o.keep && !both.keep ? 1 : 0) + (o.defences && !both.defences ? 1 : 0) + (o.all && !both.all ? 1 : 0)
+        #expect(second.newStars == new && m.realm.starCount(1) == first.newStars + new && m.realm.army == second.home)
+        #expect(m.realm.stone == between.stone + second.won.stone + second.gift.stone && m.realm.honey == between.honey + second.won.honey + second.gift.honey)
+        #expect(m.realm.battles == between.battles + 1 && m.chronicle.entries.count == 2 && Set(m.chronicle.entries.map(\.id)).count == 2)
+    }
     /// A building may be ready while the player still plans. The plan stays good.
     @Test func aPlanOutlivesTheEndOfARaise() {
         let p = Place(), m = p.model()
