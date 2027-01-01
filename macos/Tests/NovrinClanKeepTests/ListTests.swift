@@ -83,4 +83,45 @@ import Testing
         _ = m.field.onKey?(.enter)
         #expect(RankState.of(.magpie, m.realm) == .atWork && RankState.of(.spear, m.realm) == .busy)
     }
+
+    // MARK: The bar in a battle
+
+    static let open: Realm = Demo.realm(8, hasWorks: true)
+    /// All, some, one without helps, and helps nearly alone.
+    nonisolated static let armies: [Army] = [
+        Army(Dictionary(uniqueKeysWithValues: Troop.allCases.map { ($0, 1) }), [.balm: 1, .ward: 1, .roots: 1]),
+        Army([.slinger: 3, .bull: 1, .gunner: 2, .tank: 1], [.ward: 1, .roots: 1]), Army([.tank: 1]), Army([.spear: 1], [.roots: 2])]
+    /// Presses what stands on each slot, as the window and the menu would hear it.
+    @Test(arguments: armies) func everyLabelChoosesItsOwnSlot(_ army: Army) throws {
+        _ = NSApplication.shared
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-list-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false); m.hidesWelcome = true
+        var r = Self.open
+        for t in Troop.allCases { for _ in 0..<army[t] { try r.train(t) } }
+        for h in Help.allCases { for _ in 0..<army[h] { try r.train(h) } }
+        m.set(r); m.scout(.village(3))
+        let f = try #require(m.fight), d = AppDelegate()
+        #expect(f.battle.setup.army == army)
+        d.model = m; d.window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 50, height: 50), styleMask: [.borderless], backing: .buffered, defer: true); d.window.isReleasedWhenClosed = false
+        let items = d.menu().items.flatMap { $0.submenu?.items ?? [] }
+        func press(_ key: String) throws {
+            if let i = items.first(where: { $0.keyEquivalent == key.lowercased() && $0.keyEquivalentModifierMask.isEmpty }) { if d.validateMenuItem(i) { d.command(i) }; return }
+            let e = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: 200))
+            m.field.keyDown(with: e)
+        }
+        let slots = BattleBar.slots(army), keys = slots.compactMap(\.key)
+        #expect(slots.count == Troop.allCases.count { army[$0] > 0 } + Help.allCases.count { army[$0] > 0 } && Set(keys).count == keys.count)
+        for s in slots { guard let k = s.key else { #expect(s.choice == .troop(.tank)); continue }; f.choice = nil; try press(k); #expect(f.choice == s.choice, "\(k)") }
+        // A key without a slot does nothing
+        for k in BattleBar.troopKeys + Help.allCases.map(\.key) where !keys.contains(k) { f.choice = nil; try press(k); #expect(f.choice == nil && m.fight === f, "\(k)") }
+        for n in [0, 12, 99] { f.choice = nil; _ = m.field.onKey?(.number(n)); #expect(f.choice == nil) }
+    }
+    /// Fifteen slots in the smallest window: 934 points are left beside the pages.
+    @Test func fifteenSlotsFitWithTheirNames() {
+        let w = BattleBar.width(934, 15), font = NSFont.systemFont(ofSize: BattleBar.letters(w), weight: .bold)
+        #expect(w * 15 + BattleBar.gap * 15 + BattleBar.split <= 934.01)
+        let round = NSFont(descriptor: font.fontDescriptor.withDesign(.rounded)!, size: font.pointSize)!
+        for n in Troop.allCases.map(\.name) + Help.allCases.map(\.name) { let long = NSAttributedString(string: n, attributes: [.font: round]).size().width; #expect(long * 0.86 <= w, "\(n) \(long) of \(w)") }
+    }
 }

@@ -22,7 +22,7 @@ struct FightPage: View {
             .overlay(alignment: .bottomLeading) { ZoomButtons(field: model.field).padding(12) }
             .overlay(alignment: .topLeading) { info.padding(12) }
             .overlay(alignment: .bottom) { Notice(model: model).padding(12) }
-            if isReplay { timeline } else if fight.isLive { hand }
+            if isReplay { timeline } else if fight.isLive { BattleBar(model: model, fight: fight) }
         }
         .padding(EdgeInsets(top: 0, leading: 6, bottom: 14, trailing: 16))
         .animation(calm ? nil : .easeOut(duration: 0.3), value: fight.isDone)
@@ -73,30 +73,6 @@ struct FightPage: View {
 
     // MARK: Below
 
-    private var hand: some View {
-        let left = fight.status.left, all = fight.battle.setup.army
-        return HStack(spacing: 8) {
-            ForEach(Troop.allCases.filter { all[$0] > 0 }, id: \.self) { t in slot(Thumbs.troop(t), t.name, left[t], "\(t.number + 1)", fight.choice == .troop(t), "\(t.goesFor). \(t.strong)") { model.choose(.troop(t)) } }
-            if all.helpRoom > 0 { Divider().frame(height: 44).overlay(.white.opacity(0.3)) }
-            ForEach(Help.allCases.filter { all[$0] > 0 }, id: \.self) { h in slot(Thumbs.help(h), h.name, left[h], ["9", "0", "-"][h.number], fight.choice == .help(h), h.about) { model.choose(.help(h)) } }
-            if all.isEmpty { Text("No troops. Train some in your village.").font(.system(size: 13)).foregroundStyle(Tone.secondary) }
-        }
-        .frame(maxWidth: .infinity).frame(height: 72)
-    }
-    private func slot(_ image: CGImage, _ name: String, _ n: Int, _ key: String, _ isOn: Bool, _ help: String, _ work: @escaping () -> Void) -> some View {
-        Button(action: work) {
-            VStack(spacing: 1) {
-                Thumb(image: image).frame(width: 54, height: 42)
-                Text(name).font(.system(size: 10, weight: .medium)).lineLimit(1).fixedSize()
-            }
-            .frame(width: 78, height: 70)
-            .background(.white.opacity(isOn ? 0.3 : 0.1), in: .rect(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(isOn ? 0.9 : 0.16), lineWidth: isOn ? 2.5 : 1))
-            .overlay(alignment: .topTrailing) { Text("\(n)").font(.system(size: 13, weight: .bold)).monospacedDigit().padding(.horizontal, 5).background(.black.opacity(0.55), in: .capsule).padding(4) }
-            .overlay(alignment: .topLeading) { Text(key).font(.system(size: 10, weight: .semibold)).foregroundStyle(Tone.secondary).padding(6) }
-            .opacity(n > 0 ? 1 : 0.55).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).disabled(n == 0 || fight.isDone).help("\(name): \(help)").accessibilityLabel("\(name), \(n) left").accessibilityAddTraits(isOn ? .isSelected : [])
-    }
     private var timeline: some View {
         HStack(spacing: 12) {
             Text(Self.time(fight.status.step / Rules.second)).monospacedDigit().font(.system(size: 13, weight: .medium)).frame(width: 40)

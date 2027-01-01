@@ -5,6 +5,7 @@
 - The build list shows all buildings at once as cards with picture, price and number, in groups. A locked card says which Keep level opens it. All four arrow keys go over the cards.
 - Troops and helps are cards too: picture, number with plus and minus, honey, room and rank. A locked card says which building opens it, and the army room is a bar. In lists the key - no longer sends a troop home; Delete does.
 - The Smithy shows all twelve troops as cards: rank now and next, what it gains, honey and time, or what is missing.
+- The bar in a battle holds all twelve troops and three helps in the smallest window. 1 to 9, 0 and - choose the troops from left to right as they stand there, D, F and G choose Balm, Ward and Roots. Each slot shows its own key.
 - New defences: Machine Gun, Rocket Battery and Shock Tower. New troops from the Iron Works: Gunner, Robot, Drone and Tank. Raiders and villages without end use them too. Villages saved by older versions keep everything.
 - In Fox Hollow, Long Barn and Bell Pits a few defences are of a higher level, in Raven Court and Wolf Stile two are of a lower one, so that the villages still grow harder step by step.
 - The Kite Lance no longer stands idle when raiders bring no flyers: it shoots at flyers first, and at walkers with a tenth of the harm when no flyer is in reach. Battles fought before cannot be shown any more, and a raid that is going on is called off; its troops come home.

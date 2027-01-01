@@ -743,7 +743,7 @@ typealias Settings = KeepCore.Settings
             cursor = b.at; field.reveal(b.at); refresh(); announce("\(b.kind.name), level \(b.level)")
         case .number(let n):
             guard let f, f.isLive else { return false }
-            if n <= 8 { choose(.troop(Troop.allCases[n - 1])) } else { choose(.help(Help.allCases[n - 9])) }
+            if let c = BattleBar.choice(n, in: f.battle.setup.army) { choose(c) }
         case .space: guard f != nil else { return false }; pause()
         case .escape: if let f { if f.isDone { close() } else if !f.isBegun || { if case .replay = f.kind { true } else { false } }() { close() } else { return false } } else if plan != nil, hand == nil { endPlan(uses: false) } else { letGo() }
         case .delete: guard f == nil, plan == nil, case .wall? = picked else { return false }; takeWall()

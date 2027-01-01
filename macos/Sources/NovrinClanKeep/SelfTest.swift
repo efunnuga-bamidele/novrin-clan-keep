@@ -92,7 +92,8 @@ import OSLog
         await rest(0.2)
         w.makeFirstResponder(f)
         let first = Troop.allCases.first { m.fight!.battle.left[$0] > 0 }!
-        key(UInt16([18, 19, 20, 21, 23, 22, 26, 28][first.number]), "\(first.number + 1)", in: w)
+        key(18, "1", in: w)
+        say("1 chooses the first in the bar", m.fight?.choice == .troop(first))
         for _ in 0..<2 { key(36, "\r", in: w) }
         say("Return lands at the marked place", m.fight?.battle.fighters.count == 1)
         key(49, " ", in: w)
