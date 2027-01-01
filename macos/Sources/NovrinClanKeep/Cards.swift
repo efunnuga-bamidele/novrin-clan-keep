@@ -17,7 +17,7 @@ struct CardStyle: ButtonStyle {
 /// A timber card: a picture on lit colour above, words on dark below.
 struct GameCard<Words: View>: View {
     let image: CGImage, stuff: Craft.Stuff
-    var badge: String?, isReady = true, isLocked = false, isQuiet = false, isChosen = false
+    var badge: String?, isReady = true, isLocked = false, isQuiet = false, isChosen = false, zoom = 1.16
     @ViewBuilder let words: Words
     var body: some View {
         VStack(spacing: 0) {
@@ -25,7 +25,7 @@ struct GameCard<Words: View>: View {
                 let t = (isLocked ? .slate : stuff).tones
                 LinearGradient(colors: [Color(hex: t.0), Color(hex: t.1)], startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [.white.opacity(isLocked ? 0.25 : 0.65), .white.opacity(0)], center: .center, startRadius: 2, endRadius: 56)
-                Thumb(image: image).scaleEffect(1.16).padding(.horizontal, 5).padding(.top, 9).padding(.bottom, 5).saturation(isLocked ? 0 : 1).opacity(isLocked ? 0.6 : 1)
+                Thumb(image: image).scaleEffect(zoom).padding(.horizontal, 5).padding(.top, 9).padding(.bottom, 5).saturation(isLocked ? 0 : 1).opacity(isLocked ? 0.6 : 1)
                 // Nothing to do here now: the cards that can be built stand out
                 if isQuiet { Craft.ink.opacity(0.28) }
                 if isLocked { Image(systemName: "lock.fill").font(.system(size: 24, weight: .black)).inked(1.3) }
@@ -80,7 +80,7 @@ struct BuildShelf: View {
     let model: AppModel
     @State private var over: Kind?
     private var r: Realm { model.realm }
-    static let gap = 7.0, margin = 12.0
+    nonisolated static let gap = 7.0, margin = 12.0
     var body: some View {
         GeometryReader { g in
             let width = min(1240, g.size.width), card = (width - 10 - Self.margin * 2 - Self.gap * Double(AppModel.buildColumns - 1)) / Double(AppModel.buildColumns), high = min(184, max(132, (g.size.height - 196) / 2))
@@ -120,14 +120,6 @@ struct BuildShelf: View {
     /// What the building under the mouse, or chosen by keys, is good for.
     private var detail: some View {
         let k = over ?? model.row.map { AppModel.buildRows[$0] }
-        return HStack(spacing: 10) {
-            if let k {
-                Text(k.name).font(Craft.font(14)).foregroundStyle(Color(hex: 0xFFE2A0)).fixedSize()
-                Text(k.about).font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.paper).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                if let w = r.whyNotBuild(k) { Text(w.text).font(Craft.font(12, .bold)).foregroundStyle(Tone.warning).multilineTextAlignment(.trailing).lineLimit(2).frame(maxWidth: 250, alignment: .trailing) }
-            } else { Text("Choose a building, then click where it shall stand.").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.paper).frame(maxWidth: .infinity) }
-        }
-        .padding(.horizontal, 14).frame(height: 42).frame(maxWidth: .infinity).background(Craft.ink.opacity(0.7), in: .rect(cornerRadius: 11)).accessibilityHidden(true)
+        return DetailLine(name: k?.name, text: k?.about ?? "Choose a building, then click where it shall stand.", warning: k.flatMap { r.whyNotBuild($0)?.text })
     }
 }

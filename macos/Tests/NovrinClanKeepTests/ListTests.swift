@@ -35,4 +35,33 @@ import Testing
         key(.arrow(0, -1)); key(.arrow(-1, 0)); key(.enter)
         #expect(m.hand == .placing(.nest))
     }
+    /// A locked troop or help names what really opens it.
+    @Test(arguments: [1, 4, 8]) func aLockedTroopSaysWhatOpensIt(_ level: Int) {
+        let r = Demo.realm(level, isFull: false)
+        #expect(TroopRows.all == Troop.allCases)
+        for t in Troop.allCases {
+            let has = r.base.buildings.filter { $0.kind == t.school }.map(\.level).max() ?? 0
+            #expect(Opens.tag(t, r) == (has >= t.yard ? nil : "\(t.school.name) level \(t.yard)"), "\(t)")
+        }
+        for h in Help.allCases { #expect((Opens.tag(h, r) == nil) == r.base.buildings.contains { $0.kind == .hut }) }
+    }
+    @Test func arrowsGoOverTheTroops() {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-list-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false); m.hidesWelcome = true; m.set(Demo.realm(4))
+        func key(_ k: FieldView.Key) { _ = m.field.onKey?(k) }
+        m.panel = .army
+        key(.arrow(1, 0)); key(.arrow(0, 1))
+        #expect(m.row == Troop.gunner.number)
+        key(.arrow(0, -1)); key(.enter)
+        #expect(m.realm.army[.spear] == 1)
+        // A number never sends anybody home
+        for n in 1...11 { key(.number(n)) }
+        #expect(m.realm.army[.spear] == 1)
+        key(.delete)
+        #expect(m.realm.army[.spear] == 0)
+        // The second row is shorter: from the last column to its last card
+        key(.arrow(-1, 0)); key(.arrow(0, -1)); key(.arrow(1, 0)); key(.arrow(0, 1))
+        #expect(m.row == 14)
+    }
 }
