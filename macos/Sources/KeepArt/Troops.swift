@@ -24,6 +24,8 @@ struct Build: Sendable {
     /// Half of the shoe's sides.
     var shoe: V
     var shoulder: V, upper: Float, lower: Float, head: V
+    /// How much larger the head is than it is modelled, and the whole figure.
+    var skull: Float = 1, size: Float = 1
 }
 
 enum Frame: Equatable {
@@ -49,7 +51,7 @@ final class Figure {
     func hips(_ work: () -> Void) { m.put(V(0, 0, b.hip) + p.hip, z: p.turn * 0.3, x: p.roll * 0.5, work) }
     func chest(_ work: () -> Void) { m.put(V(0, 0, b.hip) + p.hip, z: p.turn, y: p.lean, x: p.roll, work) }
     /// The head keeps looking ahead while the chest turns.
-    func head(_ work: () -> Void) { chest { m.put(b.head, z: p.look - p.turn * 0.75, y: p.nod - p.lean * 0.6, work) } }
+    func head(_ work: () -> Void) { chest { m.put(b.head, z: p.look - p.turn * 0.75, y: p.nod - p.lean * 0.6, scale: b.skull, work) } }
     /// A direction as the chest sees it.
     func inChest(_ v: V) -> V {
         func q(_ d: Float, _ a: V) -> simd_quatf { simd_quatf(angle: d * .pi / 180, axis: a) }
@@ -95,10 +97,10 @@ final class Figure {
         let white = Mat(color: rgb(0xFFFBF2), stuff: .gloss, shine: 0.5), dark = Mat(color: rgb(0x2A1A16), stuff: .gloss, shine: 0.9), blush = Mat(color: skin.color * V(1, 0.78, 0.72), stuff: .skin, shine: 0.3)
         func on(_ y: Float, _ z: Float, _ out: Float) -> V { V(r.x * max(0, 1 - y * y - z * z).squareRoot() + out * r.x, y * r.y, z * r.z) }
         for s in [Float(1), -1] {
-            m.ball(on(0.37 * s, 0.1, -0.07), V(0.17, 0.215, 0.27) * r.x, white)
-            m.ball(on(0.345 * s, 0.09, 0.045), V(0.09, 0.13, 0.18) * r.x, dark)
-            m.ball(on(0.345 * s + 0.05, 0.17, 0.125), 0.045 * r.x, white)
-            m.rod(on(0.17 * s, 0.47, 0.05), on(0.6 * s, 0.5, 0.05), 0.085 * r.x, 0.06 * r.x, hair)
+            m.ball(on(0.37 * s, 0.08, -0.07), V(0.17, 0.25, 0.32) * r.x, white)
+            m.ball(on(0.335 * s, 0.05, 0.045), V(0.09, 0.165, 0.22) * r.x, dark)
+            m.ball(on(0.335 * s + 0.06, 0.18, 0.12), 0.05 * r.x, white)
+            m.rod(on(0.17 * s, 0.5, 0.06), on(0.64 * s, 0.43, 0.06), 0.1 * r.x, 0.06 * r.x, hair)
             m.ball(on(0.62 * s, -0.22, -0.09), V(0.14, 0.18, 0.14) * r.x, blush)
         }
         m.ball(on(0, -0.1, 0.08), V(0.2, 0.19, 0.17) * r.x, blush)
@@ -138,18 +140,29 @@ enum Troops {
     static func look(_ f: Folk, _ side: Side, _ frame: Frame, isFoe: Bool) -> Look {
         var l = Look("\(f.name)-\(side.rawValue)-\(frame.name)\(isFoe ? "-foe" : "")", size: 0, box: f.box) {
             let m = Model()
-            m.put(.zero, z: side.degrees) { f.dress(Figure(m, f.pose(frame), f.build, side, isFoe: isFoe)) }
+            m.put(.zero, z: side.degrees, scale: f.build.size) { f.dress(Figure(m, f.pose(frame), f.build, side, isFoe: isFoe)) }
             return m
         }
         l.isTurned = true
         return l
     }
+    /// Both feet in the picture, in points round the ground point: the foot itself, and the lowest place of a shoe that stands.
+    static func feet(_ f: Folk, _ side: Side, _ frame: Frame) -> [(at: CGPoint, lowest: CGPoint?)] {
+        let k = Light.point * f.build.size, shoe = f.build.shoe, r = shoe.z * 0.95
+        func seen(_ v: V) -> CGPoint { CGPoint(x: Double(simd_dot(v, Light.right) * k), y: Double(simd_dot(v, Light.up) * k)) }
+        return f.pose(frame).feet.enumerated().map { i, foot in
+            let all = simd_quatf(angle: side.degrees * .pi / 180, axis: V(0, 0, 1)), own = all * simd_quatf(angle: (i == 0 ? 9 : -9) * .pi / 180, axis: V(0, 0, 1)), d = own.inverse.act(-Light.up)
+            let box = V(shoe.x * 0.3, 0, shoe.z) + simd_sign(d) * (shoe - r) + d * r, h = shoe * V(0.5, 0.98, 0.95), toe = V(shoe.x * 0.75, 0, shoe.z * 1.15) + d * h * h / simd_length(d * h)
+            let at = all.act(V(foot.x, foot.y, 0))
+            return (seen(at), foot.z > 0 || foot.tip != 0 ? nil : seen(at + own.act(simd_dot(box, d) > simd_dot(toe, d) ? box : toe)))
+        }
+    }
     static let skin = Mat(color: rgb(0xF3B086), stuff: .skin, shine: 0.3), leather = Mat(color: rgb(0x8A4E2A), stuff: .cloth, shine: 0.3), linen = Mat(color: rgb(0xF3E3C0), stuff: .cloth), steel = Mat(color: rgb(0xC9D6E2), stuff: .metal, shine: 0.6)
 }
 
 enum Spearfolk {
-    static let folk = Folk(name: "spear", box: CGRect(x: -40, y: -24, width: 96, height: 92), build: build, pose: pose, dress: dress)
-    static let build = Build(hip: 0.27, legs: 0.085, thigh: 0.125, shin: 0.125, thick: 0.058, shoe: V(0.11, 0.072, 0.05), shoulder: V(0, 0.17, 0.235), upper: 0.14, lower: 0.14, head: V(0.02, 0, 0.475))
+    static let folk = Folk(name: "spear", box: CGRect(x: -40, y: -38, width: 104, height: 122), build: build, pose: pose, dress: dress)
+    static let build = Build(hip: 0.3, legs: 0.088, thigh: 0.14, shin: 0.14, thick: 0.06, shoe: V(0.115, 0.076, 0.052), shoulder: V(0, 0.17, 0.235), upper: 0.14, lower: 0.14, head: V(0.02, 0, 0.485), skull: 1.1, size: 1.06)
 
     static func pose(_ f: Frame) -> Pose {
         var p = Pose()
@@ -160,15 +173,15 @@ enum Spearfolk {
         case .stand: break
         case .walk(let n):
             let s = Moves.swing(n), up = Moves.bob(n)
-            p.feet = Moves.feet(n, 0.13, 0.085, wide: 0.085)
-            p.hip = V(0.01, 0, 0.018 * up); p.lean = 9; p.turn = -11 * s; p.roll = 3 * s; p.nod = -2 * up
-            p.hands = [V(0.14 - 0.05 * s, 0.27, 0.08 + 0.015 * up), V(0.13 + 0.07 * s, -0.25, 0.15)]
+            p.feet = Moves.feet(n, 0.17, 0.125, wide: 0.085)
+            p.hip = V(0.01, 0, 0.03 * up); p.lean = 10; p.turn = -11 * s; p.roll = 3 * s; p.nod = -2 * up
+            p.hands = [V(0.13 - 0.06 * s, 0.28, 0.11 + 0.015 * up), V(0.13 + 0.07 * s, -0.25, 0.15)]
             p.aim = V(0.36 + 0.05 * s, -0.02, 1); p.sway = 0.05 - 0.02 * up
         case .strike(let n):
             p.feet = [Foot(x: 0.13, y: 0.1), Foot(x: -0.13, y: -0.1)]
             switch n {
-            case 0: p.turn = -18; p.lean = -2; p.hands = [V(0.2, 0.22, 0.12), V(0.0, -0.3, 0.22)]; p.aim = V(1, 0.05, 0.55)
-            case 1: p.hip = V(-0.06, 0, -0.01); p.turn = -34; p.lean = -9; p.hands = [V(0.22, 0.2, 0.16), V(-0.12, -0.25, 0.27)]; p.aim = V(1, 0.04, 0.12); p.sway = -0.03
+            case 0: p.turn = -18; p.lean = -2; p.hands = [V(0.14, 0.27, 0.09), V(0.0, -0.3, 0.22)]; p.aim = V(1, 0.05, 0.55)
+            case 1: p.hip = V(-0.06, 0, -0.01); p.turn = -34; p.lean = -9; p.hands = [V(0.14, 0.28, 0.1), V(-0.12, -0.25, 0.27)]; p.aim = V(1, 0.04, 0.12); p.sway = -0.03
             case 2: p.hip = V(0.08, 0, -0.035); p.turn = 30; p.lean = 17; p.hands = [V(0.02, 0.3, 0.12), V(0.27, -0.14, 0.24)]; p.aim = V(1, 0.02, 0.03); p.cover = V(0.4, 0.9, 0.15); p.sway = 0.1
             case 3: p.hip = V(0.09, 0, -0.045); p.turn = 34; p.lean = 21; p.hands = [V(0.0, 0.3, 0.11), V(0.27, -0.12, 0.2)]; p.aim = V(1, 0.02, -0.06); p.cover = V(0.4, 0.9, 0.15); p.sway = 0.02
             default: p.hip = V(0.02, 0, -0.01); p.turn = 6; p.lean = 7; p.hands = [V(0.12, 0.27, 0.1), V(0.14, -0.25, 0.18)]; p.aim = V(1, 0, 0.75)
@@ -183,8 +196,8 @@ enum Spearfolk {
         f.hips {
             // The kilt, in folds
             m.melt(0.025) {
-                m.lathe(.zero, [SIMD2(0, 0.08), SIMD2(0.13, 0.07), SIMD2(0.165, -0.085), SIMD2(0, -0.085)], f.plaid)
-                for i in 0..<14 { let a = Float(i) / 14 * 2 * .pi, d = V(cos(a), sin(a), 0); m.rod(d * 0.125 + V(0, 0, 0.06), d * 0.178 + V(-p.sway * 0.5, 0, -0.085), 0.02, 0.034, f.plaid) }
+                m.lathe(.zero, [SIMD2(0, 0.08), SIMD2(0.13, 0.07), SIMD2(0.165, -0.06), SIMD2(0, -0.06)], f.plaid)
+                for i in 0..<14 { let a = Float(i) / 14 * 2 * .pi, d = V(cos(a), sin(a), 0); m.rod(d * 0.125 + V(0, 0, 0.06), d * 0.178 + V(-p.sway * 0.5, 0, -0.06), 0.02, 0.034, f.plaid) }
             }
         }
         f.chest {
@@ -193,25 +206,25 @@ enum Spearfolk {
             // The sash over the right shoulder
             m.melt(0.004) {
                 m.ball(c, r * 1.1, f.plaid)
-                m.put(c, x: 42) { m.box(V(0, 0, 0.36), V(0.5, 0.5, 0.295), f.plaid, r: 0.01, cut: true); m.box(V(0, 0, -0.36), V(0.5, 0.5, 0.295), f.plaid, r: 0.01, cut: true) }
+                m.put(c, x: 42) { m.box(V(0, 0, 0.36), V(0.5, 0.5, 0.28), f.plaid, r: 0.01, cut: true); m.box(V(0, 0, -0.36), V(0.5, 0.5, 0.28), f.plaid, r: 0.01, cut: true) }
             }
             m.ball(V(0.155, -0.075, 0.24), V(0.03, 0.04, 0.04), gold)
             m.lathe(V(0, 0, 0.055), [SIMD2(0.135, -0.022), SIMD2(0.165, -0.022), SIMD2(0.165, 0.022), SIMD2(0.135, 0.022)], Kit.tone(leather, 0.7), r: 0.01)
             m.box(V(0.17, 0, 0.055), V(0.016, 0.04, 0.034), gold, r: 0.012)
             for i in 0..<2 {
                 let a = f.shoulder(i), e = f.elbow(i), h = f.hand(i)
-                m.melt(0.03) { m.rod(a, e, 0.068, 0.062, linen); m.rod(e, h, 0.046, 0.05, skin); m.ball(h, V(0.075, 0.07, 0.072), skin) }
+                m.melt(0.03) { m.rod(a, e, 0.068, 0.062, linen); m.rod(e, h, 0.046, 0.05, skin); m.ball(h, V(0.082, 0.078, 0.08), skin) }
                 m.rod(f.mixed(e, h, 0.3), f.mixed(e, h, 0.66), 0.06, 0.063, leather)
             }
             // Long spear
             f.along(f.hand(1), f.inChest(p.aim)) {
-                m.rod(V(0, 0, -0.375), V(0, 0, 0.78), 0.024, 0.024, Kit.pale)
+                m.rod(V(0, 0, -0.4), V(0, 0, 0.78), 0.024, 0.024, Kit.pale)
                 m.rod(V(0, 0, 0.7), V(0, 0, 0.78), 0.036, 0.032, gold)
                 m.slab(V(0, 0, 0.78), [SIMD2(0, 0), SIMD2(0.07, 0.09), SIMD2(0.045, 0.17), SIMD2(0, 0.27), SIMD2(-0.045, 0.17), SIMD2(-0.07, 0.09)], 0.018, Troops.steel)
                 m.rod(V(0, 0, 0.79), V(0, 0, 1.0), 0.024, 0.008, Kit.tone(Troops.steel, 1.15))
                 m.melt(0.02) { m.ball(V(0, 0, 0.67), 0.045, f.clan); m.rod(V(0, 0, 0.67), V(0.05, 0, 0.56), 0.03, 0.02, f.clan); m.rod(V(0, 0, 0.67), V(-0.04, 0.02, 0.54), 0.03, 0.02, f.clan) }
                 // Fingers round it
-                for i in 0..<3 { m.ball(V(0, 0.058, Float(i - 1) * 0.04), V(0.045, 0.026, 0.023), skin) }
+                for i in 0..<3 { m.ball(V(0, 0.064, Float(i - 1) * 0.044), V(0.05, 0.028, 0.026), skin) }
             }
             // Round shield
             let n = f.inChest(simd_normalize(p.cover))
@@ -219,7 +232,7 @@ enum Spearfolk {
                 m.lathe(.zero, [SIMD2(0, -0.012), SIMD2(0.2, -0.012), SIMD2(0.2, 0.0), SIMD2(0, 0.0)], Kit.oak, r: 0.008)
                 m.lathe(.zero, [SIMD2(0, 0.004), SIMD2(0.19, 0.004), SIMD2(0.15, 0.03), SIMD2(0, 0.048)], f.clan, r: 0.012)
                 m.ring(.zero, 0.2, 0.026, Kit.pale)
-                m.ring(V(0, 0, 0.037), 0.125, 0.012, linen)
+                for i in 0..<4 { let a = (Float(i) + 0.5) / 2 * .pi; m.ring(V(cos(a) * 0.125, sin(a) * 0.125, 0.042), 0.034, 0.014, linen) }
                 m.ball(V(0, 0, 0.05), V(0.066, 0.066, 0.055), gold); m.ring(V(0, 0, 0.05), 0.068, 0.014, Kit.tone(gold, 0.8))
                 for i in 0..<8 { let a = Float(i) / 8 * 2 * .pi; m.ball(V(cos(a) * 0.2, sin(a) * 0.2, 0.022), 0.019, gold) }
             }
@@ -252,8 +265,8 @@ enum Spearfolk {
 }
 
 enum Bullhide {
-    static let folk = Folk(name: "bull", box: CGRect(x: -46, y: -28, width: 98, height: 106), build: build, pose: pose, dress: dress)
-    static let build = Build(hip: 0.27, legs: 0.13, thigh: 0.13, shin: 0.12, thick: 0.088, shoe: V(0.14, 0.1, 0.06), shoulder: V(0.0, 0.3, 0.37), upper: 0.22, lower: 0.22, head: V(0.13, 0, 0.53))
+    static let folk = Folk(name: "bull", box: CGRect(x: -54, y: -36, width: 114, height: 124), build: build, pose: pose, dress: dress)
+    static let build = Build(hip: 0.3, legs: 0.13, thigh: 0.14, shin: 0.13, thick: 0.088, shoe: V(0.14, 0.1, 0.06), shoulder: V(0.0, 0.3, 0.37), upper: 0.22, lower: 0.22, head: V(0.13, 0, 0.545), skull: 1.06, size: 1.14)
 
     static func pose(_ f: Frame) -> Pose {
         var p = Pose()
@@ -263,14 +276,14 @@ enum Bullhide {
         case .stand: break
         case .walk(let n):
             let s = Moves.swing(n), up = Moves.bob(n)
-            p.feet = Moves.feet(n, 0.14, 0.08, wide: 0.15)
-            p.hip = V(0.01, 0, 0.018 * up); p.lean = 13; p.turn = -13 * s; p.roll = 6 * s; p.nod = -3 * up
+            p.feet = Moves.feet(n, 0.17, 0.12, wide: 0.15)
+            p.hip = V(0.01, 0, 0.028 * up); p.lean = 13; p.turn = -13 * s; p.roll = 6 * s; p.nod = -3 * up
             p.hands = [V(0.16 - 0.18 * s, 0.42, 0.08 + 0.04 * abs(s)), V(0.16 + 0.18 * s, -0.42, 0.08 + 0.04 * abs(s))]; p.sway = 0.04 - 0.02 * up
         case .strike(let n):
             p.feet = [Foot(x: 0.1, y: 0.17), Foot(x: -0.1, y: -0.17)]
             switch n {
             case 0: p.lean = -4; p.hip.z = -0.02; p.hands = [V(0.28, 0.36, 0.42), V(0.28, -0.36, 0.42)]
-            case 1: p.lean = -14; p.hip = V(-0.03, 0, 0.0); p.nod = -6; p.hands = [V(0.02, 0.22, 0.8), V(0.02, -0.22, 0.8)]; p.sway = -0.03
+            case 1: p.lean = -14; p.hip = V(-0.03, 0, 0.0); p.nod = -6; p.hands = [V(0.04, 0.34, 0.76), V(0.04, -0.34, 0.76)]; p.sway = -0.03
             case 2: p.lean = 24; p.hip = V(0.04, 0, -0.03); p.hands = [V(0.42, 0.14, 0.27), V(0.42, -0.14, 0.27)]; p.sway = 0.08
             case 3: p.lean = 32; p.hip = V(0.05, 0, -0.06); p.nod = 4; p.hands = [V(0.38, 0.15, 0.14), V(0.38, -0.15, 0.14)]; p.sway = 0.02
             default: p.lean = 15; p.hip.z = -0.02; p.hands = [V(0.28, 0.34, 0.1), V(0.28, -0.34, 0.1)]
@@ -280,12 +293,12 @@ enum Bullhide {
     }
 
     static func dress(_ f: Figure) {
-        let m = f.m, p = f.p, hide = Mat(color: rgb(0x8A5230), stuff: .fur, shine: 0.1), pale = Mat(color: rgb(0xD9A566), stuff: .fur, shine: 0.1), beard = Mat(color: rgb(0xE9DCC8), stuff: .straw, shine: 0.25), skin = Mat(color: rgb(0xE79B72), stuff: .skin, shine: 0.3), horn = Mat(color: rgb(0xFBEBC8), stuff: .skin, shine: 0.5), gold = Kit.gold, steel = Mat(color: rgb(0x8C9AA8), stuff: .metal, shine: 0.5)
+        let m = f.m, p = f.p, hide = Mat(color: rgb(0x8A5230), stuff: .fur, shine: 0.1), pale = Mat(color: rgb(0xD9A566), stuff: .fur, shine: 0.1), beard = Mat(color: rgb(0xD9C7AC), stuff: .straw, shine: 0.25), skin = Mat(color: rgb(0xE79B72), stuff: .skin, shine: 0.3), horn = Mat(color: rgb(0xEFD6A2), stuff: .skin, shine: 0.5), gold = Kit.gold, steel = Mat(color: rgb(0x8C9AA8), stuff: .metal, shine: 0.5)
         f.legs(skin, sock: pale, shoe: Kit.tone(Troops.leather, 0.75))
         f.hips {
             m.melt(0.03) {
-                m.lathe(.zero, [SIMD2(0, 0.1), SIMD2(0.21, 0.09), SIMD2(0.235, -0.09), SIMD2(0, -0.09)], f.plaid)
-                for i in 0..<16 { let a = Float(i) / 16 * 2 * .pi, d = V(cos(a), sin(a), 0); m.rod(d * 0.2 + V(0, 0, 0.06), d * 0.25 + V(-p.sway * 0.5, 0, -0.085), 0.025, 0.042, f.plaid) }
+                m.lathe(.zero, [SIMD2(0, 0.1), SIMD2(0.21, 0.09), SIMD2(0.235, -0.065), SIMD2(0, -0.065)], f.plaid)
+                for i in 0..<16 { let a = Float(i) / 16 * 2 * .pi, d = V(cos(a), sin(a), 0); m.rod(d * 0.2 + V(0, 0, 0.06), d * 0.25 + V(-p.sway * 0.5, 0, -0.06), 0.025, 0.042, f.plaid) }
             }
         }
         /// Locks of hair hanging from a round body, row by row.
@@ -300,7 +313,7 @@ enum Bullhide {
         f.chest {
             m.melt(0.08) { m.ball(V(0.02, 0, 0.13), V(0.215, 0.235, 0.17), f.clan); m.ball(V(0.01, 0, 0.3), V(0.22, 0.28, 0.19), f.clan) }
             m.melt(0.1, rough: 0.012) { m.ball(V(-0.03, 0, 0.3), V(0.23, 0.31, 0.21), hide); for s in [Float(1), -1] { m.ball(V(0, s * 0.27, 0.38), V(0.17, 0.16, 0.15), hide) } }
-            shag(V(-0.03, 0, 0.27), V(0.22, 0.3, 0.2), [-0.75, -0.25], 15, 0.12, isOpen: true)
+            shag(V(-0.035, 0, 0.3), V(0.235, 0.315, 0.215), [-0.8, -0.4, 0, 0.4, 0.8], 15, 0.12, isOpen: true)
             for s in [Float(1), -1] { shag(V(0, s * 0.28, 0.38), V(0.17, 0.16, 0.15), [-0.1, 0.45, 0.95], 9, 0.1) }
             m.lathe(V(0.01, 0, 0.06), [SIMD2(0.2, -0.03), SIMD2(0.24, -0.03), SIMD2(0.24, 0.03), SIMD2(0.2, 0.03)], Kit.tone(Troops.leather, 0.6), r: 0.012)
             m.put(V(0.255, 0, 0.06), y: 90) { m.lathe(.zero, [SIMD2(0, -0.01), SIMD2(0.062, -0.01), SIMD2(0.05, 0.02), SIMD2(0, 0.03)], gold, r: 0.01) }
@@ -322,16 +335,16 @@ enum Bullhide {
         f.head {
             let r = V(0.175, 0.185, 0.175)
             m.ball(.zero, r, skin)
-            f.face(r, beard, skin: skin, mouth: false)
+            f.face(r, Kit.tone(beard, 0.62), skin: skin, mouth: false)
             // Beard in two braids, with a moustache
             m.melt(0.05, rough: 0.008) {
                 m.ball(V(0.05, 0, -0.13), V(0.15, 0.185, 0.11), beard)
                 for s in [Float(1), -1] { m.ball(V(0.02, s * 0.15, -0.05), V(0.08, 0.05, 0.1), beard); m.rod(V(0.13, s * 0.06, -0.17), V(0.15 - p.sway, s * 0.075, -0.3), 0.055, 0.035, beard) }
             }
             m.melt(0.02) { for s in [Float(1), -1] { m.rod(V(0.185, s * 0.025, -0.065), V(0.15, s * 0.14, -0.11), 0.04, 0.018, Kit.tone(beard, 1.08)) } }
-            for s in [Float(1), -1] { m.ball(V(0.15 - p.sway, s * 0.075, -0.3), V(0.042, 0.042, 0.022), gold) }
+            for s in [Float(1), -1] { m.ball(V(0.15 - p.sway, s * 0.075, -0.3), V(0.05, 0.05, 0.028), gold) }
             // Horned helmet
-            m.put(V(-0.01, 0, 0.055), y: -5) {
+            m.put(V(-0.015, 0, 0.075), y: -7) {
                 m.melt(0.006) { m.ball(.zero, V(0.2, 0.208, 0.175), steel); m.box(V(0, 0, -0.2), V(0.4, 0.4, 0.235), steel, r: 0.01, cut: true) }
                 m.ring(V(0, 0, 0.045), 0.193, 0.028, gold)
                 m.slab(.zero, [SIMD2(0.205, 0.04), SIMD2(0.165, 0.13), SIMD2(0, 0.19), SIMD2(-0.165, 0.13), SIMD2(-0.205, 0.04), SIMD2(0, 0.06)], 0.022, gold)

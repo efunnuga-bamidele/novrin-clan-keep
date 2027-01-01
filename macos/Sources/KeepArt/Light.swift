@@ -31,8 +31,8 @@ enum Light {
         case .earth: bump = (noise(w * 4) - 0.5) * 0.35 + (noise(w * 22) - 0.5) * 0.25; rough(20, 0.006)
         case .plaid:
             // Broad dark bands both ways, with a thin light thread between them
-            let a = (q.x * 0.7 + q.y + q.z) * 8, b = (q.x * 0.7 + q.y - q.z) * 8
-            for t in [a - floor(a), b - floor(b)] { if t < 0.42 { c *= 0.52 } else if t > 0.64, t < 0.78 { c = simd_mix(c, V(0.95, 0.85, 0.5), V(repeating: 0.6)) } }
+            let a = (q.x * 0.7 + q.y + q.z) * 6.5, b = (q.x * 0.7 + q.y - q.z) * 6.5
+            for t in [a - floor(a), b - floor(b)] { if t < 0.45 { c *= 0.55 } else if t > 0.66, t < 0.8 { c = simd_mix(c, V(0.95, 0.72, 0.2), V(repeating: 0.45)) } }
         case .fur: bump = (noise(V(q.x * 34, q.y * 34, q.z * 9)) - 0.5) * 0.7; rough(26, 0.008)
         default: bump = (noise(w * 8) - 0.5) * 0.08
         }
@@ -40,7 +40,7 @@ enum Light {
         // Edges that stick out are worn lighter, hollows darker
         var k = 0
         let r: Float = 0.022, bend = min(1, max(-1, (s.distance(s.things[h.thing], w - n * r, &k) + r) / r * 2.4))
-        if m.stuff != .glow, m.stuff != .gloss { c = bend > 0 ? simd_mix(c, m.stuff == .skin ? c * 1.15 : c * 1.35 + 0.1, V(repeating: bend * 0.6)) : c * (1 + bend * 0.3) }
+        if m.stuff != .glow, m.stuff != .gloss { c = bend > 0 ? simd_mix(c, m.stuff == .skin || m.stuff == .plaid ? c * 1.15 : c * 1.35 + 0.1, V(repeating: bend * 0.6)) : c * (1 + bend * 0.3) }
         return (c, m)
     }
     static func turned(_ n: V, _ u: Float, _ v: Float) -> V {
