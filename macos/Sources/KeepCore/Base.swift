@@ -70,7 +70,7 @@ public struct Base: Codable, Equatable, Sendable {
     }
     /// For looking at a village in text.
     public var text: String {
-        let letters: [Kind: Character] = [.keep: "K", .quarry: "q", .hive: "h", .stoneyard: "S", .cellar: "C", .green: "G", .drill: "D", .smithy: "Y", .hut: "U", .nest: "N", .thrower: "T", .bramble: "B", .sunglass: "L", .kite: "A"]
+        let letters: [Kind: Character] = [.keep: "K", .quarry: "q", .hive: "h", .stoneyard: "S", .cellar: "C", .green: "G", .drill: "D", .smithy: "Y", .hut: "U", .nest: "N", .thrower: "T", .bramble: "B", .sunglass: "L", .kite: "A", .works: "I", .gunpost: "M", .rockets: "R", .shock: "Z"]
         return Base.land.map { y in String(Base.land.map { x in walls.contains(Spot(x, y)) ? "#" : building(at: Spot(x, y)).flatMap { letters[$0.kind] } ?? "." }) }.joined(separator: "\n")
     }
 }

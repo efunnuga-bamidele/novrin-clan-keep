@@ -25,6 +25,11 @@ enum BuildingArt {
         let field = GroundArt.look(land).field
         let t = tier(level), wall = walls[t], plinth = plinths[t], roof = roofs[t], trim = trims[t]
         switch kind {
+        // No drawings of their own yet
+        case .works: draw(g, .smithy, level, banner, land)
+        case .gunpost: draw(g, .nest, level, banner, land)
+        case .rockets: draw(g, .thrower, level, banner, land)
+        case .shock: draw(g, .sunglass, level, banner, land)
         case .keep: keep(g, level, t, wall, plinth, roof, trim, banner)
         case .quarry:
             g.plate(0.08, 0.08, 1.84, 1.84, rgb(0xB9A98C)); g.plate(0.3, 0.3, 1.3, 1.3, rgb(0x8F8370)); g.plate(0.5, 0.5, 0.95, 0.95, rgb(0x6E6557))

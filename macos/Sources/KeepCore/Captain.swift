@@ -1,14 +1,16 @@
 /// What a Keep of some level can bring to a raid when everything is built and raised as far as it goes.
 public struct Force: Sendable {
-    public var room: Int, yard: Int, rank: Int, helps: Int, helpLevel: Int
-    public init(room: Int, yard: Int, rank: Int, helps: Int, helpLevel: Int) { self.room = room; self.yard = yard; self.rank = rank; self.helps = helps; self.helpLevel = helpLevel }
+    public var room: Int, yard: Int, works: Int, rank: Int, helps: Int, helpLevel: Int
+    public init(room: Int, yard: Int, works: Int = 0, rank: Int, helps: Int, helpLevel: Int) { self.room = room; self.yard = yard; self.works = works; self.rank = rank; self.helps = helps; self.helpLevel = helpLevel }
     public init(keep level: Int) {
         room = Kind.green.count(keep: level) * Kind.room(level)
         yard = Kind.drill.top(keep: level)
+        works = level >= Kind.works.first ? Kind.works.top(keep: level) : 0
         rank = level
         helpLevel = Kind.hut.top(keep: level)
         helps = level >= Kind.hut.first ? Kind.helpRoom(helpLevel) : 0
     }
+    public func knows(_ t: Troop) -> Bool { t.yard <= (t.school == .works ? works : yard) }
     public var ranks: [Int] { Troop.allCases.map { _ in rank } }
 
     /// Shares of the room, in hundredths. Troops that are not there yet are replaced by simpler ones.
@@ -20,13 +22,20 @@ public struct Force: Sendable {
         [(.bull, 40), (.slinger, 45), (.herb, 15)],
         [(.owl, 55), (.bull, 30), (.slinger, 15)],
         [(.bull, 30), (.spear, 30), (.magpie, 15), (.ram, 12), (.storm, 13)],
+        [(.gunner, 45), (.bull, 30), (.ram, 10), (.herb, 15)],
+        [(.robot, 50), (.gunner, 28), (.ram, 8), (.herb, 14)],
+        [(.drone, 60), (.robot, 40)],
+        [(.tank, 42), (.robot, 20), (.gunner, 24), (.herb, 14)],
     ]
     public func army(_ mix: Int, helps wanted: [Help] = [.balm, .roots, .ward]) -> Army {
         var a = Army()
-        func known(_ t: Troop) -> Troop { t.yard <= yard ? t : t == .bull || t == .ram || t == .owl ? .spear : .slinger }
+        func known(_ t: Troop) -> Troop {
+            if knows(t) { return t }
+            return switch t { case .robot: known(.bull); case .drone: known(.owl); case .tank: known(.robot); case .bull, .ram, .owl: .spear; default: .slinger }
+        }
         for (t, share) in Self.mixes[mix % Self.mixes.count] { let k = known(t); a[k] += room * share / 100 / k.room }
         // What is left over
-        for t in [Troop.ram, .slinger] where t.yard <= yard { while a.room + t.room <= room { a[t] += 1; if t == .ram { break } } }
+        for t in [Troop.ram, .slinger] where knows(t) { while a.room + t.room <= room { a[t] += 1; if t == .ram { break } } }
         for n in 0..<helps { a[wanted[n % wanted.count]] += 1 }
         return a
     }
@@ -55,6 +64,8 @@ public struct Captain: Sendable {
                 if let p = Self.edge(battle, side, across) { waiting.append((start + n * gap, t, p)) }
             }
         }
+        row(.robot, army[.robot], from: 0, every: 5, width: w)
+        row(.tank, army[.tank], from: 0, every: 8, width: w)
         row(.bull, army[.bull], from: 0, every: 4, width: w)
         let scouts = min(army[.spear], max(2, army[.spear] / 4))
         row(.spear, scouts, from: 6, every: 3, width: w)
@@ -62,8 +73,10 @@ public struct Captain: Sendable {
         row(.herb, army[.herb], from: 44, every: 6, width: max(1, w / 2))
         row(.spear, army[.spear] - scouts, from: 64, every: 2, width: w)
         row(.slinger, army[.slinger], from: 80, every: 2, width: w)
+        row(.gunner, army[.gunner], from: 80, every: 3, width: w)
         row(.storm, army[.storm], from: 90, every: 6, width: w)
         row(.owl, army[.owl], from: army[.bull] > 0 ? 160 : 0, every: 3, width: w)
+        row(.drone, army[.drone], from: army[.robot] + army[.bull] > 0 ? 160 : 0, every: 2, width: w)
         row(.ram, army[.ram] / 2, from: 150, every: 14, width: max(1, w / 2))
         row(.magpie, army[.magpie], from: 260, every: 2, side: (plan.side + 8) % 16, width: w)
         waiting.sort { ($0.step, $0.troop.number) < ($1.step, $1.troop.number) }
@@ -132,7 +145,7 @@ public extension Captain {
             var s = Campaign.setup(v, f, mix: m)
             if m >= Force.mixes.count {
                 let t = Troop.allCases[m - Force.mixes.count]
-                if t.yard > f.yard || t == .herb || t == .ram { continue }
+                if !f.knows(t) || t == .herb || t == .ram { continue }
                 s.army = Army([t: f.room / t.room])
             }
             for d in 0..<16 {

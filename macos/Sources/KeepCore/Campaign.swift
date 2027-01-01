@@ -25,7 +25,7 @@ public enum Land: String, Codable, CaseIterable, Sendable {
 /// sets a building with its upper corner on x y. In front of any of them: `x` or `y` sets a second one mirrored left to right or top to
 /// bottom, `2` turned round the middle, `4` all four. A number after the letter is its level, otherwise that of the village.
 enum Drawing {
-    static let kinds: [Character: Kind] = ["K": .keep, "q": .quarry, "h": .hive, "S": .stoneyard, "C": .cellar, "G": .green, "D": .drill, "Y": .smithy, "U": .hut, "N": .nest, "T": .thrower, "B": .bramble, "L": .sunglass, "A": .kite]
+    static let kinds: [Character: Kind] = ["K": .keep, "q": .quarry, "h": .hive, "S": .stoneyard, "C": .cellar, "G": .green, "D": .drill, "Y": .smithy, "U": .hut, "N": .nest, "T": .thrower, "B": .bramble, "L": .sunglass, "A": .kite, "I": .works, "M": .gunpost, "R": .rockets, "Z": .shock]
     static func base(_ text: String, level: Int, wall: Int, arms: Int) -> Base {
         var walls = Set<Spot>(), buildings: [Building] = []
         for part in text.split(whereSeparator: { $0 == ";" || $0 == "\n" }) {

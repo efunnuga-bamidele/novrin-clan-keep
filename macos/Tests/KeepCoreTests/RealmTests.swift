@@ -297,9 +297,9 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
                 case 3, 4: let k = Kind.allCases[d.below(15)]; if (try? r.build(k, at: Spot(d.below(32), d.below(32)))) != nil { price(k.price(1)) }
                 case 5, 6: let b = r.base.buildings[d.below(r.base.buildings.count)]; if (try? r.raise(b.id)) != nil { price(b.kind.price(b.level + 1)) }
                 case 7: let b = r.base.buildings[d.below(r.base.buildings.count)]; try? r.move(b.id, to: Spot(d.below(32), d.below(32)))
-                case 8, 9: let t = Troop.allCases[d.below(8)]; if (try? r.train(t)) != nil { dh -= t.price }
-                case 10: let t = Troop.allCases[d.below(8)]; if r.army[t] > 0, r.raid == nil { dh += t.price }; r.dismiss(t)
-                case 11: let t = Troop.allCases[d.below(8)], p = Troop.rankPrice(r.ranks[t.number] + 1); if (try? r.raise(t)) != nil { price(p) } else { let w = r.wallPrice; if (try? r.raiseWalls()) != nil { price(w) } }
+                case 8, 9: let t = Troop.allCases[d.below(Troop.allCases.count)]; if (try? r.train(t)) != nil { dh -= t.price }
+                case 10: let t = Troop.allCases[d.below(Troop.allCases.count)]; if r.army[t] > 0, r.raid == nil { dh += t.price }; r.dismiss(t)
+                case 11: let t = Troop.allCases[d.below(Troop.allCases.count)], p = Troop.rankPrice(r.ranks[t.number] + 1); if (try? r.raise(t)) != nil { price(p) } else { let w = r.wallPrice; if (try? r.raiseWalls()) != nil { price(w) } }
                 case 12: if let w = r.base.walls.min(), d.below(2) == 0 { r.removeWall(w); ds += 5 } else if d.below(3) == 0 { r.finishJobs() }
                 default:
                     guard r.army.canFight else { break }
@@ -357,8 +357,8 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         #expect(read("\"kind\":\"keep\"", "\"kind\":\"hut\"") == false)
         #expect(read("\"walls\":[]", "\"walls\":[500,-3]") == false)
         #expect(read("\"walls\":[]", "\"walls\":[\(16 * 32 + 16)]") == false)
-        #expect(read("\"ranks\":[1,1,1,1,1,1,1,1]", "\"ranks\":[1,1]") == false)
-        #expect(read("\"ranks\":[1,1,1,1,1,1,1,1]", "\"ranks\":[9,1,1,1,1,1,1,1]") == false)
+        #expect(read("\"ranks\":[1,1,1,1,1,1,1,1,1,1,1,1]", "\"ranks\":[1,1]") == false)
+        #expect(read("\"ranks\":[1,1,1,1,1,1,1,1,1,1,1,1]", "\"ranks\":[9,1,1,1,1,1,1,1,1,1,1,1]") == false)
         #expect(read("\"army\":{\"helps\":[0,0,0],\"troops\":[0,", "\"army\":{\"helps\":[0,0,0],\"troops\":[400,") == false)
         #expect(read("\"army\":{\"helps\":[0,0,0]", "\"army\":{\"helps\":[]") == false)
     }

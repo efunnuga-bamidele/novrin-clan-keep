@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New defences: Machine Gun, Rocket Battery and Shock Tower. New troops from the Iron Works: Gunner, Robot, Drone and Tank. Raiders and villages without end use them too. Villages saved by older versions keep everything.
+- The Kite Lance no longer stands idle when raiders bring no flyers: it shoots at flyers first, and at walkers with a quarter of the harm when no flyer is in reach. Battles fought before cannot be shown any more, and a raid that is going on is called off; its troops come home.
 - Troops carry their weapons and marks again, and a blow can be seen.
 - The field map no longer takes clicks meant for buildings beneath it. In a small window it makes room.
 - Tents are of cloth again, not of roof tiles.
