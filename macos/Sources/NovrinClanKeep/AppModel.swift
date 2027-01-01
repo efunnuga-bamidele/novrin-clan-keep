@@ -498,7 +498,9 @@ typealias Settings = KeepCore.Settings
         refresh()
         takeKeys()
     }
-    func pause() { guard let f = shownBattle, f.isBegun, !f.isDone else { return }; f.isPaused.toggle(); if f.isPaused { noteRaid(); save() }; refresh() }
+    /// Not while a question waits: the battle would run behind the card.
+    var canPause: Bool { question == nil && shownBattle.map { $0.isBegun && !$0.isDone } == true }
+    func pause() { guard canPause, let f = shownBattle else { return }; f.isPaused.toggle(); if f.isPaused { noteRaid(); save() }; refresh() }
     func callHome(isSure: Bool = false) {
         guard let f = shownBattle, !f.isDone else { return }
         if !f.isBegun { close(); return }

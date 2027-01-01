@@ -39,7 +39,7 @@ struct FightPage: View {
             }
             Picker("Speed", selection: Bindable(fight).speed) { ForEach([1, 2, 4], id: \.self) { Text("\($0)×").tag($0) } }.pickerStyle(.segmented).labelsHidden().frame(width: 118).accessibilityLabel("Speed")
                 .onChange(of: fight.speed) { if isReplay { model.settings.speed = fight.speed } }
-            ToolButton(title: fight.isPaused ? "Go on" : "Pause", icon: fight.isPaused ? "play.fill" : "pause.fill", help: "Pause or go on (Space)") { model.pause() }.disabled(!fight.isBegun || fight.isDone)
+            ToolButton(title: fight.isPaused ? "Go on" : "Pause", icon: fight.isPaused ? "play.fill" : "pause.fill", help: "Pause or go on (Space)") { model.pause() }.disabled(!model.canPause)
             ToolButton(title: isReplay || !fight.isBegun ? "Leave" : fight.kind == .defence ? "Skip to the end" : "Call home", icon: isReplay || !fight.isBegun ? "arrow.left" : fight.kind == .defence ? "forward.end.fill" : "flag.fill", help: fight.isBegun && fight.isLive ? "End the battle. Everybody still standing comes home" : "Back") { model.callHome() }.disabled(fight.isDone || model.question != nil)
         }
         .frame(height: 40).padding(.leading, 6)

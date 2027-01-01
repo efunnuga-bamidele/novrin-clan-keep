@@ -133,7 +133,7 @@ import SwiftUI
             case .speed: return f != nil && f?.isDone == false
             case .lesson: return !model.isRaidOn && model.plan == nil && f == nil && !model.areRaidersNear
             case .practise, .raiders: return isHome && !model.isRaidOn
-            case .pause: item.title = f?.isPaused == true ? "Go On" : "Pause"; return f?.isBegun == true && f?.isDone == false && model.question == nil
+            case .pause: item.title = f?.isPaused == true ? "Go On" : "Pause"; return model.canPause
             case .home: return f != nil && f?.isDone == false && model.question == nil
             case .larger, .smaller, .fit: return model.page == .village || f != nil
             case nil: return false

@@ -11,6 +11,14 @@ import Testing
 }
 
 @MainActor @Suite struct ModelTests {
+    /// A new village with room in its stores, some seconds into its first raid. All orders are given by then.
+    private static func raid(_ p: Place) -> AppModel {
+        let m = p.model()
+        for _ in 0..<10 { m.train(.spear) }
+        m.scout(.village(1))
+        Demo.lead(m, side: 4, seconds: 4)
+        return m
+    }
     /// Where the mouse points and where things are drawn are the same place, at every size of the view.
     @Test func theMouseFindsTheGroundItPointsAt() {
         let f = FieldView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
@@ -42,6 +50,20 @@ import Testing
         let after = m.realm
         m = p.model()
         #expect(m.realm.stars == after.stars && m.realm.army == after.army && m.realm.raid == nil && m.fight == nil)
+    }
+    /// While "Call everybody home?" is up, no way to pause or go on may run the battle behind the card.
+    @Test func theBattleWaitsForTheAnswerWhetherToCallHome() {
+        let p = Place(), m = Self.raid(p)
+        m.callHome()
+        let print = m.fight!.battle.print
+        #expect(m.question == .callHome && m.fight!.isPaused && !m.canPause)
+        m.pause(); Demo.run(m, seconds: 3)
+        #expect(m.question == .callHome && m.fight!.isPaused && m.fight!.battle.print == print)
+        // "Go on fighting"
+        m.question = nil
+        #expect(m.canPause)
+        m.pause(); Demo.run(m, seconds: 1)
+        #expect(!m.fight!.isPaused && m.fight!.battle.print != print)
     }
     /// A building may be ready while the player still plans. The plan stays good.
     @Test func aPlanOutlivesTheEndOfARaise() {
