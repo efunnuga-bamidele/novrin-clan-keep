@@ -22,7 +22,7 @@ enum Economy {
     private struct Step { let roof: Mat, trim: Mat, stone: Mat, post: Mat, band: Mat, tip: Mat }
     private static let kits = [Step(roof: thatch, trim: Kit.oak, stone: Kit.dark, post: Kit.wood, band: Kit.rope, tip: Kit.oak), Step(roof: shingle, trim: Kit.pale, stone: Kit.stone, post: Kit.wood, band: Kit.iron, tip: Kit.pale),
                                Step(roof: copper, trim: rib, stone: Kit.stone, post: Kit.wood, band: copper, tip: Kit.gold), Step(roof: blue, trim: deep, stone: cream, post: Kit.oak, band: Kit.gold, tip: Kit.gold)]
-    private static let lawn = Mat(color: rgb(0x8DB748), stuff: .leaf), hole = Kit.tone(Kit.oak, 0.3)
+    private static let lawn = Mat(color: rgb(0x8DB748), stuff: .leaf, isGreen: true), hole = Kit.tone(Kit.oak, 0.3)
 
     /// x runs to the right of the picture, y to who looks at it.
     private static func front(_ m: Model, _ p: V, _ work: () -> Void) { m.put(p, z: -45, work) }
@@ -59,7 +59,7 @@ enum Economy {
         for i in 0..<rows { let f = Float(i) / Float(rows), q = r * (1 - f), q2 = r * max(0.02, 1 - f - 1.5 / Float(rows)), n = max(7, Int(q * 2 * .pi / 0.085)); for k in 0..<n { let a = (Float(k) + m.luck.any(-0.2, 0.2)) * 2 * .pi / Float(n), d = V(cos(a), sin(a), 0), low = m.luck.any(-0.02, 0.035); m.rod(c + d * (q + 0.02) + V(0, 0, f * high + low), c + d * q2 + V(0, 0, min(high, (f + 1.5 / Float(rows)) * high) + 0.02), 0.046, 0.03, Kit.tone(mat, m.luck.any(0.78, 1.16))) } }
         m.ball(c + V(0, 0, high), V(0.08, 0.08, 0.07), Kit.tone(mat, 0.9)); m.ring(c + V(0, 0, high * 0.9), 0.07 + r * 0.06, 0.02, Kit.rope)
     }
-    private static func bloom(_ m: Model, _ p: V, _ color: V, _ s: Float = 1) { m.rod(p, p + V(0, 0, 0.14 * s), 0.014, nil, Kit.grass); m.ball(p + V(0, 0, 0.15 * s), V(0.05, 0.05, 0.035) * s, Mat(color: color, stuff: .leaf)); m.ball(p + V(0.012, 0.012, 0.175 * s), 0.02 * s, Kit.gold) }
+    private static func bloom(_ m: Model, _ p: V, _ color: V, _ s: Float = 1) { m.rod(p, p + V(0, 0, 0.14 * s), 0.014, nil, Kit.blade); m.ball(p + V(0, 0, 0.15 * s), V(0.05, 0.05, 0.035) * s, Mat(color: color, stuff: .leaf)); m.ball(p + V(0.012, 0.012, 0.175 * s), 0.02 * s, Kit.gold) }
     private static let petals = [rgb(0xF6F0E2), rgb(0xE86A8C), rgb(0xA676D8), rgb(0xFFC93A)]
 
     // MARK: Stone and honey
@@ -322,7 +322,7 @@ enum Economy {
         let m = Model(), k = kits[t], c = V(1.3, 1.3, 0), y: Float = 1.02, w: Float = 0.84, high: Float = [1.42, 1.46, 1.5, 1.54][t], r: Float = 0.5, mid: Float = 0.56, frame = [Kit.oak, Kit.pale, copper, Kit.gold][t]
         Kit.yard(m, 3, lawn)
         m.put(V(2.25, 2.25, 0.05), z: -45) { m.ball(.zero, V(0.62, 0.78, 0.035), Kit.earth, rough: 0.02) }
-        let turf = Mat(color: [rgb(0x86B03E), rgb(0x7FB53C), rgb(0x78B542), rgb(0x6FB548)][t], stuff: .leaf)
+        let turf = Mat(color: [rgb(0x86B03E), rgb(0x7FB53C), rgb(0x78B542), rgb(0x6FB548)][t], stuff: .leaf, isGreen: true)
         m.melt(0.22, rough: 0.03) { m.ball(c, V(1.2, 1.2, 1.28), turf); m.ball(c + V(-0.45, 0.5, 0), V(0.72, 0.72, 0.85), turf); m.ball(c + V(0.5, -0.45, 0), V(0.72, 0.72, 0.9), turf); front(m, c) { m.ball(V(0, 0.4, 0), V(0.84, 0.36, 1.4), turf) } }
         // Grass and flowers on it
         for i in 0..<46 { let a = m.luck.any(0, 6.28), q = m.luck.any(0.1, 0.9), d = V(cos(a) * q, sin(a) * q, 0) * 1.2, z = 1.28 * (1 - q * q).squareRoot(), p = c + d + V(0, 0, z); if d.x + d.y > 0.4 { continue }; if i % 4 == 0 { bloom(m, p - V(0, 0, 0.02), petals[i / 4 % 4], 1.1) } else { Kit.tuft(m, p - V(0, 0, 0.03)) } }

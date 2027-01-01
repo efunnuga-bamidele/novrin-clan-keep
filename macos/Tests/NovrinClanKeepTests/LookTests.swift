@@ -53,16 +53,31 @@ import Testing
         let column = (-8..<8).compactMap { n in spot(p, m.x, m.y + 14 - Double(n) / 2).map { a[$0][0] } }
         #expect(zip(column, column.dropFirst()).count { abs($0 - $1) > 12 } <= 2, "\(column)")
     }
-    /// The ground under a camp or a cellar is that of its land.
-    @Test(arguments: [Kind.green, .cellar], [Land.fells, .moor, .shore, .cliffs]) func campsBringNoMeadowAlong(_ k: Kind, _ land: Land) {
-        let p = BuildingArt.picture(k, level: 1, land: land, scale: 2, isNight: false), a = pixels(p.image)
-        // The front corner is bare ground
-        let m = Iso.point(2.8, 2.8), c = spot(p, m.x, m.y).map { a[$0] } ?? [], f = GroundArt.look(land).field
-        func far(_ r: RGB) -> Double {
-            let d: [Double] = zip(c, [r.x, r.y, r.z]).map { abs(Double($0) / 255 - $1) }
-            return d.reduce(0, +)
+    /// What a building brings along belongs to its land: along the front edges of its plot, and all over a camp and a cellar, nothing keeps the green of the meadow.
+    @Test(arguments: Kind.buildings) func campsBringNoMeadowAlong(_ k: Kind) throws {
+        let n = Double(k.size)
+        func green(_ p: NovrinClanKeep.Picture, on field: RGB) throws -> Int {
+            let w = p.image.width, h = p.image.height, row = p.image.bytesPerRow, d = try #require(p.image.dataProvider?.data) as Data
+            return d.withUnsafeBytes { (px: UnsafeRawBufferPointer) in
+                var all = 0
+                for y in 0..<h { for x in 0..<w {
+                    let q = CGPoint(x: (Double(x) + 0.5) / 2 - p.anchor.x * p.size.width, y: (Double(h - y) - 0.5) / 2 - p.anchor.y * p.size.height), e = Iso.ground(q), i = y * row + x * 4
+                    guard k == .green || k == .cellar || (q.y < -n * Iso.quarter && max(e.x, e.y) > n - 0.22) else { continue }
+                    // As it is seen: what is see-through shows the land
+                    let gone = Double(255 - px[i + 3]), r = Double(px[i]) + field.x * gone, g = Double(px[i + 1]) + field.y * gone, b = Double(px[i + 2]) + field.z * gone
+                    if g > 60, g - b > g * 0.5, g - r > g * 0.15 { all += 1 }
+                } }
+                return all
+            }
         }
-        #expect(c.count == 4 && c[3] == 255 && far(f * 0.92) < 0.2, "\(c)")
+        for level in [1, 3, 5, 8] {
+            let meadow = try green(BuildingArt.picture(k, level: level, scale: 2, isNight: false), on: RGB(1, 1, 1))
+            #expect(meadow > 30, "\(k) \(level): \(meadow)")
+            for land in Land.allCases where land != .vale {
+                let there = try green(BuildingArt.picture(k, level: level, land: land, scale: 2, isNight: false), on: GroundArt.look(land).field)
+                #expect(there * 20 <= meadow, "\(k) \(level), \(land): \(there) of \(meadow)")
+            }
+        }
     }
 
     // MARK: Paths

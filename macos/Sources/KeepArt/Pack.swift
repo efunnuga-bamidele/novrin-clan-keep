@@ -28,7 +28,7 @@ struct Pack {
             let i = (y * w + x) * 4; g[i + 3] = max(g[i], g[i + 1], g[i + 2]) } }
         if let c = Self.cut(name, size, g, w, h, s.ax / k, s.ay / k, seen: { g[$0] > 3 }) { glows.append(c) }
     }
-    private static func lay(_ cuts: [Cut], first: Int, _ name: String, _ folder: URL) throws -> ([String], [String: ArtIndex.Sprite]) {
+    private static func lay(_ cuts: [Cut], first: Int, _ name: String, _ folder: URL, type: UTType = .heic) throws -> ([String], [String: ArtIndex.Sprite]) {
         var sheets: [[UInt8]] = [], tall: [Int] = [], out: [String: ArtIndex.Sprite] = [:], x = 0, y = 0, row = 0
         for c in cuts.sorted(by: { $0.h == $1.h ? $0.name < $1.name : $0.h > $1.h }) {
             if x + c.w > side { x = 0; y += row + 2; row = 0 }
@@ -39,8 +39,8 @@ struct Pack {
         }
         var names: [String] = []
         for (i, px) in sheets.enumerated() {
-            let file = "\(name)\(i).heic", image = image(px, side, tall[i])
-            let to = CGImageDestinationCreateWithURL(folder.appendingPathComponent(file) as CFURL, UTType.heic.identifier as CFString, 1, nil)!
+            let file = "\(name)\(i).\(type.preferredFilenameExtension!)", image = image(px, side, tall[i])
+            let to = CGImageDestinationCreateWithURL(folder.appendingPathComponent(file) as CFURL, type.identifier as CFString, 1, nil)!
             // People are many and small: a little less is not seen
             CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: name.hasPrefix("troops") ? 0.84 : 0.9] as CFDictionary)
             guard CGImageDestinationFinalize(to) else { throw CocoaError(.fileWriteUnknown) }
@@ -58,6 +58,23 @@ struct Pack {
         guard !cuts.isEmpty else { if files.fileExists(atPath: list.path) { try files.removeItem(at: list) }; return }
         e.outputFormatting = [.sortedKeys, .prettyPrinted]
         try e.encode(ArtIndex(scale: Light.scale, sheets: a.0 + b.0, sprites: a.1, glows: b.1)).write(to: list)
+    }
+    /// Renders what other lands change in the pictures of a set, and adds it to its list. The pictures themselves stay as they are.
+    static func turf(_ set: String, _ all: [Look], to folder: URL) throws {
+        let list = folder.appendingPathComponent("\(set).json"), files = FileManager.default
+        guard let d = try? Data(contentsOf: list) else { return }
+        var index = try JSONDecoder().decode(ArtIndex.self, from: d), cuts: [Cut] = [], n = 0
+        // The other clan's cloth changes no ground
+        for one in all where !one.name.hasSuffix(".foe") && index.sprites[one.name] != nil {
+            if let s = Light.turf(one.model(), one.box), let c = cut(one.name, one.size, s.color, s.w, s.h, s.ax, s.ay, seen: { s.color[$0] > 5 || s.color[$0 + 1] > 5 || s.color[$0 + 2] > 5 }) { cuts.append(c) }
+        }
+        index.sheets.removeAll { $0.hasPrefix("\(set)-turf") }
+        while case let old = folder.appendingPathComponent("\(set)-turf\(n).png"), files.fileExists(atPath: old.path) { try files.removeItem(at: old); n += 1 }
+        // Without loss: soft colours would spread the marks over their edges
+        let (names, turfs) = try lay(cuts, first: index.sheets.count, "\(set)-turf", folder, type: .png), e = JSONEncoder()
+        index.sheets += names; index.turfs = turfs.isEmpty ? nil : turfs
+        e.outputFormatting = [.sortedKeys, .prettyPrinted]
+        try e.encode(index).write(to: list)
     }
     /// A single picture to look at.
     static func save(_ s: Shot, to file: URL) throws {

@@ -53,12 +53,52 @@ enum Art {
     static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(t.rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
     private static func named(_ n: String, _ isFoe: Bool) -> String? { (isFoe ? [n + ".foe", n] : [n]).first { home[$0] != nil } }
 
+    /// The picture in another land: its grass takes the colour of the field there, and its plot ends softly, so that the land shows.
+    private static func settled(_ image: CGImage, _ s: ArtIndex.Sprite, _ marks: CGImage, _ t: ArtIndex.Sprite, _ land: Land, _ scale: Double) -> CGImage? {
+        func canvas() -> CGContext? { CGContext(data: nil, width: s.w, height: s.h, bitsPerComponent: 8, bytesPerRow: s.w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) }
+        guard let to = canvas(), let of = canvas(), let c = to.data?.assumingMemoryBound(to: UInt8.self), let m = of.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        to.draw(image, in: CGRect(x: 0, y: 0, width: s.w, height: s.h))
+        of.interpolationQuality = .none
+        of.draw(marks, in: CGRect(x: s.ax - t.ax, y: s.ay - t.ay, width: t.w, height: t.h))
+        func light(_ i: Int) -> Double { (Double(c[i]) * 0.3 + Double(c[i + 1]) * 0.6 + Double(c[i + 2]) * 0.1) / 255 }
+        /// How bright a surface is in the sun: most of it is no brighter.
+        func sunny(_ isIt: (Int) -> Bool) -> Double {
+            var steps = [Int](repeating: 0, count: 256), n = 0, sum = 0
+            for i in stride(from: 0, to: s.w * s.h * 4, by: 4) where c[i + 3] > 250 && isIt(i) { steps[min(255, Int(light(i) * 255))] += 1; n += 1 }
+            guard n > 200 else { return 0.62 }
+            return Double(steps.firstIndex { sum += $0; return sum * 10 >= n * 7 } ?? 158) / 255
+        }
+        let grass = sunny { m[$0] > 230 }, soil = sunny { m[$0 + 1] > 230 && m[$0] < 25 }, field = GroundArt.turf(land), side = Double(s.size)
+        for y in 0..<s.h { for x in 0..<s.w {
+            let i = (y * s.w + x) * 4, green = Double(m[i]) / 255, plot = Double(m[i + 1]) / 255, dark = m[i + 2] > 5 ? Double(m[i + 2]) / 255 : 0
+            guard green > 0 || plot > 0 || dark > 0, c[i + 3] > 0 else { continue }
+            var a = Double(c[i + 3]) / 255, k = SIMD3(Double(c[i]), Double(c[i + 1]), Double(c[i + 2])) / 255
+            let shine = light(i) / a / (green > 0.5 ? grass : soil)
+            if green > 0 { k += (field * min(1.22, shine) - k / a) * green * a }
+            if plot > 0 {
+                // The plot is a little higher than the field
+                let g = Iso.ground(CGPoint(x: (Double(x) + 0.5 - Double(s.ax)) / scale, y: (Double(s.h - y) - 0.5 - Double(s.ay)) / scale - 2)), f = min(1, max(0, (min(g.x, g.y, side - g.x, side - g.y) - 0.08) / 0.36)), gone = (1 - f * f * (3 - 2 * f)) * plot
+                // What is taken away leaves the shadow that lay on it
+                let shade = gone * 0.7 * max(0, 1 - shine)
+                k = k * (1 - gone) + night * shade; a = a * (1 - gone) + shade
+            }
+            if dark > 0 { a = max(0, a - dark); k -= night * dark }
+            a = min(1, a)
+            for j in 0..<3 { c[i + j] = UInt8(min(a, max(0, k[j])) * 255 + 0.5) }
+            c[i + 3] = UInt8(a * 255 + 0.5)
+        } }
+        return to.makeImage()
+    }
+    /// The colour of shadows in the rendered pictures.
+    private static let night = SIMD3(0.05, 0.085, 0.16)
+
     /// As sharp as asked for; in the evening darker and bluer, with the light of its lamps laid over it.
-    static func picture(_ name: String, scale: Double, isNight: Bool) -> Picture? {
+    static func picture(_ name: String, land: Land = .vale, scale: Double, isNight: Bool) -> Picture? {
         guard let set = home[name], let s = set.index.sprites[name] else { return nil }
         func rect(_ s: ArtIndex.Sprite, _ share: Double) -> CGRect { let k = share / Double(set.index.scale); return CGRect(x: -Double(s.ax) * k, y: -Double(s.ay) * k, width: Double(s.w) * k, height: Double(s.h) * k) }
         func part(_ s: ArtIndex.Sprite) -> CGImage? { set.sheets[s.sheet].open()?.cropping(to: CGRect(x: s.x, y: s.y, width: s.w, height: s.h)) }
-        guard let image = part(s) else { return nil }
+        guard var image = part(s) else { return nil }
+        if land != .vale, let t = set.index.turfs?[name] ?? set.index.turfs?[name.replacingOccurrences(of: ".foe", with: "")], let marks = part(t) { image = settled(image, s, marks, t, land, Double(set.index.scale)) ?? image }
         let box = rect(s, 1), glow = isNight ? set.index.glows[name] : nil
         return Picture.draw(glow.map { box.union(rect($0, 3)) } ?? box, scale: scale, isNight: isNight) { g in
             g.c.interpolationQuality = .high

@@ -16,7 +16,7 @@ enum BuildingArt {
         return CGRect(x: -n * 32 - 8, y: -n * 32 - 10, width: n * 64 + 28, height: n * 32 + 10 + up)
     }
     static func picture(_ kind: Kind, level: Int, isFoe: Bool = false, land: Land = .vale, scale: Double, isNight: Bool) -> Picture {
-        if let n = Art.building(kind, level: level, isFoe: isFoe), let p = Art.picture(n, scale: scale, isNight: isNight) { return p }
+        if let n = Art.building(kind, level: level, isFoe: isFoe), let p = Art.picture(n, land: land, scale: scale, isNight: isNight) { return p }
         return Picture.draw(box(kind), scale: scale, isNight: isNight) { draw($0, kind, level, isFoe ? foe : clan, land) }
     }
 

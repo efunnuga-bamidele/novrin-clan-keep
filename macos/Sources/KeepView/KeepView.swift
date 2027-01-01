@@ -30,5 +30,7 @@ public struct ArtIndex: Codable, Equatable, Sendable {
     public var sprites: [String: Sprite]
     /// The light of lamps and windows in the evening, by the same names.
     public var glows: [String: Sprite]
+    /// What other lands change in a picture: red is grass, green the plot, blue the shadow that only the plot throws.
+    public var turfs: [String: Sprite]?
     public init(scale: Int, sheets: [String], sprites: [String: Sprite], glows: [String: Sprite]) { self.scale = scale; self.sheets = sheets; self.sprites = sprites; self.glows = glows }
 }

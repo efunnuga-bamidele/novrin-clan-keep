@@ -2,6 +2,7 @@ import Foundation
 import KeepView
 
 // KeepArt [sets]: renders these sets (see `ArtIndex.sets`), or all, into the app's sources. Run it in macos/
+// KeepArt --turf <sets>: renders only what other lands change in the pictures of these sets
 // KeepArt --look <folder> <names>: renders what begins with one of the names into single files to look at
 let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "modern": Modern.all, "troops": Troops.all, "lands": Lands.all, "things": Things.all, "effects": Effects.all]
 func render(_ one: Look) -> Shot {
@@ -20,10 +21,14 @@ if args.first == "--look" {
 } else {
     let folder = URL(fileURLWithPath: "Sources/NovrinClanKeep/Art")
     guard FileManager.default.fileExists(atPath: folder.path) else { stop("There is no \(folder.path). Run this in macos/") }
+    let isTurf = args.first == "--turf", args = isTurf ? Array(args.dropFirst()) : args
     if let n = args.first(where: { sets[$0] == nil }) { stop("There is no set \(n), only: \(ArtIndex.sets.joined(separator: ", "))") }
     for set in args.isEmpty ? ArtIndex.sets : args {
-        var pack = Pack()
-        for one in sets[set]! { pack.add(one.name, size: one.size, render(one)) }
-        try pack.write(set, to: folder)
+        if !isTurf {
+            var pack = Pack()
+            for one in sets[set]! { pack.add(one.name, size: one.size, render(one)) }
+            try pack.write(set, to: folder)
+        }
+        try Pack.turf(set, sets[set]!, to: folder)
     }
 }

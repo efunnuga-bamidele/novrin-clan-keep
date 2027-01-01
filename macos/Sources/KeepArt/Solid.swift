@@ -25,7 +25,8 @@ struct Luck {
 }
 
 enum Stuff: Int32 { case plain, stone, wood, cloth, straw, leaf, metal, skin, glow, earth, plaid, fur, gloss }
-struct Mat { var color: V, stuff: Stuff = .plain, shine: Float = 0.12 }
+/// `isGreen`: grass, which takes the colour of each land. `isGround`: the plot, which ends softly in other lands.
+struct Mat { var color: V, stuff: Stuff = .plain, shine: Float = 0.12, isGreen = false, isGround = false }
 
 enum Shape: Int32 { case box, ball, rod, lathe, slab, ring }
 struct Part {

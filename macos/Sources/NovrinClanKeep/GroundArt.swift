@@ -14,6 +14,8 @@ enum GroundArt {
         case .fells: Look(ground: rgb(0xE6ECF2), spot: rgb(0xD6E0EA), field: rgb(0xDCE4DC), around: rgb(0xB7C8D8), wave: rgb(0xC8D6E3), big: [.fir, .fir, .snowRock, .fir], small: [.tuft, .snowRock], isWater: false)
         }
     }
+    /// Grass that a building brings along, in the middle of the field's two colours.
+    static func turf(_ l: Land) -> RGB { LandGround.paints[l].map { (rgb($0.field.0) + rgb($0.field.1)) * 0.5 } ?? look(l).field }
     static let box = CGRect(x: -1500, y: -1420, width: 3000, height: 1820)
 
     static func ground(_ l: Land, scale: Double, isNight: Bool) -> Picture {
