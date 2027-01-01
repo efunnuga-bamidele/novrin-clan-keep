@@ -56,6 +56,30 @@ struct ArtTests {
         }
         #expect(layouts.count == Land.allCases.count)
     }
+    /// Rubble stays on its squares and has no meadow colour, so that it can lie in every land.
+    @Test func rubbleFitsEveryLand() throws {
+        for size in Set(Kind.buildings.map(\.size)) {
+            let p = try #require(Art.picture("rubble\(size)", scale: 3, isNight: false), "\(size)"), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
+            var solid = 0, outside = 0, green = 0
+            for y in 0..<h { for x in 0..<w {
+                let i = y * p.image.bytesPerRow + x * 4
+                guard px[i + 3] > 240 else { continue }
+                let g = Iso.ground(CGPoint(x: (Double(x) + 0.5 - p.anchor.x * Double(w)) / 3, y: (Double(h - 1 - y) + 0.5 - p.anchor.y * Double(h)) / 3))
+                solid += 1
+                if max(g.x, g.y) > Double(size) + 0.06 { outside += 1 }
+                if Int(px[i + 1]) > max(Int(px[i]), Int(px[i + 2])) + 12 { green += 1 }
+            } }
+            #expect(solid > size * size * 2000 && outside == 0 && green == 0, "\(size): \(solid) \(outside) \(green)")
+        }
+    }
+    /// What flies lies round its middle, so that it turns on the spot.
+    @Test func allThatFliesIsRendered() throws {
+        for k in [Battle.Shot.Kind.arrow, .boulder, .lance, .stone, .storm, .bullet, .rocket, .spark, .shell] {
+            let p = try #require(Art.picture("shot.\(k)", scale: 1, isNight: false), "\(k)")
+            #expect(abs(p.anchor.x - 0.5) < 0.25 && abs(p.anchor.y - 0.5) < 0.1, "\(k) \(p.anchor)")
+        }
+    }
+    @Test func helpsAreRendered() { for h in Help.allCases { #expect(Art.picture("help.\(h)", scale: 1, isNight: false) != nil, "\(h)") } }
     /// One set can be rendered anew without a change to another: no file and no name belongs to two.
     @Test func setsAreIndependent() throws {
         let all = Art.indexes, names = all.values.flatMap(\.sprites.keys), sheets = all.values.flatMap(\.sheets)

@@ -247,6 +247,7 @@ enum BuildingArt {
 
     /// What is left until everybody rebuilds it.
     static func rubble(_ size: Int, scale: Double, isNight: Bool) -> Picture {
+        if let p = Art.picture("rubble\(size)", scale: scale, isNight: isNight) { return p }
         let n = Double(size)
         return Picture.draw(CGRect(x: -n * 32 - 4, y: -n * 32 - 4, width: n * 64 + 8, height: n * 32 + 24), scale: scale, isNight: isNight) { g in
             g.plate(0.15, 0.15, n - 0.3, n - 0.3, rgb(0x5E5346), 0.6)
