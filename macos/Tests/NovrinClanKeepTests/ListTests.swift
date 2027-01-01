@@ -64,4 +64,23 @@ import Testing
         key(.arrow(-1, 0)); key(.arrow(0, -1)); key(.arrow(1, 0)); key(.arrow(0, 1))
         #expect(m.row == 14)
     }
+    /// A card of the Smithy is open exactly when the rules are, and names what is missing.
+    @Test(arguments: [2, 5, 8]) func aSmithyCardSaysWhatIsMissing(_ level: Int) {
+        let r = Demo.realm(level, isFull: false, hasWorks: true)
+        for t in Troop.allCases {
+            let s = RankState.of(t, r), why = r.whyNotRaise(t)
+            #expect((s == .ready) == (why == nil) && s.isLocked == !r.knows(t) && (s == .finished) == (why == .top), "\(t)")
+            if case .small(let n) = s { #expect(s.tag == "Smithy level \(n)" && r.level(.smithy) < n, "\(t)") }
+        }
+    }
+    @Test func theSmithyRaisesTheChosenCard() {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-list-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false); m.hidesWelcome = true; m.set(Demo.forge())
+        m.panel = .smithy
+        for _ in 0..<3 { _ = m.field.onKey?(.arrow(1, 0)) }
+        #expect(RankState.of(.magpie, m.realm) == .ready)
+        _ = m.field.onKey?(.enter)
+        #expect(RankState.of(.magpie, m.realm) == .atWork && RankState.of(.spear, m.realm) == .busy)
+    }
 }

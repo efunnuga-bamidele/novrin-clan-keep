@@ -13,11 +13,7 @@ struct VillagePage: View {
             Group { if model.plan != nil { planBar } else { bar } }.frame(height: 72).zIndex(1)
             ZStack {
                 FieldHolder(field: model.field)
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    if model.panel == .smithy { SidePanel(model: model).padding(12).transition(calm ? .opacity : .move(edge: .trailing).combined(with: .opacity)) }
-                }
-                if let p = model.panel, p != .smithy { Group { if p == .build { BuildShelf(model: model) } else { TroopShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
+                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.showsWelcome { welcome }
                 if model.question == .dropPlan { dropPlan }
@@ -208,48 +204,4 @@ struct PickedCard: View {
         }
         .board(20).accessibilityElement(children: .contain)
     }
-}
-
-/// The Smithy, at the right of the field.
-struct SidePanel: View {
-    let model: AppModel
-    private var r: Realm { model.realm }
-    var body: some View {
-        GamePanel(title: "Smithy", close: { model.panel = nil }) {
-            ScrollViewReader { reader in
-                smithy.onChange(of: model.row) { if let r = model.row { reader.scrollTo(r) } }
-            }
-            .padding(.top, 8)
-        }
-        .frame(width: 396).frame(maxHeight: .infinity, alignment: .top)
-    }
-    private var smithy: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(r.troopJob.map { "At work on: \($0.troop.name). Ready in \(Goods.time(max(1, Int($0.job.left.rounded(.up)))))" } ?? "Each rank makes a troop stronger in everything. Your Smithy can go up to rank \(r.topRank).").font(.system(size: 12)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 14)
-            if let j = r.troopJob { ProgressView(value: j.job.part).tint(Tone.warning).padding(.horizontal, 14) }
-            SteadyScroll(margin: 14) { _ in
-                VStack(spacing: 8) {
-                    ForEach(Troop.allCases, id: \.self) { t in
-                        let n = r.ranks[t.number], why = r.whyNotRaise(t)
-                        HStack(spacing: 10) {
-                            Thumb(image: Thumbs.troop(t)).frame(width: 44, height: 48).saturation(r.knows(t) ? 1 : 0)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("\(t.name), rank \(n)").font(.system(size: 14, weight: .semibold))
-                                Text(n < Rules.top ? "Strength \(t.health(n)) → \(t.health(n + 1)), \(t == .herb ? "healing" : "harm") \(t.harm(n)) → \(t.harm(n + 1))" : "The highest rank").font(.system(size: 11)).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
-                                if let why, why != .top { Text(why.text).font(.system(size: 11)).foregroundStyle(Tone.warning).fixedSize(horizontal: false, vertical: true) } else if why == nil { Troop.rankPrice(n + 1).view(r, hasTimes: model.settings.hasTimes, size: 12) }
-                            }
-                            Spacer(minLength: 0)
-                            Button("Better") { model.raise(t) }.buttonStyle(.chip).disabled(why != nil).accessibilityLabel("Make \(t.name) better")
-                        }
-                        .padding(8).background(.white.opacity(0.07), in: .rect(cornerRadius: 12)).modifier(Row(number: t.number, now: model.row))
-                    }
-                }
-            }
-        }
-    }
-}
-/// A row of a list, with a frame when the keys have chosen it.
-private struct Row: ViewModifier {
-    let number: Int, now: Int?
-    func body(content: Content) -> some View { content.overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: now == number ? 2.5 : 0)).id(number) }
 }
