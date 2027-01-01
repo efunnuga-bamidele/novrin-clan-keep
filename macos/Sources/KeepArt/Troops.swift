@@ -16,6 +16,8 @@ struct Pose {
     var aim = V(0, 0, 1), cover = V(0.6, 0.7, 0.1)
     /// How far hair and cloth swing back.
     var sway: Float = 0
+    /// 1 right at the blow: the stone is gone, the lantern shines.
+    var hit: Float = 0
 }
 
 /// The measures of a body. Places of the chest are measured from the hips.
@@ -91,16 +93,24 @@ final class Figure {
             }
         }
     }
+    /// An arm in a sleeve, with a large hand.
+    func arm(_ i: Int, _ thick: Float, sleeve: Mat, cuff: Mat, skin: Mat, palm: Float = 0.078) {
+        let a = shoulder(i), e = elbow(i), h = hand(i)
+        m.melt(0.03) { m.rod(a, e, thick * 1.1, thick, sleeve); m.rod(e, h, thick * 0.8, thick * 0.85, skin); m.ball(h, palm, skin) }
+        m.rod(mixed(e, h, 0.15), mixed(e, h, 0.6), thick * 1.02, thick * 1.1, cuff)
+    }
     func mixed(_ a: V, _ c: V, _ t: Float) -> V { a + (c - a) * t }
     /// Two open eyes, brows and a smile on a head of this size.
-    func face(_ r: V, _ hair: Mat, skin: Mat, mouth: Bool = true) {
+    func face(_ r: V, _ hair: Mat, skin: Mat, mouth: Bool = true, isCalm: Bool = false) {
         let white = Mat(color: rgb(0xFFFBF2), stuff: .gloss, shine: 0.5), dark = Mat(color: rgb(0x2A1A16), stuff: .gloss, shine: 0.9), blush = Mat(color: skin.color * V(1, 0.78, 0.72), stuff: .skin, shine: 0.3)
         func on(_ y: Float, _ z: Float, _ out: Float) -> V { V(r.x * max(0, 1 - y * y - z * z).squareRoot() + out * r.x, y * r.y, z * r.z) }
         for s in [Float(1), -1] {
             m.ball(on(0.37 * s, 0.08, -0.07), V(0.17, 0.25, 0.32) * r.x, white)
             m.ball(on(0.335 * s, 0.05, 0.045), V(0.09, 0.165, 0.22) * r.x, dark)
             m.ball(on(0.335 * s + 0.06, 0.18, 0.12), 0.05 * r.x, white)
-            m.rod(on(0.17 * s, 0.5, 0.06), on(0.64 * s, 0.43, 0.06), 0.1 * r.x, 0.06 * r.x, hair)
+            // Calm: a lid over the eye and a lower brow
+            if isCalm { m.ball(on(0.37 * s, 0.34, -0.06), V(0.19, 0.27, 0.17) * r.x, skin) }
+            m.rod(on(0.17 * s, isCalm ? 0.4 : 0.5, 0.06), on(0.64 * s, 0.43, 0.06), 0.1 * r.x, 0.06 * r.x, hair)
             m.ball(on(0.62 * s, -0.22, -0.09), V(0.14, 0.18, 0.14) * r.x, blush)
         }
         m.ball(on(0, -0.1, 0.08), V(0.2, 0.19, 0.17) * r.x, blush)
@@ -240,7 +250,7 @@ enum Spearfolk {
         f.head {
             let r = V(0.195, 0.2, 0.19)
             m.melt(0.05) { m.ball(.zero, r, skin); m.ball(V(0.03, 0, -0.09), V(0.14, 0.15, 0.11), skin); for s in [Float(1), -1] { m.ball(V(0, s * 0.2, -0.02), V(0.035, 0.03, 0.045), skin) } }
-            f.face(r, hair, skin: skin)
+            f.face(r, hair, skin: skin, isCalm: true)
             m.melt(0.03, rough: 0.008) { m.ball(V(-0.055, 0, -0.025), V(0.175, 0.212, 0.195), hair) }
             for s in [Float(1), -1] {
                 // A braid at each side
@@ -293,7 +303,7 @@ enum Bullhide {
     }
 
     static func dress(_ f: Figure) {
-        let m = f.m, p = f.p, hide = Mat(color: rgb(0x8A5230), stuff: .fur, shine: 0.1), pale = Mat(color: rgb(0xD9A566), stuff: .fur, shine: 0.1), beard = Mat(color: rgb(0xD9C7AC), stuff: .straw, shine: 0.25), skin = Mat(color: rgb(0xE79B72), stuff: .skin, shine: 0.3), horn = Mat(color: rgb(0xEFD6A2), stuff: .skin, shine: 0.5), gold = Kit.gold, steel = Mat(color: rgb(0x8C9AA8), stuff: .metal, shine: 0.5)
+        let m = f.m, p = f.p, hide = Mat(color: rgb(0x6B3C22), stuff: .fur, shine: 0.1), mane = Mat(color: rgb(0xC58A4C), stuff: .fur, shine: 0.1), pale = Mat(color: rgb(0xD9A566), stuff: .fur, shine: 0.1), beard = Mat(color: rgb(0xD9C7AC), stuff: .straw, shine: 0.25), skin = Mat(color: rgb(0xE79B72), stuff: .skin, shine: 0.3), horn = Mat(color: rgb(0xEFD6A2), stuff: .skin, shine: 0.5), gold = Kit.gold, steel = Mat(color: rgb(0x8C9AA8), stuff: .metal, shine: 0.5)
         f.legs(skin, sock: pale, shoe: Kit.tone(Troops.leather, 0.75))
         f.hips {
             m.melt(0.03) {
@@ -302,19 +312,25 @@ enum Bullhide {
             }
         }
         /// Locks of hair hanging from a round body, row by row.
-        func shag(_ c: V, _ r: V, _ rows: [Float], _ n: Int, _ long: Float, isOpen: Bool = false) {
+        func shag(_ c: V, _ r: V, _ rows: [Float], _ n: Int, _ long: Float, _ mat: Mat, isOpen: Bool = false) {
             for (k, e) in rows.enumerated() { for i in 0..<n {
                 let a = (Float(i) + (k % 2 == 0 ? 0 : 0.5)) / Float(n) * 2 * .pi, d = V(cos(a) * cos(e), sin(a) * cos(e), sin(e)), far = m.luck.any(0.85, 1.2), tint = m.luck.any(0.8, 1.2)
                 if isOpen, d.x > 0.72 { continue }
                 let at = c + d * r
-                m.rod(at - d * 0.03, at + V(d.x * 0.055 - p.sway * 0.5, d.y * 0.055, -long * far), 0.055, 0.012, Kit.tone(hide, tint))
+                m.rod(at - d * 0.03, at + V(d.x * 0.055 - p.sway * 0.5, d.y * 0.055, -long * far), 0.055, 0.012, Kit.tone(mat, tint))
             } }
         }
         f.chest {
             m.melt(0.08) { m.ball(V(0.02, 0, 0.13), V(0.215, 0.235, 0.17), f.clan); m.ball(V(0.01, 0, 0.3), V(0.22, 0.28, 0.19), f.clan) }
             m.melt(0.1, rough: 0.012) { m.ball(V(-0.03, 0, 0.3), V(0.23, 0.31, 0.21), hide); for s in [Float(1), -1] { m.ball(V(0, s * 0.27, 0.38), V(0.17, 0.16, 0.15), hide) } }
-            shag(V(-0.035, 0, 0.3), V(0.235, 0.315, 0.215), [-0.8, -0.4, 0, 0.4, 0.8], 15, 0.12, isOpen: true)
-            for s in [Float(1), -1] { shag(V(0, s * 0.28, 0.38), V(0.17, 0.16, 0.15), [-0.1, 0.45, 0.95], 9, 0.1) }
+            shag(V(-0.035, 0, 0.3), V(0.235, 0.315, 0.215), [-0.8, -0.4, 0, 0.4, 0.8], 15, 0.12, hide, isOpen: true)
+            for s in [Float(1), -1] { shag(V(0, s * 0.28, 0.38), V(0.17, 0.16, 0.15), [-0.1, 0.45, 0.95], 9, 0.1, mane) }
+            // The clan's plaid over the left shoulder, down to the right hip
+            m.melt(0.004) {
+                m.ball(V(-0.02, 0, 0.3), V(0.3, 0.37, 0.275), f.plaid)
+                m.put(V(-0.02, 0.07, 0.32), x: 48) { for s in [Float(1), -1] { m.box(V(0, 0, s * 0.59), V(0.7, 0.9, 0.5), f.plaid, r: 0.01, cut: true) } }
+            }
+            m.ball(V(0.235, 0.1, 0.41), V(0.04, 0.055, 0.055), gold)
             m.lathe(V(0.01, 0, 0.06), [SIMD2(0.2, -0.03), SIMD2(0.24, -0.03), SIMD2(0.24, 0.03), SIMD2(0.2, 0.03)], Kit.tone(Troops.leather, 0.6), r: 0.012)
             m.put(V(0.255, 0, 0.06), y: 90) { m.lathe(.zero, [SIMD2(0, -0.01), SIMD2(0.062, -0.01), SIMD2(0.05, 0.02), SIMD2(0, 0.03)], gold, r: 0.01) }
             for i in 0..<2 {
