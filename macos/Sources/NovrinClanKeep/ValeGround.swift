@@ -120,15 +120,17 @@ enum ValeGround {
     }
 
     static let pathBox = CGRect(x: -1030, y: -1030, width: 2060, height: 1036)
+    /// The rim, the earth and its lighter patches on the paths of each land.
+    private static let trodden: [Land: (UInt32, UInt32, UInt32)] = [.vale: (0x80653A, 0xBF9660, 0xD2AC74), .shore: (0x9C8348, 0xD8BA7C, 0xEAD29C), .moor: (0x54402E, 0x84654A, 0x9E7C5C), .cliffs: (0x96683E, 0xC78C58, 0xDCA974), .fells: (0x7488A6, 0x8C8A94, 0xA5A0A4)]
     /// Trodden earth along `path`, its edges eaten by the grass.
-    static func paths(_ path: CGPath, isNight: Bool) -> CGImage {
+    static func paths(_ path: CGPath, _ land: Land, isNight: Bool) -> CGImage {
         let w = Int(pathBox.width), h = Int(pathBox.height), mw = w / 2, mh = h / 2
         let c = CGContext(data: nil, width: mw, height: mh, bitsPerComponent: 8, bytesPerRow: mw, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
         c.scaleBy(x: 0.5, y: 0.5); c.translateBy(x: -pathBox.minX, y: -pathBox.minY); c.setLineCap(.round); c.setLineJoin(.round)
         // From wide and dark to narrow and light: how near the middle is
         for k in 1...9 { c.addPath(path); c.setStrokeColor(gray: Double(k) / 9, alpha: 1); c.setLineWidth(36 - Double(k) * 3.2); c.strokePath() }
         nonisolated(unsafe) let mask = c.data!.assumingMemoryBound(to: UInt8.self)
-        let grass = blades(1), rim = rgb3(0x80653A), earth = rgb3(0xBF9660), warm = rgb3(0xD2AC74)
+        let grass = blades(1), tone = trodden[land]!, rim = rgb3(tone.0), earth = rgb3(tone.1), warm = rgb3(tone.2)
         let made = image(w, h) { j, to in
             grass.withUnsafeBufferPointer { grass in
                 let r = min(mh - 2, j / 2), fv = Float(j & 1) * 0.5

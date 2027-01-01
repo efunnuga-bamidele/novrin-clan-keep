@@ -42,6 +42,20 @@ struct ArtTests {
         #expect(!all.outside.contains { ($0.thing == .oak || $0.thing == .birch) && $0.x > -3 && $0.y > -3 && $0.x < 35 && $0.y < 35 })
         #expect(Art.picture("moor.oak0", scale: 1, isNight: false) == nil)
     }
+    /// Every land has rendered pieces, a painted ground and a layout of its own; none falls back to the old drawing.
+    @Test func everyLandIsRendered() throws {
+        let sprites = try #require(Art.indexes["lands"]).sprites
+        var layouts = Set<String>()
+        for l in Land.allCases {
+            #expect(l == .vale || LandGround.paints[l] != nil, "\(l)")
+            for n in 0..<4 { #expect(sprites["\(l.rawValue).bank\(n)"] != nil, "\(l) bank \(n)") }
+            let all = GroundArt.places(l, 1), names = Set((all.outside + all.inside).map { "\($0.thing)\($0.kind)" })
+            #expect(all.outside.count > 80 && !all.inside.isEmpty && names.count >= 10, "\(l)")
+            for n in names { #expect(sprites["\(l.rawValue).\(n)"] != nil, "\(l) \(n)") }
+            layouts.insert(all.outside.prefix(60).map { "\($0.thing) \($0.x) \($0.y)" }.joined())
+        }
+        #expect(layouts.count == Land.allCases.count)
+    }
     /// One set can be rendered anew without a change to another: no file and no name belongs to two.
     @Test func setsAreIndependent() throws {
         let all = Art.indexes, names = all.values.flatMap(\.sprites.keys), sheets = all.values.flatMap(\.sheets)

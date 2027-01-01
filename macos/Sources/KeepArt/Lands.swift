@@ -4,7 +4,7 @@ import simd
 
 /// What grows on the five lands. Everything stands on a point; the names begin with the land.
 enum Lands {
-    static var all: [Look] { vale + shore + moor }
+    static var all: [Look] { vale + shore + moor + cliffs + fells }
 
     // MARK: The vale
 
@@ -466,5 +466,225 @@ extension Lands {
         Kit.lantern(m, V(0.4, -0.28, 1.28), 1.3)
         boulder(m, V(0.18, 0.2, 0.08), V(0.2, 0.17, 0.16), turn: 20, tip: 5, 1, moss: true, of: granite, cap: lichen); boulder(m, V(-0.2, 0.18, 0.05), V(0.15, 0.13, 0.12), turn: 60, tip: -5, 0.9, moss: false, of: granite)
         blades(m, V(0.02, 0.38, 0), 12, 0.22, 0.26, mist.0, mist.1)
+    }
+}
+
+// MARK: The cliffs
+
+extension Lands {
+    private static let dry = (rgb(0xA98C3E), rgb(0xF0DC94)), layers: [UInt32] = [0xE2A86A, 0xC26F45, 0xF0CB94, 0xB85F3E, 0xD9965A], sward = tint(0xA9A84E, .leaf, 0.02), twine = tint(0xE2C98E, .cloth)
+    private static var cliffs: [Look] {
+        (0..<3).map { n in look("cliffs.pine\(n)", -70...210, -44...150) { windPine($0, n) } } + (0..<2).map { n in look("cliffs.bush\(n)", -54...84, -36...60) { broom($0, n) } }
+            + (0..<2).map { n in look("cliffs.rock\(n)", -70...100, -44...90) { mesa($0, n) } } + (0..<2).map { n in look("cliffs.stone\(n)", -60...110, -40...110) { hoodoo($0, n) } }
+            + (0..<4).map { n in look("cliffs.bank\(n)", -80...96, -44...60) { slabs($0, n) } } + (0..<2).map { n in look("cliffs.tuft\(n)", -30...44, -20...40) { m in m.luck = Luck(610 + n); blades(m, .zero, 26 - n * 8, 0.3, 0.42 - Float(n) * 0.12, dry.0, dry.1) } }
+            + (0..<2).map { n in look("cliffs.flower\(n)", -26...34, -18...28) { bells($0, n) } }
+            + [look("cliffs.nest0", -66...96, -42...84, nest), look("cliffs.arch0", -130...190, -80...150, arch), look("cliffs.stack0", -76...130, -56...170, stack), look("cliffs.bridge0", -90...190, -64...270, bridge)]
+    }
+    /// Striped rock, one layer on the other, each as wide as `widths` says. Gives back how high it is.
+    @discardableResult private static func strata(_ m: Model, _ p: V, _ widths: [Float], _ high: Float, turn: Float, first: Int = 0, flat: Float = 0.84, isGreen: Bool = false) -> Float {
+        var z = p.z
+        for (k, w) in widths.enumerated() {
+            let h = high * m.luck.any(0.75, 1.25), stone = tint(layers[(k + first) % 5], .stone, 0.06)
+            m.put(V(p.x + m.luck.any(-0.03, 0.03), p.y + m.luck.any(-0.03, 0.03), z + h / 2), z: turn + m.luck.any(-8, 8)) { m.melt(0.04, rough: 0.024) { m.box(.zero, V(w, w * flat, h * 0.56), stone, r: 0.08); m.put(.zero, z: 43) { m.box(.zero, V(w * 0.86, w * flat * 0.96, h * 0.54), stone, r: 0.08) } } }
+            z += h
+        }
+        if isGreen { let w = widths.last!; m.put(V(p.x, p.y, z), z: turn) { m.melt(0.08, rough: 0.03) { m.ball(.zero, V(w * 1.04, w * flat * 1.04, 0.1), sward); m.ball(V(w * 0.4, w * 0.3, -0.03), V(w * 0.6, w * 0.5, 0.11), sward) } } }
+        return z
+    }
+    /// A pine the wind has blown all to one side.
+    private static func windPine(_ m: Model, _ n: Int) {
+        m.luck = Luck(620 + n)
+        let wood = tint(0x96593A, .wood, 0.03), go = V(0.707, -0.707, 0), high: Float = [1.55, 2.0, 1.05][n], far: Float = [1.25, 1.0, 1.35][n]
+        func at(_ t: Float) -> V { go * far * t * t + V(0, 0, high * (1.25 * t - 0.25 * t * t)) + V(0.05, 0.05, 0) * sin(t * 9) }
+        m.melt(0.08, rough: 0.022) {
+            for k in 0..<7 { let t = Float(k) / 7; m.rod(at(t), at(t + 1 / 7), 0.17 - t * 0.11, 0.155 - t * 0.11, wood) }
+            for k in 0..<4 { let a = Float(k) * 1.57 + 0.5; m.rod(V(0, 0, 0.14), V(cos(a) * 0.34, sin(a) * 0.34, -0.03), 0.09, 0.04, wood) }
+            m.rod(at(0.5), at(0.5) + go * 0.55 + V(0, 0, 0.16), 0.07, 0.035, wood); m.rod(at(0.35), at(0.35) + V(-0.1, 0.3, 0.3), 0.05, 0.02, wood)
+        }
+        // Each cushion is a row of lobes that ends thin, away from the wind
+        var lobes: [(V, Float)] = []
+        for (t, up, long) in [(1, 0.1, 0.62), (0.76, 0.2, 0.5), (0.5, 0.1, 0.42)] as [(Float, Float, Float)] { for k in 0..<3 { lobes.append((at(t) + go * (long * Float(k) * 0.72 + (t == 0.5 ? 0.45 : -0.14)) + V(0, 0, up + Float(k) * 0.03), (0.44 - Float(k) * 0.1) * (0.8 + long * 0.35))) } }
+        crown(m, lobes, low: rgb(0x24583A), high: rgb(0xA3B34C), leaf: 0.11, flat: 0.5)
+        blades(m, V(0.1, 0.3, 0), 14, 0.26, 0.3, dry.0, dry.1)
+    }
+    private static func broom(_ m: Model, _ n: Int) {
+        m.luck = Luck(640 + n)
+        let lobes: [(V, Float)] = ([[(V(0, 0, 0.32), 0.4), (V(0.42, -0.32, 0.22), 0.3), (V(-0.34, 0.36, 0.2), 0.31)], [(V(0.08, -0.08, 0.24), 0.34), (V(-0.3, 0.28, 0.18), 0.27)]] as [[(V, Float)]])[n]
+        crown(m, lobes, low: rgb(0x5E7434), high: rgb(0xB9BE5C), leaf: 0.095, flat: 0.84)
+        for (c, r) in lobes { for _ in 0..<16 { let a = m.luck.any(-0.6, 2.3), z = m.luck.any(0.1, 0.95), s = (1 - z * z).squareRoot(); m.ball(c + V(s * cos(a), s * sin(a), z * 0.84) * r * 1.2, 0.04, tint(0xFFC928, .plain, 0.3)) } }
+        blades(m, V(0.3, 0.44, 0), 12, 0.24, 0.3, dry.0, dry.1)
+    }
+    private static func mesa(_ m: Model, _ n: Int) {
+        m.luck = Luck(650 + n)
+        if n == 0 { strata(m, V(-0.08, -0.1, -0.04), [0.6, 0.55, 0.57, 0.48], 0.2, turn: 24, isGreen: true); strata(m, V(0.56, 0.42, -0.04), [0.3, 0.26], 0.16, turn: 50, first: 2) } else { strata(m, V(0.06, -0.14, -0.04), [0.46, 0.42, 0.44, 0.36, 0.38, 0.3], 0.19, turn: 40, first: 1); strata(m, V(-0.36, 0.42, -0.04), [0.36, 0.3], 0.17, turn: 12, first: 3, isGreen: true) }
+        blades(m, V(0.1, 0.68, 0), 14, 0.24, 0.3, dry.0, dry.1)
+    }
+    /// A heavy stone on a thin neck, left by the wind.
+    private static func hoodoo(_ m: Model, _ n: Int) {
+        m.luck = Luck(660 + n)
+        strata(m, V(0, 0, -0.04), n == 0 ? [0.42, 0.36, 0.25, 0.2, 0.24, 0.46, 0.4] : [0.36, 0.28, 0.2, 0.36, 0.32], 0.21, turn: 30, first: n, isGreen: n == 0)
+        strata(m, V(0.46, 0.34, -0.04), [0.24, 0.18], 0.15, turn: 60, first: 2); blades(m, V(-0.2, 0.5, 0), 14, 0.24, 0.3, dry.0, dry.1)
+    }
+    /// What lies along the edge of the field: a few broad slabs and dry grass.
+    private static func slabs(_ m: Model, _ n: Int) {
+        m.luck = Luck(670 + n)
+        let sets: [[(Float, Float, [Float])]] = [[(-0.5, 0, [0.42, 0.36]), (0.5, 0.06, [0.3])], [(0, 0, [0.5, 0.42, 0.3])], [(-0.56, 0.05, [0.26]), (0.24, 0, [0.46, 0.38])], [(-0.1, 0, [0.38, 0.3])]]
+        for (i, (u, v, w)) in sets[n].enumerated() { let p = V(0.707, -0.707, 0) * u + V(0.707, 0.707, 0) * v; strata(m, p - V(0, 0, 0.04), w, 0.17, turn: m.luck.any(-60, -30), first: n + i * 2, flat: 0.66, isGreen: (n + i) % 2 == 0); blades(m, p + V(0.34, 0.2, 0), 10, 0.2, 0.28, dry.0, dry.1) }
+    }
+    private static func bells(_ m: Model, _ n: Int) {
+        m.luck = Luck(680 + n); blades(m, .zero, 16, 0.26, 0.2, dry.0, dry.1)
+        for p in [V(-0.2, 0.14, 0.26), V(0.06, -0.16, 0.34), V(0.2, 0.16, 0.24), V(-0.04, 0.28, 0.2)] { m.rod(V(p.x * 0.6, p.y * 0.6, 0), p, 0.013, nil, tint(0x8E9A4A)); for k in 0..<5 { let a = Float(k) * 1.257; m.ball(p + V(cos(a) * 0.045, sin(a) * 0.045, 0), 0.036, tint(n == 0 ? 0x5B7BE0 : 0xF0718A, .plain, 0.2)) }; m.ball(p + V(0, 0, 0.03), 0.028, tint(0xFFE08A)) }
+    }
+    private static func gull(_ m: Model, _ p: V, turn: Float, _ s: Float = 1) {
+        m.put(p, z: turn, scale: s) {
+            let white = tint(0xF4F1EA, .plain, 0.12), gray = tint(0x8FA0B2, .plain, 0.12)
+            m.melt(0.05) { m.ball(V(0, 0, 0.14), V(0.2, 0.11, 0.11), white); m.ball(V(0.17, 0, 0.27), 0.08, white) }
+            for y in [Float(-0.09), 0.09] { leaf(m, V(0.1, y, 0.18), V(-0.28, y * 0.7, 0.15), 0.035, 0.07, gray); m.ball(V(0.22, y * 0.62, 0.3), 0.014, tint(0x20242C, .plain, 0.6)) }
+            m.rod(V(0.23, 0, 0.27), V(0.35, 0, 0.245), 0.028, 0.01, tint(0xF59A22, .plain, 0.4)); m.ball(V(-0.28, 0, 0.15), V(0.07, 0.03, 0.02), tint(0x3A4048))
+        }
+    }
+    private static func nest(_ m: Model) {
+        m.luck = Luck(690)
+        let z = strata(m, V(0, 0, -0.04), [0.56, 0.5, 0.46], 0.19, turn: 20, first: 1), c = V(-0.1, 0.06, z)
+        for k in 0..<26 { let a = Float(k) * 0.9, r = m.luck.any(0.24, 0.31), b = a + m.luck.any(0.5, 0.9), h = m.luck.any(0.02, 0.15); m.rod(c + V(cos(a) * r, sin(a) * r, h), c + V(cos(b) * r, sin(b) * r, h + m.luck.any(-0.02, 0.05)), 0.02, 0.012, tint(k % 2 == 0 ? 0xA87B45 : 0xDDBB78, .straw)) }
+        for (x, y) in [(-0.08, 0), (0.08, 0.05), (0, -0.1)] as [(Float, Float)] { m.ball(c + V(x, y, 0.09), V(0.075, 0.075, 0.1), tint(0xBFE0DC, .plain, 0.4)) }
+        gull(m, V(0.3, -0.24, z), turn: 70, 1.25); blades(m, V(0.2, 0.62, 0), 14, 0.24, 0.3, dry.0, dry.1)
+    }
+    /// A gate of rock, wide enough to sail through.
+    private static func arch(_ m: Model) {
+        m.luck = Luck(700)
+        for (p, w, n) in [(V(-0.95, 0.95, -0.04), [0.62, 0.52, 0.48, 0.5, 0.46, 0.5], 0), (V(0.9, -0.9, -0.04), [0.54, 0.44, 0.4, 0.42, 0.44, 0.52], 0)] as [(V, [Float], Int)] { strata(m, p, w, 0.24, turn: -45, first: n) }
+        // The layers go on across the gap
+        m.put(V(0, 0, 1.38), z: -45) {
+            for (k, (z, half)) in ([(0.1, 1.5), (0.33, 1.62), (0.54, 1.3)] as [(Float, Float)]).enumerated() { m.melt(0.07, rough: 0.026) { let stone = tint(layers[(k + 1) % 5], .stone, 0.06); m.box(V(Float(k) * -0.06, 0, z), V(half, 0.44 - Float(k) * 0.04, 0.13), stone, r: 0.1); m.ball(V(-half * 0.7, 0, z), V(0.5, 0.5, 0.14), stone); m.ball(V(half * 0.7, 0, z), V(0.48, 0.48, 0.14), stone) } }
+            m.melt(0.08, rough: 0.03) { m.ball(V(-0.4, 0, 0.68), V(0.9, 0.38, 0.09), sward); m.ball(V(0.5, 0.06, 0.67), V(0.6, 0.34, 0.08), sward) }
+        }
+        broomOn(m, V(-0.45, 0.35, 2.1)); gull(m, V(0.55, -0.55, 2.1), turn: 60, 1.1)
+    }
+    private static func broomOn(_ m: Model, _ p: V) { crown(m, [(p, 0.24), (p + V(0.2, -0.18, -0.03), 0.17)], low: rgb(0x5E7434), high: rgb(0xB9BE5C), leaf: 0.09, flat: 0.8) }
+    private static func stack(_ m: Model) {
+        m.luck = Luck(710)
+        let z = strata(m, V(0, 0, -0.04), [0.62, 0.5, 0.46, 0.48, 0.4, 0.38, 0.42, 0.34, 0.4, 0.36], 0.28, turn: 20, isGreen: true)
+        strata(m, V(0.55, 0.4, -0.04), [0.34, 0.28, 0.22], 0.24, turn: 50, first: 2); strata(m, V(-0.5, 0.5, -0.04), [0.26, 0.2], 0.2, turn: 10, first: 1)
+        broomOn(m, V(-0.14, 0.05, z + 0.12)); gull(m, V(0.16, -0.02, z + 0.06), turn: 50, 1.1)
+    }
+    /// A pillar in the sea and the rope bridge that leads to it. The bridge ends 3.6 squares back and 4.4 up, at the brink.
+    static let bridgeBack = (long: 3.6, high: 4.4)
+    private static func bridge(_ m: Model) {
+        m.luck = Luck(720)
+        let top: Float = 4.4, n = 15
+        m.put(.zero, scale: 1) { _ = strata(m, V(0, 0, -0.04), [0.86, 0.72, 0.66, 0.68, 0.6, 0.62, 0.56, 0.6, 0.54, 0.6, 0.66, 0.62], 0.366, turn: 15) }
+        m.melt(0.1, rough: 0.03) { m.ball(V(0, 0, top), V(0.66, 0.6, 0.12), sward); m.ball(V(0.3, 0.3, top - 0.04), V(0.4, 0.4, 0.12), sward) }
+        strata(m, V(0.74, 0.3, -0.04), [0.4, 0.34, 0.26], 0.26, turn: 50, first: 3)
+        func deck(_ t: Float, _ x: Float) -> V { V(x, -0.45 - t * 3.15, top + 0.08 - sin(t * .pi) * 0.34) }
+        for k in 0...n { let p = deck(Float(k) / Float(n), 0); m.put(p, z: m.luck.any(-4, 4)) { m.box(.zero, V(0.3, 0.085, 0.03), Kit.tone(Kit.pale, m.luck.any(0.8, 1.15)), r: 0.02) } }
+        for x in [Float(-0.3), 0.3] {
+            for k in 0..<n { let a = Float(k) / Float(n), b = Float(k + 1) / Float(n); m.rod(deck(a, x) + V(0, 0, 0.42), deck(b, x) + V(0, 0, 0.42), 0.026, nil, twine); m.rod(deck(a, x), deck(b, x), 0.022, nil, twine); if k % 2 == 1 { m.rod(deck(a, x), deck(a, x) + V(0, 0, 0.42), 0.014, nil, twine) } }
+            for t in [Float(0), 1] { m.rod(deck(t, x) - V(0, 0, 0.3), deck(t, x) + V(0, 0, 0.62), 0.065, 0.055, Kit.wood); m.ball(deck(t, x) + V(0, 0, 0.42), 0.08, twine) }
+        }
+        broomOn(m, V(-0.28, 0.3, top + 0.16)); Kit.lantern(m, deck(0, 0.3) + V(0, 0, 0.72), 1.1)
+    }
+}
+
+// MARK: The fells
+
+extension Lands {
+    private static let snow = tint(0xD6E2F0, .plain, 0.1), ice = tint(0x9FD4EE, .gloss, 0.6), slate = tint(0x6F7E96, .stone, 0.08), frosted = tint(0xC9CFD8, .wood, 0.05), sere = (rgb(0xA27F48), rgb(0xE8D09A))
+    private static var fells: [Look] {
+        (0..<3).map { n in look("fells.fir\(n)", -66...160, -40...156) { snowFir($0, n) } } + (0..<2).map { n in look("fells.birch\(n)", -70...160, -40...140) { frostBirch($0, n) } } + (0..<2).map { n in look("fells.bush\(n)", -54...84, -36...60) { snowBush($0, n) } }
+            + (0..<2).map { n in look("fells.rock\(n)", -66...100, -44...84) { iceRock($0, n) } } + (0..<4).map { n in look("fells.bank\(n)", -80...96, -44...60) { snowBank($0, n) } } + (0..<2).map { n in look("fells.drift\(n)", -60...84, -36...40) { m in m.luck = Luck(810 + n); pillow(m, .zero, 0.5 - Float(n) * 0.14, 0.2); blades(m, V(0.3, 0.3, 0), 9, 0.16, 0.28, sere.0, sere.1) } }
+            + (0..<2).map { n in look("fells.tuft\(n)", -30...44, -20...40) { m in m.luck = Luck(820 + n); blades(m, .zero, 20 - n * 6, 0.26, 0.38 - Float(n) * 0.1, sere.0, sere.1); pillow(m, V(-0.1, -0.1, 0), 0.2, 0.08) } } + (0..<2).map { n in look("fells.flower\(n)", -26...34, -18...28) { snowdrops($0, n) } }
+            + [look("fells.log0", -76...100, -48...66, snowLog), look("fells.cairn0", -66...100, -44...120, cairn), look("fells.sledge0", -90...120, -60...80, sledge)]
+    }
+    /// Soft snow: one long back that falls away to one side.
+    private static func pillow(_ m: Model, _ p: V, _ r: Float, _ high: Float) { m.melt(0.12, rough: 0.008) { m.ball(p, V(r, r * 0.8, high), snow); m.ball(p + V(r * 0.6, -r * 0.5, -high * 0.2), V(r * 0.7, r * 0.55, high * 0.8), snow); m.ball(p + V(-r * 0.5, r * 0.6, -high * 0.3), V(r * 0.66, r * 0.6, high * 0.8), snow) } }
+    private static func icicle(_ m: Model, _ p: V, _ l: Float) { m.rod(p, p - V(0, 0, l), 0.045, 0.006, ice) }
+    private static func snowFir(_ m: Model, _ n: Int) {
+        m.luck = Luck(830 + n)
+        let high: Float = [2.85, 2.25, 1.45][n], lean = [V(0.05, -0.04, 0), V(-0.04, 0.07, 0), V(0.02, 0.02, 0)][n], rows = [7, 6, 5][n]
+        m.rod(.zero, lean * high + V(0, 0, high), 0.12, 0.03, tint(0x6B5040, .wood, 0.03))
+        for k in 0..<rows {
+            let t = Float(k) / Float(rows), z = high * (0.2 + t * 0.78), r = (0.8 - t * 0.64) * [1, 0.95, 0.72][n], count = 12 - k
+            for i in 0..<count {
+                let a = Float(i) * 2 * .pi / Float(count) + Float(k) * 0.4 + m.luck.any(-0.1, 0.1), out = V(cos(a), sin(a), 0), l = r * m.luck.any(0.84, 1.12), from = lean * z + V(0, 0, z), lit = min(1, max(0, 0.3 + 0.5 * simd_dot(out, Light.sun) + m.luck.any(-0.1, 0.1)))
+                leaf(m, from + V(0, 0, 0.06), from + out * l - V(0, 0, l * 0.56), 0.15 * (1 - t * 0.45), 0.07, Mat(color: simd_mix(rgb(0x1D4E58), rgb(0x4F8C78), V(repeating: lit)), stuff: .leaf, shine: 0))
+                // The weight of the snow lies on the outer half of each bough
+                if m.luck.next() < 0.78 { leaf(m, from + out * l * 0.16 + V(0, 0, 0.09), from + out * l * 0.9 - V(0, 0, l * 0.43), 0.135 * (1 - t * 0.45), 0.065, snow) }
+            }
+        }
+        m.ball(lean * high + V(0, 0, high * 1.02), V(0.09, 0.09, 0.15), snow); pillow(m, V(0.12, 0.12, 0), 0.34, 0.1)
+    }
+    private static func frostBirch(_ m: Model, _ n: Int) {
+        m.luck = Luck([851, 867][n])
+        let pale = tint(0xE9E6E4, .cloth, 0.08), dark = tint(0x3E4250, .plain, 0.02)
+        var ends: [V] = []
+        func grow(_ p: V, _ d: V, _ r: Float, _ l: Float, _ depth: Int) {
+            let q = p + d * l
+            m.rod(p, q, r, r * 0.72, depth > 1 ? pale : frosted)
+            guard depth > 0 else { ends.append(q); return }
+            let a = m.luck.any(0, 6.28), count = depth == 3 ? 3 : 2
+            for k in 0..<count { let b = a + Float(k) * 2 * .pi / Float(count); grow(q, simd_normalize(d + V(cos(b), sin(b), 0.1) * 0.62), r * 0.66, l * 0.66, depth - 1) }
+            if depth == 3 { grow(q, d, r * 0.75, l * 0.8, 2) }
+        }
+        m.melt(0.03) { grow(.zero, simd_normalize(V(n == 0 ? 0.1 : -0.12, -0.08, 1)), 0.11, n == 0 ? 1.0 : 0.82, 3) }
+        for k in 0..<5 { let z = 0.16 + Float(k) * 0.16; m.put(V(0.1 * z * (n == 0 ? 1 : -1), -0.08 * z, z), z: m.luck.any(0, 360)) { m.box(V(0.08, 0, 0), V(0.035, 0.06, 0.014), dark, r: 0.01) } }
+        // Hoarfrost hangs in tufts from the last twigs
+        for e in ends { for _ in 0..<5 { let d = V(m.luck.any(-0.2, 0.2), m.luck.any(-0.2, 0.2), m.luck.any(-0.2, 0.1)); m.rod(e, e + d, 0.026, 0.014, tint(0xBFD6EE, .plain, 0.2)) }; m.ball(e, V(0.08, 0.08, 0.05), snow) }
+        pillow(m, V(0.14, 0.14, 0), 0.32, 0.11); blades(m, V(0.4, 0.2, 0), 9, 0.16, 0.28, sere.0, sere.1)
+    }
+    private static func snowBush(_ m: Model, _ n: Int) {
+        m.luck = Luck(870 + n)
+        let lobes: [(V, Float)] = ([[(V(0, 0, 0.3), 0.38), (V(0.4, -0.32, 0.2), 0.29), (V(-0.34, 0.36, 0.18), 0.3)], [(V(0.06, -0.08, 0.24), 0.33), (V(-0.3, 0.28, 0.16), 0.27)]] as [[(V, Float)]])[n]
+        crown(m, lobes, low: rgb(0x1E4C50), high: rgb(0x5F9478), leaf: 0.1, flat: 0.84)
+        for (c, r) in lobes { m.melt(0.08, rough: 0.012) { m.ball(c + V(-0.02, 0, r * 0.72), V(r * 0.95, r * 0.9, r * 0.42), snow); m.ball(c + V(r * 0.5, r * 0.3, r * 0.5), V(r * 0.5, r * 0.5, r * 0.3), snow) }; for _ in 0..<8 { let a = m.luck.any(-0.5, 2.1), z = m.luck.any(0.05, 0.4), s = (1 - z * z).squareRoot(); m.ball(c + V(s * cos(a), s * sin(a), z * 0.84) * r * 1.22, 0.045, tint(0xE0342F, .plain, 0.6)) } }
+    }
+    private static func iceRock(_ m: Model, _ n: Int) {
+        m.luck = Luck(880 + n)
+        if n == 0 {
+            boulder(m, V(-0.3, 0.28, 0.3), V(0.26, 0.26, 0.4), turn: 20, tip: 4, 0.95, moss: false, of: slate); boulder(m, V(0.34, -0.3, 0.3), V(0.28, 0.28, 0.4), turn: 50, tip: -4, 1, moss: false, of: slate)
+            m.put(V(0, 0, 0.78), z: -42, y: 4) { m.melt(0.07, rough: 0.02) { m.box(.zero, V(0.8, 0.5, 0.14), Kit.tone(slate, 1.1), r: 0.1); m.put(.zero, z: 30) { m.box(.zero, V(0.62, 0.5, 0.13), Kit.tone(slate, 1.1), r: 0.1) } }; m.melt(0.1, rough: 0.01) { m.ball(V(-0.16, 0, 0.14), V(0.62, 0.46, 0.13), snow); m.ball(V(0.36, 0.06, 0.12), V(0.4, 0.38, 0.11), snow) }; for k in 0..<9 { icicle(m, V(-0.62 + Float(k) * 0.155, 0.47, -0.06), m.luck.any(0.16, 0.44)) } }
+        } else {
+            boulder(m, V(0, -0.06, 0.26), V(0.44, 0.38, 0.42), turn: 24, tip: 6, 1, moss: true, of: slate, cap: snow); boulder(m, V(0.42, 0.34, 0.1), V(0.22, 0.2, 0.2), turn: 55, tip: -6, 0.92, moss: true, of: slate, cap: snow)
+            for k in 0..<4 { icicle(m, V(0.42 - Float(k) * 0.14, 0.2 + Float(k) * 0.05, 0.5), m.luck.any(0.14, 0.3)) }
+        }
+        pillow(m, V(-0.2, 0.46, 0), 0.26, 0.1)
+    }
+    /// What lies along the edge of the field: long drifts with a few stones in them.
+    private static func snowBank(_ m: Model, _ n: Int) {
+        m.luck = Luck(890 + n)
+        let sets: [[(Float, Float, Bool)]] = [[(-0.5, 0.36, false), (0.34, 0.3, true)], [(0, 0.34, true), (0.66, 0.26, false)], [(-0.3, 0.3, true), (0.4, 0.4, false)], [(0, 0.44, false)]]
+        for (u, r, isStone) in sets[n] { let p = V(0.707, -0.707, 0) * u; if isStone { boulder(m, p + V(0, 0, r * 0.4), V(r, r * 0.84, r * 0.76), turn: m.luck.any(0, 90), tip: m.luck.any(-7, 7), 1, moss: true, of: slate, cap: snow) } else { pillow(m, p, r, r * 0.5) } }
+        if n % 2 == 0 { blades(m, V(0.24, 0.3, 0), 10, 0.18, 0.3, sere.0, sere.1) }
+    }
+    private static func snowdrops(_ m: Model, _ n: Int) {
+        m.luck = Luck(900 + n); blades(m, .zero, 12, 0.2, 0.18, rgb(0x4F8A5C), rgb(0x8FBF82))
+        for p in [V(-0.18, 0.12, 0.2), V(0.05, -0.14, 0.26), V(0.18, 0.14, 0.18), V(-0.02, 0.26, 0.17)] { m.rod(V(p.x * 0.6, p.y * 0.6, 0), p, 0.014, nil, tint(0x5C9A62)); for k in 0..<4 { let a = Float(k) * 1.57; m.ball(p + V(cos(a) * 0.045, sin(a) * 0.045, 0), 0.042, tint(n == 0 ? 0xFFC93A : 0x8C6BE0, .plain, 0.2)) } }
+    }
+    private static func snowLog(_ m: Model) {
+        m.luck = Luck(910)
+        let wood = tint(0x6E5444, .wood, 0.03)
+        m.melt(0.05, rough: 0.02) { m.rod(V(-0.85, 0.6, 0.2), V(0.8, -0.56, 0.24), 0.17, 0.21, wood); m.rod(V(0.1, -0.1, 0.3), V(0.3, 0.16, 0.66), 0.07, 0.04, wood) }
+        m.melt(0.1, rough: 0.01) { m.rod(V(-0.74, 0.5, 0.35), V(0, -0.02, 0.38), 0.12, 0.14, snow); m.rod(V(0.1, -0.1, 0.38), V(0.7, -0.5, 0.42), 0.13, 0.13, snow) }
+        m.put(V(-0.86, 0.61, 0.2), z: -35, y: -90) { cutEnd(m, 0.16) }
+        for k in 0..<5 { icicle(m, V(-0.6 + Float(k) * 0.26, 0.58 - Float(k) * 0.19, 0.16), 0.13) }; pillow(m, V(0.3, 0.36, 0), 0.34, 0.12)
+    }
+    /// Flat stones piled up by travellers round a pole, so that the way is found in deep snow.
+    private static func cairn(_ m: Model) {
+        m.luck = Luck(920); var z: Float = 0
+        for (k, r) in ([0.52, 0.46, 0.4, 0.33, 0.27, 0.19] as [Float]).enumerated() { for i in 0..<(k < 4 ? 3 : 1) { let a = Float(i) * 2.09 + Float(k), q = k < 4 ? r * 0.5 : 0; m.put(V(cos(a) * q, sin(a) * q, z + 0.1), z: m.luck.any(0, 180), y: m.luck.any(-5, 5)) { m.melt(0.03, rough: 0.018) { m.box(.zero, V(r * 0.66, r * 0.54, 0.1), Kit.tone(slate, m.luck.any(0.86, 1.2)), r: 0.07) } } }; z += 0.185 }
+        m.melt(0.07, rough: 0.01) { m.ball(V(0, 0, z + 0.02), V(0.19, 0.17, 0.09), snow); m.ball(V(-0.2, 0.1, z - 0.3), V(0.2, 0.2, 0.08), snow) }
+        m.rod(V(-0.1, -0.1, z - 0.4), V(-0.16, -0.06, z + 1.0), 0.05, 0.04, Kit.wood); for k in 0..<3 { m.ring(V(-0.14, -0.08, z + 0.5 + Float(k) * 0.13), 0.045, 0.028, tint(k == 1 ? 0xFFF4DC : 0xE0562F, .cloth)) }; m.ball(V(-0.16, -0.06, z + 1.02), V(0.07, 0.07, 0.06), snow)
+        pillow(m, V(0.36, 0.34, 0), 0.36, 0.13); pillow(m, V(-0.44, 0.3, 0), 0.28, 0.1)
+    }
+    private static func sledge(_ m: Model) {
+        m.luck = Luck(930)
+        m.put(.zero, z: -32) {
+            for y in [Float(-0.34), 0.34] { m.melt(0.03) { m.rod(V(-0.95, y, 0.05), V(0.8, y, 0.05), 0.05, nil, Kit.wood); m.rod(V(0.8, y, 0.05), V(1.12, y, 0.24), 0.05, nil, Kit.wood); m.rod(V(1.12, y, 0.24), V(1.08, y, 0.5), 0.05, 0.04, Kit.wood) }; for x in [Float(-0.7), 0, 0.66] { m.rod(V(x, y, 0.05), V(x, y, 0.32), 0.045, nil, Kit.wood) } }
+            for k in 0..<5 { m.box(V(0, -0.34 + Float(k) * 0.17, 0.35), V(0.9, 0.075, 0.035), tint(k % 2 == 0 ? 0xD2452F : 0xE9A32C, .wood, 0.25), r: 0.025) }
+            m.rod(V(1.08, -0.34, 0.5), V(1.08, 0.34, 0.5), 0.035, nil, Kit.pale)
+            m.ball(V(-0.42, 0.04, 0.58), V(0.33, 0.3, 0.25), tint(0xB98E5A, .cloth)); m.ring(V(-0.42, 0.04, 0.7), 0.2, 0.03, twine); m.box(V(0.28, 0, 0.53), V(0.24, 0.24, 0.16), Kit.pale, r: 0.03)
+            m.melt(0.1, rough: 0.01) { m.ball(V(-0.44, 0, 0.8), V(0.28, 0.25, 0.1), snow); m.ball(V(0.28, 0, 0.72), V(0.28, 0.26, 0.09), snow) }; m.ball(V(0.66, 0.05, 0.4), V(0.16, 0.24, 0.07), snow)
+        }
+        pillow(m, V(-0.5, 0.86, 0), 0.34, 0.12); pillow(m, V(0.86, -0.1, 0), 0.24, 0.1)
     }
 }

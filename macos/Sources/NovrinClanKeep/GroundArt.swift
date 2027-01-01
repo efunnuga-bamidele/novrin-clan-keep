@@ -3,7 +3,7 @@ import KeepCore
 
 /// The five lands: their ground, what lies round the field, and what grows there.
 enum GroundArt {
-    enum Thing: Int { case birch, oak, fir, reed, rock, heather, stone, tuft, flower, salt, snowRock, lily, meadow, bush, log, stump, palm, pine, pebble, shell, drift, boat, rack, wreck, thorn, rowan, dolmen, peat, post }
+    enum Thing: Int { case birch, oak, fir, reed, rock, heather, stone, tuft, flower, salt, snowRock, lily, meadow, bush, log, stump, palm, pine, pebble, shell, drift, boat, rack, wreck, thorn, rowan, dolmen, peat, post, arch, stack, bridge, nest, cairn, sledge }
     struct Look { let ground, spot, field, around, wave: RGB; let big: [Thing], small: [Thing]; let isWater: Bool }
     static func look(_ l: Land) -> Look {
         switch l {
@@ -24,6 +24,7 @@ enum GroundArt {
             return Picture.draw(box, scale: scale, isNight: isNight) { g in
                 g.c.draw(image, in: CGRect(x: box.minX, y: box.minY, width: Double(image.width) / scale, height: Double(image.height) / scale))
                 let kinds = (0..<4).compactMap { Art.picture("\(l.rawValue).bank\($0)", scale: scale, isNight: isNight) }
+                if l == .fells { for (path, wide) in LandGround.cracks() { g.line(path, rgb(0xEAF6FC), wide, 0.75) } }
                 guard kinds.count == 4 else { return }
                 for s in stones { let p = kinds[s.kind], w = p.size.width * s.size, h = p.size.height * s.size; g.c.draw(p.image, in: CGRect(x: s.at.x - p.anchor.x * w, y: s.at.y - p.anchor.y * h, width: w, height: h)) }
             }
@@ -137,7 +138,7 @@ enum GroundArt {
         case .heather: g.oval(at(4, -1), 17, 6, rgb(0x0A1420), 0.16, lit: true); for i in 0..<8 { let x = Double(i) * 4.4 - 15, y = 6 + Double((i * 5 + n) % 4) * 2; g.oval(at(x, y - 2), 5.4, 5, rgb(0x6A6A4A)); g.oval(at(x, y + 3), 4.6, 4.2, [rgb(0xB05A94), rgb(0x9A4C8C), rgb(0xC878A8)][(i + n) % 3]) }
         case .tuft: for (x, h) in [(-6.0, 8.0), (-3, 12), (0, 9), (3, 13), (6, 7)] { g.line([at(x * 0.5, 0), at(x, h * 0.8)], rgb(0x5F8A3E), 1.7, 0.8) }
         case .flower: for (i, (x, y)) in [(-7.0, 3.0), (0, 7), (6, 2), (-1, 0)].enumerated() { g.line([at(x, y - 4), at(x, y)], rgb(0x5F8A3E), 1.2); g.oval(at(x, y + 1), 2.6, 2.3, [rgb(0xFFF3B0), rgb(0xF6B6C8), rgb(0xFFFFFF)][(i + n) % 3]); g.oval(at(x, y + 1), 0.9, 0.9, rgb(0xE59A2A)) }
-        case .bush, .log, .stump, .palm, .pine, .pebble, .shell, .drift, .boat, .rack, .wreck, .thorn, .rowan, .dolmen, .peat, .post: break
+        case .bush, .log, .stump, .palm, .pine, .pebble, .shell, .drift, .boat, .rack, .wreck, .thorn, .rowan, .dolmen, .peat, .post, .arch, .stack, .bridge, .nest, .cairn, .sledge: break
         case .meadow:
             g.oval(at(1, 0), 23, 6, rgb(0x3E622E), 0.22)
             for i in 0..<21 {
@@ -206,7 +207,14 @@ within.append(Place(thing: k.small[d.below(k.small.count)], kind: d.below(3), x:
             (.reed, 0, -6.4, 22.6), (.reed, 1, -7.4, 21.4), (.reed, 0, -5.6, 24.2), (.reed, 1, 18.2, -6.9), (.reed, 0, 19.4, -6.2), (.reed, 1, 23.2, -7.2), (.reed, 0, 17.4, -8.4)]),
         .moor: Growth(trees: [.thorn, .rowan, .thorn, .fir, .rowan], guest: .fir, foot: .heather, extra: [.rock, .stone, .log, .stone], strewn: (.heather, .tuft), strewnKinds: 2, low: (.flower, .tuft), kinds: [.thorn: 3, .rowan: 2, .fir: 2, .heather: 3, .rock: 2, .stone: 3, .tuft: 2, .flower: 2], set: [
             (.dolmen, 0, 36.2, 15), (.dolmen, 0, 14.5, -4.4), (.peat, 0, 11, 35.6), (.peat, 0, -4.2, 12), (.post, 0, 15, 35.4), (.post, 0, -4, 20.5), (.stone, 0, 36.4, 18.4), (.stone, 1, 37.6, 19.8), (.stone, 2, 36, 21), (.post, 0, 22, -3.6),
-            (.reed, 0, 11, 38.2), (.reed, 1, 15.4, 39.4), (.reed, 0, 14.2, 42.2), (.reed, 1, 38.2, 9), (.reed, 0, 41.6, 11.6), (.reed, 1, 39.8, 6.2), (.reed, 0, -5.6, 17.4), (.reed, 1, -8, 13.6), (.reed, 0, 17, -8.6), (.reed, 1, 21.6, -7.4)])]
+            (.reed, 0, 11, 38.2), (.reed, 1, 15.4, 39.4), (.reed, 0, 14.2, 42.2), (.reed, 1, 38.2, 9), (.reed, 0, 41.6, 11.6), (.reed, 1, 39.8, 6.2), (.reed, 0, -5.6, 17.4), (.reed, 1, -8, 13.6), (.reed, 0, 17, -8.6), (.reed, 1, 21.6, -7.4)]),
+        .cliffs: Growth(trees: [.pine, .pine, .pine, .stone, .pine], guest: .pine, foot: .bush, extra: [.rock, .stone, .rock, .nest], strewn: (.bush, .tuft), strewnKinds: 2, low: (.flower, .tuft), kinds: [.pine: 3, .bush: 2, .rock: 2, .stone: 2, .tuft: 2, .flower: 2], set: [
+            onScreen(.bridge, 0, -875, LandGround.bridgeFoot), onScreen(.arch, 0, 920, -985), onScreen(.stack, 0, -1090, -880), onScreen(.stack, 0, 1120, -800), onScreen(.stack, 0, 470, -1130), onScreen(.rock, 1, -1010, -930), onScreen(.rock, 1, 800, -1060),
+            (.nest, 0, 7.5, 35.1), (.nest, 0, 35, 6.5), (.arch, 0, 14.5, -5), (.stone, 0, -4.4, 18), (.rock, 0, 35, 19), (.rock, 1, 18, 35.1), (.pine, 0, -4.4, 31.6), (.pine, 1, 31.4, -4.6)]),
+        .fells: Growth(trees: [.fir, .fir, .birch, .fir, .fir], guest: .birch, foot: .bush, extra: [.rock, .drift, .log, .rock], strewn: (.drift, .tuft), strewnKinds: 2, low: (.flower, .tuft), kinds: [.fir: 3, .birch: 2, .bush: 2, .rock: 2, .drift: 2, .tuft: 2, .flower: 2], set: [
+            (.sledge, 0, 14.6, 35.9), (.cairn, 0, 36.4, 17), (.cairn, 0, -4.2, 11), (.sledge, 0, 22.5, -4.6), (.rock, 0, 7.6, 37.6), (.rock, 0, 36.6, 7.4), (.log, 0, -4.4, 24), (.birch, 0, 17.5, 39.6), (.birch, 1, 39.4, 16.4), (.rock, 0, 13, -4.6)])]
+    /// A piece that stands at a place of the picture, such as in the sea below.
+    private static func onScreen(_ t: Thing, _ kind: Int = 0, _ x: Double, _ y: Double) -> (thing: Thing, kind: Int, x: Double, y: Double) { (t, kind, (x / 32 - y / 16) / 2, (-y / 16 - x / 32) / 2) }
     private static func grown(_ l: Land, _ g: Growth, _ seed: Int) -> (outside: [Place], inside: [Place]) {
         var d = Dice(UInt64(seed &* 97 &+ 29)), out: [Place] = g.set.map { Place(thing: $0.thing, kind: $0.kind, x: $0.x, y: $0.y, size: 1) }, within: [Place] = [], groups: [(x: Double, y: Double)] = []
         func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
@@ -214,7 +222,7 @@ within.append(Place(thing: k.small[d.below(k.small.count)], kind: d.below(3), x:
         // High things in front of the field stand further away, so that they hide nothing of it
         func add(_ t: Thing, _ kinds: Int, _ x: Double, _ y: Double, room: Double) {
             let isHigh = high.contains(t), near = isHigh ? (max(x, y) > 32 ? 4.2 : 3) : 2.3
-            if off(x, y) > near, LandGround.isDry(l, x, y), !out.contains(where: { hypot($0.x - x, $0.y - y) < room + ([.boat, .rack, .wreck, .dolmen, .peat].contains($0.thing) ? 0.9 : 0) }) { out.append(Place(thing: t, kind: d.below(kinds), x: x, y: y, size: f(0.88, 1.12))) }
+            if off(x, y) > near, LandGround.isDry(l, x, y), !out.contains(where: { hypot($0.x - x, $0.y - y) < room + ([.boat, .rack, .wreck, .dolmen, .peat, .arch, .sledge, .cairn].contains($0.thing) ? 0.9 : 0) }) { out.append(Place(thing: t, kind: d.below(kinds), x: x, y: y, size: f(0.88, 1.12))) }
         }
         func kinds(_ t: Thing) -> Int { g.kinds[t] ?? 1 }
         for _ in 0..<4000 where groups.count < 30 {
@@ -245,10 +253,14 @@ enum LandGround {
         let bare: Float, bank: Float, blades: Float, ripples: Float
         /// Water from the edge to the deep, and how wide that is; the wet ground beside it; lines of foam: where, how wide, how strong
         let shallow: UInt32, middle: UInt32, deep: UInt32, depth: Float, clear: Float, wet: Float, wetWide: Float, foam: UInt32, lines: [SIMD3<Float>], waves: Float
+        /// Blades of grass on the field
+        var lawn: Float = 0.115
     }
     static let paints: [Land: Paint] = [
         .shore: Paint(field: (0xB2BD66, 0xCFD184), wild: (0xE6C98C, 0xF3DFAE), patches: (0xB9BC6C, 0xDDB678), soil: 0xDDB878, bare: 0.5, bank: 0.55, blades: 0.045, ripples: 0.05, shallow: 0x8FDCCB, middle: 0x45B4BE, deep: 0x2C8CA6, depth: 6, clear: 0.9, wet: 0.24, wetWide: 0.9, foam: 0xFFFDF2, lines: [SIMD3(0.06, 0.2, 0.95), SIMD3(0.85, 0.13, 0.5), SIMD3(1.8, 0.1, 0.25)], waves: 0.11),
-        .moor: Paint(field: (0xA0A85F, 0xC7C98C), wild: (0x857B48, 0xA89E62), patches: (0x8A5A80, 0xA8683C), soil: 0x4E3628, bare: 0.9, bank: 1, blades: 0.13, ripples: 0, shallow: 0x5B4838, middle: 0x36343F, deep: 0x2B303E, depth: 2.2, clear: 0.35, wet: 0.5, wetWide: 0.7, foam: 0xA9B6CC, lines: [SIMD3(0.3, 0.1, 0.3)], waves: 0.16)]
+        .moor: Paint(field: (0xA0A85F, 0xC7C98C), wild: (0x857B48, 0xA89E62), patches: (0x8A5A80, 0xA8683C), soil: 0x4E3628, bare: 0.9, bank: 1, blades: 0.13, ripples: 0, shallow: 0x5B4838, middle: 0x36343F, deep: 0x2B303E, depth: 2.2, clear: 0.35, wet: 0.5, wetWide: 0.7, foam: 0xA9B6CC, lines: [SIMD3(0.3, 0.1, 0.3)], waves: 0.16),
+        .cliffs: Paint(field: (0x93AE6A, 0xB6C988), wild: (0xCFA661, 0xE8C988), patches: (0xA5AC5C, 0xC08A56), soil: 0xC98A58, bare: 0.75, bank: 0.85, blades: 0.1, ripples: 0, shallow: 0xA8E4E2, middle: 0x5CB6D2, deep: 0x4B86A8, depth: 5, clear: 0.6, wet: 0.2, wetWide: 0.6, foam: 0xFFFFFF, lines: [SIMD3(0.06, 0.22, 0.95), SIMD3(0.8, 0.13, 0.5), SIMD3(1.7, 0.1, 0.25)], waves: 0.1),
+        .fells: Paint(field: (0xA3C0DF, 0xC3D9EE), wild: (0xB6CAE1, 0xDAE5F1), patches: (0x9BB4D3, 0xE6EDF5), soil: 0x86A6D0, bare: 0.55, bank: 0.5, blades: 0.02, ripples: 0.04, shallow: 0xD3EBF6, middle: 0x8CC4DF, deep: 0x5B9FC8, depth: 1.9, clear: 0.3, wet: 0.1, wetWide: 0.6, foam: 0xF4FAFF, lines: [SIMD3(0.08, 0.2, 0.85)], waves: 0.025, lawn: 0.05)]
 
     private static func hash(_ x: Int32, _ y: Int32) -> Float { var v = UInt32(bitPattern: x &* 374761393 &+ y &* 668265263); v = (v ^ (v >> 13)) &* 1274126177; return Float((v ^ (v >> 16)) & 0xFFFFFF) / 16777216 }
     private static func noise(_ x: Float, _ y: Float) -> Float {
@@ -262,24 +274,52 @@ enum LandGround {
 
     /// Squares beyond the crest of the bank, less than 0 on the field, and the way out from it.
     private static func edge(_ l: Land, _ gx: Float, _ gy: Float) -> (Float, F3) {
-        let s: Float = l == .shore ? 210 : 340, r: Float = 6, half: Float = 17.5, x = abs(gx - 16) - half + r, y = abs(gy - 16) - half + r, a = max(x, 0), b = max(y, 0), n = (a * a + b * b).squareRoot()
+        let s: Float = l == .shore ? 210 : l == .moor ? 340 : l == .cliffs ? 470 : 610, r: Float = 6, half: Float = 17.5, x = abs(gx - 16) - half + r, y = abs(gy - 16) - half + r, a = max(x, 0), b = max(y, 0), n = (a * a + b * b).squareRoot()
         let wild = (noise(gx * 0.33 + s, gy * 0.33 + s) - 0.5) * 1.5 + (noise(gx * 1.1 + s, gy * 1.1 + 90) - 0.5) * 0.35
         return (n + min(0, max(x, y)) - r + wild, n > 0.001 ? F3(a / n * (gx < 16 ? -1 : 1), b / n * (gy < 16 ? -1 : 1), 0) : (x > y ? F3(gx < 16 ? -1 : 1, 0, 0) : F3(0, gy < 16 ? -1 : 1, 0)))
     }
     private static let islets: [F3] = [F3(13, 41.2, 2.9), F3(41.4, 13.8, 3), F3(39.6, 24.4, 1.5), F3(22, 40.4, 1.3)], lagoons: [F3] = [F3(20.6, -8.2, 2.7), F3(-7.6, 23.6, 2.3)]
     private static let pools: [F3] = [F3(13, 40.4, 2.5), F3(40, 9, 2.6), F3(-7.4, 16, 2.3), F3(19, -7.6, 2.4), F3(26.5, 38.4, 1.5), F3(39.6, 25.5, 1.8), F3(-8, 28, 1.8), F3(3, -9, 2)]
+    private static let tarns: [F3] = [F3(fallAt / 64 + 24.55, 24.55 - fallAt / 64, 1.25), F3(9, -6.6, 1.9), F3(-7.6, 21, 1.7)]
+    private static let frozen: [F3] = [F3(11.6, 40, 3), F3(40.4, 11, 2.8), F3(-7.8, 18, 2.6), F3(20, -7.9, 2.5), F3(27.4, 38.6, 1.6), F3(38.8, 26.4, 1.7), F3(3, -8.6, 1.8)]
+    /// The cliffs end in front: how high on the picture the brink is at x, and how deep the wall falls. At `fallAt` a stream goes over it.
+    private static let fallAt: Float = 704
+    private static func brink(_ x: Float) -> Float { (x * x + 25600).squareRoot() * 0.5 - 1182 + (noise(x / 150 + 30, 7.5) - 0.5) * 66 + (noise(x / 46 + 80, 3.5) - 0.5) * 28 + (noise(x / 13 + 210, 1.5) - 0.5) * 8 }
+    private static func depth(_ x: Float) -> Float { 166 + noise(x / 120 + 60, 9.5) * 44 }
+    /// The bridge to the pillar at x = -875 begins at the brink, 3.6 squares back and 4.4 up.
+    static var bridgeFoot: Double { Double(brink(-760)) - 212 }
+    private static let pillars: [F3] = [F3(-875, Float(bridgeFoot), 1.15), F3(856, -953, 0.85), F3(982, -1014, 0.8), F3(-1090, -880, 0.95), F3(1120, -800, 0.95), F3(470, -1130, 0.95), F3(-1010, -930, 0.75), F3(800, -1060, 0.75)]
+    private struct Column { var brink: Float = 0, deep: Float = 0, face: Float = 0, bend: Float = 0, fall: Float = 0 }
+    private static let layers = [0xE2A86A, 0xC26F45, 0xF0CB94, 0xB85F3E, 0xD9965A].map { tint($0) }
+    /// The striped wall `f` points below the brink.
+    private static func wall(_ k: Column, _ x: Float, _ f: Float) -> F3 {
+        let s = f * 0.036 + k.bend, n = s.rounded(.down), t = s - n
+        var c = layers[Int(n) % 5] * (1 + 0.045 * sin(s * 21))
+        // Each layer stands out a little above the next
+        var light = k.face + 0.13 * (1 - smooth(0.06, 0.26, t)) - 0.2 * smooth(0.74, 0.98, t)
+        light *= 1 - 0.34 * smooth(0.3, 0.14, noise(x / 8 + n * 17, f / 70 + 40)); light *= 0.66 + 0.34 * smooth(6, 34, f)
+        c = blend(c * light, tint(0xA4C6DC), 0.5 * (f / k.deep) * (f / k.deep))
+        let lip = 8 + noise(x / 5 + 300, 2.5) * 9
+        if f < lip { c = tint(0xC2B05A) * (1.06 - f / lip * 0.34) }
+        if k.fall > 0 { c = blend(c, blend(tint(0x9ED8EC), F3(1, 1, 1), smooth(0.3, 0.7, noise(x / 3.4 + 90, f / 46 + 20))), k.fall) }
+        return c
+    }
     /// Squares into the water, less than 0 on dry ground.
     private static func water(_ l: Land, _ gx: Float, _ gy: Float, _ d: Float) -> Float {
         let wild = (noise(gx * 0.42 + 400, gy * 0.42 + 400) - 0.5) * 1.5 + (noise(gx * 1.2 + 430, gy * 1.2 + 430) - 0.5) * 0.3
         func round(_ c: F3) -> Float { ((gx - c.x) * (gx - c.x) + (gy - c.y) * (gy - c.y)).squareRoot() - c.z + wild * 0.55 }
-        guard l == .shore else { return pools.reduce(-9) { max($0, -round($1)) } }
+        if l == .cliffs {
+            let x = (gx - gy) * 32, y = -(gx + gy) * 16
+            return max(tarns.reduce(-9) { max($0, -round($1)) }, y < -786 && y > -1000 ? (26 - abs(x - fallAt)) / 40 : -9)
+        }
+        guard l == .shore else { return (l == .fells ? frozen : pools).reduce(-9) { max($0, -round($1)) } }
         // Dunes behind the field, an island all in all
         let x = (gx - gy) * 32, y = -(gx + gy) * 32 + 120, a = x / 1280, b = y / 640, r = (a * a + b * b).squareRoot(), slope = max(0.0004, ((a / 1280) * (a / 1280) + (b / 640) * (b / 640)).squareRoot())
         let dunes = (r - 1) * r / slope / 45 + wild, beach = d - 3.1 - wild * 0.8
         return lagoons.reduce(islets.reduce(min(dunes, beach)) { min($0, round($1)) }) { max($0, min(-round($1), d - 1.6)) }
     }
     /// Whether something may grow here.
-    static func isDry(_ l: Land, _ x: Double, _ y: Double) -> Bool { paints[l] == nil || water(l, Float(x), Float(y), edge(l, Float(x), Float(y)).0) < -0.55 }
+    static func isDry(_ l: Land, _ x: Double, _ y: Double) -> Bool { if l == .cliffs, Float(-(x + y) * 16) < brink(Float(x - y) * 32) + 34 { return false }; return paints[l] == nil || water(l, Float(x), Float(y), edge(l, Float(x), Float(y)).0) < -0.55 }
 
     /// Two squares that repeat without a seam, from about -1 to 1: blades of grass, and the crests of small waves.
     private static func textures(_ scale: Double) -> [SIMD2<Float>] {
@@ -326,10 +366,16 @@ enum LandGround {
                 // On the shore grass keeps away from the water
                 let green = one * (isSea ? 0.75 * smooth(-0.9, -2.2, wet) : 0.62)
                 o = blend(blend(o, patch.0, green), patch.1, two * 0.5) * (1 + (noise(gx * 1.6 + 30, gy * 1.6 + 30) - 0.5) * 0.08)
+                if l == .fells {
+                    // Drifts: one side in blue shadow, the other in the light
+                    func heap(_ x: Float, _ y: Float) -> Float { noise(x * 0.36 + 820, y * 0.36 + 820) + noise(x * 0.85 + 850, y * 0.85 + 850) * 0.3 }
+                    let tilt = heap(gx - 0.3, gy + 0.3) - heap(gx + 0.3, gy - 0.3)
+                    o = blend(o, tilt < 0 ? tint(0xE9F0F7) : tint(0x86A3CC), min(0.75, abs(tilt) * 1.7)); c *= 1 - tilt * 0.1
+                }
                 let outside = isSea ? smooth(-1.3, 0.5, d + (noise(gx * 0.7 + 730, gy * 0.7 + 730) - 0.5) * 2.2) : smooth(0.35, 1.3, d)
                 c = blend(c, o, outside)
                 if !isSea { c = blend(c, around, smooth(0.78, 1, max(abs(x) / 1500, abs(y + 510) / 910))) }
-                n[j * cols + i] = SIMD8(c.x, c.y, c.z, d, out.x * -0.5 + out.y * 0.866, mown, wet, 0.115 + (k.blades + (isSea ? green * 0.1 : 0) - 0.115) * outside - 0.04 * mown)
+                n[j * cols + i] = SIMD8(c.x, c.y, c.z, d, out.x * -0.5 + out.y * 0.866, mown, wet, k.lawn + (k.blades + (isSea ? green * 0.1 : 0) - k.lawn) * outside - k.lawn * 0.35 * mown)
             } }
         }
         let steps = 1024, shallow = tint(k.shallow), middle = tint(k.middle), deep = tint(k.deep)
@@ -340,6 +386,10 @@ enum LandGround {
         let square = (0..<256).map { i -> Float in max(-1, min(1, sin(Float(i) / 128 * .pi) * 3.2)) }
         let texture = textures(scale), points = net, soil = tint(k.soil), foam = tint(k.foam), px = 1 / Float(scale)
         let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let columns = l != .cliffs ? [] : (0..<w).map { i -> Column in
+            let x = left + (Float(i) + 0.5) * px, slope = brink(x + 7) - brink(x - 7)
+            return Column(brink: brink(x), deep: depth(x), face: 0.93 - max(-0.26, min(0.26, slope * 0.016)), bend: 3 + noise(x / 260 + 20, 5.5) * 2.4 + noise(x / 70 + 50, 6.5) * 0.5, fall: smooth(30, 22, abs(x - fallAt)))
+        }
         nonisolated(unsafe) let pixels = c.data!.assumingMemoryBound(to: UInt8.self)
         DispatchQueue.concurrentPerform(iterations: h) { j in
             let to = pixels + j * w * 4
@@ -347,6 +397,24 @@ enum LandGround {
                 let y = top - (Float(j) + 0.5) * px, v = (top - y) / cell, r = Int(v), fv = v - Float(r), b = -y / 16, line = (j & 511) * 512, other = ((j * 3 / 4 + 211) & 511) * 512
                 var last = -1, p = SIMD8<Float>.zero, q = p
                 for i in 0..<w {
+                    if !columns.isEmpty, y < columns[i].brink {
+                        let k0 = columns[i], x = left + (Float(i) + 0.5) * px, f = k0.brink - y, grain = texture[line + (i & 511)], wave = (grain.y + texture[other + ((i * 5 / 8 + 97) & 511)].y) * 0.5
+                        var c: F3
+                        if f < k0.deep { c = wall(k0, x, f) } else {
+                            var at = (f - k0.deep) / 42
+                            for p in pillars { let a = (x - p.x) / 45, b = (y - p.y) / 22.6; if abs(a) < 4, abs(b) < 4 { at = min(at, (a * a + b * b).squareRoot() - p.z) } }
+                            let n = max(0, min(1023, Int((at + wave * 0.12 + 2) * 102.4))), t = sea[n], crest = max(0, wave - 0.35)
+                            c = blend(tint(0x8A5C48), F3(t.x, t.y, t.z) * (1 + wave * k.waves) + crest * crest * k.waves * 2.2, t.w)
+                            c += (foam - c) * min(1, shoreline[n].y * (0.85 + wave * 0.5))
+                        }
+                        // Spray where the stream meets the sea
+                        let a = (x - fallAt) / 78, b = (f - k0.deep - 4) / 40, mist = a * a + b * b
+                        if mist < 1 { c += (F3(0.96, 0.99, 1) - c) * (1 - mist) * 0.8 }
+                        if isNight { c = c * 0.44 + F3(0.034, 0.05, 0.134) }
+                        c = (c * 255).clamped(lowerBound: .zero, upperBound: F3(repeating: 255))
+                        to[i * 4] = UInt8(c.x); to[i * 4 + 1] = UInt8(c.y); to[i * 4 + 2] = UInt8(c.z); to[i * 4 + 3] = 255
+                        continue
+                    }
                     let u = (Float(i) + 0.5) * px / cell, n = Int(u)
                     if n != last { last = n; let o = r * cols + n; p = net[o] + (net[o + cols] - net[o]) * fv; q = net[o + 1] + (net[o + cols + 1] - net[o + 1]) * fv }
                     let m = p + (q - p) * (u - Float(n)), grain = texture[line + (i & 511)], blade = grain.x, mown = m[5]
@@ -381,14 +449,27 @@ enum LandGround {
         }
         return c.makeImage()!
     }
+    /// Cracks in the frozen ponds: from one place a few crooked lines outwards, each with a branch.
+    static func cracks() -> [([CGPoint], Double)] {
+        var d = Dice(977), out: [([CGPoint], Double)] = []
+        func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(1000)) / 1000 }
+        func run(_ x: Double, _ y: Double, _ turn: Double, _ long: Double, _ wide: Double) {
+            var x = x, y = y, turn = turn, line = [Iso.point(x, y)]
+            for k in 0..<5 { turn += f(-0.5, 0.5); x += cos(turn) * long / 5; y += sin(turn) * long / 5; line.append(Iso.point(x, y)); if k == 2, wide > 1.5 { run(x, y, turn + (d.below(2) == 0 ? 0.9 : -0.9), long * 0.4, wide * 0.6) } }
+            out.append((line, wide))
+        }
+        for p in frozen { let x = Double(p.x) + f(-0.4, 0.4), y = Double(p.y) + f(-0.4, 0.4), first = f(0, 6.2), n = p.z > 2 ? 5 : 3; for k in 0..<n { run(x, y, first + Double(k) * 6.28 / Double(n) + f(-0.3, 0.3), Double(p.z) * f(0.5, 0.78), 2.2) } }
+        return out
+    }
     /// Where stones lie along the bank, the furthest first: two or three close together, then a gap.
     static func stones(_ l: Land) -> [(at: CGPoint, kind: Int, size: Double)] {
-        var d = Dice(l == .shore ? 131 : 177), out: [(at: CGPoint, kind: Int, size: Double)] = [], turn = 0.0
+        let isCalm = l == .cliffs || l == .fells
+        var d = Dice(l == .shore ? 131 : l == .moor ? 177 : l == .cliffs ? 211 : 263), out: [(at: CGPoint, kind: Int, size: Double)] = [], turn = 0.0
         while turn < 2 * .pi {
             var near = 8.0, away = 30.0
             for _ in 0..<14 { let m = (near + away) / 2; if edge(l, Float(16 + cos(turn) * m), Float(16 + sin(turn) * m)).0 < 0.3 { near = m } else { away = m } }
-            out.append((at: Iso.point(16 + cos(turn) * near, 16 + sin(turn) * near), kind: d.below(4), size: d.below(4) == 0 ? 1.15 : 0.55 + Double(d.below(35)) / 100))
-            turn += d.below(5) < 3 ? 0.06 : 0.2 + Double(d.below(14)) / 100
+            out.append((at: Iso.point(16 + cos(turn) * near, 16 + sin(turn) * near), kind: d.below(4), size: isCalm ? 0.85 + Double(d.below(40)) / 100 : d.below(4) == 0 ? 1.15 : 0.55 + Double(d.below(35)) / 100))
+            turn += isCalm ? 0.13 + Double(d.below(26)) / 100 : d.below(5) < 3 ? 0.06 : 0.2 + Double(d.below(14)) / 100
         }
         return out.sorted { $0.at.y > $1.at.y }
     }
