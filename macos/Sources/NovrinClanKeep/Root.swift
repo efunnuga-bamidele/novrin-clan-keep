@@ -60,44 +60,6 @@ struct FieldHolder: NSViewRepresentable {
     func updateNSView(_ box: NSView, context: Context) {}
 }
 
-/// A button in the row above the field: a picture and a word.
-struct ToolButton: View {
-    let title: String, icon: String, help: String
-    var isOn = false, showsTitle = true
-    let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isOver = false
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 13, weight: .semibold)).frame(width: 17)
-                if showsTitle { Text(title).font(.system(size: 13, weight: .semibold)).fixedSize() }
-            }
-            .padding(.horizontal, showsTitle ? 11 : 8).frame(height: 32)
-            .background(.white.opacity(isOn ? 0.34 : isOver ? 0.24 : 0.13), in: .rect(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(isOn ? 0.5 : 0.16))).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).opacity(isEnabled ? 1 : 0.5).onHover { isOver = $0 && isEnabled }.help(help)
-        .accessibilityLabel(title).accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-struct Pill: ViewModifier {
-    func body(content: Content) -> some View {
-        content.foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 10)
-            .background(Color(hex: 0x0C1C24, opacity: 0.93), in: .rect(cornerRadius: 15)).overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(.white.opacity(0.2)))
-            .shadow(color: .black.opacity(0.3), radius: 12, y: 5)
-    }
-}
-/// A card over the field.
-struct Sheet_: ViewModifier {
-    var width = 460.0
-    func body(content: Content) -> some View {
-        content.foregroundStyle(.white).padding(26).frame(maxWidth: width)
-            .background(Color(hex: 0x0C1C24, opacity: 0.96), in: .rect(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.22)))
-            .shadow(color: .black.opacity(0.45), radius: 30, y: 12).padding(16)
-            .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
-    }
-}
 /// Zoom buttons in the corner of the field.
 struct ZoomButtons: View {
     let field: FieldView

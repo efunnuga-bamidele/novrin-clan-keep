@@ -28,27 +28,39 @@ struct FightPage: View {
         .animation(calm ? nil : .easeOut(duration: 0.3), value: fight.isDone)
     }
     private var bar: some View {
-        let s = fight.status
+        let s = fight.status, isHurry = s.seconds <= 20, isLeaving = isReplay || !fight.isBegun
         return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) { Text(fight.title).font(.system(size: 15, weight: .semibold)).lineLimit(1); Text(fight.isBegun ? Self.word(fight.kind) : "Look round. The time begins with the first troop.").font(.system(size: 12)).foregroundStyle(Tone.secondary).lineLimit(1) }.layoutPriority(-1)
-            Spacer(minLength: 4)
-            HStack(spacing: 14) {
-                HStack(spacing: 5) { sign("house.fill", s.outcome.keep, "The Keep"); sign("shield.fill", s.outcome.defences, "All defences"); sign("square.grid.2x2.fill", s.outcome.all, "Everything") }
-                Text("\(s.outcome.share) %").font(.system(size: 14, weight: .semibold)).monospacedDigit().frame(width: 48, alignment: .trailing).accessibilityLabel("\(s.outcome.share) percent of the buildings")
-                HStack(spacing: 5) { Image(systemName: "hourglass").foregroundStyle(s.seconds <= 20 ? Tone.warning : Color.white); Text(Self.time(s.seconds)).monospacedDigit() }.font(.system(size: 14, weight: .semibold)).foregroundStyle(s.seconds <= 20 ? Tone.warning : .white).accessibilityElement(children: .ignore).accessibilityLabel("\(s.seconds) seconds left")
+            VStack(alignment: .leading, spacing: 0) {
+                Text(fight.title).font(Craft.font(17)).inked().lineLimit(1).minimumScaleFactor(0.8)
+                Text(fight.isBegun ? Self.word(fight.kind) : "Look round. The time begins with the first troop.").font(Craft.font(11, .semibold)).foregroundStyle(Craft.faded).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            Picker("Speed", selection: Bindable(fight).speed) { ForEach([1, 2, 4], id: \.self) { Text("\($0)×").tag($0) } }.pickerStyle(.segmented).labelsHidden().frame(width: 118).accessibilityLabel("Speed")
-                .onChange(of: fight.speed) { if isReplay { model.settings.speed = fight.speed } }
-            ToolButton(title: fight.isPaused ? "Go on" : "Pause", icon: fight.isPaused ? "play.fill" : "pause.fill", help: "Pause or go on (Space)") { model.pause() }.disabled(!model.canPause)
-            ToolButton(title: isReplay || !fight.isBegun ? "Leave" : fight.kind == .defence ? "Skip to the end" : "Call home", icon: isReplay || !fight.isBegun ? "arrow.left" : fight.kind == .defence ? "forward.end.fill" : "flag.fill", help: fight.isBegun && fight.isLive ? "End the battle. Everybody still standing comes home" : "Back") { model.callHome() }.disabled(fight.isDone || model.question != nil)
+            .layoutPriority(-1)
+            Spacer(minLength: 0)
+            HStack(spacing: 5) { mark("house.fill", s.outcome.keep, "The Keep"); mark("shield.fill", s.outcome.defences, "All defences"); mark("square.grid.2x2.fill", s.outcome.all, "Everything") }
+            ShareBar(share: s.outcome.share).frame(width: 84)
+            HStack(spacing: 4) { TokenArt(token: .time).frame(width: 22, height: 22); Text(Self.time(s.seconds)).font(Craft.font(17)).monospacedDigit().foregroundStyle(isHurry ? Tone.warning : .white) }
+                .fixedSize().accessibilityElement(children: .ignore).accessibilityLabel("\(s.seconds) seconds left")
+            SpeedSwitch(speed: Bindable(fight).speed).onChange(of: fight.speed) { if isReplay { model.settings.speed = fight.speed } }
+            HStack(spacing: 7) {
+                tool(fight.isPaused ? "Go on" : "Pause", fight.isPaused ? "play.fill" : "pause.fill", "Pause or go on (Space)", fight.isPaused ? .primary : .secondary) { model.pause() }.disabled(!model.canPause)
+                tool(isLeaving ? "Leave" : fight.kind == .defence ? "Skip to the end" : "Call home", isLeaving ? "arrow.left" : fight.kind == .defence ? "forward.end.fill" : "flag.fill", fight.isBegun && fight.isLive ? "End the battle. Everybody still standing comes home" : "Back", isLeaving || fight.kind == .defence ? .secondary : .danger) { model.callHome() }.disabled(fight.isDone || model.question != nil)
+            }
         }
-        .frame(height: 40).padding(.leading, 6)
+        .padding(.leading, 16).padding(.trailing, 11).padding(.bottom, 4).frame(height: 56).background(Carved(stuff: .dark, corner: 16, isGilded: true))
     }
-    private func sign(_ icon: String, _ isWon: Bool, _ name: String) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            Image(systemName: icon).font(.system(size: 14)).frame(width: 30, height: 28).background(.white.opacity(isWon ? 0.3 : 0.1), in: .rect(cornerRadius: 8)).foregroundStyle(isWon ? Tone.warning : .white.opacity(0.75))
-            if isWon { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(Tone.warning).offset(x: 3, y: 2) }
+    private func tool(_ title: String, _ icon: String, _ help: String, _ rank: GameButton.Rank, _ work: @escaping () -> Void) -> some View {
+        Button(action: work) { HStack(spacing: 5) { Image(systemName: icon).font(.system(size: 11, weight: .black)); Text(title) } }.buttonStyle(GameButton(rank: rank)).help(help).accessibilityLabel(title)
+    }
+    /// One of the three things a star is won for, on a small shield.
+    private func mark(_ icon: String, _ isWon: Bool, _ name: String) -> some View {
+        ZStack {
+            ShieldShape().fill(Craft.ink)
+            ShieldShape().fill(Craft.gold).padding(1.5).opacity(isWon ? 1 : 0.55)
+            ShieldShape().fill(LinearGradient(colors: isWon ? [Color(hex: 0xFFE08A), Color(hex: 0xEF9F22)] : [Color(hex: 0x3B2213), Color(hex: 0x24130A)], startPoint: .top, endPoint: .bottom)).padding(3.5)
+            Image(systemName: icon).font(.system(size: 12, weight: .heavy)).foregroundStyle(isWon ? Craft.ink : Craft.faded).offset(y: -1.5)
         }
+        .frame(width: 32, height: 37)
+        .overlay(alignment: .bottomTrailing) { if isWon { Image(systemName: "star.fill").font(.system(size: 12, weight: .black)).foregroundStyle(Color(hex: 0xFFE08A)).shadow(color: Craft.ink, radius: 0, x: 1, y: 1).shadow(color: Craft.ink, radius: 0, x: -1, y: -1).offset(x: 3, y: 1) } }
         .help("Star for: \(name)").accessibilityElement(children: .ignore).accessibilityLabel("\(name): \(isWon ? "star won" : "still standing")")
     }
     static func word(_ k: Fight.Kind) -> String { switch k { case .raid: "Raid"; case .practice: "Your troops against your village. It costs nothing."; case .defence: "Your village defends itself."; case .lesson: "Lesson"; case .replay: "Seen again" } }
@@ -57,47 +69,62 @@ struct FightPage: View {
     @ViewBuilder private var info: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let l = lesson, !fight.isDone {
-                VStack(alignment: .leading, spacing: 8) { ForEach(l.words, id: \.self) { Text($0).font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true) } }.frame(width: 290, alignment: .leading).modifier(Pill())
-            } else if case .raid(let t) = fight.kind, !fight.isBegun {
-                VStack(alignment: .leading, spacing: 6) {
-                    if case .village(let n) = t { Text(Campaign.villages[n - 1].word).font(.system(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true) }
-                    HStack(spacing: 8) { Text("To win here:").font(.system(size: 12)).foregroundStyle(Tone.secondary); Goods(stone: Realm.loot(t).stone, honey: Realm.loot(t).honey) }
-                    let spare = (model.realm.stoneRoom - model.realm.stone, model.realm.honeyRoom - model.realm.honey)
-                    if spare.0 < Realm.loot(t).stone || spare.1 < Realm.loot(t).honey { Text(max(spare.0, spare.1) <= 0 ? "Your stores are full, so loot finds no room. Stars still count." : "Your stores have room for \(max(0, spare.0).formatted()) stone and \(max(0, spare.1).formatted()) honey.").font(.system(size: 12)).foregroundStyle(Tone.warning).fixedSize(horizontal: false, vertical: true) }
+                HStack(alignment: .top, spacing: 11) {
+                    Image(systemName: "lightbulb.fill").font(.system(size: 17)).foregroundStyle(Tone.warning).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 8) { ForEach(l.words, id: \.self) { Text($0).font(Craft.font(13, .semibold)).fixedSize(horizontal: false, vertical: true) } }.frame(width: 272, alignment: .leading)
                 }
-                .frame(width: 290, alignment: .leading).modifier(Pill())
-            }
-            if let h = model.hover, !fight.isDone { Text(h).font(.system(size: 12, weight: .medium)).modifier(Pill()).allowsHitTesting(false).accessibilityHidden(true) }
+                .board()
+            } else if case .raid(let t) = fight.kind, !fight.isBegun { scouting(t) }
+            if let h = model.hover, !fight.isDone { Text(h).font(Craft.font(12, .bold)).board(13).allowsHitTesting(false).accessibilityHidden(true) }
         }
+    }
+    /// What is known of a village before the first troop lands.
+    private func scouting(_ t: Realm.Target) -> some View {
+        let loot = Realm.loot(t), r = model.realm, spare = (r.stoneRoom - r.stone, r.honeyRoom - r.honey)
+        let (level, about, word): (Int, String, String?) = switch t {
+        case .village(let n): (Campaign.villages[n - 1].level, "Can be won with Keep level \(Campaign.villages[n - 1].level)", Campaign.villages[n - 1].word)
+        case .endless(_, let s): (s, "Strength \(s)", nil)
+        case .home: (r.level, "Keep level \(r.level)", nil)
+        }
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 12) {
+                LevelShield(level: level, tones: (0xC24A2C, 0x7A2414)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(fight.title).font(Craft.font(17)).inked().accessibilityAddTraits(.isHeader)
+                    Text(about).font(Craft.font(12, .bold)).foregroundStyle(Color(hex: 0xFFE2A0))
+                    if let word { Text(word).font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.paper).fixedSize(horizontal: false, vertical: true) }
+                }
+            }
+            HStack(spacing: 10) { Text("To win here:").font(Craft.font(12.5, .bold)).foregroundStyle(Craft.faded); Spacer(minLength: 0); Goods(stone: loot.stone, honey: loot.honey, size: 14) }
+                .padding(.horizontal, 11).frame(height: 32).background(Craft.ink.opacity(0.6), in: .rect(cornerRadius: 10))
+            if spare.0 < loot.stone || spare.1 < loot.honey { Text(max(spare.0, spare.1) <= 0 ? "Your stores are full, so loot finds no room. Stars still count." : "Your stores have room for \(max(0, spare.0).formatted()) stone and \(max(0, spare.1).formatted()) honey.").font(Craft.font(12, .semibold)).foregroundStyle(Tone.warning).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(width: 296, alignment: .leading).board()
     }
 
     // MARK: Below
 
     private var timeline: some View {
         HStack(spacing: 12) {
-            Text(Self.time(fight.status.step / Rules.second)).monospacedDigit().font(.system(size: 13, weight: .medium)).frame(width: 40)
-            Slider(value: Binding { Double(min(fight.length, fight.status.step)) } set: { model.seek(Int($0)) }, in: 0...Double(fight.length)).accessibilityLabel("Time in the battle")
-            Text(Self.time(fight.length / Rules.second)).monospacedDigit().font(.system(size: 13, weight: .medium)).frame(width: 40)
+            Text(Self.time(fight.status.step / Rules.second)).frame(width: 44)
+            Slider(value: Binding { Double(min(fight.length, fight.status.step)) } set: { model.seek(Int($0)) }, in: 0...Double(fight.length)).tint(Color(hex: 0xEF9F22)).accessibilityLabel("Time in the battle")
+            Text(Self.time(fight.length / Rules.second)).frame(width: 44)
         }
-        .frame(height: 34).padding(.horizontal, 10)
+        .font(Craft.font(14)).monospacedDigit().foregroundStyle(.white)
+        .padding(.horizontal, 12).padding(.bottom, 4).frame(height: 46).background(Carved(stuff: .dark, corner: 15, isGilded: true))
     }
 
     // MARK: Cards
 
     private var paused: some View {
-        VStack(spacing: 14) {
-            Text("Paused").font(.system(size: 26, weight: .light))
-            Button("Go on") { model.pause() }.buttonStyle(.chip).keyboardShortcut(.defaultAction)
-        }
-        .modifier(Sheet_(width: 240))
+        GamePanel(title: "Paused") { Button("Go on") { model.pause() }.buttonStyle(GameButton(rank: .primary, size: 16)).keyboardShortcut(.defaultAction).padding(.top, 14).padding(.bottom, 18) }
+            .frame(width: 250).padding(16).accessibilityAddTraits(.isModal)
     }
     private var callHome: some View {
-        VStack(spacing: 14) {
-            Text("Call everybody home?").font(.system(size: 22, weight: .medium)).accessibilityAddTraits(.isHeader)
-            Text("The raid ends here. You keep the stars and the loot so far, and all troops that still stand or have not landed.").font(.system(size: 14)).foregroundStyle(Tone.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) { Button("Go on fighting") { model.question = nil; model.pause() }.buttonStyle(.chip).keyboardShortcut(.cancelAction); Button("End the raid") { model.callHome(isSure: true) }.buttonStyle(.chip).keyboardShortcut(.defaultAction) }
+        GameDialog(title: "Call everybody home?", text: "The raid ends here. You keep the stars and the loot so far, and all troops that still stand or have not landed.", token: .troops) {
+            Button("Go on fighting") { model.question = nil; model.pause() }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
+            Button("End the raid") { model.callHome(isSure: true) }.buttonStyle(GameButton(rank: .danger, size: 14)).keyboardShortcut(.defaultAction)
         }
-        .modifier(Sheet_())
     }
 }
 
@@ -105,50 +132,115 @@ struct EndCard: View {
     let model: AppModel, fight: Fight
     private var o: Outcome { fight.battle.outcome }
     private var isHome: Bool { switch fight.kind { case .defence: true; case .replay(let e): e.target == .home; default: false } }
+    private var isLost: Bool { isHome ? o.keep : !o.isWin }
     private var title: String { isHome ? (o.keep ? "The Keep has fallen" : "Your village held") : o.stars == 3 ? "Everything has fallen" : o.isWin ? "Won" : "Not this time" }
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text(title).font(.system(size: 30, weight: .light)).accessibilityAddTraits(.isHeader)
-            if !isHome { Stars(count: o.stars, size: 34) }
-            Text(isHome ? "The raiders brought down \(o.share) percent." : "\(o.keep ? "Keep ✓" : "Keep –")   \(o.defences ? "All defences ✓" : "All defences –")   \(o.share) %").font(.system(size: 13, weight: .medium)).foregroundStyle(Tone.secondary)
-            if let r = fight.report { report(r) }
-            if case .lesson(let n) = fight.kind { Text(o.isWin ? Lesson.all[n - 1].done : "It did not work out. Read the words again and try another way.").font(.system(size: 14)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
-            buttons.padding(.top, 6)
+        GamePanel(title: title, stuff: isLost ? .brick : .sea) {
+            VStack(spacing: 12) {
+                if isHome {
+                    HStack(spacing: 14) { Coin(token: .defence).frame(width: 56, height: 56).accessibilityHidden(true); Text("The raiders brought down \(o.share) percent.").font(Craft.font(15, .bold)) }
+                } else {
+                    BigStars(count: o.stars)
+                    HStack(spacing: 8) { fact("Keep", o.keep); fact("All defences", o.defences); chip { Text("\(o.share) %").monospacedDigit() } }
+                        .accessibilityElement(children: .ignore).accessibilityLabel("\(o.keep ? "Keep ✓" : "Keep –")   \(o.defences ? "All defences ✓" : "All defences –")   \(o.share) %")
+                }
+                if let r = fight.report { report(r) }
+                if case .lesson(let n) = fight.kind { Text(o.isWin ? Lesson.all[n - 1].done : "It did not work out. Read the words again and try another way.").font(Craft.font(14, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+                buttons.padding(.top, 3)
+            }
+            .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 16)
         }
-        .modifier(Sheet_())
+        .frame(maxWidth: 460).padding(12).accessibilityAddTraits(.isModal)
+    }
+    private func fact(_ name: String, _ isDown: Bool) -> some View {
+        chip { Text(name); Image(systemName: isDown ? "checkmark" : "minus").font(.system(size: 11, weight: .black)).foregroundStyle(isDown ? Tone.warning : Craft.faded) }
+    }
+    private func chip(@ViewBuilder _ content: () -> some View) -> some View {
+        HStack(spacing: 5, content: content).font(Craft.font(12.5, .bold)).foregroundStyle(.white).padding(.horizontal, 11).frame(height: 25).background(Craft.ink, in: .capsule).overlay(Capsule().strokeBorder(Craft.gold, lineWidth: 1).opacity(0.7))
     }
     @ViewBuilder private func report(_ r: Realm.Report) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             if r.isDefence {
-                if !r.lost.isEmpty { row("They took") { Goods(stone: r.lost.stone, honey: r.lost.honey) } }
-                if !r.gift.isEmpty { row("The clan gives you") { Goods(stone: r.gift.stone, honey: r.gift.honey) } }
-                Text("All buildings stand again.").font(.system(size: 12)).foregroundStyle(Tone.secondary)
+                if !r.lost.isEmpty { row("They took") { Goods(stone: r.lost.stone, honey: r.lost.honey, size: 14) } }
+                if !r.gift.isEmpty { row("The clan gives you") { Goods(stone: r.gift.stone, honey: r.gift.honey, size: 14) } }
+                Text("All buildings stand again.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
             } else {
-                row("Loot") { Goods(stone: r.won.stone, honey: r.won.honey) }
-                if !r.left.isEmpty { row("No room for") { Goods(stone: r.left.stone, honey: r.left.honey) } }
-                if r.newStars > 0 { row(r.newStars == 1 ? "Gift for a new star" : "Gift for \(r.newStars) new stars") { Goods(stone: r.gift.stone, honey: r.gift.honey) } }
-                row("Troops back home") { Text("\(r.home.count) of \(fight.battle.setup.army.count)").font(.system(size: 13, weight: .semibold)).monospacedDigit() }
+                row("Loot") { Goods(stone: r.won.stone, honey: r.won.honey, size: 14) }
+                if !r.left.isEmpty { row("No room for") { Goods(stone: r.left.stone, honey: r.left.honey, size: 14) } }
+                if r.newStars > 0 { row(r.newStars == 1 ? "Gift for a new star" : "Gift for \(r.newStars) new stars") { Goods(stone: r.gift.stone, honey: r.gift.honey, size: 14) } }
+                row("Troops back home") { Text("\(r.home.count) of \(fight.battle.setup.army.count)").font(Craft.font(14)).monospacedDigit() }
             }
         }
-        .padding(12).frame(width: 330).background(.white.opacity(0.08), in: .rect(cornerRadius: 12))
+        .padding(.horizontal, 14).padding(.vertical, 11).frame(width: 350).background(Craft.ink.opacity(0.6), in: .rect(cornerRadius: 12))
     }
-    private func row(_ t: String, @ViewBuilder _ v: () -> some View) -> some View { HStack { Text(t).font(.system(size: 13)); Spacer(); v() } }
+    private func row(_ t: String, @ViewBuilder _ v: () -> some View) -> some View { HStack { Text(t).font(Craft.font(13, .semibold)).foregroundStyle(Craft.paper); Spacer(); v() } }
     @ViewBuilder private var buttons: some View {
         HStack(spacing: 10) {
             switch fight.kind {
             case .lesson(let n):
-                Button("Again") { model.tryAgain() }.buttonStyle(.chip)
-                if n < Lesson.all.count { Button("Next lesson") { model.startLesson(n + 1) }.buttonStyle(.chip).keyboardShortcut(o.isWin ? .defaultAction : nil) } else { Button("To your village") { model.close(); model.page = .village }.buttonStyle(.chip).keyboardShortcut(.defaultAction) }
+                Button("Again") { model.tryAgain() }.buttonStyle(GameButton(size: 14))
+                if n < Lesson.all.count { Button("Next lesson") { model.startLesson(n + 1) }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(o.isWin ? .defaultAction : nil) } else { Button("To your village") { model.close(); model.page = .village }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction) }
             case .replay:
-                Button("Watch again") { model.watchAgain() }.buttonStyle(.chip); Button("Back") { model.close() }.buttonStyle(.chip).keyboardShortcut(.defaultAction)
+                Button("Watch again") { model.watchAgain() }.buttonStyle(GameButton(size: 14)); Button("Back") { model.close() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
             case .practice:
-                Button("Again") { model.tryAgain() }.buttonStyle(.chip); Button("Back to the village") { model.close() }.buttonStyle(.chip).keyboardShortcut(.defaultAction)
+                Button("Again") { model.tryAgain() }.buttonStyle(GameButton(size: 14)); Button("Back to the village") { model.close() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
             case .defence:
-                Button("Watch it again") { model.watchAgain() }.buttonStyle(.chip); Button("Back to the village") { model.close() }.buttonStyle(.chip).keyboardShortcut(.defaultAction)
+                Button("Watch it again") { model.watchAgain() }.buttonStyle(GameButton(size: 14)); Button("Back to the village") { model.close() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
             case .raid:
-                Button("Watch it again") { model.watchAgain() }.buttonStyle(.chip); Button("Other raids") { model.close() }.buttonStyle(.chip); Button("To your village") { model.close(); model.page = .village; model.panel = .army }.buttonStyle(.chip).keyboardShortcut(.defaultAction)
+                Button("Watch it again") { model.watchAgain() }.buttonStyle(GameButton(size: 14)); Button("Other raids") { model.close() }.buttonStyle(GameButton(size: 14)); Button("To your village") { model.close(); model.page = .village; model.panel = .army }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
             }
         }
+    }
+}
+/// Three stars, the middle one higher. Those not won are hollows in the wood.
+struct BigStars: View {
+    let count: Int
+    var body: some View {
+        HStack(spacing: 2) { ForEach(0..<3, id: \.self) { n in star(n < count, n == 1 ? 50 : 40).rotationEffect(.degrees(Double(n - 1) * 10)).offset(y: n == 1 ? -3 : 4) } }
+            .frame(height: 62).accessibilityElement(children: .ignore).accessibilityLabel("\(count) of 3 stars")
+    }
+    private func star(_ isWon: Bool, _ size: Double) -> some View {
+        let inner: [UInt32] = isWon ? [0xFFE98F, 0xF2A11F] : [0x24130A, 0x3B2213]
+        return ZStack {
+            Image(systemName: "star.fill").font(.system(size: size + 9, weight: .black)).foregroundStyle(Craft.ink)
+            Image(systemName: "star.fill").font(.system(size: size + 3, weight: .black)).foregroundStyle(Craft.gold).opacity(isWon ? 1 : 0.5)
+            Image(systemName: "star.fill").font(.system(size: size - 5, weight: .black)).foregroundStyle(LinearGradient(colors: inner.map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom))
+        }
+    }
+}
+
+/// How much of the village is down.
+struct ShareBar: View {
+    let share: Int
+    var body: some View {
+        ZStack {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Craft.ink)
+                    if share > 0 { Capsule().fill(LinearGradient(colors: [Color(hex: 0xC24A2C), Color(hex: 0x8E2F18)], startPoint: .top, endPoint: .bottom)).frame(width: 20 + max(0, g.size.width - 26) * Double(min(100, share)) / 100).padding(3) }
+                    Capsule().strokeBorder(Craft.gold, lineWidth: 2)
+                }
+            }
+            Text("\(share) %").font(Craft.font(14)).monospacedDigit().inked()
+        }
+        .frame(height: 28).accessibilityElement(children: .ignore).accessibilityLabel("\(share) percent of the buildings")
+    }
+}
+/// Three speeds in one groove, the chosen one of honey.
+struct SpeedSwitch: View {
+    @Binding var speed: Int
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach([1, 2, 4], id: \.self) { n in
+                Button { speed = n } label: {
+                    Text("\(n)×").font(Craft.font(13)).monospacedDigit().foregroundStyle(speed == n ? Craft.ink : Craft.faded).frame(width: 32, height: 24)
+                        .background { if speed == n { Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFE08A), Color(hex: 0xEF9F22)], startPoint: .top, endPoint: .bottom)) } }.contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3).background(Craft.ink, in: .capsule).overlay(Capsule().strokeBorder(Craft.gold, lineWidth: 1).opacity(0.7)).fixedSize()
+        .accessibilityRepresentation { Picker("Speed", selection: $speed) { ForEach([1, 2, 4], id: \.self) { Text("\($0)×").tag($0) } }.pickerStyle(.segmented).accessibilityLabel("Speed") }
     }
 }
