@@ -63,7 +63,7 @@ import SwiftUI
         for i in [item(.build, "Build", "b"), item(.army, "Troops", "t"), item(.again, "Same Army as Last Time", "a"), item(.smithy, "Smithy", "s"), .separator(), item(.raise, "Raise What Is Chosen", "r"), item(.move, "Move What Is Chosen", "m"), .separator(),
                   item(.plan, "Plan the Layout", "l"), item(.walls, "Plan: Buildings or Walls", "w"), item(.takeWalls, "Plan: Take Up All Walls", "k"), item(.use, "Plan: Use It", "u"), .separator(), item(.practise, "Practice with Your Own Troops", ""), item(.raiders, "Call Raiders Now", "")] { game.addItem(i) }
         for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", "v"), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
-        for (title, page, key) in [("Village", AppModel.Page.village, "1"), ("Raids", .raids, "2"), ("Battles", .battles, "3"), ("How to Play", .learn, "4"), ("Settings", .settings, ",")] {
+        for (title, page, key) in AppModel.Page.menu {
             let i = NSMenuItem(title: title, action: #selector(goTo(_:)), keyEquivalent: key); i.representedObject = page.rawValue; i.target = self; go.addItem(i)
         }
         let full = NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")

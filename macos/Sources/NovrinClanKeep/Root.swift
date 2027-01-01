@@ -4,10 +4,10 @@ import SwiftUI
 
 struct RootView: View {
     @Bindable var model: AppModel
-    private static let sections = [
+    static let sections = [
         AppSection("village", "Village", emblem: .keep, palette: .teal), AppSection("raids", "Raids", emblem: .raids, palette: .orange),
         AppSection("battles", "Battles", emblem: .battles, palette: .blue), AppSection("learn", "How to Play", emblem: .learn, palette: .pink),
-        AppSection("festivals", "Festival", emblem: .keep, palette: .orange),
+        AppSection("festivals", "Festival", emblem: .festival, palette: .orange),
         AppSection("settings", "Settings", emblem: .settings, palette: .violet, atBottom: true),
     ]
     var body: some View {

@@ -6,7 +6,11 @@ typealias Settings = KeepCore.Settings
 
 /// Everything the window shows and every step that can be taken in it.
 @MainActor @Observable final class AppModel {
-    enum Page: String { case village, raids, battles, festivals, learn, settings }
+    enum Page: String, CaseIterable {
+        case village, raids, battles, learn, festivals, settings
+        /// In the order of the sidebar.
+        static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Raids", .raids, "2"), ("Battles", .battles, "3"), ("How to Play", .learn, "4"), ("Festival", .festivals, "5"), ("Settings", .settings, ",")]
+    }
     enum Panel: Equatable { case build, army, smithy }
     enum Hand: Equatable { case placing(Kind), moving(Int) }
     struct Plan: Equatable {
