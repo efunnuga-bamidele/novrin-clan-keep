@@ -250,17 +250,23 @@ public struct Realm: Codable, Equatable, Sendable {
         guard let seen, now > seen else { return out }
         let t = min(now - seen, Self.mostAway)
         out.seconds = t
-        func bring(_ flow: Int, _ part: inout Double, _ have: inout Int, _ room: Int) -> Int {
+        func bring(_ flow: Int, _ part: inout Double, _ have: inout Int, _ room: Int, _ t: Double) -> Int {
             guard have < room else { part = 0; return 0 }
             let all = part + Double(flow) * t / 60, whole = min(Int(all), room - have)
             part = have + whole >= room ? 0 : all - Double(Int(all))
             have += whole
             return whole
         }
-        out.stone = bring(stoneFlow, &stonePart, &stone, stoneRoom)
-        out.honey = bring(honeyFlow, &honeyPart, &honey, honeyRoom)
-        for n in jobs.indices { jobs[n].left -= t }
-        out.done = finish { $0.left <= 0 }
+        // From one finished job to the next: what is raised on the way brings and holds more from then on
+        var rest = t
+        while rest > 0 {
+            let step = min(rest, jobs.map(\.left).filter { $0 > 0 }.min() ?? rest)
+            out.stone += bring(stoneFlow, &stonePart, &stone, stoneRoom, step)
+            out.honey += bring(honeyFlow, &honeyPart, &honey, honeyRoom, step)
+            for n in jobs.indices { jobs[n].left -= step }
+            out.done += finish { $0.left <= 0 }
+            rest -= step
+        }
         return out
     }
     /// Without waiting.

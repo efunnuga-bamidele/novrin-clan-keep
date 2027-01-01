@@ -12,6 +12,7 @@
 - A clock set back no longer wipes the progress of a festival or gives its gifts twice.
 - When raiders ask and you open a list or choose a building, they wait until you are done. Return in the list no longer lets them in.
 - While the game asks whether to call everybody home, Pause is off. The battle no longer runs on behind the question.
+- A building that gets ready while the app is closed brings and holds more from that moment on, not only from the next start.
 
 ## 0.3.0
 
