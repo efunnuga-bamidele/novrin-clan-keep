@@ -1,14 +1,29 @@
 import Foundation
+import KeepView
 
-// KeepArt <folder> [names]: renders everything, or only what begins with one of the names, into the folder
-let args = CommandLine.arguments
-guard args.count > 1 else { print("KeepArt <folder> [names]"); exit(2) }
-let folder = URL(fileURLWithPath: args[1]), only = args.dropFirst(2)
-try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-var pack = Pack()
-for one in Houses.all where only.isEmpty || only.contains(where: one.name.hasPrefix) {
-    let began = Date()
-    pack.add(one.name, size: one.size, Light.render(one.model(), one.box))
+// KeepArt [sets]: renders these sets (see `ArtIndex.sets`), or all, into the app's sources. Run it in macos/
+// KeepArt --look <folder> <names>: renders what begins with one of the names into single files to look at
+let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "troops": Troops.all, "lands": Lands.all, "things": Things.all]
+func render(_ one: Look) -> Shot {
+    let began = Date(), shot = Light.render(one.model(), one.box)
     print(one.name, String(format: "%.1f s", Date().timeIntervalSince(began)))
+    return shot
 }
-try pack.write(to: folder)
+func stop(_ words: String) -> Never { print(words); exit(2) }
+
+let args = Array(CommandLine.arguments.dropFirst())
+if args.first == "--look" {
+    guard args.count > 2 else { stop("KeepArt --look <folder> <names>") }
+    let folder = URL(fileURLWithPath: args[1])
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    for one in ArtIndex.sets.flatMap({ sets[$0]! }) where args.dropFirst(2).contains(where: one.name.hasPrefix) { try Pack.save(render(one), to: folder.appendingPathComponent("\(one.name).png")) }
+} else {
+    let folder = URL(fileURLWithPath: "Sources/NovrinClanKeep/Art")
+    guard FileManager.default.fileExists(atPath: folder.path) else { stop("There is no \(folder.path). Run this in macos/") }
+    if let n = args.first(where: { sets[$0] == nil }) { stop("There is no set \(n), only: \(ArtIndex.sets.joined(separator: ", "))") }
+    for set in args.isEmpty ? ArtIndex.sets : args {
+        var pack = Pack()
+        for one in sets[set]! { pack.add(one.name, size: one.size, render(one)) }
+        try pack.write(set, to: folder)
+    }
+}

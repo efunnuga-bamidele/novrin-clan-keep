@@ -23,6 +23,8 @@ import SwiftUI
             NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").first { $0 != own }?.activate()
             exit(0)
         }
+        // The village needs these at once
+        Art.prepare(["defences", "economy"], isNight: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
         model = AppModel(folder: folder, isReal: isReal)
         window = AppWindow.make(title: "Novrin Clan Keep", minimum: NSSize(width: 1040, height: 660), content: RootView(model: model))
         window.isRestorable = false

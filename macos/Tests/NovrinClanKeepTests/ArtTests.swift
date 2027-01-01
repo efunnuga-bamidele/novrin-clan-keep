@@ -8,10 +8,9 @@ import Testing
 /// The rendered pictures stand on the same squares as the drawn ones.
 struct ArtTests {
     @Test func picturesStandOnTheirSquares() throws {
-        let index = try #require(Art.index)
-        #expect(index.sprites.count >= 19)
+        #expect(Art.indexes.values.reduce(0) { $0 + $1.sprites.count } >= 19)
         let sizes = Dictionary(uniqueKeysWithValues: Kind.allCases.map { ($0.rawValue, $0.size) })
-        for (name, s) in index.sprites where s.size > 0 {
+        for index in Art.indexes.values { for (name, s) in index.sprites where s.size > 0 {
             let kind = String(name.prefix { !$0.isNumber }), n = Double(s.size), k = Double(index.scale)
             #expect(sizes[kind] == s.size, "\(name)")
             let p = try #require(Art.picture(name, scale: k, isNight: false)), w = p.image.width, h = p.image.height
@@ -32,13 +31,26 @@ struct ArtTests {
             if mask & 10 == 10 { #expect(Double(onSquares) > Double(squares) * (kind == "wall" ? 0.3 : 0.6), "\(name) does not fill its squares") }
             // Its foremost corner lies at the front of its squares
             #expect(lowest < Iso.point(n, n).y + 10, "\(name)")
+        } }
+    }
+    /// One set can be rendered anew without a change to another: no file and no name belongs to two.
+    @Test func setsAreIndependent() throws {
+        let all = Art.indexes, names = all.values.flatMap(\.sprites.keys), sheets = all.values.flatMap(\.sheets)
+        #expect(all["defences"]?.sprites["nest3"] != nil && all["economy"]?.sprites["hive3"] != nil)
+        #expect(Set(names).count == names.count && Set(sheets).count == sheets.count)
+        for (set, index) in all {
+            #expect(index.sheets.allSatisfy { $0.hasPrefix(set) }, "\(set)")
+            #expect((Array(index.sprites.values) + index.glows.values).allSatisfy { index.sheets.indices.contains($0.sheet) } && Set(index.glows.keys).isSubset(of: index.sprites.keys), "\(set)")
         }
+        // Nothing is left over from an earlier time
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/NovrinClanKeep/Art")
+        #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == Set(sheets + all.keys.map { "\($0).json" }))
     }
 }
 
 /// In the evening only light is added: where there is neither building nor light, the field shows through.
 @Test func eveningLightHasNoBackground() throws {
-    for name in try #require(Art.index).glows.keys {
+    for name in Art.indexes.values.flatMap(\.glows.keys) {
         let p = try #require(Art.picture(name, scale: 1, isNight: true)), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
         // Night itself is blue, so black that covers the field can only be the background of a lamp's light
         var black = 0

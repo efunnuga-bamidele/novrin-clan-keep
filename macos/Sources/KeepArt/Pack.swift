@@ -39,7 +39,7 @@ struct Pack {
         }
         var names: [String] = []
         for (i, px) in sheets.enumerated() {
-            let file = "\(name)\(i).heic", image = CGImage(width: side, height: tall[i], bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: CGDataProvider(data: Data(px.prefix(side * tall[i] * 4)) as CFData)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
+            let file = "\(name)\(i).heic", image = image(px, side, tall[i])
             let to = CGImageDestinationCreateWithURL(folder.appendingPathComponent(file) as CFURL, UTType.heic.identifier as CFString, 1, nil)!
             CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
             guard CGImageDestinationFinalize(to) else { throw CocoaError(.fileWriteUnknown) }
@@ -47,9 +47,24 @@ struct Pack {
         }
         return (names, out)
     }
-    func write(to folder: URL) throws {
-        let a = try Self.lay(cuts, first: 0, "sheet", folder), b = try Self.lay(glows, first: a.0.count, "glow", folder), e = JSONEncoder()
+    /// Writes one set: its list and its sheets, and nothing that belongs to another. Sheets it no longer needs go away.
+    func write(_ set: String, to folder: URL) throws {
+        let list = folder.appendingPathComponent("\(set).json"), a = try Self.lay(cuts, first: 0, set, folder), b = try Self.lay(glows, first: a.0.count, "\(set)-glow", folder), e = JSONEncoder(), files = FileManager.default
+        for (name, used) in [(set, a.0.count), ("\(set)-glow", b.0.count)] {
+            var n = used
+            while case let old = folder.appendingPathComponent("\(name)\(n).heic"), files.fileExists(atPath: old.path) { try files.removeItem(at: old); n += 1 }
+        }
+        guard !cuts.isEmpty else { if files.fileExists(atPath: list.path) { try files.removeItem(at: list) }; return }
         e.outputFormatting = [.sortedKeys, .prettyPrinted]
-        try e.encode(ArtIndex(scale: Light.scale, sheets: a.0 + b.0, sprites: a.1, glows: b.1)).write(to: folder.appendingPathComponent("index.json"))
+        try e.encode(ArtIndex(scale: Light.scale, sheets: a.0 + b.0, sprites: a.1, glows: b.1)).write(to: list)
+    }
+    /// A single picture to look at.
+    static func save(_ s: Shot, to file: URL) throws {
+        let image = Self.image(s.color, s.w, s.h), to = CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(to, image, nil)
+        guard CGImageDestinationFinalize(to) else { throw CocoaError(.fileWriteUnknown) }
+    }
+    private static func image(_ px: [UInt8], _ w: Int, _ h: Int) -> CGImage {
+        CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: CGDataProvider(data: Data(px.prefix(w * h * 4)) as CFData)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
     }
 }
