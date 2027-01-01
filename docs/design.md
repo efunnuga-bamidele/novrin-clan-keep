@@ -32,7 +32,7 @@ Everything in a battle is counted in whole numbers: 1 square = 1000, 20 steps = 
 | Stone Thrower (Keep 2) | 2 | Far, hits a whole group on the ground. *Slow; the stone lands where the group was; blind close by* |
 | Bramble Ring (Keep 3) | 2 | Hits and slows all walkers around it. *Short reach; never reaches slingers at their distance* |
 | Sunglass (Keep 4) | 2 | A ray that grows hotter on the same target. *Starts again with each new target, so many small ones beat it* |
-| Kite Lance (Keep 5) | 2 | Very strong, only against flyers |
+| Kite Lance (Keep 5) | 2 | Flyers first, and very strong against them. Walkers only when no flyer is in reach, *one at a time with two fifths of the harm* |
 
 Level *n* has 100 % + 22 % · (*n* − 1) of the strength of level 1, for buildings and for troops alike.
 

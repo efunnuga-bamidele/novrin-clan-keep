@@ -1,7 +1,7 @@
 /// All numbers of the game. A battle is counted in whole numbers only: 1 square = 1000, 20 steps = 1 second.
 public enum Rules {
     /// Raise this whenever a battle could go differently than before. Replays and a raid that is going on are bound to it.
-    public static let version = 1
+    public static let version = 2
     public static let side = 32, rim = 3, square = 1000, second = 20
     public static let longest = 150 * second
     public static let top = 8
@@ -38,7 +38,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .thrower: "Hits a whole group on the ground from far away. Slow, and blind close by."
         case .bramble: "Hits and slows all walkers around it. Cannot reach far."
         case .sunglass: "A ray that grows hotter on the same target. Starts again with each new one, so many small troops beat it."
-        case .kite: "Very strong, but only against flyers."
+        case .kite: "Shoots at flyers first, and very hard. Walkers it hits only when no flyer is in reach, one at a time and with less than half the harm."
         case .wall: "Holds up walkers. All walls have the same level."
         }
     }
@@ -134,6 +134,8 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         var harm: Int, every: Int, reach: Int, blind = 0, splash = 0, ground = true, air = false
         /// Steps until it arrives.
         var flight = 0
+        /// Hundredths of the harm for walkers. Below 100, flyers come first and walkers feel no splash.
+        var walkers = 100
     }
     var arms: Arms? {
         switch self {
@@ -141,7 +143,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .thrower: Arms(harm: 42, every: 64, reach: 9500, blind: 2500, splash: 2000, flight: 18)
         case .bramble: Arms(harm: 15, every: 12, reach: 3400)
         case .sunglass: Arms(harm: 6, every: 5, reach: 6200, air: true)
-        case .kite: Arms(harm: 76, every: 24, reach: 8500, splash: 1300, ground: false, air: true, flight: 8)
+        case .kite: Arms(harm: 76, every: 24, reach: 8500, splash: 1300, air: true, flight: 8, walkers: 40)
         default: nil
         }
     }
@@ -181,7 +183,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .ram: "Works once, then it is gone. Needs somebody to follow through the hole."
         case .bull: "Slow, and hits softly. The Sunglass melts it."
         case .herb: "Cannot fight."
-        case .owl: "The Kite Lance."
+        case .owl: "The Kite Lance, which shoots at flyers before all others."
         case .storm: "Falls at the first hit. Needs others in front."
         }
     }

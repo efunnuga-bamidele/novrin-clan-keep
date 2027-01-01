@@ -274,9 +274,11 @@ public struct Battle: Sendable {
             for f in near { hurt(fighter: f, Rules.grown(a.harm, p.level)); fighters[f].slowed = step + a.every + 2 }
             return
         }
-        if p.target < 0 || !reaches(fighters[p.target]) {
+        // What is made against flyers lets go of a walker as soon as one of them comes
+        let isFlyer = a.walkers < 100 && fighters.contains { $0.troop.flies && reaches($0) }
+        if p.target < 0 || !reaches(fighters[p.target]) || (isFlyer && !fighters[p.target].troop.flies) {
             var best = Int.max, found = -1
-            for f in fighters.indices where reaches(fighters[f]) {
+            for f in fighters.indices where reaches(fighters[f]) && (!isFlyer || fighters[f].troop.flies) {
                 let d = Self.square(fighters[f].x - x, fighters[f].y - y)
                 if d < best { best = d; found = f }
             }
@@ -293,10 +295,10 @@ public struct Battle: Sendable {
         if p.kind == .sunglass {
             hurt(fighter: t, harm * (10 + pieces[n].heat * 7 / 8) / 10)
         } else {
-            let f = fighters[t]
+            let f = fighters[t], isLess = a.walkers < 100 && !f.troop.flies
             events.append(.shot(p.kind, n))
             shots.append(Shot(kind: p.kind == .nest ? .arrow : p.kind == .kite ? .lance : .boulder, fromX: x, fromY: y, start: step, end: step + a.flight, toX: f.x, toY: f.y,
-                              target: p.kind == .thrower ? -1 : t, harm: harm, splash: a.splash, isAttack: false))
+                              target: p.kind == .thrower ? -1 : t, harm: isLess ? harm * a.walkers / 100 : harm, splash: isLess ? 0 : a.splash, isAttack: false))
         }
     }
 

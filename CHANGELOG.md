@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Kite Lance no longer stands idle when raiders bring no flyers: it shoots at flyers first, and at walkers with less than half the harm when no flyer is in reach. Battles fought before cannot be shown any more, and a raid that is going on is called off; its troops come home.
 - Troops carry their weapons and marks again, and a blow can be seen.
 - The field map no longer takes clicks meant for buildings beneath it. In a small window it makes room.
 - Tents are of cloth again, not of roof tiles.
