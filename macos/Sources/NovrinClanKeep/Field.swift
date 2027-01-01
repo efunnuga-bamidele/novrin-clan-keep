@@ -342,9 +342,10 @@ struct FieldLook: Equatable {
             if let old = d.seen { d.walked += hypot(x - old.x, y - old.y) }
             d.seen = CGPoint(x: x, y: y)
             let isStep = isRendered ? f.isMoving : f.isMoving && (b.step + n) / (f.troop == .owl ? 4 : 3) % 2 == 0 || f.troop == .owl && (b.step + n) / 5 % 2 == 0
-            let pose: TroopArt.Pose = isStill ? .stand : b.step - f.struck < 6 ? .strike : isStep ? .step : .stand
+            let since = b.step - f.struck, blow = isRendered ? TroopArt.strikeFrame(since: since, beat: TroopArt.beat(f.troop)) : nil
+            let pose: TroopArt.Pose = isStill ? .stand : since < 6 ? .strike : isStep ? .step : blow != nil ? .strike : .stand
             // Two steps of the feet for 0.72 squares, so that they do not slide
-            let frame = !isRendered || pose == .stand ? 0 : pose == .strike ? min(4, max(0, b.step - f.struck)) : (Int(d.walked / 0.72 * 8) + n) % 8, isAway = d.isAway, key = (pose.rawValue * 8 + frame) * 2 + (isAway ? 1 : 0)
+            let frame = !isRendered || pose == .stand ? 0 : pose == .strike ? blow ?? 2 : (Int(d.walked / 0.72 * 8) + n) % 8, isAway = d.isAway, key = (pose.rawValue * 8 + frame) * 2 + (isAway ? 1 : 0)
             if d.pose != key { dress(d.node, "troop \(f.troop) \(pose) \(frame) \(isAway) \(foe)") { TroopArt.picture(f.troop, pose, frame: frame, isAway: isAway, isFoe: foe, scale: s, isNight: night) }; d.pose = key }
             d.node.position = at
             d.node.zPosition = (f.troop.flies ? 4000 : 5) + (x + y) * 10 - sin(around) * wide / 32 * 10

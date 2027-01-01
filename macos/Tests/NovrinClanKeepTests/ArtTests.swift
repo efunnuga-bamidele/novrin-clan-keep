@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import KeepCore
+@testable import KeepCore
 import KeepView
 import Testing
 @testable import KeepArt
@@ -81,6 +81,16 @@ struct TroopArtTests {
                 #expect(abs(Double(sole) / 3 - low.y) <= 1, "\(n): the shoe ends at \(Double(sole) / 3), the ground is at \(low.y)")
             }
         } } }
+    }
+    /// The hit is seen right at the blow, the wind-up before the next one.
+    @Test func blowsHitWhenTheyStrike() {
+        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb"])
+        for t in Art.troops {
+            let beat = TroopArt.beat(t), all = (0..<beat).map { TroopArt.strikeFrame(since: $0, beat: beat) }
+            #expect(beat == t.arms.every, "\(t)")
+            #expect(all.first == 2 && all.suffix(4) == [0, 0, 1, 1] && Set(all.compactMap { $0 }) == Set(0..<5), "\(t)")
+            #expect(TroopArt.strikeFrame(since: beat, beat: beat) == nil, "\(t)")
+        }
     }
     @Test func shapesDiffer() throws {
         for side in Side.allCases { for frame in Frame.all {
