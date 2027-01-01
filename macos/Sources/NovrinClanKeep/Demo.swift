@@ -95,7 +95,10 @@ import KeepCore
                 let limit = DispatchWorkItem { print("\(one) is not done after five minutes"); exit(1) }
                 DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: limit)
                 defer { limit.cancel() }
+                let page = m.page
                 set(one, m)
+                // Another page takes a while to come
+                if m.page != page { try? await Task.sleep(for: .seconds(3)) }
                 try? await Task.sleep(for: .seconds(0.9))
                 if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card

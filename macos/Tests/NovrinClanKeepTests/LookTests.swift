@@ -103,6 +103,22 @@ import Testing
         #expect(!FieldCompass.hasRoom(CGSize(width: 760, height: 500)) && FieldCompass.hasRoom(CGSize(width: 1300, height: 740)))
     }
 
+    /// In a battle too: the card takes only the clicks on itself, and the field ends above the battle bar.
+    @Test(arguments: [CGSize(width: 926, height: 610), CGSize(width: 1486, height: 950)]) func clicksGoThroughTheMapRoundACard(_ size: CGSize) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-look-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false); m.hidesWelcome = true; m.set(Demo.realm(5, army: 0)); m.scout(.village(9)); Demo.lead(m, side: 6, seconds: 2); m.callHome()
+        let w = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false), h = NSHostingView(rootView: FightPage(model: m, fight: try #require(m.fight)))
+        w.isReleasedWhenClosed = false; w.contentView = h; h.frame = CGRect(origin: .zero, size: size)
+        for _ in 0..<5 { h.layoutSubtreeIfNeeded(); try await Task.sleep(for: .milliseconds(30)) }
+        #expect(m.question == .callHome && m.field.window === w)
+        let f = m.field.bounds
+        #expect(m.field.convert(f, to: nil).minY >= BattleBar.high && f.height > 300)
+        func isField(_ x: Double, _ y: Double) -> Bool { let hit = h.hitTest(h.superview!.convert(m.field.convert(NSPoint(x: x, y: y), to: nil), from: nil)); return hit === m.field || hit?.isDescendant(of: m.field) == true }
+        for x in stride(from: f.midX - 220, through: f.midX + 220, by: 40) { for y in [20, f.height - 20] { #expect(isField(x, y), "\(x) \(y)") } }
+        for y in stride(from: 20, to: f.height - 20, by: 40) { for x in [f.midX - 250, f.midX + 250] { #expect(isField(x, y), "\(x) \(y)") } }
+    }
+
     /// The coin jumps for a gift or a raid, not for what the quarries bring each second, nor when something is paid.
     @Test func onlyGreatGainsMakeTheCoinJump() {
         #expect(ResourceBar.isWorthAPulse(from: 100, to: 400, flow: 600) && ResourceBar.isWorthAPulse(from: 0, to: 30, flow: 0))

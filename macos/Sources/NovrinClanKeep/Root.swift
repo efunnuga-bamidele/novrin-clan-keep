@@ -60,23 +60,6 @@ struct FieldHolder: NSViewRepresentable {
     func updateNSView(_ box: NSView, context: Context) {}
 }
 
-struct Pill: ViewModifier {
-    func body(content: Content) -> some View {
-        content.foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 10)
-            .background(Color(hex: 0x0C1C24, opacity: 0.93), in: .rect(cornerRadius: 15)).overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(.white.opacity(0.2)))
-            .shadow(color: .black.opacity(0.3), radius: 12, y: 5)
-    }
-}
-/// A card over the field.
-struct Sheet_: ViewModifier {
-    var width = 460.0
-    func body(content: Content) -> some View {
-        content.foregroundStyle(.white).padding(26).frame(maxWidth: width)
-            .background(Color(hex: 0x0C1C24, opacity: 0.96), in: .rect(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.22)))
-            .shadow(color: .black.opacity(0.45), radius: 30, y: 12).padding(16)
-            .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
-    }
-}
 /// Zoom buttons in the corner of the field.
 struct ZoomButtons: View {
     let field: FieldView

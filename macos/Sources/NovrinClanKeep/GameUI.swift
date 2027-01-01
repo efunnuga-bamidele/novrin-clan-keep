@@ -241,14 +241,22 @@ struct NamePlaque: View {
             }
             .padding(.leading, 46).padding(.trailing, 16).padding(.top, 7).padding(.bottom, 12).frame(minWidth: 206, alignment: .leading).fixedSize()
             .background(Carved(stuff: .timber, corner: 15, isGilded: true)).padding(.leading, 20)
-            ZStack {
-                ShieldShape().fill(Craft.ink)
-                ShieldShape().fill(Craft.gold).padding(2)
-                ShieldShape().fill(LinearGradient(colors: [Color(hex: 0x2FB9AA), Color(hex: 0x0A5B55)], startPoint: .top, endPoint: .bottom)).padding(5.5)
-                Text("\(level)").font(Craft.font(27)).inked(1.5).offset(y: -2)
-            }
-            .frame(width: 58, height: 68).compositingGroup().shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+            LevelShield(level: level)
         }
+    }
+}
+/// A level on a gold-rimmed shield.
+struct LevelShield: View {
+    let level: Int
+    var tones: (UInt32, UInt32) = (0x2FB9AA, 0x0A5B55)
+    var body: some View {
+        ZStack {
+            ShieldShape().fill(Craft.ink)
+            ShieldShape().fill(Craft.gold).padding(2)
+            ShieldShape().fill(LinearGradient(colors: [Color(hex: tones.0), Color(hex: tones.1)], startPoint: .top, endPoint: .bottom)).padding(5.5)
+            Text("\(level)").font(Craft.font(27)).inked(1.5).offset(y: -2)
+        }
+        .frame(width: 58, height: 68).compositingGroup().shadow(color: .black.opacity(0.35), radius: 4, y: 3)
     }
 }
 struct ShieldShape: Shape {
@@ -331,10 +339,11 @@ struct ClothHeader: View {
 /// A timber frame with a cloth header.
 struct GamePanel<Content: View>: View {
     let title: String
+    var stuff = Craft.Stuff.sea
     var close: (() -> Void)?
     @ViewBuilder let content: Content
     var body: some View {
-        VStack(spacing: 0) { ClothHeader(title: title, close: close); content }
+        VStack(spacing: 0) { ClothHeader(title: title, stuff: stuff, close: close); content }
             .foregroundStyle(.white).clipShape(.rect(cornerRadius: 15, style: .continuous)).padding(5).padding(.bottom, 5)
             .background(Carved(stuff: .dark, corner: 20, lip: 5, isGilded: true))
             .accessibilityElement(children: .contain)
@@ -343,12 +352,15 @@ struct GamePanel<Content: View>: View {
 /// A question in the middle of the field.
 struct GameDialog<Buttons: View>: View {
     let title: String, text: String
-    var width = 460.0
+    var width = 460.0, token: Token?
     @ViewBuilder let buttons: Buttons
     var body: some View {
         GamePanel(title: title) {
             VStack(spacing: 18) {
-                Text(text).font(Craft.font(14, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 16) {
+                    if let token { Coin(token: token).frame(width: 64, height: 64).accessibilityHidden(true) }
+                    Text(text).font(Craft.font(14, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(token == nil ? .center : .leading).fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: 12) { buttons }
             }
             .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
