@@ -3,6 +3,7 @@
 ## 0.4.0
 
 - Everything is drawn anew, in this game's own style: every building at every level, all troops, the five lands, day and evening, shots, blasts, smoke and rubble, icons, buttons, cards and pages.
+- The app icon shows the new Keep.
 - Buildings of both clans keep their own clan's look when you go to a raid and come back.
 - Endless villages are harder than before, because they use the modern weapons too.
 - A Mac clock set to the far future no longer makes a village that counts as damaged.

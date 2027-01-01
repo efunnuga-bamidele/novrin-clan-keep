@@ -121,6 +121,18 @@ struct TroopArtTests {
     }
     private func name(_ f: Folk, _ side: Side, _ frame: Frame, _ isFoe: Bool) -> String { "\(f.name)-\(side.rawValue)-\(frame.name)\(isFoe ? "-foe" : "")" }
 
+    /// Cutting pictures out must not unpack the file again, or every new page and raid stands still for seconds.
+    @Test func aSheetIsUnpackedOnceAndGivenBack() async throws {
+        let sheet = Art.Sheet(URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/NovrinClanKeep/Art/troops0.heic"), rest: 0.3)
+        let first = try #require(sheet.open()), clock = ContinuousClock()
+        let c = try #require(CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let took = clock.measure { for n in 0..<100 { c.draw(sheet.open()!.cropping(to: CGRect(x: n * 8, y: n * 8, width: 200, height: 200))!, in: CGRect(x: 0, y: 0, width: 64, height: 64)) } }
+        #expect(sheet.openings == 1 && first === sheet.open())
+        #expect(took < .milliseconds(500), "a hundred pictures took \(took)")
+        for _ in 0..<400 where sheet.isOpen { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(!sheet.isOpen)
+        #expect(sheet.open() != nil && sheet.openings == 2)
+    }
     @Test func feetStandOnTheGroundPoint() throws {
         #expect(Art.troops == Set(Troops.folk.compactMap { Troop(rawValue: $0.name) }) && Art.troops.count == Troops.folk.count)
         for f in Troops.folk where !f.flies || !f.tips.isEmpty { for side in Side.allCases { for frame in Frame.all {

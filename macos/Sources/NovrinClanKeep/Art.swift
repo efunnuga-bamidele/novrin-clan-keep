@@ -7,17 +7,37 @@ import KeepView
 /// The pictures that `KeepArt` rendered. What is not among them is still drawn in code.
 enum Art {
     /// A file of pictures, opened when one of them is first needed. Whoever comes while it is being opened waits for it.
-    private final class Sheet: @unchecked Sendable {
-        private let file: URL, lock = NSLock()
-        private var image: CGImage?, isOpened = false
-        init(_ file: URL) { self.file = file }
+    /// Nobody has asked for it for a minute: its memory is given back, and it is opened again when needed.
+    final class Sheet: @unchecked Sendable {
+        private let file: URL, rest: Double, lock = NSLock()
+        private var image: CGImage?, isBroken = false, used = DispatchTime.now(), isWatched = false
+        /// How often it was unpacked.
+        private(set) var openings = 0
+        var isOpen: Bool { lock.withLock { image != nil } }
+        init(_ file: URL, rest: Double = 60) { self.file = file; self.rest = rest }
         func open() -> CGImage? {
             lock.withLock {
-                if isOpened { return image }
-                isOpened = true
-                // Decoded at once, so that no picture waits for it later
-                if let s = CGImageSourceCreateWithURL(file as CFURL, nil) { image = CGImageSourceCreateImageAtIndex(s, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) }
+                used = .now()
+                if image == nil, !isBroken { image = unpacked(); isBroken = image == nil; openings += 1 }
+                if image != nil, !isWatched { isWatched = true; watch(rest) }
                 return image
+            }
+        }
+        /// In plain memory: a picture cut out of a file's image would unpack the whole file again, every time.
+        private func unpacked() -> CGImage? {
+            guard let s = CGImageSourceCreateWithURL(file as CFURL, nil), let i = CGImageSourceCreateImageAtIndex(s, 0, [kCGImageSourceShouldCache: false] as CFDictionary),
+                  let c = CGContext(data: nil, width: i.width, height: i.height, bitsPerComponent: 8, bytesPerRow: i.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            c.setBlendMode(.copy); c.interpolationQuality = .none
+            c.draw(i, in: CGRect(x: 0, y: 0, width: i.width, height: i.height))
+            return c.makeImage()
+        }
+        private func watch(_ seconds: Double) {
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + seconds) { [weak self] in
+                guard let self else { return }
+                lock.withLock {
+                    let idle = Double(DispatchTime.now().uptimeNanoseconds - used.uptimeNanoseconds) / 1e9
+                    if idle >= rest { image = nil; isWatched = false } else { watch(max(0.05, rest - idle)) }
+                }
             }
         }
     }
@@ -37,6 +57,9 @@ enum Art {
         let places = [Bundle.main.resourceURL, Bundle.main.bundleURL].compactMap { $0 } + beside
         return places.flatMap { [Bundle(url: $0.appendingPathComponent(name))?.resourceURL ?? $0, $0].map { $0.appendingPathComponent("Art") } }.first { FileManager.default.fileExists(atPath: $0.path + "/\(ArtIndex.sets[0]).json") }
     }()
+    static func icon() -> CGImage? {
+        folder.flatMap { CGImageSourceCreateWithURL($0.appendingPathComponent("icon.png") as CFURL, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    }
     static var indexes: [String: ArtIndex] { sets.mapValues(\.index) }
     /// Opens the sheets of these sets beside the main thread, before they are asked for.
     static func prepare(_ names: [String], isNight: Bool) {

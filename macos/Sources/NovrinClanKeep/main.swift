@@ -153,7 +153,7 @@ import SwiftUI
 #if DEBUG
 Sheet.runIfAsked()
 #endif
-IconExport.runIfAsked(emblem: .keep, palette: .teal)
+AppIcon.runIfAsked()
 let delegate = AppDelegate()
 NSApplication.shared.delegate = delegate
 NSApp.setActivationPolicy(.regular)

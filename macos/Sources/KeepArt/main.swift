@@ -3,6 +3,7 @@ import KeepView
 
 // KeepArt [sets]: renders these sets (see `ArtIndex.sets`), or all, into the app's sources. Run it in macos/
 // KeepArt --turf <sets>: renders only what other lands change in the pictures of these sets
+// KeepArt --icon: renders the Keep of the app's icon
 // KeepArt --look <folder> <names>: renders what begins with one of the names into single files to look at
 let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "modern": Modern.all, "troops": Troops.all, "machines": Machines.all, "riders": Riders.all, "lands": Lands.all, "things": Things.all, "effects": Effects.all]
 func render(_ one: Look) -> Shot {
@@ -13,7 +14,10 @@ func render(_ one: Look) -> Shot {
 func stop(_ words: String) -> Never { print(words); exit(2) }
 
 let args = Array(CommandLine.arguments.dropFirst())
-if args.first == "--look" {
+if args.first == "--icon" {
+    // The Keep in the app's icon
+    try Pack.save(Light.render(Economy.keep2(false), CGRect(x: -140, y: -150, width: 280, height: 280), shadow: 0, scale: 4), to: URL(fileURLWithPath: "Sources/NovrinClanKeep/Art/icon.png"))
+} else if args.first == "--look" {
     guard args.count > 2 else { stop("KeepArt --look <folder> <names>") }
     let folder = URL(fileURLWithPath: args[1])
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

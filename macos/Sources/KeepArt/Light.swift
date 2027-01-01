@@ -115,7 +115,7 @@ enum Light {
     }
 
     /// `box` in points round the zero point, as in `Picture`. `isTurned`: the app shows it mirrored too, so its shadow lies straight below it.
-    static func render(_ m: Model, _ box: CGRect, grid: Int = 8, shadow: Float = 1, isTurned: Bool = false) -> Shot {
+    static func render(_ m: Model, _ box: CGRect, grid: Int = 8, shadow: Float = 1, isTurned: Bool = false, scale: Int = Light.scale) -> Shot {
         let s = Solid(m); defer { s.free() }
         let w = Int(box.width) * scale, h = Int(box.height) * scale, px = Float(scale)
         var color = [UInt8](repeating: 0, count: w * h * 4), glow = color
