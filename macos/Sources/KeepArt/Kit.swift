@@ -64,6 +64,8 @@ enum Kit {
 /// One picture, by the name the app asks for: kind and tier, then `.foe` for the other clan's cloth.
 struct Look {
     let name: String, size: Int, box: CGRect, model: () -> Model
+    /// People: the app shows them mirrored too.
+    var isTurned = false
     init(_ name: String, size: Int, box: CGRect, model: @escaping () -> Model) { self.name = name; self.size = size; self.box = box; self.model = model }
     /// A building on n squares along each side; `up`: points of room above its far corner.
     init(_ name: String, squares n: Int, up: Int, model: @escaping () -> Model) { self.init(name, size: n, box: CGRect(x: -n * 32 - 16, y: -n * 32 - 16, width: n * 64 + 72, height: n * 32 + 16 + up), model: model) }
