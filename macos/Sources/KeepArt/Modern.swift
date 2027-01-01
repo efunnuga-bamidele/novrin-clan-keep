@@ -4,7 +4,7 @@ import simd
 enum Modern {
     static var all: [Look] {
         func both(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int, Bool) -> Model) -> [Look] { (0..<4).flatMap { t in [false, true].map { foe in Look("\(kind)\(t)\(foe ? ".foe" : "")", squares: n, up: up) { work(t, foe) } } } }
-        return both("gunpost", 2, up: 100, gunpost) + both("rockets", 2, up: 100, rockets) + both("shock", 2, up: 140, shock)
+        return both("gunpost", 2, up: 100, gunpost) + both("rockets", 2, up: 100, rockets) + both("shock", 2, up: 140, shock) + both("works", 3, up: 130, works)
     }
 
     // Scrap and wood, riveted iron, red paint, pale blue steel
@@ -290,6 +290,115 @@ enum Modern {
         if t > 0 { let a = [0, 20, 325, 12][t] as Float * .pi / 180, u = V(cos(a), sin(a), 0), low = c + u * [0, 0.6, 0.62, 0.64][t] + V(0, 0, [0, 0.76, 0.92, 1.06][t]); bolt(m, ball + simd_normalize(u - V(0, 0, 0.5)) * big, low, 7, 0.024, wild: 0.06) }
         m.lamps.append(Lamp(at: ball + V(0.35, 0.35, 0.1), color: V(0.6, 1.7, 2.3) * (0.6 + Float(t) * 0.2), reach: 0.9 + Float(t) * 0.15))
         if t > 0 { m.rod(V(1.82, 1.82, 0), V(1.82, 1.82, 0.36), 0.045, 0.038, Kit.oak); Kit.lantern(m, V(1.82, 1.82, 0.44), 1.15) }
+        return m
+    }
+
+    /// A cogwheel that lies flat round z.
+    static func gear(_ m: Model, _ p: V, _ r: Float, _ n: Int, _ mat: Mat, _ hub: Mat, turn: Float = 0) {
+        m.put(p, z: turn) {
+            m.ring(.zero, r * 0.8, r * 0.15, mat); m.lathe(V(0, 0, -0.03), [SIMD2(0, 0), SIMD2(r * 0.78, 0), SIMD2(r * 0.78, 0.04), SIMD2(0, 0.04)], Kit.tone(mat, 0.6), r: 0.01)
+            for k in 0..<n { m.put(.zero, z: Float(k) * 360 / Float(n)) { m.box(V(r * 0.97, 0, 0), V(r * 0.13, r * 0.14, 0.045), mat, r: 0.018) } }
+            for k in 0..<3 { m.put(.zero, z: Float(k) * 60) { m.box(.zero, V(r * 0.78, r * 0.09, 0.035), mat, r: 0.015) } }
+            m.lathe(V(0, 0, -0.03), [SIMD2(0, 0), SIMD2(r * 0.3, 0), SIMD2(r * 0.26, 0.1), SIMD2(0, 0.1)], hub, r: 0.015)
+        }
+    }
+    /// The upper half of a robot that looks along y and lifts one arm.
+    static func robot(_ m: Model, _ p: V, _ s: Float, _ t: Int, _ foe: Bool) {
+        let own = clan(foe), face = t == 0 ? Kit.tone(scrap, 1.3) : cream, joint = t == 0 ? rust : trim(t)
+        m.put(p, z: -14, scale: s) {
+            m.box(V(0, 0, 0.16), V(0.24, 0.15, 0.2), own, r: 0.07); m.lathe(V(0, 0, 0.34), [SIMD2(0, 0), SIMD2(0.08, 0), SIMD2(0.08, 0.08), SIMD2(0, 0.08)], steel, r: 0.01); m.put(V(0, 0.15, 0.18), x: -90) { m.ring(.zero, 0.07, 0.022, joint); m.ball(.zero, 0.055, t == 3 ? spark : ember) }
+            m.box(V(0, 0.02, 0.55), V(0.21, 0.17, 0.155), face, r: 0.06); m.box(V(0, 0.18, 0.575), V(0.165, 0.02, 0.07), soot, r: 0.018)
+            for x in [-0.08, 0.08] as [Float] { m.ball(V(x, 0.195, 0.575), V(0.045, 0.02, 0.045), spark) }
+            for x in [-0.06, 0, 0.06] as [Float] { m.box(V(x, 0.19, 0.45), V(0.018, 0.012, 0.025), soot, r: 0.008) }
+            for x in [-0.22, 0.22] as [Float] { m.put(V(x, 0.02, 0.55), y: 90) { m.lathe(V(0, 0, -0.03), [SIMD2(0, 0), SIMD2(0.07, 0), SIMD2(0.07, 0.06), SIMD2(0, 0.06)], joint, r: 0.01) } }
+            m.rod(V(0, 0, 0.7), V(0, 0, 0.82), 0.02, nil, steel); m.ball(V(0, 0, 0.84), 0.045, joint)
+            // One arm waves, the other hangs out of the gate
+            for (a, b, h) in [(V(0.28, 0.02, 0.28), V(0.46, 0.22, 0.34), V(0.47, 0.36, 0.66)), (V(-0.28, 0.02, 0.28), V(-0.38, 0.22, 0.1), V(-0.3, 0.46, 0.06))] {
+                m.ball(a, 0.095, joint); m.rod(a, b, 0.05, nil, steel); m.ball(b, 0.07, joint); m.rod(b, h, 0.06, 0.07, face); m.ball(h, 0.075, joint)
+                let w = simd_normalize(h - b); for x in [-1, 0, 1] as [Float] { let q = h + w * 0.07 + V(x * 0.06, 0, 0); m.rod(h, q, 0.034, nil, joint); m.rod(q, q + w * 0.09 - V(x * 0.02, 0, 0), 0.032, 0.024, joint) }
+            }
+        }
+    }
+    /// Rows of stones on the outside of a wall from a to b, seen from its right hand.
+    static func course(_ m: Model, _ a: V, _ b: V, _ high: Float, rows: Int, _ mat: Mat) {
+        let d = b - a, l = simd_length(d), h = high / Float(rows)
+        m.put(a, z: atan2(d.y, d.x) * 180 / .pi) { for k in 0..<rows { var x: Float = 0, w: Float = k % 2 == 0 ? 0.3 : 0.16; while x < l - 0.01 { w = min(w * m.luck.any(0.85, 1.15), l - x); if l - x - w < 0.09 { w = l - x }; m.box(V(x + w / 2, 0, h * (Float(k) + 0.5)), V(w / 2 - 0.007, 0.05 + m.luck.any(0, 0.02), h / 2 - 0.006), Kit.tone(mat, m.luck.any(0.84, 1.1)), r: 0.035, rough: 0.008); x += w; w = 0.3 } } }
+    }
+
+    static func works(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), own = clan(foe), high: Float = [0.98, 1.08, 1.14, 1.2][t], teeth = [1, 2, 3, 3][t], rise: Float = [0.5, 0.46, 0.34, 0.36][t]
+        let wall = [Kit.wood, Kit.tone(steel, 1.3), cream, cream][t], roof = [scrap, Kit.tone(steel, 0.95), red, Kit.tone(blue, 0.8)][t], rib = [Kit.oak, brass, red, blue][t], edge = [rust, brass, brass, Kit.gold][t], stone = Defences.stones(t)
+        let x0: Float = 0.34, x1: Float = 2.6, y0: Float = 0.34, y1: Float = 2.36, g0: Float = 0.56, g1: Float = 1.7, top: Float = high - 0.1
+        Kit.yard(m, 3)
+        // The hall: a solid back, and a front with a deep gate
+        m.box(V((x0 + x1) / 2, (y0 + 1.72) / 2, high / 2), V((x1 - x0) / 2, (1.72 - y0) / 2, high / 2), wall, r: 0.02)
+        m.box(V((x0 + g0) / 2, 2, high / 2), V((g0 - x0) / 2, y1 - 2, high / 2), wall, r: 0.02); m.box(V((g1 + x1) / 2, 2, high / 2), V((x1 - g1) / 2, y1 - 2, high / 2), wall, r: 0.02)
+        m.box(V((g0 + g1) / 2, 2, (high + top) / 2), V((g1 - g0) / 2, y1 - 2, (high - top) / 2), wall, r: 0.01); m.box(V((g0 + g1) / 2, 1.72, high / 2), V((g1 - g0) / 2, 0.03, high / 2 - 0.02), Kit.tone(soot, 1.3), r: 0.01)
+        m.box(V((g0 + g1) / 2, 2.1, 0.05), V((g1 - g0) / 2, 0.38, 0.03), t == 0 ? Kit.pale : steel, r: 0.015)
+        if t == 0 {
+            // Boards with gaps, and posts at the corners
+            for k in 0..<13 { let y = y0 + 0.08 + Float(k) * 0.155; m.box(V(x1 + 0.02, y, high / 2), V(0.03, 0.07, high / 2 - m.luck.any(0, 0.05)), Kit.tone(k % 5 == 3 ? Kit.pale : Kit.wood, m.luck.any(0.85, 1.15)), r: 0.015, rough: 0.008) }
+            for k in 0..<5 { m.box(V(g1 + 0.13 + Float(k) * 0.17, y1 + 0.02, high / 2), V(0.078, 0.03, high / 2 - m.luck.any(0, 0.05)), Kit.tone(Kit.wood, m.luck.any(0.85, 1.15)), r: 0.015, rough: 0.008) }
+            for q in [V(x1, y1, 0), V(x1, y0, 0), V(x0, y1, 0), V(g1, y1, 0), V(g0, y1, 0)] { Defences.log(m, q + V(0.02, 0.03, 0), q + V(0.02, 0.03, high + 0.02), 0.075) }
+            Defences.log(m, V(g0 - 0.2, y1 + 0.06, top), V(g1 + 0.2, y1 + 0.06, top), 0.085); m.box(V(x1 + 0.06, 0.62, 0.3), V(0.02, 0.2, 0.2), rust, r: 0.01)
+        } else {
+            let low: Float = 0.42
+            course(m, V(x1, y0, 0), V(x1, y1, 0), low, rows: 2, stone); course(m, V(g1, y1, 0), V(x1, y1, 0), low, rows: 2, stone); course(m, V(x0, y1, 0), V(g0, y1, 0), low, rows: 2, stone)
+            m.box(V(x1 + 0.03, (y0 + y1) / 2, low), V(0.05, (y1 - y0) / 2 + 0.03, 0.03), rib, r: 0.015); m.box(V((g1 + x1) / 2, y1 + 0.03, low), V((x1 - g1) / 2, 0.05, 0.03), rib, r: 0.015)
+            m.box(V(x1 + 0.02, (y0 + y1) / 2, high - 0.04), V(0.05, (y1 - y0) / 2 + 0.04, 0.05), rib, r: 0.015); m.box(V((x0 + x1) / 2, y1 + 0.02, high - 0.04), V((x1 - x0) / 2 + 0.03, 0.05, 0.05), rib, r: 0.015)
+            rivets(m, V(x1 + 0.075, y0 + 0.08, high - 0.04), V(x1 + 0.075, y1 - 0.08, high - 0.04), 11); rivets(m, V(x0 + 0.08, y1 + 0.075, high - 0.04), V(x1 - 0.08, y1 + 0.075, high - 0.04), 12)
+            for q in [V(x1, y1, 0), V(x1, y0, 0), V(x0, y1, 0)] { m.box(q + V(0, 0, high / 2), V(0.085, 0.085, high / 2 + 0.02), t == 1 ? Kit.iron : t == 2 ? red : Defences.white, r: 0.03) }
+            // The frame of the gate, with warning stripes
+            for x in [g0, g1] { m.box(V(x, y1 + 0.04, top / 2), V(0.07, 0.07, top / 2), edge, r: 0.025) }
+            m.box(V((g0 + g1) / 2, y1 + 0.05, top), V((g1 - g0) / 2 + 0.1, 0.07, 0.075), edge, r: 0.025)
+            for k in 0..<6 { m.put(V(g0 + 0.1 + Float(k) * (g1 - g0 - 0.2) / 5, y1 + 0.115, top), y: 30) { m.box(.zero, V(0.032, 0.012, 0.07), t == 3 ? own : soot, r: 0.006) } }
+        }
+        robot(m, V((g0 + g1) / 2 - 0.04, 2.13, 0.05), 1.06, t, foe)
+        m.lamps.append(Lamp(at: V(1.5, 2.15, 0.75), color: V(3.2, 1.7, 0.6), reach: 0.9))
+        // The saw teeth: a steep side of glass, a long side of sheets
+        let long = (y1 - y0) / Float(teeth), lean = atan2(rise, long)
+        for k in 0..<teeth {
+            let b = y1 - Float(k) * long, f = b - long
+            m.put(V((x0 + x1) / 2, 0, high), z: 90) { m.slab(.zero, [SIMD2(f, -0.02), SIMD2(b, -0.02), SIMD2(b, rise), SIMD2(b - 0.06, rise)], (x1 - x0) / 2, t == 0 ? Kit.wood : Kit.tone(roof, 0.95), r: 0.01) }
+            m.put(V((x0 + x1) / 2, (b + f) / 2, high + rise / 2 + 0.035), x: lean * 180 / .pi) {
+                let half = simd_length(SIMD2(rise, long)) / 2 + 0.045
+                for i in 0..<6 { let w = (x1 - x0 + 0.16) / 6, x = (Float(i) - 2.5) * w; m.box(V(x, 0, t == 0 ? m.luck.any(0, 0.025) : 0), V(w / 2 - 0.004, half - (t == 0 ? m.luck.any(0, 0.06) : 0), 0.032), t == 0 ? Kit.tone([scrap, rust, Kit.pale, Kit.tone(own, 0.62), scrap, rust][i], m.luck.any(0.95, 1.15)) : Kit.tone(roof, m.luck.any(0.94, 1.08)), r: 0.015); if t > 0, i > 0 { m.rod(V(x - w / 2, -half, 0.03), V(x - w / 2, half, 0.03), 0.022, nil, Kit.tone(roof, 0.85)) } }
+                m.rod(V(-(x1 - x0) / 2 - 0.09, half, 0), V((x1 - x0) / 2 + 0.09, half, 0), 0.045, nil, edge)
+                if t > 1 { for e in [-1, 1] as [Float] { m.rod(V(e * ((x1 - x0) / 2 + 0.08), -half, 0), V(e * ((x1 - x0) / 2 + 0.08), half, 0), 0.04, nil, edge) } }
+            }
+            if k > 0 { for i in 0..<5 { let w = (x1 - x0 - 0.2) / 5, x = x0 + 0.1 + (Float(i) + 0.5) * w; m.box(V(x, b + 0.01, high + rise * 0.5), V(w / 2 - 0.03, 0.02, rise * 0.33), t == 3 ? spark : Kit.lamp, r: 0.015) } }
+        }
+        // The sign over the gate: a cogwheel on the clan's colour
+        let sign = V(t == 0 ? 1.3 : (g0 + g1) / 2, y1 + 0.03, high + max(rise, 0.42) * 0.5)
+        if t == 0 { m.put(sign + V(0, 0.03, 0), y: 4) { m.box(.zero, V(0.42, 0.03, 0.17), own, r: 0.02) } } else { m.box(sign, V(0.5, 0.03, 0.19), edge, r: 0.03); m.box(sign + V(0, 0.02, 0), V(0.46, 0.03, 0.15), own, r: 0.02) }
+        m.put(sign + V(0, 0.09, 0), x: -90) { gear(m, .zero, [0.18, 0.2, 0.19, 0.22][t], 8, t == 0 ? Kit.pale : edge, t == 0 ? rust : cream) }
+        // The furnace behind its window
+        let fire = V(x1 + 0.05, t == 0 ? 1.02 : 0.95, 0.52)
+        m.put(fire, z: -90) {
+            func arch(_ w: Float, _ h: Float) -> [SIMD2<Float>] { [SIMD2(-w, -h), SIMD2(w, -h)] + (0...6).map { k in let a = Float(k) * .pi / 6; return SIMD2(cos(a) * w, h * 0.3 + sin(a) * w) } }
+            m.slab(V(0, 0.01, 0), arch(0.31, 0.3), 0.06, t == 0 ? rust : t == 1 ? Kit.iron : edge, r: 0.03); m.slab(V(0, 0.05, 0), arch(0.23, 0.22), 0.035, ember, r: 0.01); m.slab(V(0, 0.062, -0.06), arch(0.13, 0.12), 0.035, Kit.lamp, r: 0.01)
+            for x in [-0.1, 0.1] as [Float] { m.rod(V(x, 0.11, -0.24), V(x, 0.11, 0.24), 0.02, nil, soot) }; m.rod(V(-0.24, 0.11, 0.02), V(0.24, 0.11, 0.02), 0.02, nil, soot)
+        }
+        m.lamps.append(Lamp(at: fire + V(0.3, 0, 0), color: V(4, 1.5, 0.3), reach: 1.1))
+        // Cogwheels on the side wall
+        m.put(V(x1 + 0.12, 1.78, 0.62), y: 90) { gear(m, .zero, 0.3, 10, t == 0 ? Kit.pale : edge, t == 0 ? rust : own); if t > 0 { gear(m, V(-0.36, 0.3, 0), 0.19, 7, Defences.copper, edge, turn: 12) }; if t > 1 { gear(m, V(0.3, 0.32, 0), 0.17, 7, t == 2 ? steel : blue, edge, turn: 20) } }
+        // Chimneys, with embers at the mouth
+        for (k, q) in [V(0.72, 0.66, 0), V(1.5, 0.56, 0)].prefix(t == 3 ? 2 : 1).enumerated() {
+            let h = [1.95, 2.25, 2.6, 2.85][t] as Float - Float(k) * 0.35, w = [0.15, 0.24, 0.25, 0.24][t] as Float, skin = [scrap, Defences.field, Defences.tile, blue][t]
+            m.lathe(q, [SIMD2(0, 0), SIMD2(w * 1.2, 0), SIMD2(w, h * 0.96), SIMD2(w * 1.3, h * 0.97), SIMD2(w * 1.3, h), SIMD2(w * 0.8, h), SIMD2(w * 0.8, h - 0.1), SIMD2(0, h - 0.1)], skin, r: 0.015)
+            m.lathe(q + V(0, 0, h - 0.1), [SIMD2(0, 0), SIMD2(w * 0.78, 0), SIMD2(w * 0.78, 0.03), SIMD2(0, 0.03)], ember, r: 0.005)
+            for f in [0.72, 0.88] as [Float] { m.ring(q + V(0, 0, h * f), w * 1.05, 0.035, edge) }; if t > 1 { m.lathe(q + V(0, 0, h * 0.76), [SIMD2(0, 0), SIMD2(w * 1.1, 0), SIMD2(w * 1.08, h * 0.08), SIMD2(0, h * 0.08)], own, r: 0.01) }
+            m.lamps.append(Lamp(at: q + V(0.1, 0.1, h + 0.15), color: V(2.4, 1.0, 0.3), reach: 0.6))
+        }
+        // A crane beam with its hook
+        let arm = V(x1, 0.44, high + 0.1), tip = arm + V(0.5, 0, 0.1), beam = t == 0 ? Kit.oak : t == 1 ? Kit.iron : edge
+        m.box(arm - V(0, 0, 0.12), V(0.09, 0.1, 0.26), beam, r: 0.03); m.rod(arm, tip, 0.075, 0.06, beam); m.rod(arm + V(0.02, 0, -0.34), arm + V(0.34, 0, 0.06), 0.045, nil, beam); m.put(tip, x: 90) { m.ring(.zero, 0.1, 0.042, edge) }
+        m.rod(tip + V(0.1, 0, 0), tip + V(0.1, 0, -0.42), 0.024, nil, t == 0 ? Kit.rope : soot); let hook = tip + V(0.1, 0, -0.46)
+        m.box(hook, V(0.085, 0.085, 0.08), own, r: 0.025); m.put(hook - V(0, 0, 0.22), z: -45) { var p = V(0, 0, 0.15); for k in 1...6 { let a = (90 - Float(k) * 45) * .pi / 180, q = V(cos(a) * 0.14, 0, sin(a) * 0.14); m.rod(p, q, 0.045, nil, edge); p = q } }
+        // Parts that wait in the yard
+        m.put(V(2.42, 2.72, 0.16), z: 20) { ammo(m, .zero, V(0.18, 0.13, 0.12), t, foe) }
+        m.put(V(2.78, 2.3, 0.1), y: 8) { gear(m, .zero, 0.17, 8, t == 0 ? rust : steel, edge) }
+        if t > 0 { m.rod(V(2.82, 2.82, 0), V(2.82, 2.82, 0.4), 0.045, 0.038, Kit.oak); Kit.lantern(m, V(2.82, 2.82, 0.48), 1.15) }
         return m
     }
 }
