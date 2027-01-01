@@ -19,15 +19,17 @@ enum Effects {
         func spot(_ share: Float) -> V { let a = m.luck.any(0, 2 * .pi), r = m.luck.next().squareRoot() * share * f / 2; return mid + V(cos(a) * r, sin(a) * r, 0) }
         // Burnt ground with a torn edge
         m.melt(0.12, rough: 0.03) {
-            m.ball(mid, V(f * 0.36, f * 0.36, 0.05), ash)
-            for k in 0..<(n * 5) { let a = Float(k) * 2 * .pi / Float(n * 5), r = f * m.luck.any(0.28, 0.35), s = f * m.luck.any(0.06, 0.1); m.ball(mid + V(cos(a) * r, sin(a) * r, 0), V(s, s, 0.035), Kit.tone(ash, m.luck.any(0.8, 1.15))) }
+            // The smallest plot has the least room at its edge, so it is filled further out
+            let wide: Float = n == 2 ? 1.14 : 1
+            m.ball(mid, V(f * 0.36 * wide, f * 0.36 * wide, 0.05), ash)
+            for k in 0..<(n * 5) { let a = Float(k) * 2 * .pi / Float(n * 5), r = f * m.luck.any(0.28, 0.35) * wide, s = f * m.luck.any(0.06, 0.1); m.ball(mid + V(cos(a) * r, sin(a) * r, 0), V(s, s, 0.035), Kit.tone(ash, m.luck.any(0.8, 1.15))) }
         }
         func block(_ p: V, _ s: Float) {
             let mat = Kit.tone([Kit.stone, Kit.stone, Defences.field, Kit.dark][Int(m.luck.any(0, 3.99))], m.luck.any(0.72, 1.05))
             m.put(p + V(0, 0, s * 0.5), z: m.luck.any(0, 360), y: m.luck.any(-28, 28), x: m.luck.any(-28, 28)) { m.box(.zero, V(s * m.luck.any(1, 1.5), s, s * m.luck.any(0.65, 0.95)), mat, r: s * 0.25, rough: s * 0.06) }
         }
         // Two heaps, with a few stones thrown wide
-        let heaps = n == 2 ? [mid + V(-0.2, -0.15, 0)] : [mid + V(-0.24 * f, 0.02 * f, 0), mid + V(0.12 * f, -0.16 * f, 0)]
+        let heaps = n == 2 ? [mid + V(-0.38, 0.1, 0), mid + V(0.3, -0.32, 0)] : [mid + V(-0.24 * f, 0.02 * f, 0), mid + V(0.12 * f, -0.16 * f, 0)]
         for h in heaps {
             m.ball(h, V(f * 0.17, f * 0.16, 0.2), Kit.tone(Kit.mortar, 0.75), rough: 0.05)
             for k in 0..<(n * 5) { let a = Float(k) * 2.4, r = Float(k) / Float(n * 5) * f * 0.2; block(h + V(cos(a) * r, sin(a) * r, 0.2 * (1 - r / (f * 0.2))), m.luck.any(0.09, 0.16)) }

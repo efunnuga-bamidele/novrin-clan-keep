@@ -58,6 +58,7 @@ struct ArtTests {
     }
     /// Rubble stays on its squares and has no meadow colour, so that it can lie in every land.
     @Test func rubbleFitsEveryLand() throws {
+        var filled: [Int: Double] = [:]
         for size in Set(Kind.buildings.map(\.size)) {
             let p = try #require(Art.picture("rubble\(size)", scale: 3, isNight: false), "\(size)"), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
             var solid = 0, outside = 0, green = 0
@@ -69,8 +70,11 @@ struct ArtTests {
                 if max(g.x, g.y) > Double(size) + 0.06 { outside += 1 }
                 if Int(px[i + 1]) > max(Int(px[i]), Int(px[i + 2])) + 12 { green += 1 }
             } }
+            filled[size] = Double(solid) / Double(size * size)
             #expect(solid > size * size * 2000 && outside == 0 && green == 0, "\(size): \(solid) \(outside) \(green)")
         }
+        // The small one fills about as much of its plot as the middle one
+        #expect(filled[2]! > filled[3]! * 0.93, "\(filled)")
     }
     /// What flies lies round its middle, so that it turns on the spot.
     @Test func allThatFliesIsRendered() throws {
