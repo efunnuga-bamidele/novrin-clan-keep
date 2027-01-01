@@ -5,6 +5,7 @@ import simd
 enum Effects {
     static var all: [Look] {
         [2, 3, 4].map { n in Look("rubble\(n)", size: 0, box: CGRect(x: -n * 32 - 4, y: -n * 32 - 4, width: n * 64 + 8, height: n * 32 + 44)) { rubble(n) } }
+            + [2, 3, 4].map { n in Look("scaffold\(n)", size: 0, box: CGRect(x: -n * 32 - 20, y: -n * 32 - 20, width: n * 64 + 40, height: n * 32 + 84)) { scaffold(n) } }
             + bits.map { one in Look("fx.\(one.0)", size: 0, box: CGRect(x: -one.1, y: -one.1, width: one.1 * 2, height: one.1 * 2)) { air(one.2) } }
             + [Look("fx.ring", size: 0, box: CGRect(x: -38, y: -21, width: 76, height: 42)) { let m = Model(); m.ring(Light.toEye * 8, 0.7, 0.045, Defences.fire(0xFFE9B0)); return m }]
             + shots.map { one in Look("shot.\(one.0)", size: 0, box: CGRect(x: -34, y: -16, width: 68, height: 32)) { air(one.1) } }
@@ -44,6 +45,52 @@ enum Effects {
         }
         // A last glow between the stones
         for _ in 0..<n { let p = spot(0.45) + V(0, 0, 0.1); m.ball(p, V(0.05, 0.04, 0.035), Modern.ember); m.lamps.append(Lamp(at: p + V(0, 0, 0.12), color: V(1.5, 0.55, 0.15), reach: 0.6)) }
+        return m
+    }
+
+    // MARK: Scaffold
+
+    /// Round the two sides of a building that are seen while it is being raised: poles tied with rope, two walks of planks, a ladder, a bucket.
+    static func scaffold(_ n: Int) -> Model {
+        let m = Model(), f = Float(n), pole = Kit.tone(Kit.wood, 1.12), plank = Mat(color: rgb(0xE2B36A), stuff: .wood), rope = Mat(color: rgb(0xF0DDAE), stuff: .cloth), high: Float = 1.34, far = f + 0.02, near = f - 0.3
+        m.luck = Luck(70 + n)
+        // The same for both sides: u runs along the side, v is the way outwards
+        for turned in [false, true] {
+            func at(_ u: Float, _ v: Float, _ z: Float) -> V { turned ? V(v, u, z) : V(u, v, z) }
+            func half(_ u: Float, _ v: Float, _ z: Float) -> V { turned ? V(v, u, z) : V(u, v, z) }
+            let gaps = n == 2 ? 2 : 3, step = (f - 0.04) / Float(gaps)
+            for k in 0...gaps {
+                if turned, k == gaps { continue }
+                let u = 0.04 + Float(k) * step, top = high + m.luck.any(0.06, 0.24)
+                m.rod(at(u, far, 0), at(u + m.luck.any(-0.02, 0.02), far, top), 0.042, 0.036, pole)
+                m.ball(at(u, far, 0.02), V(0.1, 0.1, 0.04), Kit.stone)
+                for z: Float in [0.56, 1.14] {
+                    m.rod(at(u, near, z - 0.05), at(u, far + 0.07, z - 0.05), 0.03, nil, pole)
+                    m.rod(at(u, far, z - 0.11), at(u, far, z - 0.01), 0.058, nil, rope)
+                }
+            }
+            for z: Float in [0.56, 1.14] {
+                for row in 0..<2 {
+                    for k in 0..<gaps {
+                        let u = 0.04 + (Float(k) + 0.5) * step
+                        m.box(at(u, far - 0.07 - Float(row) * 0.13, z + m.luck.any(-0.008, 0.008)), half(step * 0.5 + 0.03, 0.058, 0.02), Kit.tone(plank, m.luck.any(0.82, 1.08)), r: 0.012)
+                    }
+                }
+            }
+            m.rod(at(0, far + 0.03, high), at(f + 0.02, far + 0.03, high), 0.03, nil, pole)
+            // One brace, and on the other side a ladder
+            if turned {
+                m.rod(at(0.06, far + 0.05, 0.06), at(step, far + 0.05, 1.1), 0.028, nil, pole)
+            } else {
+                let u = 0.04 + step * 0.42, foot = far + 0.34
+                for d: Float in [-0.11, 0.11] { m.rod(at(u + d, foot, 0), at(u + d, far + 0.02, 1.34), 0.026, nil, pole) }
+                for k in 1..<7 { let t = Float(k) / 7; m.rod(at(u - 0.12, foot + (far + 0.02 - foot) * t, 1.34 * t), at(u + 0.12, foot + (far + 0.02 - foot) * t, 1.34 * t), 0.02, nil, plank) }
+            }
+        }
+        // A heap of stone and a bucket on the upper walk
+        let u = f - 0.5
+        m.rod(V(u, f - 0.1, 1.17), V(u, f - 0.1, 1.33), 0.075, 0.095, Kit.tone(Kit.wood, 0.85)); m.ring(V(u, f - 0.1, 1.31), 0.09, 0.014, steel)
+        for (x, z, s) in [(Float(0.5), Float(0.64), Float(0.075)), (0.66, 0.63, 0.065), (0.58, 0.75, 0.06)] { m.box(V(f - 0.1, x, z), V(s, s * 1.2, s * 0.8), Kit.stone, r: 0.025) }
         return m
     }
 
