@@ -25,7 +25,8 @@ import KeepCore
         // First what stands there makes room for the walls
         for (id, at) in [(2, Spot(4, 11)), (3, Spot(4, 19)), (4, Spot(24, 17)), (5, Spot(24, 11))] { try? r.move(id, to: at) }
         let wanted: [Kind: [Spot]] = [.nest: [Spot(10, 10), Spot(20, 20), Spot(20, 10), Spot(10, 20), Spot(13, 6), Spot(17, 24)], .thrower: [Spot(15, 10), Spot(15, 20), Spot(10, 15), Spot(20, 15)], .bramble: [Spot(6, 15), Spot(24, 14), Spot(12, 10)], .sunglass: [Spot(17, 10), Spot(13, 20)], .kite: [Spot(10, 13), Spot(20, 17), Spot(17, 20)],
-                                      .quarry: [Spot(4, 14), Spot(7, 6), Spot(10, 4), Spot(14, 3)], .hive: [Spot(4, 22), Spot(7, 24), Spot(10, 27), Spot(14, 27)], .stoneyard: [Spot(18, 4), Spot(22, 5), Spot(25, 7)], .cellar: [Spot(20, 25), Spot(24, 22), Spot(12, 24)], .green: [Spot(26, 25), Spot(26, 3), Spot(4, 4)], .smithy: [Spot(26, 20)], .hut: [Spot(4, 26)]]
+                                      .quarry: [Spot(4, 14), Spot(7, 6), Spot(10, 4), Spot(14, 3)], .hive: [Spot(4, 22), Spot(7, 24), Spot(10, 27), Spot(14, 27)], .stoneyard: [Spot(18, 4), Spot(22, 5), Spot(25, 7)], .cellar: [Spot(20, 25), Spot(24, 22), Spot(12, 24)], .green: [Spot(26, 25), Spot(26, 3), Spot(4, 4)], .smithy: [Spot(26, 20)], .hut: [Spot(4, 26)],
+                                      .works: [Spot(22, 8)], .gunpost: [Spot(17, 6), Spot(6, 18), Spot(23, 20)], .rockets: [Spot(13, 17), Spot(17, 13)], .shock: [Spot(20, 13), Spot(13, 13)]]
         while true {
             rest()
             for k in Kind.buildings { for s in wanted[k] ?? [] where r.whyNotBuild(k) == nil && r.base.fits(k, at: s) { _ = try? r.build(k, at: s); rest() } }

@@ -25,7 +25,7 @@ public enum Land: String, Codable, CaseIterable, Sendable {
 /// sets a building with its upper corner on x y. In front of any of them: `x` or `y` sets a second one mirrored left to right or top to
 /// bottom, `2` turned round the middle, `4` all four. A number after the letter is its level, otherwise that of the village.
 enum Drawing {
-    static let kinds: [Character: Kind] = ["K": .keep, "q": .quarry, "h": .hive, "S": .stoneyard, "C": .cellar, "G": .green, "D": .drill, "Y": .smithy, "U": .hut, "N": .nest, "T": .thrower, "B": .bramble, "L": .sunglass, "A": .kite]
+    static let kinds: [Character: Kind] = ["K": .keep, "q": .quarry, "h": .hive, "S": .stoneyard, "C": .cellar, "G": .green, "D": .drill, "Y": .smithy, "U": .hut, "N": .nest, "T": .thrower, "B": .bramble, "L": .sunglass, "A": .kite, "I": .works, "M": .gunpost, "R": .rockets, "Z": .shock]
     static func base(_ text: String, level: Int, wall: Int, arms: Int) -> Base {
         var walls = Set<Spot>(), buildings: [Building] = []
         for part in text.split(whereSeparator: { $0 == ";" || $0 == "\n" }) {
@@ -75,13 +75,13 @@ public enum Campaign {
          "K 14 14; r 10 10 21 21; - 14 21; - 15 21; 2T 11 11; 2N 19 11; xq 7 15; yh 15 6; S 23 22"),
         // Birch Vale
         ("Fox Hollow", "The Bramble Ring sits in the middle. Slingers stay out of its reach.", 3, 2, 4,
-         "K 17 13; B 12 14; N 11 10; N 11 18; T 17 18; N 17 10; r 9 9 22 21; l 15 9 15 21; xS 4 13; q 12 24; h 18 24; G 12 5; C 18 5"),
+         "K 17 13; B 12 14; N 11 10; N 11 18; T 17 18; N5 17 10; r 9 9 22 21; l 15 9 15 21; xS 4 13; q 12 24; h 18 24; G 12 5; C 18 5"),
         ("Birch Gate", "Two courts, one behind the other.", 3, 2, 2,
          "K 14 11; r 10 9 21 21; l 10 16 21 16; B 15 18; 2N 11 13; T 12 18; xq 7 10; xh 7 18; S 14 23; C 11 5; N 15 6; T 19 10"),
         ("Three Kilns", "Three small forts. Together they cover each other.", 3, 3, 6,
          "K 14 14; r 13 13 18 18; r 7 7 11 11; N 8 8; T 8 10; r 21 7 25 11; N 23 8; B 22 10; r 14 21 18 25; T 15 22; N 16 24; xq 8 15; h 8 21; C 22 20"),
         ("Long Barn", "Narrow and long. The short side has fewer nests.", 3, 3, 3,
-         "K 14 14; r 5 12 26 19; l 12 12 12 19; l 19 12 19 19; xN 8 13; xT 8 17; xB 10 15; N 15 18; xS 5 21; xC 5 8; q 14 21; h 16 9"),
+         "K 14 14; r 5 12 26 19; l 12 12 12 19; l 19 12 19 19; xN 8 13; xT5 8 17; xB 10 15; N 15 18; xS 5 21; xC 5 8; q 14 21; h 16 9"),
         ("Miller’s Bend", "The Sunglass burns one at a time. Give it many small targets.", 4, 3, 3,
          "K 11 14; T 10 12; L 17 15; r 9 11 20 20; 2T 12 7; xN 7 9; xN 7 21; B 17 12; B 17 18; l 6 13 6 18; xS 3 14; q 14 23; h 10 23; C 18 4"),
         ("Wasp Orchard", "Hives everywhere, and four nests over them.", 4, 3, 4,
@@ -94,7 +94,7 @@ public enum Campaign {
         ("Rust Hill", "The throwers stand in front, the rest behind. Reach the blind spot.", 5, 5, 5,
          "K 14 18; r 11 16 20 24; r 6 7 25 14; xT 8 9; xT 12 9; B 15 11; xN 7 12; xN 12 22; xB 12 16; L 15 14; A 15 23; 2S 4 17; 2C 25 17; q 5 24; h 25 25; xT 8 25; B 13 25; L 17 25"),
         ("Bell Pits", "Six small pits, each with its own guard.", 5, 5, 5,
-         "K 14 14; r 13 13 18 18; 4T 9 9; r 8 8 11 11; r 20 8 23 11; r 8 20 11 23; r 20 20 23 23; xN 9 13; xN 9 17; yB 15 10; L 19 15; A 11 15; xS 4 14; yC 14 4; 4q 5 5"),
+         "K 14 14; r 13 13 18 18; 4T 9 9; r 8 8 11 11; r 20 8 23 11; r 8 20 11 23; r 20 20 23 23; xN 9 13; xN 9 17; yB 15 10; L7 19 15; A 11 15; xS 4 14; yC 14 4; 4q 5 5"),
         ("Crow Parliament", "Kite Lances guard the Keep. Flyers must wait until they are gone.", 5, 4, 6,
          "K 14 14; r 9 9 22 22; l 9 13 22 13; l 9 18 22 18; 4N 10 10; 4T 14 10; 2B 11 15; L 18 19; A 12 19; A 18 11; xS 4 8; xC 4 20; yq 15 5; G 5 14"),
         ("Fire Watch", "Two Sunglasses. Bullhides alone will not do here.", 5, 5, 5,
@@ -114,11 +114,11 @@ public enum Campaign {
          "K 14 14; r 12 12 19 19; l 12 5 12 12; l 19 19 19 26; l 19 12 26 12; l 5 19 12 19; r 5 5 26 26; 2T 14 8; 2T 21 14; 2N 9 9; 2N 21 9; 2B 10 14; 2L 16 10; 2A 8 14; 2T 7 21; 2S 14 3; 2C 22 23; 2q 7 11; 2h 22 7"),
         // High Fells
         ("Raven Court", "Nothing flies here for long.", 7, 7, 8,
-         "K 14 14; r 12 12 19 19; r 6 6 25 25; l 6 15 12 15; l 19 16 25 16; l 15 6 15 12; l 16 19 16 25; 4A 10 10; 4T 8 8; 4N 13 7; xB 9 13; xB 9 17; 2L 17 10; 2T 7 13; N 7 17; N 23 13; 2T 12 10; 2L 10 8; 2B 10 23; 2S 7 19; 2C 22 19; xq 3 15; yh 15 3"),
+         "K 14 14; r 12 12 19 19; r 6 6 25 25; l 6 15 12 15; l 19 16 25 16; l 15 6 15 12; l 16 19 16 25; 4A 10 10; 4T 8 8; 4N 13 7; xB 9 13; xB 9 17; 2L 17 10; 2T 7 13; N 7 17; N 23 13; 2T7 12 10; 2L 10 8; 2B 10 23; 2S 7 19; 2C 22 19; xq 3 15; yh 15 3"),
         ("Cairn Hall", "The gates are open. They are meant to be.", 7, 7, 7,
          "K 14 14; r 11 11 20 20; r 5 5 26 26; - 15 5; - 16 5; - 15 26; - 16 26; yB 15 7; yB 15 11; 4T 11 7; 4N 7 7; xL 12 15; xT 7 13; xA 7 17; xL 9 14; xB 9 17; B 11 21; T 13 23; yL 17 7; xN 9 21; yA 13 9; 2S 6 10; 2C 23 10; xq 3 15; yh 18 3"),
         ("Wolf Stile", "Seven throwers. Spread out, and keep moving.", 7, 7, 7,
-         "K 14 14; r 12 12 19 19; r 7 7 24 24; 4T 10 9; 2B 12 9; 2T 13 22; 4T 8 12; yL 15 10; xB 10 15; 4N 8 8; yA 15 22; xA 22 15; xS 3 11; xC 3 18; yq 11 4; yh 18 4"),
+         "K 14 14; r 12 12 19 19; r 7 7 24 24; 4T 10 9; 2B 12 9; 2T 13 22; 4T 8 12; yL 15 10; xB6 10 15; 4N 8 8; yA 15 22; xA 22 15; xS 3 11; xC 3 18; yq 11 4; yh 18 4"),
         ("Storm Gate", "All kinds of defence, each at its best place. Look before you land.", 8, 8, 8,
          "K 14 14; r 11 11 20 20; r 6 6 25 25; 4B 12 12; 4T 9 8; 4N 7 11; xL 9 15; yL 15 9; 4A 11 9; xN 7 15; 2T 17 7; 2B 9 12; T 9 17; 2T 7 13; yN 15 7; 4N 7 7; xS 3 10; xC 3 19; yq 10 3; yh 20 3"),
         ("Icebound", "The walls are as strong as they get. Roots open them at once.", 8, 8, 7,

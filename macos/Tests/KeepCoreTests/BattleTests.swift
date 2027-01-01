@@ -21,7 +21,7 @@ private func wild(_ s: Setup, _ start: UInt64) -> Battle {
     while !b.isOver {
         if d.below(8) == 0 {
             let x = d.below(34_000) - 1000, y = d.below(34_000) - 1000
-            if d.below(6) == 0 { b.give(.help(Help.allCases[d.below(3)]), x: x, y: y) } else { b.give(.land(Troop.allCases[d.below(8)]), x: x, y: y) }
+            if d.below(6) == 0 { b.give(.help(Help.allCases[d.below(3)]), x: x, y: y) } else { b.give(.land(Troop.allCases[d.below(Troop.allCases.count)]), x: x, y: y) }
         }
         if !b.isOver { b.advance() }
         if d.below(3000) == 0 { b.give(.home) }
@@ -46,7 +46,7 @@ private func answer(_ want: Battle.Refusal?, _ got: Battle.Refusal?, at: SourceL
     }
     /// When this fails, battles go differently than before: raise `Rules.version`, or old replays show something that never happened.
     @Test func theRulesHaveNotChangedUnnoticed() {
-        #expect(Rules.version == 1)
+        #expect(Rules.version == 2)
         let prints = [2, 9, 17, 30].map { n in Captain.fight(Campaign.setup(Campaign.villages[n - 1], Force(keep: 8), mix: n % 7), .init(side: n % 16, width: 4)).print }
         #expect(prints == Known.prints, "\(prints)")
         #expect(Endless.base(4711, strength: 6).text.utf8.reduce(UInt64(0)) { $0 &* 31 &+ UInt64($1) } == Known.endless, "\(Endless.base(4711, strength: 6).text.utf8.reduce(UInt64(0)) { $0 &* 31 &+ UInt64($1) })")
@@ -174,13 +174,41 @@ private func answer(_ want: Battle.Refusal?, _ got: Battle.Refusal?, at: SourceL
             for _ in 0..<steps { b.advance() }
             return b
         }
-        // Kite Lances see only flyers, throwers and brambles only walkers
-        #expect(beaten("K 14 14; N 5 25; A 15 11", Army([.spear: 4]), 150).fighters.allSatisfy { $0.isUp })
+        // Throwers and brambles see only walkers
         #expect(beaten("K 14 14; A 15 11", Army([.owl: 3]), 150).fighters.contains { !$0.isUp })
         for d in ["T", "B"] { #expect(beaten("K 14 14; \(d) 15 11", Army([.owl: 2]), 150).fighters.allSatisfy { $0.health == $0.most }) }
         // The Sunglass: one great one suffers more than its share
         let one = beaten("K 14 14; L 15 11", Army([.bull: 1]), 200), lost = one.fighters[0].most - one.fighters[0].health
         #expect(lost > 6 * 2 * Rules.grown(20, 3) / 2)
+    }
+    /// At Keep 5, where the first one is built, raiders can come without any flyer.
+    @Test func theKiteLanceShootsWalkersWhenNoFlyerIsInReach() {
+        // The lance stands at 16, 12 and reaches 8.5 squares; nobody gets to strike in this time
+        func lance(_ a: Army) -> Battle { Battle(setup("K 14 14; A 15 11", a, level: 3)) }
+        func lost(_ b: Battle, _ n: Int) -> Int { b.fighters[n].most - b.fighters[n].health }
+        func first(_ t: Troop) -> Battle {
+            var b = lance(Army([t: 3]))
+            for n in 0..<3 { b.give(.land(t), x: 16_000 + n * 300, y: 5000) }
+            while b.step < 200, (0..<3).allSatisfy({ lost(b, $0) == 0 }) { b.advance() }
+            return b
+        }
+        // One walker is hit, with a tenth of the harm; of the flyers all that are close together
+        let whole = Rules.grown(76, 3), low = first(.bull), high = first(.owl)
+        #expect((0..<3).map { lost(low, $0) }.sorted() == [0, 0, whole * 10 / 100])
+        #expect((0..<3).allSatisfy { lost(high, $0) == whole })
+        // A flyer that comes into reach is shot at once, though the walker is nearer
+        var b = lance(Army([.bull: 1, .owl: 1]))
+        b.give(.land(.bull), x: 16_000, y: 7000)
+        for _ in 0..<30 { b.advance() }
+        #expect(b.pieces[1].aims == 0 && lost(b, 0) > 0)
+        b.give(.land(.owl), x: 16_000, y: 4000)
+        b.advance()
+        #expect(b.pieces[1].aims == 1 && b.fighters[0].isUp)
+        while b.step < 300, b.fighters[1].isUp { b.advance(); if b.fighters[1].isUp { #expect(b.pieces[1].aims == 1) } }
+        #expect(!b.fighters[1].isUp && b.pieces[1].isUp)
+        // And back to the walker
+        b.advance()
+        #expect(b.pieces[1].aims == 0)
     }
     @Test func helpsDoWhatTheySay() {
         let d = "K 14 14; r 11 11 20 20; 4N 9 9", army = Army([.bull: 3], [.balm: 1, .ward: 1, .roots: 1])

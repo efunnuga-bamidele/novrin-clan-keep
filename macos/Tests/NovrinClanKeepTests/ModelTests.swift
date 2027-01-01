@@ -285,10 +285,10 @@ import Testing
             case 5: if m.page == .village { let a = m.realm.base.buildings[roll(ids.count)].at, b = spot(); _ = m.field.onPress?(Double(a.x) + 0.5, Double(a.y) + 0.5); m.field.onDrag?(Double(b.x), Double(b.y)); m.field.onRelease?(Double(b.x), Double(b.y), false) }
             case 6: m.raise(ids[roll(ids.count)])
             case 7: m.raiseWalls()
-            case 8: m.train(Troop.allCases[roll(8)])
+            case 8: m.train(Troop.allCases[roll(Troop.allCases.count)])
             case 9: m.train(Help.allCases[roll(3)])
             case 10: m.trainAgain()
-            case 11: m.raise(Troop.allCases[roll(8)])
+            case 11: m.raise(Troop.allCases[roll(Troop.allCases.count)])
             case 12: if m.page == .village, m.shownBattle == nil { m.startPlan() }
             case 13: m.planTakeAllWalls()
             case 14: m.planUndo()
