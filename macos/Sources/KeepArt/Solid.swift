@@ -50,6 +50,8 @@ final class Model {
         work()
         (turn, at, scale) = old
     }
+    /// Where a place lies in the whole model, for lamps.
+    func place(_ p: V) -> V { at + turn * (p * scale) }
     func melt(_ blend: Float, rough: Float = 0, _ work: () -> Void) {
         let n = parts.count
         open = true; work(); open = false
