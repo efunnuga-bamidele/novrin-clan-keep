@@ -8,6 +8,7 @@ enum Economy {
         return set("quarry", 2, [80, 80, 90, 100], quarry) + set("hive", 2, [60, 60, 60, 90], hive)
             + set("stoneyard", 3, [70, 80, 90, 130], stoneyard)
             + set("cellar", 3, [70, 75, 110, 140], cellar)
+            + set("green", 3, [70, 80, 90, 110]) { green($0, false) } + set("green", 3, [70, 80, 90, 110]) { green($0, true) }.map { Look("\($0.name).foe", squares: 3, up: 110, model: $0.model) }
             + [(keep0, 90), (keep1, 120), (keep2, 145), (keep3, 190)].enumerated().flatMap { t, k in [Look("keep\(t)", squares: 4, up: k.1) { k.0(false) }, Look("keep\(t).foe", squares: 4, up: k.1) { k.0(true) }] }
     }
 
@@ -366,6 +367,103 @@ enum Economy {
             for a: Float in [0, -45, -90] { m.put(p, z: a) { window(m, V(0, q * 0.97, h - 0.42), 0.085, 0.28, frame: t == 2 ? Kit.oak : deep) } }
             Kit.spire(m, p + V(0, 0, h + 0.03), q * 1.45, s, rows: 5, k.roof)
             if t == 3 { m.lathe(p + V(0, 0, h + 0.03 + s * 0.68), [SIMD2(0, 0), SIMD2(q * 0.56, 0), SIMD2(q * 0.5, 0.05), SIMD2(0.03, s * 0.42), SIMD2(0, s * 0.42)], Kit.gold, r: 0.03) }
+        }
+        return m
+    }
+
+    // MARK: The camp
+
+    private static let linen = Mat(color: rgb(0xF4E6C4), stuff: .cloth, shine: 0.08)
+    /// Cloth over a ridge that runs along y, open to y; it sinks between its poles and lies in folds.
+    private static func tent(_ m: Model, _ p: V, turn: Float, _ w: Float, _ h: Float, _ long: Float, _ cloth: Mat, _ trim: Mat, _ t: Int) {
+        let k = kits[t]
+        func x(_ f: Float) -> Float { w * pow(1 - f, 1.3) + 0.02 }
+        m.put(p, z: turn) {
+            let n = 7, parts = 5
+            m.melt(0.035, rough: 0.004) {
+                m.slab(.zero, [SIMD2(-w * 0.94, 0), SIMD2(w * 0.94, 0)] + (1...5).map { SIMD2(x(Float($0) / 5) * 0.94, h * 0.97 * Float($0) / 5) } + (1..<5).reversed().map { SIMD2(-x(Float($0) / 5) * 0.94, h * 0.97 * Float($0) / 5) }, long * 0.96, cloth)
+                for e: Float in [-1, 1] { for i in 0..<n { let u = -1 + 2 * Float(i) / Float(n - 1), sag = (1 - u * u) * 0.07; for j in 0..<parts { let a = Float(j) / Float(parts), b = Float(j + 1) / Float(parts); m.rod(V(e * x(a) * (1 + 0.05 * (1 - a)), u * long * (1 + 0.06 * (1 - a)), h * a - sag * a), V(e * x(b), u * long * (1 + 0.06 * (1 - b)), h * b - sag * b), 0.052 - 0.014 * a, 0.052 - 0.014 * b, i == 0 || i == n - 1 ? trim : cloth) } } }
+            }
+            for e: Float in [-1, 1] { for i in 0..<(n - 1) { let u = (-1 + 2 * (Float(i) + 0.5) / Float(n - 1)) * long * 1.05; m.ball(V(e * (w + 0.05), u, 0.05), V(0.05, long / Float(n - 1) * 1.05, 0.055), trim) } }
+            // The way in, its cloth tied back
+            m.slab(V(0, long * 0.97, 0.02), [SIMD2(-w * 0.62, 0), SIMD2(w * 0.62, 0), SIMD2(w * 0.2, h * 0.52), SIMD2(0, h * 0.84), SIMD2(-w * 0.2, h * 0.52)], 0.05, hole)
+            for e: Float in [-1, 1] { m.melt(0.03) { for i in 0..<3 { let q = Float(i) * 0.1; m.rod(V(e * 0.03, long + 0.05, h * 0.86), V(e * (w * 0.42 + q), long + 0.07, h * 0.3), 0.025, 0.05, cloth); m.rod(V(e * (w * 0.42 + q), long + 0.07, h * 0.3), V(e * (w * 0.5 + q * 1.3), long + 0.08, 0.05), 0.045, 0.06, cloth) } }; m.ball(V(e * (w * 0.42 + 0.1), long + 0.1, h * 0.3), V(0.16, 0.05, 0.03), k.band) }
+            // Poles and ropes
+            for s: Float in [-1, 1] { let y = s * (long + 0.07); for e: Float in [-1, 1] { m.rod(V(e * w * 1.02, y, 0), V(-e * 0.09, y, h + 0.2), 0.04, 0.034, k.post); m.ball(V(-e * 0.09, y, h + 0.22), t == 0 ? 0.04 : 0.055, k.tip) }; m.put(V(0, y, h + 0.02), x: 90) { m.ring(.zero, 0.06, 0.03, k.band) } }
+            m.rod(V(0, -long - 0.2, h + 0.02), V(0, long + 0.2, h + 0.02), 0.032, nil, k.post)
+            for e: Float in [-1, 1] { for u: Float in [-0.66, 0, 0.66] { let q = V(e * (w + 0.26), u * long * 1.1, 0.03); m.rod(V(e * x(0.42), u * long, h * 0.42), q, 0.013, nil, Kit.rope); m.rod(q - V(0, 0, 0.04), q + V(e * 0.03, 0, 0.1), 0.022, nil, Kit.oak) } }
+        }
+    }
+    /// A round tent of gores, its way in to who looks at it.
+    private static func bell(_ m: Model, _ p: V, _ r: Float, _ wall: Float, _ h: Float, n: Int, _ a: Mat, _ b: Mat, _ t: Int, turn: Float = -45) {
+        let k = kits[t], up = h - wall, line: [SIMD2<Float>] = [SIMD2(1.06, 0), SIMD2(0.62, 0.27), SIMD2(0.3, 0.6), SIMD2(0.05, 1)]
+        m.put(p, z: turn) {
+            m.lathe(.zero, [SIMD2(0, 0), SIMD2(r * 0.95, 0), SIMD2(r * 0.95, wall)] + line.map { SIMD2($0.x * r * 0.94, wall + $0.y * up * 0.98) } + [SIMD2(0, h * 0.98)], Kit.tone(a, 0.8))
+            m.melt(0.02) { for i in 0..<n { let g = (Float(i) + 0.5) * 2 * .pi / Float(n), d = V(cos(g), sin(g), 0), mat = i % 2 == 0 ? a : b, q = Float.pi / Float(n) * 1.08
+                m.rod(d * r * 0.93, d * r * 0.91 + V(0, 0, wall), q * r, nil, mat)
+                for j in 0..<3 { let c = line[j], e = line[j + 1]; m.rod(d * c.x * r * 0.93 + V(0, 0, wall + c.y * up), d * e.x * r * 0.93 + V(0, 0, wall + e.y * up), c.x * r * q * 0.96, max(0.02, e.x * r * q * 0.96), mat) }
+            } }
+            // A hem of flaps under the roof
+            for i in 0..<(2 * n) { let g = Float(i) * 180 / Float(n); m.put(V(0, 0, wall), z: g) { m.ball(V(r * 1.1, 0, -0.03), V(0.035, .pi * r * 1.08 / Float(2 * n), 0.1), i % 2 == 0 ? a : b) } }
+            m.ring(V(0, 0, wall + 0.05), r * 1.1, 0.03, k.band)
+            m.slab(V(0, r * 1.0, 0.02), [SIMD2(-r * 0.3, 0), SIMD2(r * 0.3, 0), SIMD2(r * 0.16, wall * 0.7), SIMD2(0, wall * 0.98), SIMD2(-r * 0.16, wall * 0.7)], 0.07, hole)
+            for e: Float in [-1, 1] { m.melt(0.03) { for i in 0..<3 { let q = Float(i) * r * 0.07; m.rod(V(e * 0.03, r * 1.06, wall * 0.97), V(e * (r * 0.24 + q), r * 1.06, wall * 0.42), 0.025, 0.045, b); m.rod(V(e * (r * 0.24 + q), r * 1.06, wall * 0.42), V(e * (r * 0.28 + q), r * 1.07, 0.04), 0.04, 0.055, b) } }; m.ball(V(e * (r * 0.3), r * 1.1, wall * 0.42), V(r * 0.15, 0.05, 0.03), k.band) }
+            m.rod(V(0, 0, h - 0.05), V(0, 0, h + 0.2), 0.035, nil, k.post); m.ball(V(0, 0, h + 0.22), t == 3 ? 0.085 : 0.06, k.tip); m.ring(V(0, 0, h), 0.06, 0.032, k.band)
+            for i in 0..<6 { let g = Float(i) * 60 + 30, q = g * .pi / 180, d = V(cos(q), sin(q), 0); if i == 1 { continue }; m.rod(d * r * 1.06 + V(0, 0, wall), d * (r * 1.1 + 0.28) + V(0, 0, 0.03), 0.013, nil, Kit.rope); m.rod(d * (r * 1.1 + 0.28), d * (r * 1.1 + 0.3) + V(0, 0, 0.12), 0.022, nil, Kit.oak) }
+        }
+    }
+    private static func campfire(_ m: Model, _ p: V, _ s: Float) {
+        m.put(p, scale: s) {
+            m.ball(V(0, 0, 0.01), V(0.3, 0.3, 0.03), Kit.tone(Kit.dark, 0.35)); for i in 0..<9 { let a = Float(i) * 0.698; m.ball(V(cos(a) * 0.33, sin(a) * 0.33, 0.05), V(0.1, 0.09, 0.085) * m.luck.any(0.85, 1.15), Kit.tone(Kit.stone, m.luck.any(0.75, 1)), rough: 0.012) }
+            for i in 0..<5 { let a = Float(i) * 1.2566 + 0.3, d = V(cos(a), sin(a), 0); m.rod(d * 0.26 + V(0, 0, 0.05), V(0, 0, 0.32) - d * 0.05, 0.05, 0.04, Kit.oak) }
+            m.melt(0.07) { m.ball(V(0, 0, 0.17), V(0.18, 0.18, 0.13), flame); m.rod(V(0, 0, 0.2), V(0.02, -0.03, 0.82), 0.15, 0.015, fire); m.rod(V(0.08, 0.08, 0.16), V(0.08, 0.08, 0.5), 0.11, 0.02, Kit.lamp); for k in 0..<5 { let a = Float(k) * 1.2566, d = V(cos(a), sin(a), 0); m.rod(d * 0.12 + V(0, 0, 0.18), d * 0.19 + V(0, 0, 0.44 + Float(k % 2) * 0.12), 0.075, 0.012, k % 2 == 0 ? flame : fire) } }
+            m.lamps.append(Lamp(at: m.place(V(0, 0, 0.5)), color: V(5, 2.5, 0.75), reach: 2.2 * s))
+        }
+    }
+    /// The clan's flag in the wind.
+    private static func flag(_ m: Model, _ p: V, _ high: Float, _ t: Int, _ foe: Bool) {
+        let k = kits[t]
+        m.ball(p + V(0, 0, 0.04), V(0.14, 0.14, 0.09), Kit.stone, rough: 0.015); m.rod(p, p + V(0, 0, high), 0.045, 0.035, k.post); m.ball(p + V(0, 0, high + 0.04), 0.075, k.tip); m.ring(p + V(0, 0, high - 0.06), 0.045, 0.025, k.band)
+        front(m, p + V(0, 0, high - 0.36)) {
+            func y(_ x: Float) -> Float { sin(x * 10) * 0.09 * x }
+            m.melt(0.05) { for i in 0..<8 { let u = (Float(i) - 3.5) / 3.5, long: Float = 0.58 + 0.2 * abs(u); for j in 0..<8 { let a = long * Float(j) / 8, b = long * Float(j + 1) / 8; m.rod(V(a, y(a), u * 0.23), V(b, y(b), u * 0.23), 0.04, nil, Kit.cloth(foe)) } } }
+            bee(m, V(0.32, 0.07, -0.02), 0.27)
+        }
+    }
+    private static func shield(_ m: Model, _ p: V, turn: Float, _ r: Float, _ foe: Bool, _ rim: Mat) {
+        m.put(p + V(0, 0, r), z: turn) { m.put(.zero, x: -74) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r, 0.03), SIMD2(0, 0.07)], Kit.cloth(foe)); m.ring(V(0, 0, 0.03), r, 0.028, rim); m.ball(V(0, 0, 0.07), V(0.07, 0.07, 0.05), rim) } }
+    }
+
+    /// Tents round a fire: one, two, three, and a great pavilion.
+    static func green(_ t: Int, _ foe: Bool) -> Model {
+        let m = Model(), k = kits[t], clan = Kit.cloth(foe)
+        Kit.yard(m, 3, lawn)
+        let at = [V(1.95, 2.1, 0.05), V(1.9, 2.05, 0.05), V(1.95, 1.95, 0.05), V(2.3, 2.3, 0.05)][t]
+        m.melt(0.1, rough: 0.02) { m.ball(at, V(1, 1, 0) * min(0.78, 2.84 - at.x) + V(0, 0, 0.04), Kit.earth); m.ball(V(1.5, 1.5, 0.05), V(0.95, 0.95, 0.035), Kit.earth) }
+        switch t {
+        case 0:
+            tent(m, V(1.15, 1.1, 0.04), turn: -12, 0.78, 1.3, 0.72, clan, linen, 0)
+            log(m, V(2.62, 1.5, 0.15), V(2.55, 2.1, 0.15), 0.12); log(m, V(1.2, 2.66, 0.15), V(1.85, 2.72, 0.15), 0.12)
+            flag(m, V(2.35, 0.5, 0), 1.75, 0, foe)
+            for i in 0..<4 { log(m, V(0.3, 2.1 + Float(i % 3) * 0.19, i == 3 ? 0.24 : 0.09), V(0.75, 2.14 + Float(i % 3) * 0.19, i == 3 ? 0.24 : 0.09), 0.08) }
+        case 1:
+            tent(m, V(0.86, 1.25, 0.04), turn: -14, 0.6, 1.15, 0.66, clan, linen, 1); bell(m, V(2.0, 0.78, 0.04), 0.5, 0.5, 1.4, n: 10, linen, clan, 1, turn: -40)
+            log(m, V(2.68, 1.55, 0.14), V(2.62, 2.15, 0.14), 0.11); log(m, V(1.3, 2.66, 0.14), V(1.9, 2.74, 0.14), 0.11); flag(m, V(2.72, 0.4, 0), 1.9, 1, foe)
+            shield(m, V(0.5, 2.3, 0.04), turn: -40, 0.2, foe, Kit.iron)
+        case 2:
+            bell(m, V(0.98, 0.98, 0.04), 0.64, 0.62, 1.75, n: 12, clan, linen, 2); tent(m, V(2.3, 0.72, 0.04), turn: 0, 0.44, 0.95, 0.46, linen, clan, 2); tent(m, V(0.72, 2.3, 0.04), turn: -90, 0.44, 0.95, 0.46, linen, clan, 2)
+            log(m, V(2.72, 1.6, 0.14), V(2.68, 2.2, 0.14), 0.11); log(m, V(1.55, 2.72, 0.14), V(2.15, 2.74, 0.14), 0.11); flag(m, V(1.62, 0.35, 0), 2.3, 2, foe)
+            shield(m, V(1.5, 1.35, 0.04), turn: -45, 0.2, foe, copper)
+        default:
+            bell(m, V(1.2, 1.2, 0.04), 0.92, 0.82, 2.35, n: 16, clan, linen, 3); bell(m, V(2.5, 0.55, 0.04), 0.33, 0.42, 1.15, n: 8, linen, clan, 3, turn: -20); bell(m, V(0.55, 2.5, 0.04), 0.33, 0.42, 1.15, n: 8, linen, clan, 3, turn: -70)
+            log(m, V(2.8, 1.5, 0.14), V(2.78, 1.95, 0.14), 0.1); log(m, V(1.5, 2.8, 0.14), V(1.95, 2.78, 0.14), 0.1); flag(m, V(1.2, 1.2, 2.3), 0.85, 3, foe)
+            for (x, y, a) in [(2.1, 1.35, -50), (1.35, 2.1, -40)] as [(Float, Float, Float)] { shield(m, V(x, y, 0.04), turn: a, 0.2, foe, Kit.gold) }
+        }
+        campfire(m, at, t == 3 ? 0.85 : 1)
+        if t == 1 || t == 2 {
+            // A pot over the fire
+            for i in 0..<3 { let a = Float(i) * 2.094 + 0.5, d = V(cos(a), sin(a), 0); m.rod(at + d * 0.42, at + V(0, 0, 1.0) - d * 0.05, 0.026, nil, Kit.oak) }
+            m.rod(at + V(0, 0, 0.95), at + V(0, 0, 0.76), 0.012, nil, Kit.iron); m.lathe(at + V(0, 0, 0.5), [SIMD2(0, 0), SIMD2(0.12, 0), SIMD2(0.19, 0.1), SIMD2(0.16, 0.24), SIMD2(0, 0.24)], t == 2 ? copper : Kit.iron, r: 0.03)
         }
         return m
     }
