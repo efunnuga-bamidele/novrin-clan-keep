@@ -4,8 +4,9 @@ import simd
 enum Defences {
     static var all: [Look] {
         let nests = (0..<4).flatMap { t in [false, true].map { foe in Look("nest\(t)\(foe ? ".foe" : "")", squares: 2, up: 110) { nest(t, foe) } } }
-        return nests + (0..<4).map { t in Look("thrower\(t)", squares: 2, up: 100) { thrower(t) } }
-            + (0..<16).map { mask in Look("wall3.\(mask)", squares: 1, up: 40) { wall(mask) } }
+        let throwers = (0..<4).map { t in Look("thrower\(t)", squares: 2, up: 100) { thrower(t) } }
+        let walls = (0..<4).flatMap { t in (0..<16).map { mask in Look("wall\(t).\(mask)", squares: 1, up: 40) { wall(t, mask) } } }
+        return nests + throwers + walls
     }
 
     // What each step is built with: logs, timber on field stone, copper on dressed stone, gold on pale stone
@@ -276,20 +277,73 @@ enum Defences {
         for k in 0..<3 { m.put(.zero, z: Float(k) * 60 + 15) { m.box(.zero, V(r - 0.06, 0.035, 0.06), Kit.pale, r: 0.02) } }
         m.ball(.zero, V(0.085, 0.085, 0.1), Kit.iron)
     }
-    /// Joined at -x, +x, -y, +y like `BuildingArt.wallPiece`.
-    static func wall(_ mask: Int) -> Model {
+    /// Joined at -x, +x, -y, +y like `BuildingArt.wallPiece`. Each piece ends at the edge of its square, where its neighbour goes on.
+    static func wall(_ t: Int, _ mask: Int) -> Model {
         // Straight pieces are low and plain, so that corners, ends and gates of the line stand out
-        let m = Model(), isStraight = mask == 3 || mask == 12, mid: Float = isStraight ? 0.2525 : 0.385, long: Float = isStraight ? 0.25 : 0.117
-        for (i, s) in [(0, 90), (1, 270), (2, 180), (3, 0)] as [(Int, Float)] where mask >> i & 1 == 1 {
-            m.put(V(0.5, 0.5, 0), z: s) {
-                m.box(V(0, mid, 0.25), V(0.19, long, 0.25), Kit.mortar)
-                for r in 0..<3 { for e in [-1, 1] as [Float] { m.box(V(e * 0.16, mid + (isStraight ? [-0.1, 0.1, -0.05][r] : 0), 0.09 + Float(r) * 0.165), V(0.07, isStraight ? 0.14 : long, 0.078), Kit.tone(Kit.stone, m.luck.any(0.72, 1)), r: 0.03, rough: 0.006) } }
-                m.box(V(0, mid, 0.55), V(0.27, long, 0.055), Kit.tone(Kit.dark, 1.12), r: 0.035)
+        let m = Model(), isStraight = mask == 3 || mask == 12, mid: Float = isStraight ? 0.2525 : 0.36, long: Float = isStraight ? 0.25 : 0.1425
+        for (i, s) in [(0, 90), (1, 270), (2, 180), (3, 0)] as [(Int, Float)] where mask >> i & 1 == 1 { m.put(V(0.5, 0.5, 0), z: s) {
+            switch t {
+            case 0:
+                // Withies go round the stakes, now on this side, now on the other; halfway between two stakes they cross
+                for k in (isStraight ? 0 : 1)..<4 {
+                    let y = 0.0625 + Float(k) * 0.125, h = 0.56 + m.luck.any(-0.02, 0.05)
+                    m.rod(V(0, y, 0), V(0, y, h), 0.046, 0.042, Kit.tone(bark, m.luck.any(0.85, 1.1))); m.rod(V(0, y, h), V(0, y, h + 0.1), 0.044, 0.008, Kit.pale)
+                    for r in 0..<6 {
+                        let z = 0.06 + Float(r) * 0.084, e: Float = (k + r) % 2 == 0 ? 0.05 : -0.05, k = Kit.tone(Kit.pale, [0.92, 0.78, 1, 0.8, 0.95, 1.05][r] * m.luck.any(0.95, 1.05))
+                        m.rod(V(0, y - 0.0625, z), V(e, y, z), 0.045, nil, k); m.rod(V(e, y, z), V(0, y + 0.0625, z), 0.045, nil, k)
+                    }
+                }
+            case 1:
+                for e in isStraight ? [-0.125, 0.125] : [0] as [Float] { m.box(V(0, mid + e, 0.07), V(0.17, isStraight ? 0.122 : long, 0.08), Kit.tone(field, m.luck.any(0.8, 1.05)), r: 0.045, rough: 0.01) }
+                for k in (isStraight ? 0 : 1)..<4 {
+                    let y = 0.0625 + Float(k) * 0.125, h = 0.6 + m.luck.any(-0.025, 0.03), k = Kit.tone(Kit.wood, m.luck.any(0.84, 1.14))
+                    m.rod(V(0, y, 0.1), V(0, y, h), 0.068, 0.066, k); m.rod(V(0, y, h), V(0, y, h + 0.13), 0.064, 0.01, Kit.tone(Kit.pale, 1.05))
+                    for e in [-1, 1] as [Float] { m.ball(V(e * 0.115, y, 0.43), 0.02, Kit.iron) }
+                }
+                for e in [-1, 1] as [Float] { m.box(V(e * 0.08, mid, 0.43), V(0.03, long, 0.05), Kit.pale, r: 0.015) }
+            default:
+                let k = t == 2 ? Kit.stone : white
+                m.box(V(0, mid, 0.27), V(0.19, long, 0.27), Kit.tone(Kit.mortar, t == 2 ? 1 : 1.4))
+                for r in 0..<3 { for e in [-1, 1] as [Float] {
+                    // The middle row shows its joint at another place
+                    let cuts: [(Float, Float)] = !isStraight ? [(mid, long)] : r == 1 ? [(0.065, 0.06), (0.25, 0.12), (0.4375, 0.0625)] : [(0.1275, 0.122), (0.3775, 0.122)]
+                    for (y, l) in cuts { m.box(V(e * 0.16, y, 0.09 + Float(r) * 0.17), V(0.07, l, 0.08), Kit.tone(k, m.luck.any(0.82, 1.08)), r: 0.03, rough: 0.006) }
+                } }
+                if t == 2 {
+                    m.box(V(0, mid, 0.57), V(0.26, long, 0.045), Kit.tone(Kit.stone, 1.12), r: 0.03)
+                    // Teeth, each under a copper cap
+                    if isStraight { m.box(V(0, 0.25, 0.69), V(0.17, 0.125, 0.1), Kit.tone(Kit.stone, m.luck.any(0.95, 1.08)), r: 0.035, rough: 0.006); m.box(V(0, 0.25, 0.805), V(0.2, 0.15, 0.032), Kit.tone(copper, 0.9), r: 0.028) }
+                } else {
+                    // A small roof of slate with a golden ridge
+                    for e in [-1, 1] as [Float] { m.put(V(e * 0.15, mid, 0.615), y: e * 38) { for y in isStraight ? [-0.125, 0.125] : [0] as [Float] { m.box(V(0, y, 0), V(0.17, isStraight ? 0.123 : long, 0.035), Kit.tone(Kit.slate, m.luck.any(0.88, 1.14)), r: 0.025) } } }
+                    m.box(V(0, mid, 0.72), V(0.045, long, 0.035), Kit.gold, r: 0.03)
+                }
             }
-        }
+        } }
         if isStraight { return m }
-        Kit.block(m, V(0.5, 0.5, 0), 0.25, 0.64, rows: 3, across: 2, wide: 0.12)
-        m.box(V(0.5, 0.5, 0.7), V(0.33, 0.33, 0.07), Kit.tone(Kit.dark, 1.12), r: 0.045); m.box(V(0.5, 0.5, 0.79), V(0.22, 0.22, 0.05), Kit.gold, r: 0.04); m.ball(V(0.5, 0.5, 0.87), 0.1, Kit.gold)
+        let c = V(0.5, 0.5, 0)
+        func peak(_ z: Float, _ half: Float, _ high: Float, _ mat: Mat) { 
+            m.lathe(c + V(0, 0, z), [SIMD2(0, 0), SIMD2(half * 0.9, 0), SIMD2(0, high * 0.9)], Kit.tone(mat, 0.7))
+            for s in 0..<4 { m.put(c + V(0, 0, z), z: Float(s) * 90) { m.put(V(0, half - 0.02, 0), x: 90 - atan2(high, half) * 180 / .pi) { m.slab(.zero, [SIMD2(0, simd_length(SIMD2(half, high))), SIMD2(half, 0), SIMD2(-half, 0)], 0.022, Kit.tone(mat, m.luck.any(0.94, 1.08))) } } }
+        }
+        switch t {
+        case 0:
+            // Three logs in one bundle
+            for (k, h) in [(0, 0.8), (1, 0.7), (2, 0.74)] as [(Int, Float)] {
+                let a = Float(k) * 2.094 + 3.4, p = c + V(cos(a), sin(a), 0) * 0.092
+                m.rod(p, p + V(0, 0, h), 0.1, 0.094, Kit.tone(bark, m.luck.any(0.92, 1.1))); m.rod(p + V(0, 0, h), p + V(0, 0, h + 0.13), 0.09, 0.012, Kit.pale)
+            }
+            for z in [0.24, 0.29, 0.58, 0.63] as [Float] { m.ring(c + V(0, 0, z), 0.178, 0.032, Kit.tone(Kit.rope, m.luck.any(0.92, 1.06))) }
+        case 1:
+            Kit.block(m, c, 0.23, 0.72, rows: 3, across: 2, field)
+            m.box(c + V(0, 0, 0.76), V(0.3, 0.3, 0.05), Kit.pale, r: 0.03); peak(0.8, 0.29, 0.24, shingle); m.ball(c + V(0, 0, 1.03), 0.055, Kit.iron)
+        case 2:
+            Kit.block(m, c, 0.25, 0.8, rows: 4, across: 2, Kit.stone, wide: 0.1)
+            m.box(c + V(0, 0, 0.85), V(0.33, 0.33, 0.055), Kit.tone(Kit.stone, 1.12), r: 0.04); m.box(c + V(0, 0, 0.92), V(0.28, 0.28, 0.035), copper, r: 0.03); peak(0.94, 0.25, 0.17, copper); m.ball(c + V(0, 0, 1.12), 0.07, copper)
+        default:
+            Kit.block(m, c, 0.25, 0.86, rows: 4, across: 2, white, wide: 0.1)
+            m.box(c + V(0, 0, 0.9), V(0.33, 0.33, 0.05), Kit.gold, r: 0.035); peak(0.94, 0.3, 0.3, Kit.slate); m.ball(c + V(0, 0, 1.25), 0.08, Kit.gold)
+        }
         return m
     }
 }
