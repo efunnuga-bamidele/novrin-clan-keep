@@ -27,6 +27,17 @@ private final class Painter: Sendable {
         #expect(done())
     }
 
+    /// The same building of both clans in one land: each must wear its own clan's look, there and back.
+    @Test func buildingsWearTheirOwnClansLook() {
+        let (f, _) = scene(Painter())
+        func seen(_ isFoe: Bool) -> [ObjectIdentifier] {
+            var l = look(.vale); l.base = Realm().base; l.isFoe = isFoe
+            f.show(l, sharpness: 2)
+            return f.houseTextures.map { ObjectIdentifier($0) }
+        }
+        let own = seen(false), foe = seen(true), again = seen(false)
+        #expect(!own.isEmpty && Set(own).isDisjoint(with: foe) && Set(again) == Set(own))
+    }
     @Test func aKnownGroundIsNotDrawnAgain() async throws {
         let p = Painter(), (f, _) = scene(p)
         for l in [Land.vale, .moor] { f.show(look(l), sharpness: 2); try await wait { f.isGrounded } }

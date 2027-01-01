@@ -90,6 +90,8 @@ struct FieldLook: Equatable {
     /// The middles of the buildings the paths lead to.
     private var paved: [CGPoint] = []
     private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
+    /// The pictures of the buildings that stand, without walls and paths.
+    var houseTextures: [SKTexture] { look.base.buildings.filter { $0.kind != .wall }.compactMap { shown["b\($0.id)"]?.node.texture } }
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
     var onFrame: ((Double) -> Void)?
     /// All battle pictures are new, so troops and bars must be put in their places, even when the battle rests.
@@ -208,7 +210,7 @@ struct FieldLook: Equatable {
         }
     }
     static func z(_ kind: Kind, _ at: Spot) -> Double { Double(at.x + at.y + kind.size) * 10 }
-    private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)") { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
+    private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)\(foe ? " foe" : "")") { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
     private func wall(_ level: Int, _ mask: Int) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("wall \(level) \(mask)") { BuildingArt.wall(level, mask, scale: s, isNight: night) } }
     static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }
 

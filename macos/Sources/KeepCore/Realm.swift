@@ -46,6 +46,8 @@ public struct Realm: Codable, Equatable, Sendable {
         public fileprivate(set) var raids = 0
         public fileprivate(set) var claimed: Set<Int> = []
         public var name: String { ["Harvest Fair", "Lantern Week", "Highland Gathering", "Spring Revel"][week % 4] }
+        /// Until about the year 2084. A clock beyond that is wrong, and brings no festival.
+        static let weeks = 0...6000
         public static let goals = [3, 2, 1]
         public static let titles = ["Bring buildings down in raids", "Earn new stars", "Hold the Keep"]
         public static let rewards = [Purse(stone: 120, honey: 80), Purse(stone: 180, honey: 100), Purse(stone: 220, honey: 140)]
@@ -55,6 +57,7 @@ public struct Realm: Codable, Equatable, Sendable {
     @discardableResult public mutating func syncFestival(at time: Double) -> Bool {
         guard time.isFinite, time >= 0, time < 4_000_000_000 else { return false }
         let week = (Int(time / 86400) + 3) / 7
+        guard Festival.weeks.contains(week) else { return false }
         // A clock set back by up to a week does not take a festival away, and none can be had twice by it. One further back was wrong before
         if let f = festival, (week...week + 1).contains(f.week) { return false }
         festival = Festival(week: week, startingStars: allStars, startingHolds: held)
@@ -418,7 +421,7 @@ public struct Realm: Codable, Equatable, Sendable {
     public var isSound: Bool {
         func isTime(_ t: Double) -> Bool { t.isFinite && (0...1e6).contains(t) }
         if let f = festival {
-            guard (0...6000).contains(f.week), (0...Self.most).contains(f.startingStars),
+            guard Festival.weeks.contains(f.week), (0...Self.most).contains(f.startingStars),
                   (0...Self.most).contains(f.startingHolds), (0...Festival.goals[0]).contains(f.raids),
                   f.claimed.allSatisfy({ Festival.goals.indices.contains($0) }) else { return false }
         }

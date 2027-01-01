@@ -47,4 +47,12 @@ import Testing
         old.syncFestival(at: monday)
         #expect(old == r)
     }
+
+    /// A clock far in the future must not make a village that the next start takes for damaged.
+    @Test func aFarClockKeepsTheVillageSound() {
+        for time in [3_628_800_000.0, 3_700_000_000, 3_999_999_999, 4_000_000_000, 9e15] {
+            var r = Realm(); r.syncFestival(at: time)
+            #expect(r.isSound, "\(time)")
+        }
+    }
 }
