@@ -80,7 +80,10 @@ import Observation
         while part >= 1, isRunning, most > 0 {
             part -= 1; most -= 1
             before = Self.places(battle)
+            let posts = battle.guards.count
             if player != nil { player!.advance(); battle = player!.battle } else { battle.advance() }
+            // Whoever was called to the guard stands before the raiders in this list
+            if battle.guards.count > posts { before.insert(contentsOf: Self.places(battle)[posts..<battle.guards.count], at: posts) }
             happened(battle.events, battle)
         }
         if most == 0 { part = min(part, 1) }
