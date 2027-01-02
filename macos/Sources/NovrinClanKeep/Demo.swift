@@ -474,8 +474,8 @@ import KeepCore
         case let s where s.hasPrefix("heropower="): Demo.power(m, String(s.dropFirst(10)))
         case "heroparty": Demo.heroes(m); m.page = .raids
         case "herohome":
-            // The raid is over after thirteen seconds
-            Demo.heroes(m); m.meetRaiders(); Demo.run(m, seconds: 10); m.closeNotice()
+            // The raid is over before ten seconds
+            Demo.heroes(m); m.meetRaiders(); Demo.run(m, seconds: 6); m.closeNotice()
         case "guildhall":
             m.set(Demo.guild(5)); for t in [Troop.knight, .mage, .hunter, .tamer, .witch] { m.teach(t) }; m.teach(.knight); m.teach(.mage); m.closeNotice()
             m.panel = .guild; _ = m.field.onKey?(.arrow(1, 0))

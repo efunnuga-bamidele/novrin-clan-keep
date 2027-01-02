@@ -123,3 +123,21 @@ import Testing
         #expect(m.fight?.battle.setup.heroes?.map(\.troop) == told)
     }
 }
+
+@MainActor struct CrownTests {
+    @Test func noCrownCoversAnother() {
+        let feet = [(0, 0), (4, 3), (12, -6), (25, 10), (200, 0), (2, 21)].map { CGPoint(x: $0.0, y: $0.1) }, lifts = FieldScene.lifts(feet)
+        #expect(lifts[0] == 0 && lifts[4] == 0 && lifts.allSatisfy { $0 >= 0 })
+        let at = zip(feet, lifts).map { CGPoint(x: $0.x, y: $0.y + $1) }
+        for a in at.indices { for b in at.indices where b < a { #expect(abs(at[a].x - at[b].x) >= 30 || abs(at[a].y - at[b].y) >= 20) } }
+    }
+}
+
+@MainActor struct FlashTests {
+    /// The sizes that were seen while a node's former scale undid the small ones.
+    @Test(arguments: [Battle.Shot.Kind.lance, .storm, .rocket, .shell, .boulder]) func flashesOfSmallShotsAreSeen(_ k: Battle.Shot.Kind) throws {
+        let e = Blasts.Effect(what: .blast(k), x: 5, y: 5, z: 0, toX: 5, toY: 5, toZ: 0, born: 0, lasts: 30, flashes: true)
+        let flash = try #require(Blasts.bits(e, age: 2, isCalm: false).first { $0.name == "fx.flash" })
+        #expect((0.8...1.15).contains(flash.size))
+    }
+}
