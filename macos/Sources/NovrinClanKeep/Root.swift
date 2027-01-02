@@ -5,7 +5,7 @@ import SwiftUI
 struct RootView: View {
     @Bindable var model: AppModel
     static let sections = [
-        AppSection("village", "Village", emblem: .keep, palette: .teal), AppSection("trade", "Trade", emblem: .festival, palette: .orange), AppSection("country", "Country", emblem: .learn, palette: .teal),
+        AppSection("village", "Village", emblem: .keep, palette: .teal), AppSection("trade", "Trade", emblem: .trade, palette: .orange), AppSection("country", "Country", emblem: .country, palette: .teal),
         AppSection("raids", "Raids", emblem: .raids, palette: .orange),
         AppSection("battles", "Battles", emblem: .battles, palette: .blue), AppSection("learn", "How to Play", emblem: .learn, palette: .pink),
         AppSection("festivals", "Festival", emblem: .festival, palette: .orange),

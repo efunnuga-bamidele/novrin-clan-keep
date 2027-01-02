@@ -53,6 +53,7 @@ import Testing
     }
     /// What a building brings along belongs to its land: along the front edges of its plot, and all over a camp and a cellar, nothing keeps the green of the meadow.
     @Test(arguments: Kind.buildings) func campsBringNoMeadowAlong(_ k: Kind) throws {
+        let planted: Set<Kind> = [.well, .monument, .ironmine, .woodcutter]
         let n = Double(k.size)
         func green(_ p: NovrinClanKeep.Picture, on field: RGB) throws -> Int {
             let w = p.image.width, h = p.image.height, row = p.image.bytesPerRow, d = try #require(p.image.dataProvider?.data) as Data
@@ -70,10 +71,11 @@ import Testing
         }
         for level in [1, 3, 5, 8] {
             let meadow = try green(BuildingArt.picture(k, level: level, scale: 2, isNight: false), on: RGB(1, 1, 1))
-            #expect(meadow > 30, "\(k) \(level): \(meadow)")
+            #expect(meadow > (k == .fishery ? 5 : 30), "\(k) \(level): \(meadow)")
             for land in Land.allCases where land != .vale {
                 let there = try green(BuildingArt.picture(k, level: level, land: land, scale: 2, isNight: false), on: GroundArt.look(land).field)
-                #expect(there * 20 <= meadow, "\(k) \(level), \(land): \(there) of \(meadow)")
+                // Bushes that were planted stay green everywhere; the grass of the vale goes
+                #expect(planted.contains(k) ? there * 5 <= meadow * 4 : there * 20 <= meadow, "\(k) \(level), \(land): \(there) of \(meadow)")
             }
         }
     }

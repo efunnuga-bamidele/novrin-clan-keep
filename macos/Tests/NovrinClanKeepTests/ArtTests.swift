@@ -28,8 +28,8 @@ struct ArtTests {
             } }
             #expect(outside == 0, "\(name) stands beyond its squares")
             // A wall fills the front only where it goes on to both of its front neighbours
-            let mask = kind == "wall" ? Int(name.split(separator: ".").last!)! : 15
-            if mask & 10 == 10 { #expect(Double(onSquares) > Double(squares) * (kind == "wall" ? 0.3 : 0.6), "\(name) does not fill its squares") }
+            let isWall = kind == "wall" || kind == "fence", mask = isWall ? Int(name.split(separator: ".").last!)! : 15
+            if mask & 10 == 10 { #expect(Double(onSquares) > Double(squares) * (kind == "wall" ? 0.3 : kind == "fence" ? 0.1 : 0.6), "\(name) does not fill its squares: \(Double(onSquares) / Double(squares))") }
             // Its foremost corner lies at the front of its squares
             #expect(lowest < Iso.point(n, n).y + 10, "\(name)")
         } }
@@ -181,7 +181,7 @@ struct TroopArtTests {
     }
     /// The hit is seen right at the blow, the wind-up before the next one.
     @Test func blowsHitWhenTheyStrike() {
-        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot", "drone", "tank", "ram", "owl", "storm"])
+        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot", "drone", "tank", "ram", "owl", "storm", "copter", "jet", "medic", "engineer"])
         // The Ram Crew is spent in its one blow, so nothing of it is seen afterwards
         for t in Art.troops where t != .ram {
             let beat = TroopArt.beat(t), all = (0..<beat).map { TroopArt.strikeFrame(since: $0, beat: beat) }
