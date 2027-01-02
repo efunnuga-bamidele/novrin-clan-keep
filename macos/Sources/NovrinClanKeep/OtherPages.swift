@@ -8,7 +8,7 @@ struct BattlesPage: View {
     var body: some View {
         let all = model.chronicle.entries
         GamePage(title: "Battles", note: all.isEmpty ? nil : "Your last battles, the newest first.") {
-            if all.isEmpty { nothing } else { SteadyScroll(margin: 14) { width in VStack(spacing: 9) { ForEach(Array(all.enumerated()), id: \.offset) { _, e in row(e) } }.padding(.top, 2).frame(width: width) } }
+            if all.isEmpty { nothing } else { SteadyScroll(margin: 14) { width in LazyVStack(spacing: 9) { ForEach(Array(all.enumerated()), id: \.offset) { _, e in row(e) } }.padding(.top, 2).frame(width: width) } }
         }
     }
     private var nothing: some View {
@@ -27,7 +27,7 @@ struct BattlesPage: View {
     private func row(_ e: Chronicle.Entry) -> some View {
         let isHome = e.target == .home, land = AppModel.land(e.target)
         return HStack(spacing: 16) {
-            Thumb(image: Thumbs.village(e.replay.setup.base, land, isLight: model.isLight, key: "battle \(e.id) \(e.date)", width: 260)).frame(width: 118, height: 68).clipShape(.rect(cornerRadius: 8)).padding(4).padding(.bottom, 3).background(Carved(stuff: .timber, corner: 11, lip: 3, isGilded: true))
+            Thumb(image: Thumbs.village(e.replay.setup.base, land, isLight: model.isLight, width: 236)).frame(width: 118, height: 68).clipShape(.rect(cornerRadius: 8)).padding(4).padding(.bottom, 3).background(Carved(stuff: .timber, corner: 11, lip: 3, isGilded: true))
             VStack(alignment: .leading, spacing: 4) {
                 Text(AppModel.title(e.target)).font(Craft.font(17)).inked()
                 Text("\(Date(timeIntervalSince1970: e.date).formatted(date: .abbreviated, time: .shortened)) · \(e.replay.setup.army.count) troops").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
@@ -77,7 +77,7 @@ struct LearnPage: View {
     private func lesson(_ l: Lesson) -> some View {
         Button { model.startLesson(l.id) } label: {
             VStack(spacing: 0) {
-                Thumb(image: Thumbs.village(l.setup.base, .shore, isLight: model.isLight, key: "lesson \(l.id)", width: 420))
+                Thumb(image: Thumbs.village(l.setup.base, .shore, isLight: model.isLight, width: 420))
                 HStack(spacing: 8) {
                     Text("\(l.id)").font(Craft.font(15)).foregroundStyle(Craft.ink).frame(width: 26, height: 26).background(Craft.gold, in: .circle)
                     Text(l.title).font(Craft.font(13.5)).foregroundStyle(.white).multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.85).frame(maxWidth: .infinity, alignment: .leading)
@@ -97,7 +97,7 @@ struct LearnPage: View {
     private func line(_ t: String) -> some View {
         HStack(alignment: .top, spacing: 9) { TokenArt(token: .star).frame(width: 16, height: 16).accessibilityHidden(true); Text(t).font(Craft.font(13, .semibold)).foregroundStyle(Craft.paper).fixedSize(horizontal: false, vertical: true) }
     }
-    private func fact(_ i: CGImage, _ stuff: Craft.Stuff, _ name: String, _ a: String, _ b: String?, zoom: Double = 1) -> some View {
+    private func fact(_ i: Wish, _ stuff: Craft.Stuff, _ name: String, _ a: String, _ b: String?, zoom: Double = 1) -> some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack { Carved(stuff: stuff, corner: 12, lip: 3); Thumb(image: i).scaleEffect(zoom).padding(6).padding(.bottom, 3) }.frame(width: 66, height: 62)
             VStack(alignment: .leading, spacing: 2) {

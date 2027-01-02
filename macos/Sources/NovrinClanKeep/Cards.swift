@@ -16,7 +16,7 @@ struct CardStyle: ButtonStyle {
 }
 /// A timber card: a picture on lit colour above, words on dark below.
 struct GameCard<Words: View>: View {
-    let image: CGImage, stuff: Craft.Stuff
+    let image: Wish, stuff: Craft.Stuff
     var badge: String?, isReady = true, isLocked = false, isQuiet = false, isChosen = false, zoom = 1.16
     @ViewBuilder let words: Words
     var body: some View {
@@ -108,7 +108,7 @@ struct BuildShelf: View {
             }
         }
     }
-    private func picture(_ i: AppModel.BuildItem) -> CGImage { switch i { case .kind(let k): Thumbs.building(k, k.isWall ? r.base.wallLevel : 1); case .ground(let g): Thumbs.ground(g) } }
+    private func picture(_ i: AppModel.BuildItem) -> Wish { Thumbs.item(i, r) }
     @ViewBuilder private func card(_ i: AppModel.BuildItem, _ n: Int, _ width: Double) -> some View {
         switch i {
         case .ground:

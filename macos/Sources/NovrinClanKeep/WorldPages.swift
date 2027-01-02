@@ -232,7 +232,7 @@ struct CountryPage: View {
     }
     /// What the place is known for.
     static func sign(_ s: Site) -> Kind { switch s { case .woodham: .woodcutter; case .millbrook: .mill; case .saltmere: .fishery; case .irondale: .ironmine; case .kilnford: .foundry; case .goldacre: .cowshed } }
-    private func place(name: String, image: CGImage, size: Double, isOn: Bool, isThere: Bool) -> some View {
+    private func place(name: String, image: Wish, size: Double, isOn: Bool, isThere: Bool) -> some View {
         VStack(spacing: -4) {
             Thumb(image: image).frame(width: size, height: size * 0.86).saturation(isThere ? 1 : 0.15).opacity(isThere ? 1 : 0.7)
             Text(name).font(Craft.font(12)).foregroundStyle(isOn ? Craft.ink : .white).padding(.horizontal, 9).frame(height: 21).background(isOn ? AnyShapeStyle(Craft.gold) : AnyShapeStyle(Craft.ink.opacity(0.82)), in: .capsule).fixedSize()

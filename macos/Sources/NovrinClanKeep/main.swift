@@ -38,9 +38,12 @@ import SwiftUI
         if Snapshot.runIfAsked(self) || Measure.runIfAsked(self) || SelfTest.runIfAsked(self) { return }
         #endif
         model.field.field.isPatient = true
+        Thumbs.store.isPatient = true
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
         model.player.prepare(model.settings)
+        // The village comes first, then the lists that are opened most
+        Task { [model] in try? await Task.sleep(for: .seconds(4)); if let model { Thumbs.store.prepare(Thumbs.lists(model.realm)) } }
     }
 
     // MARK: A battle waits when nobody can see it
