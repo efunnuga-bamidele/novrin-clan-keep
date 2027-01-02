@@ -1,6 +1,6 @@
 // The village (`VillagePage.swift`): what its page puts into the slots of the frame.
 import type { ComponentChildren, FunctionComponent, VNode } from 'preact'
-import { useRef, useState, useLayoutEffect } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { Spot, type Building } from '../core/Base.ts'
 import { Duty } from '../core/Living.ts'
 import { Job, Realm, Refusal } from '../core/Realm.ts'
@@ -60,12 +60,11 @@ function Actions() {
 }
 function Defence() {
     const m = useModel(), [isOpen, setOpen] = useState(false), place = useRef<HTMLDivElement>(null)
-    // At once, not after the next picture: the keys must be let go in the moment the page goes
-    useLayoutEffect(() => {
+    useEffect(() => {
         if (!isOpen) return
         const away = (e: Event) => { if (!place.current!.contains(e.target as Node)) setOpen(false) }, key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); place.current!.querySelector('button')!.focus() } }
-        addEventListener('pointerdown', away, true); addEventListener('keydown', key, true); place.current!.querySelector<HTMLElement>('.choice')!.focus()
-        return () => { removeEventListener('pointerdown', away, true); removeEventListener('keydown', key, true) }
+        addEventListener('pointerdown', away, { capture: true }); addEventListener('keydown', key, { capture: true }); place.current!.querySelector<HTMLElement>('.choice')!.focus()
+        return () => { removeEventListener('pointerdown', away, { capture: true }); removeEventListener('keydown', key, { capture: true }) }
     }, [isOpen])
     const one = (title: string, work: () => void) => <GameButton class="choice" work={() => { setOpen(false); work() }}>{title}</GameButton>
     return <div class="defence" ref={place}><ActionStyle token="defence" title="Defence" help="Test how well your village holds" work={() => setOpen(!isOpen)} />
