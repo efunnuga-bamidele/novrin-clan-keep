@@ -4,7 +4,6 @@ import type { Report, Target } from '../core/Realm.ts'
 import type { Entry } from '../core/Settings.ts'
 import type { Page } from './Ports.ts'
 import { Rules, Troop, type Army, type Help } from '../core/Rules.ts'
-import type { Entry } from '../core/Settings.ts'
 
 export type FightKind = { is: 'raid'; target: Target } | { is: 'practice' } | { is: 'defence' } | { is: 'lesson'; n: number } | { is: 'replay'; entry: Entry }
 export type Choice = { is: 'troop'; troop: Troop } | { is: 'help'; help: Help }
