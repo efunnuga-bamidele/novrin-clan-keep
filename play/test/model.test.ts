@@ -262,6 +262,12 @@ test("back closes one thing after the other and then leaves", async () => {
     assert.ok(on.back!()); assert.ok((m.page as Page) === "village" && m.fight && m.isRaidOn)
     assert.equal(on.back!(), false)
 })
+test("the places behind More close first, by Escape, by back and by going somewhere", async () => {
+    const { m } = await new Place().model(rich)
+    m.panel = "build"; m.showsMore = true; m.letGo(); assert.ok(!m.showsMore); assert.equal(m.panel, "build")
+    m.showsMore = true; assert.ok(m.back()); assert.ok(!m.showsMore); assert.equal(m.panel, "build")
+    m.showsMore = true; m.page = "learn"; assert.ok(!m.showsMore)
+})
 test("in the background everything is saved at once, the battle waits, and nothing is heard", async () => {
     const p = new Place(), a = await p.model(armed), { m, on, shell, fronts } = a
     shell.inFront = true; on.front!(true); assert.ok(m.isWatched)

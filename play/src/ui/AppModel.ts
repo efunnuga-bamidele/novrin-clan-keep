@@ -91,6 +91,8 @@ export class AppModel extends Observed {
     spoken = { n: 0, text: "" }
     troubles: readonly string[] = []
     hidesWelcome = false
+    /** The places that a small window keeps behind "More" are shown. */
+    showsMore = false
     /** Name and level under the mouse. */
     hover: string | undefined = undefined
     /** What the page shows of the field, in the scene, for the map. */
@@ -153,7 +155,7 @@ export class AppModel extends Observed {
         this.troubles = [
             ...v.troubles.map(t => AppModel.troubleWords(t, "village", !v.value)), ...c.troubles.map(t => AppModel.troubleWords(t, "list of battles", !c.value)), ...s.troubles.map(t => AppModel.troubleWords(t, "settings", !s.value)),
         ]
-        watch(this, ["realm", "chronicle", "row", "buildTab", "picked", "hand", "plan", "fight", "areRaidersNear", "notice", "spoken", "troubles", "hidesWelcome", "hover", "sight", "placesMany", "question", "site", "isTouch", "isCarrying"])
+        watch(this, ["realm", "chronicle", "row", "buildTab", "picked", "hand", "plan", "fight", "areRaidersNear", "notice", "spoken", "troubles", "hidesWelcome", "showsMore", "hover", "sight", "placesMany", "question", "site", "isTouch", "isCarrying"])
         this.wire()
         this.enter()
         this.isWatched = this.shell.inFront
@@ -439,7 +441,7 @@ export class AppModel extends Observed {
     }
     private pageChanged(): void {
         this.closeNotice()
-        this.hover = undefined; this.question = undefined; this.isHolding = false
+        this.hover = undefined; this.question = undefined; this.showsMore = false; this.isHolding = false
         if (this.page !== "village") { this.hand = undefined; this.spot = undefined }
         this.cursor = undefined
         // A battle that nobody sees waits
@@ -600,12 +602,13 @@ export class AppModel extends Observed {
     /** Esc: one thing after the other. */
     letGo(): void {
         if (this.question) { this.question = undefined; return }
+        if (this.showsMore) { this.showsMore = false; return }
         if (this.hand || this.isDragging) { this.hand = undefined; this.spot = undefined; this.isDragging = false; this.cursor = undefined } else if (this.picked) this.picked = undefined; else if (this.panel) this.panel = undefined; else if (this.notice !== undefined) this.closeNotice(); else this.cursor = undefined
         this.refresh()
     }
     /** Android's back button: one thing after the other. False: nothing is open any more, and the app may go to the background. */
     back(): boolean {
-        if (this.question || this.hand || this.picked || this.panel) { this.letGo(); return true }
+        if (this.question || this.showsMore || this.hand || this.picked || this.panel) { this.letGo(); return true }
         if (this.plan) { this.endPlan(false); return true }
         const f = this.shownBattle
         if (f && (f.isDone || !f.isBegun || f.kind.is === "replay")) { this.close(); return true }
