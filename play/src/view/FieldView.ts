@@ -137,7 +137,9 @@ export class FieldView {
         world.scale.set(c.zoom); world.position.set(c.width / 2 - c.middle.x * c.zoom, c.height / 2 - c.middle.y * c.zoom)
         if (this.#cover) { const a = 1 - (t - this.#cover.since) / 0.2; if (a <= 0) this.#uncover(); else this.#cover.sprite.alpha = Math.min(1, a) }
         this.#app.renderer.background.color = this.field.background
+        const from = performance.now()
         this.#app.render()
+        this.#drawing += performance.now() - from
     }
 
     // Size and sharpness
@@ -160,7 +162,8 @@ export class FieldView {
         return is ? '' : `place ${h.width}x${h.height} at ${devicePixelRatio}, canvas ${r.width}x${r.height} with ${c.width}x${c.height} pixels at ${resolution}, camera ${this.camera.width}x${this.camera.height}`
     }
     /** For tests: what draws, how sharp, and how much is still to come. */
-    get drawing(): string { return `${drawnBy}, ${this.#app.renderer.resolution} pixels to a point, ${this.frames} frames, ${this.field.waiting} pictures to come` }
+    get drawing(): string { return `${drawnBy}, ${this.#app.renderer.resolution} pixels to a point, ${this.frames} frames, ${this.field.waiting} pictures to come, ${this.field.art.progress}, a frame draws for ${(this.#drawing / Math.max(1, this.frames)).toFixed(0)} ms` }
+    #drawing = 0
     #move(change: () => void): void { change(); this.#settled() }
     #settled(): void {
         this.field.zoom = this.camera.zoom

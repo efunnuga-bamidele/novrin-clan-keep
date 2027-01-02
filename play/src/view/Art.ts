@@ -152,7 +152,15 @@ export class Art extends ArtNames {
         }
     }
     /** Brings waiting images into graphics memory, as many as a frame can take. */
-    pour(ms = 3): void { const t = performance.now(); while (this.#arrived.length > 0 && performance.now() - t < ms) this.#arrived.shift()!() ; if (this.#arrived.length > 0) this.onWaiting() }
+    pour(ms = 3): void {
+        const t = performance.now(), before = this.#arrived.length
+        while (this.#arrived.length > 0 && performance.now() - t < ms) this.#arrived.shift()!()
+        if (before > 0) { this.#poured += before - this.#arrived.length; this.#pouring += performance.now() - t }
+        if (this.#arrived.length > 0) this.onWaiting()
+    }
+    #poured = 0; #pouring = 0
+    /** For tests: where pictures wait, and how long bringing one in takes. */
+    get progress(): string { return `${this.#making - this.#arrived.length} being made, ${this.#arrived.length} waiting for memory, ${this.#poured} brought in at ${(this.#pouring / Math.max(1, this.#poured)).toFixed(1)} ms each` }
     /** The graphics memory was lost: nothing shows until `restock` has made everything again. */
     blank(): void { this.#epoch++; for (const c of this.#cuts.values()) this.#empty(c) }
     restock(): void { for (const c of this.#cuts.values()) { const to = c.making ?? this.#base(c); c.making = null; c.ready = this.#make(c, to); c.ready.catch(() => {}) } }
