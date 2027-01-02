@@ -208,6 +208,43 @@ extension Battle {
     }
 }
 
+// MARK: Raiders' heroes
+
+extension Rules {
+    /// The Keep from which raiders bring one now and then, and the one from which there may be two.
+    static let raiderHeroes = 6, twoRaiderHeroes = 14
+    /// One attack in so many has heroes.
+    static let heroEvery = 3
+    /// What a hero of the raiders counts, in housing room of their troops. It grows with the Keep: a larger crowd has more of a power. Measured with `KeepLab raiders`.
+    static func heroWorth(_ rank: Int) -> Int { 6 + rank }
+}
+
+extension Called {
+    static let raiders: [Troop] = [.witch, .knight, .mage]
+    /// Who comes along with an attack on a village. `start` has numbers of its own here, so that an attack without heroes is the one it always was.
+    public static func raiders(keep: Int, _ start: UInt64) -> [Called]? {
+        var d = Dice(start &+ 3), who = raiders
+        guard keep >= Rules.raiderHeroes, d.below(Rules.heroEvery) == 0 else { return nil }
+        d.shuffle(&who)
+        return who.prefix(keep >= Rules.twoRaiderHeroes ? 1 + d.below(2) : 1).map { Called($0, rank: min(keep, Rules.top)) }
+    }
+    /// Could raiders have brought these to that village?
+    static func areRaiders(_ c: [Called], keep: Int) -> Bool {
+        keep >= Rules.raiderHeroes && c.count <= (keep >= Rules.twoRaiderHeroes ? 2 : 1) && c.allSatisfy { raiders.contains($0.troop) && $0.rank == min(keep, Rules.top) }
+    }
+}
+
+extension Setup {
+    /// Raiders pay for their heroes: all of them together are as strong as the troops alone would have been.
+    mutating func bring(_ called: [Called]?) {
+        guard let called, !called.isEmpty else { return }
+        let troops = Troop.allCases.reduce(0) { $0 + army[$1] * $1.room * Rules.grown(100, ranks[$1.number]) }
+        let more = called.reduce(0) { $0 + Rules.heroWorth($1.rank) * Rules.grown(100, $1.rank) }
+        heroes = called
+        might = max(10, might * troops / max(1, troops + more))
+    }
+}
+
 // MARK: The Guild Hall
 
 extension Realm {

@@ -188,3 +188,22 @@ if words.first == "heroes", words.last != "time" {
         print(s)
     }
 }
+// raiders Keep [fights a cell] [heats]: how often villages hold against raiders at home, without and with heroes among the raiders.
+// Every attack measured here has heroes, and the same attack without them stands beside it.
+if words.first == "raiders" {
+    let k = Int(words[1])!, cell = words.count > 2 ? Int(words[2])! : 200, f = Force(keep: k)
+    // Attacks that bring heroes
+    let starts = Array((0..<cell * 9).filter { Called.raiders(keep: k, UInt64($0)) != nil }.prefix(cell))
+    for (name, isGuarded) in [("towers only", false), ("with its army", true)] {
+        var line = "Keep \(k) \(name):"
+        for heat in words.count > 3 ? words.dropFirst(3).map({ Int($0)! }) : [55, 100, 150] {
+            let r = await both(starts, { (n: Int) -> [Bool] in
+                let b = Endless.base(n % 40 + 1, strength: k), a = f.army(n % 11), from = b.buildings.first { $0.kind == .green }?.id ?? b.buildings[0].id
+                let g = isGuarded ? Troop.allCases.filter { a[$0] > 0 }.map { Post($0, rank: k, count: a[$0], from: from) } : []
+                return [false, true].map { !Realm.attack(on: b, stone: 0, honey: 0, heat: heat, guards: g, heroes: $0, UInt64(n)).outcome.keep }
+            })
+            line += "  \(heat): \(r.count { $0[0] } * 100 / r.count) -> \(r.count { $0[1] } * 100 / r.count)"
+        }
+        print(line)
+    }
+}

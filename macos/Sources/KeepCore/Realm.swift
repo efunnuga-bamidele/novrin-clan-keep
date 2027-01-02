@@ -550,10 +550,11 @@ public struct Realm: Codable, Equatable, Sendable {
     }
     private mutating func planAttack(_ dice: inout Dice) { untilAttack = Double(480 + dice.below(300)) }
     public mutating func sendRaidersAway(_ start: UInt64) { var d = Dice(start); planAttack(&d) }
-    /// The whole attack is worked out here; the player watches it.
-    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], share: Int = Rules.answer, sky: Sky? = nil, _ start: UInt64) -> Battle {
+    /// The whole attack is worked out here; the player watches it. `heroes`: may raiders bring some? Only measuring says no.
+    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], share: Int = Rules.answer, sky: Sky? = nil, heroes: Bool = true, _ start: UInt64) -> Battle {
         var d = Dice(start)
-        let s = attackers(on: base, loot: loot(stone, honey), heat: heat, guards: guards, share: share, sky: sky, &d)
+        var s = attackers(on: base, loot: loot(stone, honey), heat: heat, guards: guards, share: share, sky: sky, &d)
+        if heroes { s.bring(Called.raiders(keep: base.keepLevel, start)) }
         return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
     }
     private static func loot(_ stone: Int, _ honey: Int) -> Purse { Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)) }
@@ -648,7 +649,7 @@ public struct Realm: Codable, Equatable, Sendable {
         if let r = raid {
             var whole = r.replay
             if r.target == .home { whole.step = Rules.longest }
-            guard r.target.isSound, whole.isSound, r.target == .home ? whole.setup.heroes == nil : whole.setup.beasts == nil, (0...Rules.longest).contains(r.replay.step) else { return false }
+            guard r.target.isSound, whole.isSound, r.target == .home ? whole.setup.heroes.map({ Called.areRaiders($0, keep: whole.setup.base.keepLevel) }) ?? true : whole.setup.beasts == nil, (0...Rules.longest).contains(r.replay.step) else { return false }
             guard r.target == .home || (r.replay.setup.army.room + army.room <= troopRoom && r.replay.setup.army.helpRoom + army.helpRoom <= helpRoom && base(of: r.target) != nil) else { return false }
         }
         return true
