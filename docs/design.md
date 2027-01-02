@@ -91,6 +91,37 @@ costs half of the plain price more than the one before. There is only one Keep, 
 Selling brings back half of the plain price of all levels, never the extra, so building and selling is never a gain; a wall brings its whole price. Not for sale: the Keep, the Drill Yard, the last quarry, hive
 and Muster Green, what is being raised, what the army needs for its room or its kinds of troop, and the Smithy while troops hold ranks from it. Nothing is sold during a raid. For a building the game asks first; a wall goes at once.
 
+## The world
+
+Done so far: goods and ground. People and work, ages, trade and the country follow (`docs/world.md`).
+
+```swift
+// World.swift
+realm.have(_ g: Goods) -> Int;  realm.coins: Int;  realm.goodsRoom: Int      // room for each kind of goods
+Recipe.all: [Recipe];  kind.recipe: Recipe?;  goods.recipe: Recipe;  goods.from: String   // who makes it, out of what
+Realm.worthGoods(_ b: Building) -> [Goods: Int]                              // comes back beside `worth` when it is sold
+// Ground.swift
+Ground.laid: [Ground];  ground.name;  ground.price: Kind.Price               // of one square
+realm.whyNotLay(_:at:) -> Refusal?;  realm.lay(_:at:) throws
+realm.top(at:) -> Ground?;  realm.whyNotClear(at:) -> Refusal?;  realm.clear(at:) throws
+```
+
+**Goods** are paid for like stone and honey, and half of them come back when something is sold. A Keep holds 50 and its step (`Kind.steps`) of each kind, a Warehouse 50 and twice its step; what comes back may lie above that.
+Woodcutter and Clay Pit cost only stone; every other kind of goods follows from these two, which a test shows.
+
+| Made by | Goods | Out of |
+|---|---|---|
+| Woodcutter, Clay Pit, Iron Mine, Coal Mine | wood, clay, iron, coal | |
+| Brickworks | bricks | clay |
+| Foundry | steel | iron, coal |
+| Toolmaker | tools | wood, steel |
+| Sheepfold, Weaver | wool, cloth | wool for the cloth |
+| Field, Mill, Bakery | grain, flour, bread | each out of the one before |
+| Orchard, Hen House, Cow Shed, Pigsty, Fishing Hut | fruit, eggs, milk, meat, fish | |
+
+**Ground**, a square: water 4 stone, road 3 stone, rails 6 stone and 1 steel. The whole price comes back. A way on water becomes a bridge, and so does water led under a way; taking up takes the way first, then the water.
+A road and rails cannot cross. Water that a Fishing Hut or Harbour stands on cannot be taken away. A fence set on a wall that stands gives the stone of the wall back.
+
 ## Raids
 
 **Campaign**: thirty villages in five lands, made by hand in `Campaign.swift`. Each opens when the one before has a star. Each new star brings a gift once; loot can be won every time.
