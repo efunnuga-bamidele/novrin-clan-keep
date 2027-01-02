@@ -153,7 +153,7 @@ typealias Settings = KeepCore.Settings
     func refresh() {
         var l = FieldLook()
         l.turn = turn
-        l.isLight = isLight
+        l.isLight = isLight; l.season = sky.season
         field.show(sky)
         field.isWide = shownBattle != nil
         if let f = shownBattle {
