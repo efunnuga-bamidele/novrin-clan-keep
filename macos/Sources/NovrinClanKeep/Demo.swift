@@ -444,10 +444,8 @@ import KeepCore
             }
         case "heroparty": Demo.heroes(m); m.page = .raids
         case "herohome":
-            Demo.heroes(m); m.meetRaiders()
-            // Until two of them strike
-            for _ in 0..<400 { guard let b = m.fight?.battle, !b.isOver, b.guards.count(where: { $0.troop.isHero && $0.isUp && b.step - $0.struck < 20 }) < 2 else { break }; Demo.run(m, seconds: 0.2) }
-            Demo.run(m, seconds: 0.5); m.closeNotice()
+            // The raid is over after thirteen seconds
+            Demo.heroes(m); m.meetRaiders(); Demo.run(m, seconds: 10); m.closeNotice()
         case "guildhall":
             m.set(Demo.guild(5)); for t in [Troop.knight, .mage, .hunter, .tamer, .witch] { m.teach(t) }; m.teach(.knight); m.teach(.mage); m.closeNotice()
             m.panel = .guild; _ = m.field.onKey?(.arrow(1, 0))
