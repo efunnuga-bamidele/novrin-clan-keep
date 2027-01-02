@@ -50,9 +50,12 @@ extension Rules {
     static let stonePace = 60, stoneHarm = 50
     /// How near a tower or a guard must be to a Frost Wyrm to shoot half as often.
     static let frost = 5000
-    /// Strength of beasts at the Keeps 1 to 20 in hundredths, found with `KeepLab beasts`.
-    static let wild = [60, 60, 60, 70, 80, 90, 100, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110]
-    static let great = wild
+    /// Strength of beasts at the Keeps 1 to 20 in hundredths, found with `KeepLab beasts scan`: with its army at home a village built to its level drives nearly all off, with towers alone one in three.
+    static let wild = [120, 120, 120, 150, 185, 205, 230, 250, 270, 285, 290, 290, 295, 300, 305, 310, 315, 320, 325, 330]
+    /// The great ones, which a village with its army holds six or seven times in ten.
+    static let wyrm = [105, 105, 105, 105, 105, 105, 105, 140, 150, 165, 200, 230, 265, 300, 315, 335, 350, 365, 385, 400]
+    static let dragon = [85, 85, 85, 85, 85, 85, 85, 105, 120, 130, 135, 140, 150, 155, 160, 165, 170, 175, 180, 185]
+    static func might(_ b: Beasts) -> Int { (b.packs.contains { $0.troop == .wyrm } ? wyrm : b.isGreat ? dragon : wild)[b.rank - 1] }
     /// Seconds of play that must be left until raiders come.
     static let apart = 120.0
     /// Beats of ten seconds in which animals hide, when beasts were driven off and when they were not.
@@ -164,8 +167,8 @@ extension Realm {
         var d = Dice(start)
         return beasts(on: base, loot: loot, guards: guards, .come(keep: base.keepLevel, season: season, isNight: isNight, &d))
     }
-    public static func beasts(on base: Base, loot: Purse = Purse(), guards: [Post] = [], _ b: Beasts) -> Battle {
-        var s = Setup(base: base, army: Army(), ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1, loot: loot, might: (b.isGreat ? Rules.great : Rules.wild)[b.rank - 1], guards: guards)
+    public static func beasts(on base: Base, loot: Purse = Purse(), guards: [Post] = [], might: Int? = nil, _ b: Beasts) -> Battle {
+        var s = Setup(base: base, army: Army(), ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1, loot: loot, might: might ?? Rules.might(b), guards: guards)
         s.beasts = b
         return Battle.wild(s)
     }

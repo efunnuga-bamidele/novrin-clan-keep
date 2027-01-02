@@ -116,8 +116,23 @@ if words == ["guard", "time"] {
     print("200 raiders, 100 guards:", fight.step, "steps,", whole / max(1, fight.step), "a step, slowest", worst)
 }
 // beasts Keep [fights a cell]: how often a village built to its level drives beasts off, with its army at home and with towers alone, and each kind for itself.
+// beasts scan Keep fights strength ...: the same for strengths of beasts in hundredths, one line for each kind: with its army / towers alone.
 // beasts time: the time of a step
-if words.first == "beasts", words.last != "time" {
+if words.count > 4, words[0] == "beasts", words[1] == "scan" {
+    let k = Int(words[2])!, cell = Int(words[3])!, f = Force(keep: k), mights = words.dropFirst(4).map { Int($0)! }
+    @Sendable func holds(_ n: Int, _ isBare: Bool, _ might: Int, _ b: Beasts) -> Bool {
+        let v = Endless.base(n % 40 + 1, strength: k), a = f.army(n % 11), from = v.buildings.first { $0.kind == .green }?.id ?? v.buildings[0].id
+        return !Realm.beasts(on: v, guards: isBare ? [] : Troop.allCases.filter { a[$0] > 0 }.map { Post($0, rank: k, count: a[$0], from: from) }, might: might, b).outcome.keep
+    }
+    for t in Troop.beasts where (t != .wyrm && t != .dragon) || k >= 7 {
+        var s = "Keep \(k) \(t.name):"
+        for m in mights {
+            s += "  \(m):"
+            for isBare in [false, true] { let r = await both(Array(0..<cell), { n in holds(n, isBare, m, Beasts([.init(t, t == .wyrm || t == .dragon ? 1 : Beasts.count(t, keep: k))], rank: k, season: t == .wyrm ? 3 : 1, isNight: n % 2 == 0 || t == .bat, side: n * 5 % 16)) }); s += " \(r.count { $0 } * 100 / cell)" }
+        }
+        print(s)
+    }
+} else if words.first == "beasts", words.last != "time" {
     let k = Int(words[1])!, cell = words.count > 2 ? Int(words[2])! : 48, f = Force(keep: k)
     @Sendable func fight(_ n: Int, _ isBare: Bool, _ b: Beasts) -> Bool {
         let v = Endless.base(n % 40 + 1, strength: k), from = v.buildings[0].id
