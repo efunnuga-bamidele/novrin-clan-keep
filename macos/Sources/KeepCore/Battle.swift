@@ -423,13 +423,13 @@ public struct Battle: Sendable {
     /// The Fighter Jet never stands: over its target, straight on, and back from there.
     private mutating func pass(_ n: Int, _ t: Int, _ a: Troop.Arms) {
         if !fighters[n].isBound, far(fighters[n].x, fighters[n].y, t) <= a.reach * a.reach {
-            let p = pieces[t], most = grid.side * 1000 - 1
+            let p = pieces[t], least = grid.low * 1000, most = (grid.low + grid.side) * 1000 - 1
             var dx = p.midX - fighters[n].x, dy = p.midY - fighters[n].y
             if dx == 0, dy == 0 { dx = 1; dy = 0 }
             let d = max(1, Int(Double(Self.square(dx, dy)).squareRoot()))
             attack(n, t)
-            fighters[n].goalX = min(max(0, p.midX + dx * Rules.pass / d), most)
-            fighters[n].goalY = min(max(0, p.midY + dy * Rules.pass / d), most)
+            fighters[n].goalX = min(max(least, p.midX + dx * Rules.pass / d), most)
+            fighters[n].goalY = min(max(least, p.midY + dy * Rules.pass / d), most)
             fighters[n].isBound = true
         }
         if !fighters[n].isBound { fly(n, t) } else if go(n, fighters[n].goalX, fighters[n].goalY) { fighters[n].isBound = false }

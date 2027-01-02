@@ -379,7 +379,7 @@ typealias Settings = KeepCore.Settings
             if g == nil ? now == nil : now == g || (g == .road && now == .bridge) || (g == .rail && now == .railBridge) || (g == .water && now?.isWater == true) { continue }
             do throws(Realm.Refusal) { if let g { try realm.lay(g, at: w) } else { try realm.clear(at: w) }; n += 1 } catch { if way.count == 1 || error != .place { say(error.text, .no); break } }
         }
-        if n > 0 { sound(g == nil ? .tap : .build); save() }
+        if n > 0 { sound(g == nil ? .tap : .build); saveSoon() }
         refresh()
     }
     func startMoving(_ id: Int) { hand = .moving(id); spot = realm.base.building(id)?.at; cursor = spot; sound(.tap); refresh(); say("Click where it shall stand. Esc leaves it."); takeKeys() }
@@ -849,7 +849,8 @@ typealias Settings = KeepCore.Settings
             if f == nil, hand != nil { spot = n }
             field.reveal(n)
             refresh()
-            if let b = (f?.battle.setup.base ?? plan?.base ?? realm.base).building(at: n) { announce("\(b.kind.name), level \(b.level)") }
+            let base = f?.battle.setup.base ?? plan?.base ?? realm.base
+            if let b = base.building(at: n) { announce("\(b.kind.name), level \(b.level)") } else if case .laying(let g)? = hand { announce(base.walls.contains(n) ? "Wall" : (base.ground[n]?.name ?? "Free") + ((g.map { realm.whyNotLay($0, at: n) == nil } ?? (realm.whyNotClear(at: n) == nil)) ? "" : ", not here")) }
         case .enter:
             if let f { if f.isDone { return false }; guard let c = cursor else { cursor = Spot(2, 16); refresh(); return true }; order(Double(c.x) + 0.5, Double(c.y) + 0.5); return true }
             if case .laying(let g)? = hand { if let c = cursor { drawn = nil; draw(g, to: c) }; return true }
@@ -905,10 +906,25 @@ typealias Settings = KeepCore.Settings
             for s in freePlaces(k, without: id) { let w = Self.side(Double(s.x) + Double(k.size) / 2, Double(s.y) + Double(k.size) / 2); if seen[w] == nil { seen[w] = s; order.append(w); if order.count == 9 { break } } }
             return order.map { w in let s = seen[w]!; return FieldPlace(id: "put \(s.x) \(s.y)", words: "Put the \(k.name) here, \(w)", x: Double(s.x) + Double(k.size) / 2, y: Double(s.y) + Double(k.size) / 2, size: Double(k.size)) }
         }
+        if case .laying(let g)? = hand { return groundPlaces(g) }
         return base.buildings.map { b in
             let x = Double(b.at.x) + Double(b.kind.size) / 2, y = Double(b.at.y) + Double(b.kind.size) / 2
             return FieldPlace(id: "building \(b.id)", words: "\(b.kind.name), level \(b.level), \(Self.side(x, y))" + (plan == nil && realm.job(b.id) != nil ? ", being raised" : "") + (picked == .building(b.id) ? ", chosen" : ""), x: x, y: y, size: Double(b.kind.size))
         }
+    }
+    /// The four squares round the one where the last was laid, so that a way can be led on, and one in each direction to begin.
+    private func groundPlaces(_ g: Ground?) -> [FieldPlace] {
+        func can(_ s: Spot) -> Bool { g.map { realm.whyNotLay($0, at: s) == nil } ?? (realm.base.ground[s] != nil) }
+        let what = g.map { "Lay \($0.name.lowercased())" } ?? "Take up what lies"
+        func place(_ s: Spot, _ where_: String) -> FieldPlace { FieldPlace(id: "ground \(s.x) \(s.y)", words: "\(what) \(where_)", x: Double(s.x) + 0.5, y: Double(s.y) + 0.5, size: 1) }
+        let c = cursor ?? drawn
+        var all: [FieldPlace] = c.map { c in [(0, 0, "here"), (1, 0, "next to it, lower right"), (0, 1, "next to it, lower left"), (-1, 0, "next to it, upper left"), (0, -1, "next to it, upper right")].compactMap { (dx, dy, w) -> FieldPlace? in let s = Spot(c.x + dx, c.y + dy); return can(s) ? place(s, w) : nil } } ?? []
+        var seen = Set<String>()
+        for y in realm.base.land { for x in realm.base.land where seen.count < 9 {
+            let s = Spot(x, y), w = Self.side(Double(x) + 0.5, Double(y) + 0.5)
+            if !seen.contains(w), can(s) { seen.insert(w); if !all.contains(where: { $0.id == "ground \(x) \(y)" }) { all.append(place(s, w)) } }
+        } }
+        return all
     }
     private func crowd(_ b: Battle) -> (Double, Double)? {
         let up = b.fighters.filter(\.isUp)
@@ -920,6 +936,7 @@ typealias Settings = KeepCore.Settings
         switch w.first {
         case "building": if let n = Int(w[1]) { if plan != nil { hand = .moving(n); spot = plan!.base.building(n)?.at; refresh() } else { pick(.building(n)) } }
         case "put": if let x = Int(w[1]), let y = Int(w[2]) { spot = Spot(x, y); put(at: Spot(x, y)) }
+        case "ground": if case .laying(let g)? = hand, let x = Int(w[1]), let y = Int(w[2]) { cursor = Spot(x, y); drawn = nil; draw(g, to: Spot(x, y)) }
         case "land", "help": if let p = places.first(where: { $0.id == id }) { order(p.x, p.y) }
         default: break
         }

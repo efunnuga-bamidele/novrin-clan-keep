@@ -205,6 +205,8 @@ extension Realm {
         let most = max(0, homes - Kind.homes(.keep, 1)), ids = Set(base.buildings.map(\.id)), room = lawRoom
         change { l in
             l.people = min(l.people, most)
+            // What is on the way comes back unsold
+            for r in l.routes where !ids.contains(r.from) { l[r.gives] = min(Self.most, l[r.gives] + r.load) }
             l.routes.removeAll { !ids.contains($0.from) }
             while l.laws.count > room { l.laws.remove(l.laws.max { $0.rawValue < $1.rawValue }!) }
         }
@@ -218,7 +220,7 @@ extension Realm {
         guard beats > 0 else { return }
         let c = Census(base)
         // Roads do not change on the way, so they are followed once
-        let open = routes.isEmpty ? [] : Set(base.buildings.filter { b in b.kind.way.map { base.leads(b, $0) } ?? false }.map(\.id))
+        let open = routes.isEmpty && towns.allSatisfy({ $0.way == nil }) ? [] : Set(base.buildings.filter { b in b.kind.way.map { base.leads(b, $0) } ?? false }.map(\.id))
         for _ in 0..<beats { beat(c, open, &out) }
         grow(&out)
     }

@@ -143,6 +143,57 @@ import Testing
         try r.sell(d.id)
         #expect(r.routes.isEmpty && r.isSound)
     }
+    /// An Airport, a full store of everything, and five beaten villages.
+    private func airport(_ goods: Int = 500) throws -> Realm {
+        var r = try beaten(village([.airfield, .warehouse], level: 8), 5)
+        for g in Goods.allCases { r.store(g, goods) }
+        return r
+    }
+    /// What has no room is not fetched, and nothing is lost when the store fills up on the way.
+    @Test func nothingIsGivenAwayForAFullStore() throws {
+        var r = try airport()
+        let room = r.goodsRoom
+        r.change { $0[.clay] = room }
+        let id = try r.send(from: 40, to: 1, .iron, for: .clay), had = r.have(.iron)
+        r.pass(to: 0); r.pass(to: 3600)
+        #expect(r.have(.iron) == had && r.have(.clay) == r.goodsRoom && !r.routes[0].isAway && r.isFull(r.routes[0]))
+        // There is room again, and it goes
+        r.change { $0[.clay] = 0 }
+        r.pass(to: 3610)
+        #expect(r.routes[0].isAway && !r.isFull(r.routes[0]))
+        let won = r.gain(.iron, r.routes[0].load, village: 1, for: .clay)
+        r.change { $0[.clay] = room; $0.coins = 0 }
+        let out = r.pass(to: 3610 + Double(r.journey(from: 40, to: 1)))
+        #expect(won > 0 && out.coins == won * Goods.clay.value && r.coins == out.coins && r.have(.clay) == r.goodsRoom)
+        r.stop(route: id)
+    }
+    @Test func sellingAnAirportBringsTheLoadsHome() throws {
+        var r = try airport(), other = r
+        try other.sell(40)
+        for v in 1...3 { try r.send(from: 40, to: v, .tools, for: nil) }
+        let had = r.have(.tools)
+        r.pass(to: 0); r.pass(to: 10)
+        #expect(r.routes.allSatisfy(\.isAway) && r.have(.tools) == had - 3 * Vehicle.plane.cargo)
+        try r.sell(40)
+        #expect(r.routes.isEmpty && r.have(.tools) == other.have(.tools) && r.isSound)
+    }
+    /// A file with such a route is set aside like any other damaged one.
+    @Test(arguments: [(-1, 0), (-1, -1), (Int.min, 0), (5, 6), (5, -1), (Int.max, 1)]) func aBrokenRouteIsNotSound(_ whole: Int, _ left: Int) throws {
+        var r = try airport()
+        try r.send(from: 40, to: 1, .tools, for: nil)
+        r.change { $0.routes[0].whole = whole; $0.routes[0].left = left }
+        #expect(!r.routes[0].isSound)
+    }
+    @Test func aSettlementNeedsTheBuildingItsGoodsArriveAt() throws {
+        var r = try airport(0)
+        r.change { $0.towns = [Town(site: .irondale, level: 5, way: .air)] }
+        r.pass(to: 0); r.pass(to: 600)
+        let had = r.have(.iron)
+        #expect(had > 0 && r.isJoined(r.towns[0]))
+        try r.sell(40)
+        r.pass(to: 1200)
+        #expect(r.have(.iron) == had && !r.isJoined(r.towns[0]))
+    }
     private func beaten(_ r: Realm, _ n: Int) throws -> Realm {
         var o = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as? [String: Any])
         o["stars"] = Array(repeating: 1, count: n)

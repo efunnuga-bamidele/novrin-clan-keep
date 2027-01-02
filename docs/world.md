@@ -7,7 +7,7 @@ All stages come out together as **1.0.0**, as the user asked on 2027-01-02. Each
 
 - **Nothing is lost.** A village from an older version opens, with everything in it. New needs (food, power) never harm a village that was built before them: they bring more when met, and take nothing when not.
 - **No waiting for days, no purchases, no punishment for being away.** What grows stops at a full store. Nobody starves and no animal dies.
-- **Fights stay exact.** Whole numbers, no chance. What can change a fight raises `Rules.version`. Life in the village never runs during a fight.
+- **Fights stay exact.** Whole numbers, no chance. What can change a fight raises `Rules.version`. A fight works on a copy of the village, so life there cannot change it.
 - **Resources decide, not permission.** Whatever can be paid for can be built. An age only sets what things look like, and opens further levels.
 - **Own art.** Every new thing is a model in `KeepArt`, in the same light as the others, for both clans where it can be raided.
 - **It stays quick.** The largest settlement draws at 60 frames and plans its ways in under 5 ms a step in the optimised build.

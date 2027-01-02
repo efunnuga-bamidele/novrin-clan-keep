@@ -43,6 +43,18 @@ import Testing
         // Over it, and far on
         #expect(far > 24_000)
     }
+    /// Also over land that was added to the left and above, and never beyond it.
+    @Test func aJetTurnsAtTheEdgeOfTheLand() {
+        for (x, y) in [(20_000, 20_000), (4000, 20_000), (20_000, 4000), (-7000, -7000), (39_000, 39_000)] {
+            var b = Base(buildings: [Building(id: 1, .keep, 9, at: Spot(3, 3))]), army = Army()
+            b.grown = 4; army[.jet] = 1
+            var f = Battle(Setup(base: b, army: army, ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1)), least = Int.max
+            let no = f.give(.land(.jet), x: x, y: y)
+            guard no == nil else { continue }
+            for _ in 0..<900 where !f.isOver { f.advance(); let j = f.fighters[0]; least = min(least, j.x, j.y); #expect(b.grid.contains(x: j.x, y: j.y)) }
+            if x == 20_000, y == 20_000 { #expect(least < -2000, "\(least)") }
+        }
+    }
     @Test func anAmbulanceHealsPeopleAndMachinesAndNeverAttacks() {
         var b = battle([(.bramble, 10, 10)], [(.tank, 10_500, 8300), (.spear, 11_300, 8500), (.medic, 11_000, 7000)]), healed = Set<Int>()
         for _ in 0..<60 { b.advance(); for case .heal(let n) in b.events { healed.insert(n) }; #expect(!b.events.contains { if case .blow(2) = $0 { true } else { false } }) }

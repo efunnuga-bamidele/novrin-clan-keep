@@ -193,7 +193,7 @@ struct TradePage: View {
             GoodsIcon(goods: t.gives).frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(v?.name ?? "") to \(name)").font(Craft.font(12.5)).lineLimit(1)
-                if t.isAway { WorkBar(part: t.part, name: name).frame(height: 12) } else { small("Waits for \(v?.cargo ?? 0) \(t.gives.name.lowercased())") }
+                if t.isAway { WorkBar(part: t.part, name: name).frame(height: 12) } else { small(r.isFull(t) ? "Waits for room for \(t.wants?.name.lowercased() ?? "coins")" : "Waits for \(v?.cargo ?? 0) \(t.gives.name.lowercased())") }
             }
             if let w = t.wants { GoodsIcon(goods: w).frame(width: 26, height: 26) } else { TokenArt(token: .coin).frame(width: 26, height: 26) }
             Button("Stop") { model.stop(t) }.buttonStyle(GameButton(size: 11.5)).help("What is on the way comes back")
@@ -254,7 +254,7 @@ struct CountryPage: View {
                 Text(s.about + ".").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
                 HStack(spacing: 8) { ForEach(s.makes, id: \.self) { g in HStack(spacing: 3) { GoodsIcon(goods: g).frame(width: 24, height: 24); Text(g.name).font(Craft.font(11.5, .bold)) } } }
                 if let t {
-                    Text("\(t.people) people. " + (t.way.map { "\($0.name) brings home \(Kind.makes(t.level) * $0.share / 100) of each in a minute." } ?? "No way leads there yet, so nothing comes home.")).font(Craft.font(12.5, .bold)).foregroundStyle(Color(hex: 0xFFE2A0)).fixedSize(horizontal: false, vertical: true)
+                    Text("\(t.people) people. " + (t.way.map { !r.isJoined(t) ? "\($0.kind.name) or the way from it is gone, so nothing comes home." : "\($0.name) brings home \(Kind.makes(t.level) * $0.share / 100) of each in a minute." } ?? "No way leads there yet, so nothing comes home.")).font(Craft.font(12.5, .bold)).foregroundStyle(Color(hex: 0xFFE2A0)).fixedSize(horizontal: false, vertical: true)
                     if t.level < Rules.top {
                         cost(s.price(t.level + 1)); why(r.whyNotRaise(s))
                         Button("Raise to level \(t.level + 1)") { model.raise(s) }.buttonStyle(GameButton(rank: .primary, size: 13)).disabled(r.whyNotRaise(s) != nil)

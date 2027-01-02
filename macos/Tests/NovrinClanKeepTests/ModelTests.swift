@@ -339,6 +339,24 @@ import Testing
         _ = m.field.onPress?(7.5, Double(free) + 0.5); m.field.onRelease?(7.5, Double(free) + 0.5, true)
         #expect(m.realm.base.ground[Spot(7, free)] == nil && m.realm.base.ground[Spot(8, free)] != nil)
     }
+    /// What is laid is kept at once, and VoiceOver can lead a way from square to square.
+    @Test func laidGroundIsKeptAndCanBeLedOn() throws {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(4)); m.leave()
+        let n = p.model()
+        n.take(.ground(.road))
+        var laid: [Spot] = []
+        for _ in 0..<5 {
+            let all = n.field.places(), at = try #require(all.first { $0.id.hasPrefix("ground") && (laid.isEmpty || $0.words.contains("next to it")) })
+            #expect(at.words.hasPrefix("Lay road") && n.hand == .laying(.road))
+            n.field.onPlace?(at.id)
+            let s = Spot(Int(at.x), Int(at.y))
+            #expect(n.realm.base.ground[s] == .road && laid.last.map { abs($0.x - s.x) + abs($0.y - s.y) == 1 } ?? true)
+            laid.append(s)
+        }
+        n.leave()
+        #expect(p.model().realm.base.ground.count == n.realm.base.ground.count && n.realm.base.ground.count >= 5)
+    }
     /// Several of the same are placed one after another, until it is put away or nothing more can be paid.
     @Test func severalArePlaced() throws {
         let p = Place(), m = p.model()

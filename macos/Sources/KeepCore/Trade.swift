@@ -47,7 +47,7 @@ public struct Route: Codable, Equatable, Identifiable, Sendable {
     /// From leaving (0) over the other place (0.5) to being back (1).
     public var part: Double { whole > 0 ? 1 - Double(left) / Double(whole) : 0 }
     public var isAway: Bool { left > 0 }
-    var isSound: Bool { id > 0 && village > 0 && village <= Campaign.villages.count && gives != wants && (0...whole).contains(left) && whole <= 1000 && (0...1000).contains(load) }
+    var isSound: Bool { id > 0 && village > 0 && village <= Campaign.villages.count && gives != wants && (0...1000).contains(whole) && (0...max(0, whole)).contains(left) && (0...1000).contains(load) }
 }
 extension Village {
     /// What they pay well for, and what they have too much of.
@@ -135,6 +135,14 @@ extension Realm {
         let v = Campaign.villages[village - 1], coins = gives.value * load * v.pays(gives) / 100
         return wants.map { coins * 100 / ($0.value * v.asks($0)) } ?? coins
     }
+    /// Nobody leaves for what has no room at home. A load that is larger than the whole store goes when the store is half empty.
+    private func hasRoom(_ r: Route, _ v: Vehicle, _ l: Life, _ room: Int) -> Bool {
+        guard let g = r.wants else { return true }
+        let free = room - l[g]
+        return free >= gain(r.gives, v.cargo, village: r.village, for: g) || free * 2 >= max(1, room)
+    }
+    /// It stands at home because what it would bring has no room.
+    public func isFull(_ r: Route) -> Bool { vehicle(r.from).map { v in !r.isAway && have(r.gives) >= v.cargo && !hasRoom(r, v, life ?? Life(), goodsRoom) } ?? false }
     func drive(_ l: inout Life, _ c: Census, _ open: Set<Int>, _ out: inout Passed) {
         for n in l.routes.indices {
             var r = l.routes[n]
@@ -142,19 +150,25 @@ extension Realm {
                 r.left -= 1
                 if r.left == 0 {
                     let won = gain(r.gives, r.load, village: r.village, for: r.wants)
-                    if let g = r.wants { let came = min(won, max(0, c.room - l[g])); l[g] += came; out.goods[g, default: 0] += came } else { l.coins = min(Self.most, l.coins + won); out.coins += won }
+                    if let g = r.wants {
+                        let came = min(won, max(0, c.room - l[g])), sold = (won - came) * g.value
+                        l[g] += came; out.goods[g, default: 0] += came
+                        // What finds no room any more is sold on the way
+                        l.coins = min(Self.most, l.coins + sold); out.coins += sold
+                    } else { l.coins = min(Self.most, l.coins + won); out.coins += won }
                     r.load = 0; r.whole = 0
                 }
             }
             // A full load or nothing, so that no train carries a single egg
-            if r.left == 0, open.contains(r.from), let v = vehicle(r.from), l[r.gives] >= v.cargo {
+            if r.left == 0, open.contains(r.from), let v = vehicle(r.from), l[r.gives] >= v.cargo, hasRoom(r, v, l, c.room) {
                 l[r.gives] -= v.cargo
                 r.load = v.cargo; r.whole = journey(from: r.from, to: r.village) / Int(Self.beat); r.left = r.whole
             }
             l.routes[n] = r
         }
+        let lanes = Set(base.buildings.filter { open.contains($0.id) }.compactMap(\.kind.way))
         for t in l.towns {
-            guard let w = t.way else { continue }
+            guard let w = t.way, lanes.contains(w) else { continue }
             for g in t.site.makes {
                 let all = l[part: g] + Kind.makes(t.level) * w.share * 10 / 6, came = min(all / 1000, max(0, c.room - l[g]))
                 l[part: g] = all % 1000

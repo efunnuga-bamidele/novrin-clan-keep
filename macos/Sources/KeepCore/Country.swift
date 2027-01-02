@@ -65,6 +65,8 @@ extension Realm {
         guard base.buildings.contains(where: { $0.kind == w.kind && base.leads($0, w) }) else { return .way(w) }
         return whyNot(wayPrice(s, w))
     }
+    /// What it makes comes home only while a way leads there, and the building at its end stands.
+    public func isJoined(_ t: Town) -> Bool { t.way.map { w in base.buildings.contains { $0.kind == w.kind && base.leads($0, w) } } ?? false }
     /// A new way takes the place of the old one.
     public mutating func join(_ s: Site, _ w: Lane) throws(Refusal) {
         if let r = whyNotJoin(s, w) { throw r }
