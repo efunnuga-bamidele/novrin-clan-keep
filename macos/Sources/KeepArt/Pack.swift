@@ -41,8 +41,8 @@ struct Pack {
         for (i, px) in sheets.enumerated() {
             let file = "\(name)\(i).\(type.preferredFilenameExtension!)", image = image(px, side, tall[i])
             let to = CGImageDestinationCreateWithURL(folder.appendingPathComponent(file) as CFURL, type.identifier as CFString, 1, nil)!
-            // People are many and small: a little less is not seen
-            CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: name.hasPrefix("troops") || name.hasPrefix("riders") ? 0.84 : 0.9] as CFDictionary)
+            // People and beasts are many and small: a little less is not seen
+            CGImageDestinationAddImage(to, image, [kCGImageDestinationLossyCompressionQuality: (["troops", "riders"] + Beasts.names).contains(where: name.hasPrefix) ? 0.84 : 0.9] as CFDictionary)
             guard CGImageDestinationFinalize(to) else { throw CocoaError(.fileWriteUnknown) }
             names.append(file)
         }

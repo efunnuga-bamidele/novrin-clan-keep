@@ -4,6 +4,7 @@ import simd
 /// Wild beasts out of the woods. They belong to no clan, so each has one colouring: `<name>-<side>-<moment>`, without `-foe`. A new one is a `Beast` in this list, and its name in `ArtIndex.sets`.
 enum Beasts {
     static let kinds = [Wolf.beast, Boar.beast, Bear.beast, GreatBat.beast, Spider.beast, FrostWyrm.beast, EmberDragon.beast]
+    static let names = kinds.map(\.name) + [Troll.name]
     /// Each kind is a set of its own, by its name, so that it can be rendered alone and its sheets are opened only when it comes.
     static var sets: [String: [Look]] { Dictionary(uniqueKeysWithValues: kinds.map { b in (b.name, Side.allCases.flatMap { side in Moment.all.map { look(b, side, $0) } }) }).merging([Troll.name: Troll.all]) { a, _ in a } }
     static func look(_ b: Beast, _ side: Side, _ moment: Moment) -> Look {
