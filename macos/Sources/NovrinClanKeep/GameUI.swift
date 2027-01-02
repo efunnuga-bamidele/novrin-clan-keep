@@ -401,7 +401,7 @@ struct GameDialog<Buttons: View>: View {
 // MARK: Emblems
 
 /// Own drawings for goods and actions. A hundred units wide and high.
-enum Token: CaseIterable { case stone, honey, crews, time, build, troops, smithy, plan, defence, village, raids, battles, learn, festival, settings, star }
+enum Token: CaseIterable { case stone, honey, crews, time, build, troops, smithy, land, plan, defence, village, raids, battles, learn, festival, settings, star }
 struct TokenArt: View {
     let token: Token
     var body: some View {
@@ -488,6 +488,10 @@ private struct TokenPen {
             let cell = poly((0..<6).map { n in let a = Double(n) * .pi / 3 + .pi / 6; return (50 + 19 * cos(a), 62 + 19 * sin(a)) })
             flat(cell, 0xB65F08, 0.55)
             c.stroke(Path { q in q.move(to: p(28, 62)); q.addQuadCurve(to: p(42, 30), control: p(27, 46)) }, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+        case .land:
+            put(poly([(50, 26), (96, 50), (50, 74), (4, 50)]), 0xB4DC62, 0x5E9431)
+            flat(poly([(50, 36), (77, 50), (50, 64), (23, 50)]), 0xF6E7B4, 0.55)
+            for (x, y, m, n) in [(50.0, 1.0, 0.0, 1.0), (50, 99, 0, -1)] { put(poly([(x, y), (x + 15, y + 17 * n), (x + 5, y + 17 * n), (x + 5, y + 30 * n), (x - 5, y + 30 * n), (x - 5, y + 17 * n), (x - 15, y + 17 * n)].map { ($0.0 + m, $0.1) }), 0xFFDB73, 0xCB8418) }
         case .crews: hammer(62, 32, 1.12, 42)
         case .time:
             put(poly([(24, 14), (76, 14), (72, 32), (55, 50), (72, 68), (76, 86), (24, 86), (28, 68), (45, 50), (28, 32)]), 0xE9FBF6, 0x9CCFC8)

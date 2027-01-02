@@ -16,13 +16,15 @@ enum GroundArt {
     }
     /// Grass that a building brings along, in the middle of the field's two colours.
     static func turf(_ l: Land) -> RGB { LandGround.paints[l].map { (rgb($0.field.0) + rgb($0.field.1)) * 0.5 } ?? look(l).field }
-    static let box = CGRect(x: -1500, y: -1420, width: 3000, height: 1820)
+    static func box(_ grown: Int) -> CGRect { CGRect(x: -1500, y: -1420, width: 3000, height: 1820).insetBy(dx: -128 * Double(grown), dy: -64 * Double(grown)) }
 
-    static func ground(_ l: Land, scale: Double, isNight: Bool) -> Picture {
+    /// `grown`: how often the land of the player's village was enlarged. It lies in the vale; all other lands keep their size.
+    static func ground(_ l: Land, grown: Int = 0, scale: Double, isNight: Bool) -> Picture {
+        let grown = l == .vale ? grown : 0, box = box(grown)
         let k = look(l)
         let paint = LandGround.paints[l]
         if l == .vale || paint != nil {
-            let image = paint.map { LandGround.picture(box, $0, l, scale: scale, isNight: isNight) } ?? ValeGround.picture(box, scale: scale, isNight: isNight, around: k.around), stones = paint == nil ? ValeGround.stones() : LandGround.stones(l)
+            let image = paint.map { LandGround.picture(box, $0, l, scale: scale, isNight: isNight) } ?? ValeGround.picture(box, scale: scale, isNight: isNight, around: k.around, grown: grown), stones = paint == nil ? ValeGround.stones(grown: grown) : LandGround.stones(l)
             return Picture.draw(box, scale: scale, isNight: isNight) { g in
                 g.c.draw(image, in: CGRect(x: box.minX, y: box.minY, width: Double(image.width) / scale, height: Double(image.height) / scale))
                 let kinds = (0..<4).compactMap { Art.picture("\(l.rawValue).bank\($0)", scale: scale, isNight: isNight) }
@@ -111,6 +113,13 @@ enum GroundArt {
 
     struct Place { let thing: Thing, kind: Int, x: Double, y: Double, size: Double }
     /// What grows there: large things only outside the field, small ones flat inside. Always the same for a land and number.
+    static func places(_ l: Land, _ seed: Int, grown: Int) -> (outside: [Place], inside: [Place]) {
+        // What stood round the field moves out with its edge, and what stood beside it spreads along it
+        let more = Double(2 * grown), all = places(l, seed)
+        func far(_ v: Double) -> Double { v < 0 ? v - more : v > 32 ? v + more : 16 + (v - 16) * (16 + more) / 16 }
+        func moved(_ p: Place) -> Place { Place(thing: p.thing, kind: p.kind, x: far(p.x), y: far(p.y), size: p.size) }
+        return grown == 0 || l != .vale ? all : (all.outside.map(moved), all.inside.map(moved))
+    }
     static func places(_ l: Land, _ seed: Int) -> (outside: [Place], inside: [Place]) {
         if let g = growth[l] { return grown(l, g, seed) }
         let k = look(l)

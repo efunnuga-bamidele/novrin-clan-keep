@@ -138,7 +138,7 @@ import SpriteKit
                 all.append(Bit(name: "shot.spark", at: CGPoint(x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u), z: 5310 + Double(n) * 0.01, size: 1.35, wide: long / 1.35, turn: turn, alpha: min(1, (1 - t) * 3), tint: nil))
             }
             if e.flashes, age < 5 { all.append(Bit(name: "fx.spark", at: q, z: 5315, size: isCalm ? 0.6 : 0.45 + age * 0.07, turn: luck(e, 1), alpha: isCalm ? 1 : min(1, (5 - age) / 2), tint: nil)) }
-        case .thorns(let reach): all.append(Bit(name: "fx.ring", at: p, z: -10, size: reach / 0.7, alpha: 0.55 * (1 - t), tint: 0xBFFF8C))
+        case .thorns(let reach): all.append(Bit(name: "fx.ring", at: p, z: -810, size: reach / 0.7, alpha: 0.55 * (1 - t), tint: 0xBFFF8C))
         }
         return all
     }

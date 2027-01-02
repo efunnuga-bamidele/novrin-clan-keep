@@ -3,7 +3,7 @@ import Testing
 @testable import KeepCore
 
 private var sorted: JSONEncoder { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; return e }
-private func placed(_ r: Realm, _ k: Kind) -> Spot? { Base.land.lazy.flatMap { y in Base.land.lazy.map { Spot($0, y) } }.first { r.base.fits(k, at: $0) } }
+private func placed(_ r: Realm, _ k: Kind) -> Spot? { r.base.places(k).first }
 private extension Realm {
     /// Lets time pass until the stores are full and nobody works.
     mutating func rest(_ clock: inout Double) { for _ in 0..<40 { clock += 28_000; pass(to: clock) } }
@@ -119,7 +119,6 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
         refused(Realm.Refusal.place) { try r.build(.nest, at: Spot(14, 14)) }
         refused(Realm.Refusal.place) { try r.build(.nest, at: Spot(2, 14)) }
         refused(Realm.Refusal.count) { try r.build(.keep, at: Spot(5, 5)) }
-        refused(Realm.Refusal.keep(2)) { try r.build(.thrower, at: Spot(5, 5)) }
         let had = r.stone, id = try r.build(.nest, at: Spot(5, 5))
         #expect(r.stone == had - 90 && r.base.building(id)?.level == 1)
         try r.move(id, to: Spot(6, 5))
@@ -255,7 +254,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
             var r = Realm(), clock = 0.0
             r.pass(to: clock)
             r.rest(&clock)
-            if n % 2 == 0 { for x in [10, 14, 18] { _ = try? r.build(.nest, at: Spot(x, 10)) }; try r.raise(1); r.finishJobs(); r.rest(&clock); _ = try? r.build(.thrower, at: Spot(18, 10)); _ = try? r.build(.nest, at: Spot(10, 21)); r.rest(&clock); for b in r.base.buildings where b.level == 1 { try r.raise(b.id); r.finishJobs(); r.rest(&clock) } }
+            if n % 2 == 0 { for x in [10, 14, 18] where r.extra(.nest) == 0 { _ = try? r.build(.nest, at: Spot(x, 10)) }; try r.raise(1); r.finishJobs(); r.rest(&clock); _ = try? r.build(.thrower, at: Spot(18, 10)); if r.extra(.nest) == 0 { _ = try? r.build(.nest, at: Spot(10, 21)) }; r.rest(&clock); for b in r.base.buildings where b.level == 1 { try r.raise(b.id); r.finishJobs(); r.rest(&clock) } }
             let before = r, begun = r.beginAttack(UInt64(n)), whole = try #require(begun), twice = r.beginAttack(1)
             #expect(twice == nil && r.isSound && r.army == before.army)
             // Left in the middle, it goes on where it was
@@ -292,15 +291,17 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
                 let s0 = r.stone, h0 = r.honey, room = r.army.room, old = r
                 var ds = 0, dh = 0
                 func price(_ p: Kind.Price) { ds -= p.stone; dh -= p.honey }
-                switch d.below(14) {
+                switch d.below(16) {
                 case 0, 1, 2: clock += Double(d.below(400)); let p = r.pass(to: clock); ds += p.stone; dh += p.honey
-                case 3, 4: let k = Kind.allCases[d.below(15)]; if (try? r.build(k, at: Spot(d.below(32), d.below(32)))) != nil { price(k.price(1)) }
+                case 3, 4: let k = Kind.allCases[d.below(15)]; let p = r.price(k), all = r.base.grid.squares; if (try? r.build(k, at: Spot(all.lowerBound + d.below(all.count), all.lowerBound + d.below(all.count)))) != nil { price(p) }
                 case 5, 6: let b = r.base.buildings[d.below(r.base.buildings.count)]; if (try? r.raise(b.id)) != nil { price(b.kind.price(b.level + 1)) }
                 case 7: let b = r.base.buildings[d.below(r.base.buildings.count)]; try? r.move(b.id, to: Spot(d.below(32), d.below(32)))
                 case 8, 9: let t = Troop.allCases[d.below(Troop.allCases.count)]; if (try? r.train(t)) != nil { dh -= t.price }
                 case 10: let t = Troop.allCases[d.below(Troop.allCases.count)]; if r.army[t] > 0, r.raid == nil { dh += t.price }; r.dismiss(t)
                 case 11: let t = Troop.allCases[d.below(Troop.allCases.count)], p = Troop.rankPrice(r.ranks[t.number] + 1); if (try? r.raise(t)) != nil { price(p) } else { let w = r.wallPrice; if (try? r.raiseWalls()) != nil { price(w) } }
                 case 12: if let w = r.base.walls.min(), d.below(2) == 0 { r.removeWall(w); ds += 5 } else if d.below(3) == 0 { r.finishJobs() }
+                case 13: let b = r.base.buildings[d.below(r.base.buildings.count)]; if let w = try? r.sell(b.id) { ds += w.stone; dh += w.honey }
+                case 14: if d.below(20) == 0, let p = r.landPrice, (try? r.enlarge()) != nil { price(p) }
                 default:
                     guard r.army.canFight else { break }
                     let target: Realm.Target = d.below(2) == 0 ? .village(r.nextVillage ?? 1) : .endless(number: d.below(9999) + 1, strength: r.level), had = r.army
@@ -330,6 +331,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
             case .build(let k): guard let s = placed(r, k) else { Issue.record("no room for \(k)"); return }; try r.build(k, at: s)
             case .raise(let id): try r.raise(id)
             case .walls: try r.raiseWalls()
+            case .land: try r.enlarge()
             case .train: while (try? r.train(r.knows(.bull) && r.army[.bull] < 4 ? .bull : .slinger)) != nil {}
             case .smith: if let t = Troop.allCases.first(where: { r.whyNotRaise($0) == nil && r.army[$0] > 0 }) { try! r.raise(t) }
             case .raid(let n):

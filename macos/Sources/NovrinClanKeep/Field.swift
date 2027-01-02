@@ -19,8 +19,9 @@ struct FieldLook: Equatable {
 /// The grounds of the last lands. A missing one is drawn beside the main thread, one at a time.
 @MainActor final class Grounds {
     struct Key: Hashable, Sendable {
-        let land: Land, scale: Double, isNight: Bool
-        init(_ land: Land, sharpness: Double, isNight: Bool) { self.land = land; scale = min(1.25, max(0.6, sharpness)); self.isNight = isNight }
+        let land: Land, scale: Double, isNight: Bool, grown: Int
+        /// A larger field is seen from further away, so its picture need not have more points.
+        init(_ land: Land, grown: Int = 0, sharpness: Double, isNight: Bool) { self.land = land; self.grown = land == .vale ? grown : 0; scale = min(1.25 * 3000 / (3000 + 256 * Double(self.grown)), max(0.6, sharpness)); self.isNight = isNight }
     }
     /// One takes up to 34 MB.
     static let most = 3
@@ -32,13 +33,13 @@ struct FieldLook: Equatable {
     private var now: Key?, ahead: Key?, busy: Key?, isAsked = false
     var onDrawn: (() -> Void)?
 
-    init(draw: @escaping @Sendable (Key) -> Picture = { GroundArt.ground($0.land, scale: $0.scale, isNight: $0.isNight) }) { self.draw = draw }
+    init(draw: @escaping @Sendable (Key) -> Picture = { GroundArt.ground($0.land, grown: $0.grown, scale: $0.scale, isNight: $0.isNight) }) { self.draw = draw }
 
     /// The ground that is shown from now on. If it is missing it is drawn, and until then the same land in another sharpness will do.
     func show(_ key: Key) -> (key: Key, picture: (SKTexture, CGSize, CGPoint))? {
         now = key
         if all[key] == nil { start() }
-        guard let k = all[key] != nil ? key : kept.last(where: { $0.land == key.land && $0.isNight == key.isNight }) else { return nil }
+        guard let k = all[key] != nil ? key : kept.last(where: { $0.land == key.land && $0.isNight == key.isNight && $0.grown == key.grown }) else { return nil }
         use(k)
         return (k, all[k]!)
     }
@@ -146,14 +147,14 @@ struct FieldLook: Equatable {
     /// Draws what changed. `isWhole`: everything anew, for another size, land or light.
     func show(_ new: FieldLook, sharpness s: Double) {
         let route = VillagePaths.centers(new.base, without: new.ghost?.id)
-        let pathsChanged = route != paved || new.land != look.land || new.isLight != look.isLight || paths.parent == nil
-        let isWhole = new.land != look.land || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
+        let pathsChanged = route != paved || new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || paths.parent == nil
+        let isWhole = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
         look = new
         sharpness = s
         if pathsChanged {
             paths.removeFromParent()
             paved = route
-            paths = VillagePaths.draw(route, land: new.land, light: new.isLight)
+            paths = VillagePaths.draw(route, land: new.land, grown: new.base.grown, light: new.isLight)
             addChild(paths)
         }
         if isWhole {
@@ -172,11 +173,11 @@ struct FieldLook: Equatable {
         mark()
     }
     private func plain(_ k: RGB) -> NSColor { NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(k))! }
-    private func key(_ land: Land, _ s: Double) -> Grounds.Key { .init(land, sharpness: s, isNight: isNight) }
+    private func key(_ land: Land, _ s: Double) -> Grounds.Key { .init(land, grown: look.base.grown, sharpness: s, isNight: isNight) }
     /// The finished ground of this land, sharpness and light lies there.
     var isGrounded: Bool { laid == key(look.land, sharpness) }
     func hasGround(_ land: Land) -> Bool { grounds.kept.contains { $0.land == land && $0.isNight == isNight } }
-    func drawAhead(_ land: Land, sharpness s: Double) { grounds.drawAhead(key(land, s)) }
+    func drawAhead(_ land: Land, sharpness s: Double) { grounds.drawAhead(.init(land, sharpness: s, isNight: isNight)) }
     /// Puts down the ground, or the plain colour of the land until it is drawn.
     private func lay() {
         let found = grounds.show(key(look.land, sharpness))
@@ -187,7 +188,7 @@ struct FieldLook: Equatable {
             n.anchorPoint = t.2
             ground.addChild(n)
         } else {
-            let n = SKShapeNode(path: diamond(0, 0, 32, 32))
+            let n = SKShapeNode(path: square(look.base.grid.squares))
             n.fillColor = plain(GroundArt.look(look.land).ground); n.strokeColor = n.fillColor
             ground.addChild(n)
         }
@@ -197,13 +198,13 @@ struct FieldLook: Equatable {
         lay()
         plants.removeAllChildren()
         let land = look.land, night = isNight, s = sharpness
-        let all = GroundArt.places(land, 1)
+        let all = GroundArt.places(land, 1, grown: look.base.grown), field = look.base.grid.squares, low = Double(field.lowerBound), high = Double(field.upperBound)
         for p in all.inside + all.outside {
             let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, in: land, scale: s, isNight: night) }
             n.position = Iso.point(p.x, p.y)
-            let isInside = p.x > 0 && p.y > 0 && p.x < 32 && p.y < 32
+            let isInside = p.x > low && p.y > low && p.x < high && p.y < high
             n.setScale(p.size)
-            if isInside { n.zPosition = -50 + (p.x + p.y) * 0.1; n.alpha = land == .vale ? 1 : 0.85 } else {
+            if isInside { n.zPosition = -850 + (p.x + p.y) * 0.1; n.alpha = land == .vale ? 1 : 0.85 } else {
                 n.zPosition = (p.x + p.y) * 10
             }
             plants.addChild(n)
@@ -254,6 +255,7 @@ struct FieldLook: Equatable {
     private func diamond(_ x: Double, _ y: Double, _ w: Double, _ d: Double) -> CGPath {
         let p = CGMutablePath(); p.addLines(between: [Iso.point(x, y), Iso.point(x + w, y), Iso.point(x + w, y + d), Iso.point(x, y + d)]); p.closeSubpath(); return p
     }
+    private func square(_ r: Range<Int>) -> CGPath { diamond(Double(r.lowerBound), Double(r.lowerBound), Double(r.count), Double(r.count)) }
     private func outline(_ path: CGPath, _ k: NSColor, _ width: Double, fill: NSColor = .clear, z: Double) -> SKShapeNode {
         let n = SKShapeNode(path: path)
         n.strokeColor = k; n.lineWidth = width / min(1, zoom); n.fillColor = fill; n.zPosition = z; n.isAntialiased = true; n.lineJoin = .round
@@ -271,10 +273,10 @@ struct FieldLook: Equatable {
         if k.blind > 0 { marks.addChild(outline(circle(x, y, k.blind, isDashed: true), color, 1.5, z: 6000)) }
     }
     /// The line troops may not land behind.
-    private func border(_ landing: [Bool]) -> CGPath {
-        let p = CGMutablePath(), n = Rules.side
-        func free(_ x: Int, _ y: Int) -> Bool { x < 0 || y < 0 || x >= n || y >= n || landing[y * n + x] }
-        for y in 0..<n { for x in 0..<n where !free(x, y) {
+    private func border(_ landing: [Bool], _ grid: Grid) -> CGPath {
+        let p = CGMutablePath()
+        func free(_ x: Int, _ y: Int) -> Bool { let s = Spot(x, y); return !grid.contains(s) || landing[grid.index(s)] }
+        for y in grid.squares { for x in grid.squares where !free(x, y) {
             let (a, b) = (Double(x), Double(y))
             for (dx, dy, from, to) in [(-1, 0, (a, b), (a, b + 1)), (1, 0, (a + 1, b), (a + 1, b + 1)), (0, -1, (a, b), (a + 1, b)), (0, 1, (a, b + 1), (a + 1, b + 1))] where free(x + dx, y + dy) { p.move(to: Iso.point(from.0, from.1)); p.addLine(to: Iso.point(to.0, to.1)) }
         } }
@@ -284,18 +286,19 @@ struct FieldLook: Equatable {
         marks.removeAllChildren()
         if look.hasGrid {
             let p = CGMutablePath()
-            for n in Base.land.lowerBound...Base.land.upperBound { let v = Double(n), a = Double(Base.land.lowerBound), b = Double(Base.land.upperBound); p.move(to: Iso.point(v, a)); p.addLine(to: Iso.point(v, b)); p.move(to: Iso.point(a, v)); p.addLine(to: Iso.point(b, v)) }
-            marks.addChild(outline(p, NSColor(white: look.isLight ? 0.1 : 1, alpha: look.isLight ? 0.16 : 0.13), 1, z: -40))
-            marks.addChild(outline(diamond(3, 3, 26, 26), NSColor(white: 1, alpha: 0.6), 2, z: -39))
+            let land = look.base.land
+            for n in land.lowerBound...land.upperBound { let v = Double(n), a = Double(land.lowerBound), b = Double(land.upperBound); p.move(to: Iso.point(v, a)); p.addLine(to: Iso.point(v, b)); p.move(to: Iso.point(a, v)); p.addLine(to: Iso.point(b, v)) }
+            marks.addChild(outline(p, NSColor(white: look.isLight ? 0.1 : 1, alpha: look.isLight ? 0.16 : 0.13), 1, z: -840))
+            marks.addChild(outline(square(land), NSColor(white: 1, alpha: 0.6), 2, z: -839))
         }
         if let f = fight {
-            if f.showsBorder { marks.addChild(outline(border(f.landing), NSColor(srgbRed: 0.08, green: 0.12, blue: 0.2, alpha: 0.4), 5, z: -38.5)); marks.addChild(outline(border(f.landing), NSColor(srgbRed: 1, green: 0.95, blue: 0.85, alpha: 0.85), 2, z: -38)) }
+            if f.showsBorder { marks.addChild(outline(border(f.landing, f.grid), NSColor(srgbRed: 0.08, green: 0.12, blue: 0.2, alpha: 0.4), 5, z: -838.5)); marks.addChild(outline(border(f.landing, f.grid), NSColor(srgbRed: 1, green: 0.95, blue: 0.85, alpha: 0.85), 2, z: -838)) }
             if look.showsReach { for (n, b) in f.pieces.enumerated() where b.kind.isDefence && f.up[n] { reach(b.kind, b.at, strong: false) } }
         } else if look.showsReach { for b in look.base.buildings { reach(b.kind, b.at, strong: false) } }
         switch look.picked {
         case .building(let id):
             if let b = look.base.building(id), look.ghost?.id != id {
-                marks.addChild(outline(diamond(Double(b.at.x), Double(b.at.y), Double(b.kind.size), Double(b.kind.size)), .white, 3, fill: NSColor(white: 1, alpha: 0.18), z: -30))
+                marks.addChild(outline(diamond(Double(b.at.x), Double(b.at.y), Double(b.kind.size), Double(b.kind.size)), .white, 3, fill: NSColor(white: 1, alpha: 0.18), z: -830))
                 reach(b.kind, b.at, strong: true)
             }
         case .wall(let s): marks.addChild(outline(diamond(Double(s.x), Double(s.y), 1, 1), .white, 3, fill: NSColor(white: 1, alpha: 0.25), z: 6001))
@@ -320,7 +323,7 @@ struct FieldLook: Equatable {
 
     private struct Fighter { let node: SKSpriteNode, bar: SKSpriteNode, back: SKSpriteNode; var pose = -1, isGone = false, isAway = false, walked = 0.0, seen: CGPoint? }
     private struct Drawn {
-        var pieces: [(kind: Kind, level: Int, at: Spot)], landing: [Bool], up: [Bool], health: [Int], isFoe: Bool
+        var pieces: [(kind: Kind, level: Int, at: Spot)], landing: [Bool], grid: Grid, up: [Bool], health: [Int], isFoe: Bool
         var showsBorder = false
         var houses: [SKSpriteNode?] = [], bars: [SKSpriteNode?] = [], fighters: [Fighter] = [], shots: [SKSpriteNode] = [], rays: [Int: SKSpriteNode] = [:], circles: [SKShapeNode] = []
     }
@@ -331,7 +334,7 @@ struct FieldLook: Equatable {
     /// `isFoe`: the attackers are raiders, not the player's.
     func begin(_ b: Battle, isFoe: Bool) {
         end()
-        fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at) }, landing: b.landing, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
+        fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at) }, landing: b.landing, grid: b.grid, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
         Art.prepare(["troops", "machines", "riders", "effects"], isNight: isNight)
@@ -360,7 +363,7 @@ struct FieldLook: Equatable {
             node = wall(p.level, Self.mask(p.at) { s in f.pieces.indices.contains { f.pieces[$0].kind == .wall && f.up[$0] && f.pieces[$0].at == s } })
         } else if f.up[n] { node = house(p.kind, p.level) } else { let s = sharpness, night = isNight; node = sprite("rubble \(p.kind.size)") { BuildingArt.rubble(p.kind.size, scale: s, isNight: night) } }
         node.position = Iso.point(Double(p.at.x), Double(p.at.y))
-        node.zPosition = f.up[n] ? Self.z(p.kind, p.at) : -20
+        node.zPosition = f.up[n] ? Self.z(p.kind, p.at) : -820
         action.addChild(node)
         fight!.houses[n] = node
     }
@@ -456,7 +459,7 @@ struct FieldLook: Equatable {
         for (n, c) in b.circles.enumerated() {
             if n >= fight!.circles.count { let node = SKShapeNode(); node.lineWidth = 3; action.addChild(node); fight!.circles.append(node) }
             let k = c.help == .balm ? NSColor(srgbRed: 0.55, green: 0.95, blue: 0.45, alpha: 1) : c.help == .ward ? NSColor(srgbRed: 0.45, green: 0.75, blue: 1, alpha: 1) : NSColor(srgbRed: 0.8, green: 0.6, blue: 0.35, alpha: 1), node = fight!.circles[n]
-            node.path = circle(Double(c.x) / 1000, Double(c.y) / 1000, c.help.radius, isDashed: c.help == .ward); node.strokeColor = k; node.fillColor = k.withAlphaComponent(0.22); node.zPosition = -15
+            node.path = circle(Double(c.x) / 1000, Double(c.y) / 1000, c.help.radius, isDashed: c.help == .ward); node.strokeColor = k; node.fillColor = k.withAlphaComponent(0.22); node.zPosition = -815
         }
     }
     private static func shot(_ k: Battle.Shot.Kind, scale: Double, isNight: Bool) -> Picture {
@@ -519,16 +522,21 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     private var wanted: Double { sharpness(field.zoom) }
     private func sharpness(_ zoom: Double) -> Double { let need = zoom * pixel; return [0.7, 1, 1.4, 2, 2.8, 4, 6].first { $0 >= need * 0.98 } ?? 6 }
     /// Draws the ground of a battle that may come next, as sharp as the whole field needs it.
-    func drawAhead(_ land: Land) { field.drawAhead(land, sharpness: sharpness(fitZoom(isWide: true))) }
+    func drawAhead(_ land: Land) { field.drawAhead(land, sharpness: sharpness(fitZoom(isWide: true, grown: 0))) }
     /// The whole field of a battle, or a village without the meadow round it.
     var isWide = true { didSet { if isWide != oldValue { fit() } } }
-    var fitZoom: Double { fitZoom(isWide: isWide) }
-    private func fitZoom(isWide: Bool) -> Double { max(0.2, isWide ? min(bounds.width / 2120, bounds.height / 1130) : min(bounds.width / 1780, bounds.height / 980)) }
-    func show(_ look: FieldLook) { field.show(look, sharpness: wanted); wake(); tell() }
+    var fitZoom: Double { fitZoom(isWide: isWide, grown: field.look.base.grown) }
+    private func fitZoom(isWide: Bool, grown: Int) -> Double { let w = 256 * Double(grown), h = 128 * Double(grown); return max(0.2, isWide ? min(bounds.width / (2120 + w), bounds.height / (1130 + h)) : min(bounds.width / (1780 + w), bounds.height / (980 + h))) }
+    func show(_ look: FieldLook) {
+        let old = field.look.base.grown
+        field.show(look, sharpness: wanted)
+        if look.base.grown != old { fit() }
+        wake(); tell()
+    }
     func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
     private func settle() {
         field.zoom = min(max(field.zoom, fitZoom * 0.9), 2.6)
-        let w = max(0, 1060 - bounds.width / 2 / field.zoom), h = max(0, 560 - bounds.height / 2 / field.zoom), m = field.middle
+        let more = Double(field.look.base.grown), w = max(0, 1060 + 128 * more - bounds.width / 2 / field.zoom), h = max(0, 560 + 64 * more - bounds.height / 2 / field.zoom), m = field.middle
         field.middle = CGPoint(x: min(max(m.x, -w), w), y: min(max(m.y, -500 - h), -500 + h))
         if wanted != field.sharpness { field.show(field.look, sharpness: wanted) } 
         wake()

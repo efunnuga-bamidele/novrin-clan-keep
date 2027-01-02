@@ -2,7 +2,7 @@
 
 A strategy game for the Mac. Build a village, train troops, raid the villages of other clans.
 
-- **Your village:** a Keep with eight levels, quarries and hives, camps, walls and eight kinds of defence, from arrow nests to machine guns and rockets. Move everything whenever you like, or try a whole layout in a plan first.
+- **Your village:** a Keep with eight levels, quarries and hives, camps, walls and eight kinds of defence, from arrow nests to machine guns and rockets. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land when the field is full.
 - **Twelve troops and three helps**, each with a strength and a weakness.
 - **Thirty villages to raid** in five lands, each made by hand, and villages without end: the same number gives the same village on every Mac.
 - **See every battle again**, at one, two or four times the speed, from any moment.
@@ -29,7 +29,7 @@ All rules are in [docs/design.md](docs/design.md).
 | 1 to 9, 0, - | in a battle: choose the first eleven troops in the bar, from left to right |
 | D, F, G | in a battle: choose Balm, Ward, Roots |
 | Space or P | pause, go on |
-| B, T, S, L | build, troops, Smithy, plan the layout |
+| B, T, S, N, L | build, troops, Smithy, more land, plan the layout |
 | in a list | arrows choose, ↩ builds, trains or makes better, Delete sends a troop home |
 | R, M | raise, move the chosen building |
 | A | the same army as last time |
@@ -40,7 +40,7 @@ All rules are in [docs/design.md](docs/design.md).
 | ← → | in a replay: five seconds back or forth |
 | ⌘← ⌘→ | on the Raids page: the village before, the next one |
 | V | watch the newest battle |
-| Delete | take the chosen wall away |
+| Delete | sell the chosen building, after a question, or the chosen wall, at once |
 | Esc | put away, close, leave |
 | ⌘Z and ⇧⌘Z | undo and redo in a plan |
 | ⌘+, ⌘-, ⌘0 | larger, smaller, show everything |

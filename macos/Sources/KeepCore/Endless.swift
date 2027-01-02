@@ -24,7 +24,7 @@ public enum Endless {
         }
         // An open gate now and then
         if dice.below(3) == 0, level > 2 { let gate = 1 + dice.below(2); for n in 0..<gate { b.walls.remove(Spot(k.x + 1 + n, min(27, k.y + 3 + outer))) } }
-        b.walls = b.walls.filter(Base.isLand)
+        b.walls = b.walls.filter(b.isLand)
 
         /// Free, and with a path of one square to every other building.
         func isOpen(_ kind: Kind, _ at: Spot) -> Bool {

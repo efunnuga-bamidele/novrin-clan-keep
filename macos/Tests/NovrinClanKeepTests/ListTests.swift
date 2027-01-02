@@ -10,17 +10,17 @@ import Testing
         // Two full rows, so that up and down stay in their column
         #expect(AppModel.buildRows.count == 2 * AppModel.buildColumns)
     }
-    /// A locked card names the Keep level that really opens it.
-    @Test(arguments: [1, 3, 5]) func aLockedCardSaysTheRightLevel(_ level: Int) {
+    /// No building waits for a Keep level: what can be paid can be built, and the card shows what it costs now.
+    @Test(arguments: [1, 3, 5]) func everyCardCanBeBuiltForItsPrice(_ level: Int) {
         let r = Demo.realm(level, isFull: false)
         #expect(r.level == level)
         for k in AppModel.buildRows {
-            let s = BuildState.of(k, r), opens = (1...Rules.top).first { k.count(keep: $0) > 0 }!
-            #expect(s.isLocked == (opens > level), "\(k)")
-            if s.isLocked { #expect(s.tag == "Keep level \(opens)" && r.whyNotBuild(k) == .keep(opens), "\(k)") }
-            if case .full(let n?) = s { #expect(r.whyNotBuild(k) == .keep(n), "\(k)") }
+            let s = BuildState.of(k, r), isThere = k.isSingle && r.base.count(k) > 0
+            #expect(s == (isThere ? .full : r.whyNotBuild(k) == nil ? .ready : .short), "\(k)")
+            #expect((s.tag == nil) != isThere, "\(k)")
+            #expect(BuildState.words(k, r).contains("% more") == (!isThere && r.price(k) != k.price(1)), "\(k)")
         }
-        if level == 1 { #expect(BuildState.of(.shock, r).tag == "Keep level 6") }
+        if level == 1 { #expect(BuildState.words(.shock, r).hasPrefix("Your Keep does not provide for this yet, so this one costs 50% more.")) }
     }
     @Test func arrowsGoOverTheCards() {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-list-\(UUID().uuidString)")

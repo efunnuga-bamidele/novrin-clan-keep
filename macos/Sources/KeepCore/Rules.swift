@@ -26,7 +26,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
     }
     public var about: String {
         switch self {
-        case .keep: "The heart of the village. Its level decides how much may be built and how high."
+        case .keep: "The heart of the village. Its level decides how high everything may be raised, and it holds stone and honey."
         case .quarry: "Brings stone, all the time."
         case .hive: "Brings honey, all the time."
         case .stoneyard: "Holds more stone."
@@ -65,7 +65,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         }
     }
     public func health(_ level: Int) -> Int { Rules.grown(health, level) }
-    /// How many a Keep of each level allows.
+    /// How many a Keep of each level provides for at the plain price. The player may pay for more.
     private var counts: [Int] {
         switch self {
         case .keep, .drill: [1, 1, 1, 1, 1, 1, 1, 1]
@@ -87,7 +87,9 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         }
     }
     public func count(keep level: Int) -> Int { counts[min(max(level, 1), Rules.top) - 1] }
-    /// The Keep level that allows the first one.
+    /// A second one would be of no use.
+    public var isSingle: Bool { switch self { case .keep, .drill, .works, .smithy: true; default: false } }
+    /// The Keep level that provides for the first one.
     public var first: Int { (counts.firstIndex { $0 > 0 } ?? 0) + 1 }
     /// How high it may go. Buildings that come later have fewer levels.
     public func top(keep level: Int) -> Int {

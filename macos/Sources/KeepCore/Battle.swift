@@ -67,10 +67,9 @@ public struct Battle: Sendable {
         public internal(set) var struck = -100
         var target = -1, friend = -1, wait = 6
         /// The square it walks to, and the exact place in it.
-        var goalX = -1, goalY = -1, offX: Int, offY: Int
+        var isBound = false, goalX = 0, goalY = 0, offX: Int, offY: Int
         var slowed = 0
         public var isUp: Bool { health > 0 }
-        var cell: Int { (y / 1000) * Rules.side + x / 1000 }
     }
     public struct Shot: Sendable {
         public enum Kind: Sendable { case arrow, boulder, lance, stone, storm, bullet, rocket, spark, shell }
@@ -91,7 +90,7 @@ public struct Battle: Sendable {
     public private(set) var orders: [Order] = []
     public private(set) var isOver = false, outcome = Outcome()
     public private(set) var events: [Event] = []
-    public let landing: [Bool]
+    public let landing: [Bool], grid: Grid
     /// Which piece stands on a square, or -1.
     private var solid: [Int]
     private var ways: [Int: Way] = [:]
@@ -105,8 +104,9 @@ public struct Battle: Sendable {
         pieces = setup.base.buildings.sorted { $0.id < $1.id }.map { Piece(id: $0.id, kind: $0.kind, level: $0.level, at: $0.at, most: $0.kind.health($0.level), health: $0.kind.health($0.level)) }
         let wall = Kind.wall.health(setup.base.wallLevel)
         pieces += setup.base.walls.sorted().map { Piece(id: nil, kind: .wall, level: setup.base.wallLevel, at: $0, most: wall, health: wall) }
-        solid = Array(repeating: -1, count: Rules.side * Rules.side)
-        for (n, p) in pieces.enumerated() { for s in Building.spots(p.kind, p.at) where s.isOnField { solid[s.index] = n } }
+        grid = setup.base.grid
+        solid = Array(repeating: -1, count: grid.side * grid.side)
+        for (n, p) in pieces.enumerated() { for s in Building.spots(p.kind, p.at) where grid.contains(s) { solid[grid.index(s)] = n } }
         landing = setup.base.landing
         let armed = pieces.enumerated().filter { $1.kind.isDefence }.map(\.offset)
         defenders = armed
@@ -122,8 +122,7 @@ public struct Battle: Sendable {
     // MARK: Orders
 
     public func canLand(x: Int, y: Int) -> Bool {
-        guard x >= 0, y >= 0, x < Rules.side * 1000, y < Rules.side * 1000 else { return false }
-        return landing[Spot(x / 1000, y / 1000).index]
+        grid.contains(x: x, y: y) && landing[grid.index(x: x, y: y)]
     }
     /// Nil when it was done, otherwise why not.
     public enum Refusal: Sendable { case over, none, place }
@@ -140,7 +139,7 @@ public struct Battle: Sendable {
             events.append(.landed(n))
         case .help(let h):
             guard left[h] > 0 else { return Refusal.none }
-            guard x >= 0, y >= 0, x < Rules.side * 1000, y < Rules.side * 1000 else { return .place }
+            guard grid.contains(x: x, y: y) else { return .place }
             left[h] -= 1
             circles.append(Circle(help: h, x: x, y: y, start: step, end: step + h.lasts, level: setup.helpLevel))
             events.append(.help(h, x: x, y: y))
@@ -189,7 +188,7 @@ public struct Battle: Sendable {
         guard !pieces[n].isUp else { return }
         pieces[n].aims = nil
         let p = pieces[n]
-        for s in Building.spots(p.kind, p.at) { solid[s.index] = -1 }
+        for s in Building.spots(p.kind, p.at) { solid[grid.index(s)] = -1 }
         ways.removeAll(keepingCapacity: true)
         events.append(.fell(n))
         guard p.kind != .wall else { return }
@@ -400,17 +399,19 @@ public struct Battle: Sendable {
 
     /// One step on the way to a piece. Gives back what stands in the way.
     private mutating func walk(_ n: Int, to t: Int) -> Int? {
-        if fighters[n].goalX < 0 {
+        if !fighters[n].isBound {
             let isRam = fighters[n].troop == .ram, key = isRam ? t + 100_000 : t
-            if ways[key] == nil { ways[key] = Way(to: Building.spots(pieces[t].kind, pieces[t].at), solid: solid, target: t, wall: isRam ? 0 : Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
-            let next = ways[key]!.next[fighters[n].cell]
+            if ways[key] == nil { ways[key] = Way(to: Building.spots(pieces[t].kind, pieces[t].at), grid, solid: solid, target: t, wall: isRam ? 0 : Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
+            let next = ways[key]!.next[grid.index(x: fighters[n].x, y: fighters[n].y)]
             guard next >= 0 else { return nil }
             let s = solid[Int(next)]
             if s >= 0, s != t { return s }
-            fighters[n].goalX = Int(next) % Rules.side * 1000 + 500 + fighters[n].offX
-            fighters[n].goalY = Int(next) / Rules.side * 1000 + 500 + fighters[n].offY
+            let to = grid.spot(Int(next))
+            fighters[n].goalX = to.x * 1000 + 500 + fighters[n].offX
+            fighters[n].goalY = to.y * 1000 + 500 + fighters[n].offY
+            fighters[n].isBound = true
         }
-        if go(n, fighters[n].goalX, fighters[n].goalY) { fighters[n].goalX = -1 }
+        if go(n, fighters[n].goalX, fighters[n].goalY) { fighters[n].isBound = false }
         return nil
     }
 
@@ -463,13 +464,13 @@ public struct Battle: Sendable {
 struct Way: Sendable {
     /// The next square, or -1 at the target.
     private(set) var next: [Int16]
-    init(to target: [Spot], solid: [Int], target t: Int, wall: Int, isWall: [Bool]) {
-        let side = Rules.side, all = side * side
+    init(to target: [Spot], _ grid: Grid = Grid(), solid: [Int], target t: Int, wall: Int, isWall: [Bool]) {
+        let side = grid.side, all = side * side
         var next = [Int16](repeating: -1, count: all), cost = [Int32](repeating: .max, count: all)
         // Buckets by cost: no step costs more than 14 + 100
         let ring = 128
         var buckets = [[Int16]](repeating: [], count: ring)
-        for s in target { cost[s.index] = 0; buckets[0].append(Int16(s.index)) }
+        for s in target { cost[grid.index(s)] = 0; buckets[0].append(Int16(grid.index(s))) }
         func extra(_ c: Int) -> Int { let s = solid[c]; return s < 0 || s == t ? 0 : isWall[s] ? wall : Rules.blockCost }
         var now = 0, waiting = target.count
         while waiting > 0 {

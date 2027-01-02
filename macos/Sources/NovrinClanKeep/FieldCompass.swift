@@ -12,7 +12,7 @@ struct FieldCompass: View {
                 Text("FIELD MAP").font(Craft.font(9.5)).tracking(1.4).foregroundStyle(Color(hex: 0xFFE2A0))
                 Canvas { c, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                    let s = min(size.width / 64, size.height / 32) * 0.92
+                    let s = min(size.width / 64, size.height / 32) * 0.92 * 32 / Double(base.grid.side)
                     func p(_ x: Double, _ y: Double) -> CGPoint {
                         CGPoint(x: center.x + (x - y) * s, y: center.y + (x + y - 32) * s / 2)
                     }
@@ -22,7 +22,7 @@ struct FieldCompass: View {
                             q.addLine(to: p(x + n, y + n)); q.addLine(to: p(x, y + n)); q.closeSubpath()
                         }
                     }
-                    let land = footprint(3, 3, 26)
+                    let low = Double(base.land.lowerBound), land = footprint(low, low, Double(base.land.count))
                     c.fill(land, with: .color(Color(red: 0.23, green: 0.40, blue: 0.26)))
                     c.stroke(land, with: .color(.white.opacity(0.45)), lineWidth: 1)
                     for wall in base.walls {

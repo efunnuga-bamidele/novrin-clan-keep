@@ -12,6 +12,8 @@ and a village that was raided stands again the next moment. You lead one clan. N
 ## The field
 
 32 × 32 squares, seen at an angle. Buildings may stand on the inner 26 × 26; the rim of three squares is always free.
+The player's own village can grow four times, by two squares on every side each time, to 42 × 42 for buildings (`Base.grown`, `Grid`). Old squares keep their numbers, so the new ones
+have negative ones, and nothing moves. Each strip costs more stone and honey (`Realm.landPrices`); no Keep level is needed. All other villages keep the plain size.
 Everything in a battle is counted in whole numbers: 1 square = 1000, 20 steps = 1 second. There is no chance in a battle.
 
 ## Buildings
@@ -20,7 +22,7 @@ Everything in a battle is counted in whole numbers: 1 square = 1000, 20 steps = 
 
 | Building | Size | For |
 |---|---|---|
-| Keep | 4 | The heart. Its level (1 to 8) decides how many buildings there may be and how high they go. Holds some stone and honey |
+| Keep | 4 | The heart. Its level (1 to 8) decides how high buildings go, and how many of each kind it provides for. Holds some stone and honey |
 | Quarry, Hive | 2 | Bring stone and honey all the time |
 | Stoneyard, Honey Cellar | 3 | Hold more |
 | Muster Green | 3 | Room for troops |
@@ -80,6 +82,14 @@ Training is done at once and costs honey. A troop can be sent home again for the
 
 A battle waits whenever its page is left, the window is hidden or another app comes to the front. Nothing is lost and nothing is won by it. Start, orders and step are saved, and the raid goes on, paused, at the same step the next time. Looking at a village before the first troop lands costs nothing.
 When a later version with other rules finds such a raid, it gives all its troops back.
+
+## Building and selling
+
+Everything can be built from the start by whoever can pay for it. The numbers in brackets above say from which Keep level one is provided for. Each one beyond what the Keep provides for
+costs half of the plain price more than the one before. There is only one Keep, Drill Yard, Iron Works and Smithy. At most 200 buildings and 800 walls, so that battles stay quick.
+
+Selling brings back half of the plain price of all levels, never the extra, so building and selling is never a gain; a wall brings its whole price. Not for sale: the Keep, the Drill Yard, the last quarry, hive
+and Muster Green, what is being raised, what the army needs for its room or its kinds of troop, and the Smithy while troops hold ranks from it. Nothing is sold during a raid. For a building the game asks first; a wall goes at once.
 
 ## Raids
 

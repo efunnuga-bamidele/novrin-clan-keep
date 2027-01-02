@@ -20,9 +20,9 @@ enum ValeGround {
     private static func rgb3(_ h: UInt32) -> F3 { F3(Float(h >> 16 & 255), Float(h >> 8 & 255), Float(h & 255)) / 255 }
     private static func blend(_ a: F3, _ b: F3, _ t: Float) -> F3 { a + (b - a) * t }
 
-    /// Squares beyond the crest of the bank, less than 0 on the field, and the way out from it.
-    private static func edge(_ gx: Float, _ gy: Float) -> (Float, F3) {
-        let r: Float = 5, half: Float = 17.5, x = abs(gx - 16) - half + r, y = abs(gy - 16) - half + r, a = max(x, 0), b = max(y, 0), l = (a * a + b * b).squareRoot()
+    /// Squares beyond the crest of the bank, less than 0 on the field, and the way out from it. `more`: squares by which the field is larger on every side.
+    private static func edge(_ gx: Float, _ gy: Float, _ more: Float) -> (Float, F3) {
+        let r: Float = 5, half: Float = 17.5 + more, x = abs(gx - 16) - half + r, y = abs(gy - 16) - half + r, a = max(x, 0), b = max(y, 0), l = (a * a + b * b).squareRoot()
         let wild = (noise(gx * 0.33 + 50, gy * 0.33 + 50) - 0.5) * 1.5 + (noise(gx * 1.1 + 90, gy * 1.1 + 90) - 0.5) * 0.35
         let out = l > 0.001 ? F3(a / l * (gx < 16 ? -1 : 1), b / l * (gy < 16 ? -1 : 1), 0) : (x > y ? F3(gx < 16 ? -1 : 1, 0, 0) : F3(0, gy < 16 ? -1 : 1, 0))
         return (l + min(0, max(x, y)) - r + wild, out)
@@ -54,7 +54,8 @@ enum ValeGround {
         return c.makeImage()!
     }
 
-    static func picture(_ box: CGRect, scale: Double, isNight: Bool, around: RGB) -> CGImage {
+    static func picture(_ box: CGRect, scale: Double, isNight: Bool, around: RGB, grown: Int = 0) -> CGImage {
+        let more = Float(2 * grown), halfWide = Float(box.width) / 2, halfHigh = Float(box.height) / 2
         let w = Int((box.width * scale).rounded(.up)), h = Int((box.height * scale).rounded(.up)), cell: Float = 8, left = Float(box.minX), top = Float(box.maxY)
         let cols = Int(Float(box.width) / cell) + 2, rows = Int(Float(box.height) / cell) + 2
         // The coarse net: colour, distance to the crest, light on the outer slope, share of mown grass
@@ -64,18 +65,18 @@ enum ValeGround {
             nonisolated(unsafe) let n = b.baseAddress!
             DispatchQueue.concurrentPerform(iterations: rows) { j in
                 for i in 0..<cols {
-                    let x = left + Float(i) * cell, y = top - Float(j) * cell, a = x / 32, b = -y / 16, gx = (a + b) / 2, gy = (b - a) / 2, (d, out) = edge(gx, gy)
+                    let x = left + Float(i) * cell, y = top - Float(j) * cell, a = x / 32, b = -y / 16, gx = (a + b) / 2, gy = (b - a) / 2, (d, out) = edge(gx, gy, more)
                     let big = noise(gx * 0.13 + 20, gy * 0.13 + 20) * 0.65 + noise(gx * 0.31 + 70, gy * 0.31 + 70) * 0.35, t = smooth(0.28, 0.74, big)
                     var c = blend(rgb3(0x74A635), rgb3(0x9DC84A), t)
                     c = c * (1 + (noise(gx * 0.8 + 30, gy * 0.8 + 30) - 0.5) * 0.1)
-                    let inside = max(abs(gx - 16), abs(gy - 16)) + (noise(gx * 0.9 + 11, gy * 0.9 + 11) - 0.5) * 0.5, mown = 1 - smooth(12.9, 13.5, inside)
+                    let inside = max(abs(gx - 16), abs(gy - 16)) + (noise(gx * 0.9 + 11, gy * 0.9 + 11) - 0.5) * 0.5, mown = 1 - smooth(12.9 + more, 13.5 + more, inside)
                     c = blend(c * 0.94, c * F3(1.05, 1.045, 1.0), mown)
                     // Warm light from the upper left over the whole field
                     c = c * (1.05 - 0.1 * smooth(-700, 800, x - (y + 512) * 0.6))
                     let leaves = smooth(0.5, 0.78, noise(gx * 0.45 + 130, gy * 0.45 + 130)), deep = noise(gx * 0.24 + 170, gy * 0.24 + 170)
                     var wood = blend(rgb3(0x4B7A2E), rgb3(0x648F38), deep); wood = blend(wood, rgb3(0x77703A), leaves * 0.5) * (1 - 0.2 * smooth(3, 10, d))
                     c = blend(c, wood, smooth(0.35, 1.3, d))
-                    c = blend(c, far, smooth(0.78, 1, max(abs(x) / 1500, abs(y + 510) / 910)))
+                    c = blend(c, far, smooth(0.78, 1, max(abs(x) / halfWide, abs(y + 510) / halfHigh)))
                     n[j * cols + i] = SIMD8(c.x, c.y, c.z, d, out.x * -0.5 + out.y * 0.866, mown, 0, 0)
                 }
             }
@@ -107,11 +108,11 @@ enum ValeGround {
         }
     }
     /// Where stones lie along the bank, the furthest first.
-    static func stones() -> [(at: CGPoint, kind: Int, size: Double)] {
+    static func stones(grown: Int = 0) -> [(at: CGPoint, kind: Int, size: Double)] {
         var d = Dice(99), out: [(CGPoint, Int, Double)] = [], turn = 0.0
         while turn < 2 * .pi {
-            var near = 8.0, away = 30.0
-            for _ in 0..<14 { let m = (near + away) / 2; if edge(Float(16 + cos(turn) * m), Float(16 + sin(turn) * m)).0 < 0.3 { near = m } else { away = m } }
+            var near = 8.0, away = 30.0 + 4 * Double(grown)
+            for _ in 0..<14 { let m = (near + away) / 2; if edge(Float(16 + cos(turn) * m), Float(16 + sin(turn) * m), Float(2 * grown)).0 < 0.3 { near = m } else { away = m } }
             out.append((Iso.point(16 + cos(turn) * near, 16 + sin(turn) * near), d.below(4), d.below(4) == 0 ? 1.2 : 0.55 + Double(d.below(35)) / 100))
             // Two or three close together, then a gap
             turn += d.below(5) < 3 ? 0.06 : 0.2 + Double(d.below(14)) / 100
@@ -119,12 +120,12 @@ enum ValeGround {
         return out.sorted { $0.0.y > $1.0.y }.map { (at: $0.0, kind: $0.1, size: $0.2) }
     }
 
-    static let pathBox = CGRect(x: -1030, y: -1030, width: 2060, height: 1036)
+    static func pathBox(_ grown: Int) -> CGRect { CGRect(x: -1030, y: -1030, width: 2060, height: 1036).insetBy(dx: -128 * Double(grown), dy: -64 * Double(grown)) }
     /// The rim, the earth and its lighter patches on the paths of each land.
     private static let trodden: [Land: (UInt32, UInt32, UInt32)] = [.vale: (0x80653A, 0xBF9660, 0xD2AC74), .shore: (0x9C8348, 0xD8BA7C, 0xEAD29C), .moor: (0x54402E, 0x84654A, 0x9E7C5C), .cliffs: (0x96683E, 0xC78C58, 0xDCA974), .fells: (0x7488A6, 0x8C8A94, 0xA5A0A4)]
     /// Trodden earth along `path`, its edges eaten by the grass.
-    static func paths(_ path: CGPath, _ land: Land, isNight: Bool) -> CGImage {
-        let w = Int(pathBox.width), h = Int(pathBox.height), mw = w / 2, mh = h / 2
+    static func paths(_ path: CGPath, _ land: Land, grown: Int = 0, isNight: Bool) -> CGImage {
+        let pathBox = pathBox(grown), w = Int(pathBox.width), h = Int(pathBox.height), mw = w / 2, mh = h / 2
         let c = CGContext(data: nil, width: mw, height: mh, bitsPerComponent: 8, bytesPerRow: mw, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
         c.scaleBy(x: 0.5, y: 0.5); c.translateBy(x: -pathBox.minX, y: -pathBox.minY); c.setLineCap(.round); c.setLineJoin(.round)
         // From wide and dark to narrow and light: how near the middle is

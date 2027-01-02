@@ -27,17 +27,17 @@ import SpriteKit
         }
         return out
     }
-    static func draw(_ centers: [CGPoint], land: Land, light: Bool) -> SKNode {
+    static func draw(_ centers: [CGPoint], land: Land, grown: Int = 0, light: Bool) -> SKNode {
         let group = SKNode()
-        group.zPosition = -120
+        group.zPosition = -1000
         guard !centers.isEmpty else { return group }
         func screen(_ p: CGPoint) -> CGPoint { Iso.point(p.x, p.y) }
         let path = CGMutablePath()
         for link in links(centers) {
             path.move(to: screen(link.from)); path.addQuadCurve(to: screen(link.to), control: screen(link.control))
         }
-        let node = SKSpriteNode(texture: SKTexture(cgImage: ValeGround.paths(path, land, isNight: !light)), size: ValeGround.pathBox.size)
-        node.anchorPoint = .zero; node.position = ValeGround.pathBox.origin
+        let node = SKSpriteNode(texture: SKTexture(cgImage: ValeGround.paths(path, land, grown: grown, isNight: !light)), size: ValeGround.pathBox(grown).size)
+        node.anchorPoint = .zero; node.position = ValeGround.pathBox(grown).origin
         group.addChild(node)
         return group
     }

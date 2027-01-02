@@ -31,6 +31,8 @@ private func wild(_ s: Setup, _ start: UInt64) -> Battle {
 
 private func answer(_ want: Battle.Refusal?, _ got: Battle.Refusal?, at: SourceLocation = #_sourceLocation) { #expect(got == want, sourceLocation: at) }
 
+private extension Spot { var index: Int { Grid().index(self) } }
+
 @Suite struct BattleTests {
     @Test func theSameOrdersGiveTheSameBattle() {
         for v in Campaign.villages {

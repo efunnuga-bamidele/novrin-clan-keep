@@ -16,7 +16,12 @@ struct VillagePage: View {
                 if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.showsWelcome { welcome }
-                if model.question == .dropPlan { dropPlan }
+                switch model.question {
+                case .dropPlan: dropPlan
+                case .sell(let id): if let b = r.base.building(id) { sell(b) }
+                case .land: land
+                case .callHome, nil: EmptyView()
+                }
             }
             .clipShape(.rect(cornerRadius: 18, style: .continuous))
             .overlay(alignment: .bottomLeading) { if model.panel == nil { ZoomButtons(field: model.field).padding(12) } }
@@ -54,6 +59,7 @@ struct VillagePage: View {
             action("Build", .build, "New buildings and walls (B)", .build)
             action("Troops", .troops, "Train troops and helps (T)", .army, count: "\(r.army.room)/\(r.troopRoom)")
             if r.level(.smithy) > 0 { action("Smithy", .smithy, "Make troops better (S)", .smithy) }
+            Button("Land") { model.askLand() }.buttonStyle(ActionStyle(token: .land, title: "Land")).help("Buy more land to build on (N)").accessibilityLabel("More land").disabled(model.areRaidersNear)
             Button("Plan") { model.startPlan() }.buttonStyle(ActionStyle(token: .plan, title: "Plan")).help("Try another layout (L)").accessibilityLabel("Plan").disabled(model.areRaidersNear)
             Menu {
                 Button("Practice with your own troops") { model.practise() }
@@ -100,7 +106,7 @@ struct VillagePage: View {
         HStack(spacing: 14) {
             if case .placing(let k) = h {
                 Thumb(image: Thumbs.building(k, k == .wall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
-                VStack(alignment: .leading, spacing: 3) { Text(k == .wall ? "Walls: \(r.base.walls.count) of \(Kind.wall.count(keep: r.level))" : k.name).font(Craft.font(15)).inked(); k.price(1).view(r, hasTimes: false) }
+                VStack(alignment: .leading, spacing: 3) { Text(k == .wall ? "Walls: \(r.base.walls.count)" : k.name).font(Craft.font(15)).inked(); r.price(k).view(r, hasTimes: false) }
             } else { Text("Choose the new place").font(Craft.font(15)).inked() }
             Button(h == .placing(.wall) ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: h == .placing(.wall) ? .primary : .secondary))
         }
@@ -125,6 +131,20 @@ struct VillagePage: View {
         GameDialog(title: "Welcome to the Fells", text: "You lead a small clan. Cut stone, gather honey, build round your Keep, and raid thirty villages between the reed shore and the snow. Nobody gets hurt: whoever is beaten runs home, and a raided village stands again at once.", width: 540, token: .village) {
             Button("Look round first") { model.hidesWelcome = true }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             Button("Play the short lesson") { model.startLesson(1) }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
+        }
+    }
+    private func sell(_ b: Building) -> some View {
+        let worth = Realm.worth(b)
+        return GameDialog(title: "Sell this \(b.kind.name)?", text: "Level \(b.level). You get back half of its plain price: \(AppModel.words(worth)). To have it again you would have to build and raise it anew.", width: 440) {
+            Button("Keep it") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
+            Button("Sell it") { model.sell(b.id) }.buttonStyle(GameButton(rank: .danger, size: 14)).keyboardShortcut(.defaultAction)
+        }
+    }
+    private var land: some View {
+        let now = r.base.land.count, why = r.whyNotEnlarge
+        return GameDialog(title: "More land", text: r.landPrice.map { "Your land is \(now) by \(now) squares. The next strip makes it \(now + 4) by \(now + 4), and costs \($0.stone.formatted()) stone and \($0.honey.formatted()) honey. Everything stays where it is.\(why.map { "\n\n" + $0.text } ?? "")" } ?? "Your land is \(now) by \(now) squares. That is all there is.", width: 480, token: .land) {
+            Button(why == nil ? "Not now" : "Close") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
+            if why == nil { Button("Buy the land") { model.buyLand() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction) }
         }
     }
     private var dropPlan: some View {
@@ -171,6 +191,7 @@ struct PickedCard: View {
                     if b.kind == .green || b.kind == .drill || b.kind == .hut { Button("Troops") { model.panel = .army }.buttonStyle(GameButton()) }
                     if b.kind == .smithy { Button("Make troops better") { model.panel = .smithy }.buttonStyle(GameButton()) }
                     Button("Move") { model.startMoving(b.id) }.buttonStyle(GameButton()).help("Another place (M)")
+                    if b.kind != .keep { Button("Sell") { model.askSell(b.id) }.buttonStyle(GameButton(rank: .danger)).help("Sell it for \(AppModel.words(Realm.worth(b))) (Delete)") }
                 }
             }
         }
@@ -195,12 +216,12 @@ struct PickedCard: View {
         HStack(spacing: 16) {
             PicturePlate(image: Thumbs.building(.wall, r.base.wallLevel), stuff: .stone).frame(width: 76, height: 72)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Wall, level \(r.base.wallLevel)").font(Craft.font(18)).inked(); Text("\(r.base.walls.count) of \(Kind.wall.count(keep: r.level)) pieces. All have the same level.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
+                Text("Wall, level \(r.base.wallLevel)").font(Craft.font(18)).inked(); Text("\(r.base.walls.count) pieces. All have the same level.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
                 if let w = r.whyNotRaiseWalls { Text(w.text).font(Craft.font(11, .semibold)).foregroundStyle(Tone.warning) } else { r.wallPrice.view(r) }
             }
             Button("Raise all walls") { model.raiseWalls() }.buttonStyle(GameButton(rank: .primary)).disabled(r.whyNotRaiseWalls != nil)
             Button("Set more") { model.choose(.wall) }.buttonStyle(GameButton())
-            Button("Take this one away") { model.takeWall() }.buttonStyle(GameButton(rank: .danger))
+            Button("Sell this one for \(Realm.wallPrice)") { model.takeWall() }.buttonStyle(GameButton(rank: .danger))
         }
         .board(20).accessibilityElement(children: .contain)
     }

@@ -267,6 +267,48 @@ import Testing
         m.leave()
         #expect((try? Data(contentsOf: file)) != before)
     }
+    /// One click never sells: the game asks, says what comes back, and Esc leaves everything as it was.
+    @Test func sellingIsAskedFirst() throws {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(4))
+        let b = try #require(m.realm.base.buildings.first { $0.kind == .thrower }), before = m.realm
+        m.pick(.building(b.id))
+        _ = m.field.onKey?(.delete)
+        #expect(m.question == .sell(b.id) && m.realm == before)
+        _ = m.field.onKey?(.escape)
+        #expect(m.question == nil && m.realm == before && m.picked == .building(b.id))
+        m.askSell(b.id); m.sell(b.id)
+        #expect(m.question == nil && m.picked == nil && m.realm.base.building(b.id) == nil && m.realm.stone == before.stone + Realm.worth(b).stone && m.notice?.hasPrefix("Stone Thrower sold for ") == true)
+        // What cannot be sold says why, and nothing is asked
+        m.askSell(1)
+        #expect(m.question == nil && m.notice == Realm.Refusal.last.text)
+        m.leave()
+        #expect(p.model().realm.base == m.realm.base)
+    }
+    /// The view shows the whole new field, it can be built on with the mouse, and it is there after a restart.
+    @Test func boughtLandIsSeenAndUsed() throws {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(8))
+        let zoom = m.field.fitZoom, land = m.realm.base.land
+        m.askLand()
+        #expect(m.question == .land)
+        m.buyLand()
+        #expect(m.question == nil && m.realm.base.grown == 1 && m.field.fitZoom < zoom && m.field.field.look.base.grown == 1)
+        let s = Spot(land.lowerBound - 1, land.lowerBound - 1)
+        m.choose(.wall)
+        _ = m.field.onPress?(Double(s.x) + 0.5, Double(s.y) + 0.5); m.field.onRelease?(Double(s.x) + 0.5, Double(s.y) + 0.5, true); m.letGo()
+        #expect(m.realm.base.walls.contains(s))
+        // The keys reach it, too, and stop at the edge
+        m.pick(.wall(s)); m.letGo()
+        for _ in 0..<60 { _ = m.field.onKey?(.arrow(-1, 0)) }
+        #expect(m.field.field.look.cursor?.x == -2)
+        m.leave()
+        let again = p.model()
+        #expect(again.realm.base == m.realm.base && again.troubles.isEmpty && again.field.field.look.base.grown == 1)
+        // Another clan's village keeps its size
+        again.scout(.village(1))
+        #expect(again.field.field.look.base.grown == 0 && again.field.fitZoom > 0)
+    }
     /// Anything may be pressed at any time: the village stays sound, what is saved is what is there, and there is always a way back to the village.
     @Test(arguments: 0..<6) func noStepLeadsIntoADeadEnd(_ seed: Int) {
         let p = Place()
@@ -274,10 +316,15 @@ import Testing
         m.start = { starts += 1; return starts }
         m.set(Demo.realm(1 + seed, army: seed, isFull: seed % 2 == 0))
         func roll(_ n: Int) -> Int { Int(dice.next() % UInt64(n)) }
-        func spot() -> Spot { Spot(roll(32), roll(32)) }
+        func spot() -> Spot { let all = m.realm.base.grid.squares; return Spot(all.lowerBound + roll(all.count), all.lowerBound + roll(all.count)) }
         for step in 0..<500 {
             let ids = m.realm.base.buildings.map(\.id)
-            switch roll(36) {
+            switch roll(41) {
+            case 36: m.pick(.building(ids[roll(ids.count)])); m.sellPicked()
+            case 37: m.sell(ids[roll(ids.count)])
+            case 38: m.askLand()
+            case 39: m.buyLand()
+            case 40: if m.question != nil { m.letGo() }
             case 0: m.page = [.village, .raids, .battles, .learn, .settings][roll(5)]
             case 1: m.panel = [nil, .build, .army, .smithy][roll(4)]
             case 2: m.choose((Kind.buildings + [.wall])[roll(Kind.buildings.count + 1)])

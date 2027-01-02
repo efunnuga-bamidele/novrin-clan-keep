@@ -20,6 +20,8 @@ import KeepCore
     static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true, hasWorks: Bool = false) -> Realm {
         var r = Realm(), t = 0.0
         func rest() { for _ in 0..<12 { t += 28_000; r.pass(to: t) } }
+        /// Only what the Keep provides for.
+        func can(_ k: Kind) -> Bool { r.whyNotBuild(k) == nil && r.base.count(k) < k.count(keep: r.level) }
         r.pass(to: t)
         let ring = { () -> [Spot] in var s: [Spot] = []; for v in 9...22 { s += [Spot(v, 9), Spot(v, 22), Spot(9, v), Spot(22, v)] }; for v in 12...19 { s += [Spot(v, 12), Spot(v, 19), Spot(12, v), Spot(19, v)] }; return s }()
         // First what stands there makes room for the walls
@@ -30,9 +32,9 @@ import KeepCore
         while true {
             rest()
             // Before the walls take the last large place
-            if hasWorks, r.whyNotBuild(.works) == nil, let s = (3...27).flatMap({ x in (3...27).map { Spot(x, $0) } }).first(where: { r.base.fits(.works, at: $0) }) { _ = try? r.build(.works, at: s); rest() }
-            for k in Kind.buildings { for s in wanted[k] ?? [] where r.whyNotBuild(k) == nil && r.base.fits(k, at: s) { _ = try? r.build(k, at: s); rest() } }
-            for s in ring where r.whyNotBuild(.wall) == nil && r.base.fits(.wall, at: s) { _ = try? r.build(.wall, at: s); rest() }
+            if hasWorks, can(.works), let s = (3...27).flatMap({ x in (3...27).map { Spot(x, $0) } }).first(where: { r.base.fits(.works, at: $0) }) { _ = try? r.build(.works, at: s); rest() }
+            for k in Kind.buildings { for s in wanted[k] ?? [] where can(k) && r.base.fits(k, at: s) { _ = try? r.build(k, at: s); rest() } }
+            for s in ring where can(.wall) && r.base.fits(.wall, at: s) { _ = try? r.build(.wall, at: s); rest() }
             guard isFull || r.level < level else { break }
             for b in r.base.buildings where b.kind != .keep { while r.whyNotRaise(b.id) == nil { try? r.raise(b.id); r.finishJobs(); rest() } }
             for x in Troop.allCases { while r.whyNotRaise(x) == nil { try? r.raise(x); r.finishJobs(); rest() } }
@@ -50,6 +52,19 @@ import KeepCore
         for t in Troop.allCases { try? r.train(t) }
         for h in Help.allCases { try? r.train(h) }
         for t in [Troop.spear, .gunner, .slinger] { for _ in 0..<12 { try? r.train(t) } }
+        return r
+    }
+    /// Keep level 8 with land bought `n` times, and more weapons than the Keep provides for.
+    static func grown(_ n: Int) -> Realm {
+        var r = realm(8), t = 1e7
+        func rest() { for _ in 0..<12 { t += 28_000; r.pass(to: t) } }
+        for _ in 0..<n {
+            rest()
+            while r.whyNotEnlarge == .stores { for k in [Kind.stoneyard, .cellar] { if let s = r.base.places(k).first { _ = try? r.build(k, at: s); rest() } } }
+            try? r.enlarge(); rest()
+        }
+        let low = r.base.land.lowerBound, high = r.base.land.upperBound - 2
+        for (i, v) in stride(from: low, through: high, by: 5).enumerated() { for s in [Spot(v, low), Spot(v, high), Spot(low, v), Spot(high, v)] { _ = try? r.build([.gunpost, .nest, .rockets, .thrower, .shock][i % 5], at: s); rest() } }
         return r
     }
     /// Keep level 5 with a Smithy that has just become better, so that there is something to raise.
@@ -209,6 +224,13 @@ import KeepCore
         case "build": m.set(Demo.realm(2, isFull: false)); m.panel = .build
         case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
+        case "grown1", "grown2", "grown4": m.set(Demo.grown(Int(parts[0].dropFirst(5))!))
+        case "grownplan": m.set(Demo.grown(4)); m.startPlan()
+        case "grownraid": m.set(Demo.grown(4)); m.meetRaiders(); Demo.run(m, seconds: 12)
+        case "sell": m.set(Demo.realm(6)); let b = m.realm.base.buildings.last { $0.kind == .gunpost }!; m.pick(.building(b.id)); m.askSell(b.id)
+        case "land": m.set(Demo.realm(6)); m.askLand()
+        case "noland": m.set(Demo.realm(1)); m.askLand()
+        case "buildmore": m.set(Demo.realm(6)); m.panel = .build; for _ in 0..<4 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "army": m.set(Demo.realm(4, army: 0)); m.panel = .army
         case "army2": m.set(Demo.realm(2, army: 0)); m.panel = .army; for _ in 0..<10 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "army8": m.set(Demo.realm(8, army: 1)); m.panel = .army; _ = m.field.onKey?(.arrow(1, 0))

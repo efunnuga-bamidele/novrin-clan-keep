@@ -56,23 +56,20 @@ struct GroupTitle: View {
 
 /// What a card of the build list says below its name.
 enum BuildState: Equatable {
-    case ready, short, full(next: Int?), locked(Int)
+    case ready, short, full
     static func of(_ k: Kind, _ r: Realm) -> Self {
-        let have = r.base.count(k)
-        if k.count(keep: r.level) == 0 { return .locked(k.first) }
-        if have >= k.count(keep: r.level) { return .full(next: (r.level...Rules.top).first { k.count(keep: $0) > have }) }
-        return r.whyNotBuild(k) == nil ? .ready : .short
+        switch r.whyNotBuild(k) { case nil: .ready; case .count, .full: .full; default: .short }
     }
     /// Nil where the price stands.
     var tag: String? {
-        switch self {
-        case .ready, .short: nil
-        case .full(let n): n.map { "Next: Keep \($0)" } ?? "All built"
-        case .locked(let n): "Keep level \(n)"
-        }
+        self == .full ? "Built" : nil
     }
-    var isLocked: Bool { if case .locked = self { true } else { false } }
-    var isFull: Bool { if case .full = self { true } else { false } }
+    /// What the Keep provides for, and what one beyond that costs.
+    static func words(_ k: Kind, _ r: Realm) -> String {
+        let extra = r.extra(k), most = k.count(keep: r.level)
+        if extra == 0 || (k.isSingle && r.base.count(k) > 0) { return k.about }
+        return "\(most == 0 ? "Your Keep does not provide for this yet" : "Your Keep provides for \(most)"), so this one costs \(50 * extra)% more. \(k.about)"
+    }
 }
 
 /// All buildings at once, hanging over the upper part of the field.
@@ -103,22 +100,22 @@ struct BuildShelf: View {
     }
     private func picture(_ k: Kind) -> CGImage { Thumbs.building(k, k == .wall ? r.base.wallLevel : 1) }
     private func card(_ k: Kind, _ width: Double) -> some View {
-        let state = BuildState.of(k, r), have = r.base.count(k), most = k.count(keep: r.level), n = AppModel.buildRows.firstIndex(of: k)!
+        let state = BuildState.of(k, r), have = r.base.count(k), n = AppModel.buildRows.firstIndex(of: k)!
         return Button { model.choose(k) } label: {
-            GameCard(image: picture(k), stuff: .of(k), badge: state.isLocked ? nil : "\(have)/\(most)", isReady: state == .ready, isLocked: state.isLocked, isQuiet: state.isFull, isChosen: n == model.row(in: .build)) {
+            GameCard(image: picture(k), stuff: .of(k), badge: "\(have)", isReady: state == .ready, isQuiet: state == .full, isChosen: n == model.row(in: .build)) {
                 VStack(spacing: 2) {
                     Text(k.name).font(Craft.font(12.5)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-2).minimumScaleFactor(0.85).frame(height: 32)
-                    Group { if let t = state.tag { Text(t).font(Craft.font(11.5)).foregroundStyle(state.isLocked ? Color(hex: 0xFFE2A0) : Craft.faded).lineLimit(1).minimumScaleFactor(0.8) } else { k.price(1).view(r, hasTimes: false, size: width < 104 ? 11 : 12.5) } }.frame(height: 20)
+                    Group { if let t = state.tag { Text(t).font(Craft.font(11.5)).foregroundStyle(Craft.faded).lineLimit(1).minimumScaleFactor(0.8) } else { r.price(k).view(r, hasTimes: false, size: width < 104 ? 11 : 12.5) } }.frame(height: 20)
                 }
                 .padding(.horizontal, 3).padding(.top, 2).padding(.bottom, 4)
             }
         }
         .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: n, in: .build) } }
-        .help(k.about).accessibilityLabel("\(k.name), \(have) of \(most). \(r.whyNotBuild(k)?.text ?? k.about)")
+        .help(k.about).accessibilityLabel("\(k.name), \(have) built. \(r.whyNotBuild(k)?.text ?? BuildState.words(k, r))")
     }
     /// What the marked building is good for.
     private var detail: some View {
         let k = model.row(in: .build).map { AppModel.buildRows[$0] }
-        return DetailLine(name: k?.name, text: k?.about ?? "Choose a building, then click where it shall stand.", warning: k.flatMap { r.whyNotBuild($0)?.text })
+        return DetailLine(name: k?.name, text: k.map { BuildState.words($0, r) } ?? "Choose a building, then click where it shall stand.", warning: k.flatMap { r.whyNotBuild($0)?.text })
     }
 }

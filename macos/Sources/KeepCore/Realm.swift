@@ -110,11 +110,12 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
             case .honey(let n): "You need \(n) more honey. Hives and raids bring it."
+            case .stores: "Your stores cannot hold that much. Raise the Keep, or build more Stoneyards and Honey Cellars."
             case .crews: "Both crews are at work."
             case .smithy: "The Smithy is at work on another troop."
             case .keep(let n): "This needs a Keep of level \(n)."
@@ -125,12 +126,20 @@ public struct Realm: Codable, Equatable, Sendable {
             case .place: "There is no room here."
             case .room: "There is no more room. Muster Greens hold troops, the Herb Hut holds helps."
             case .unknown: "This cannot be done."
-            case .count: "Your Keep allows no more of these."
+            case .count: "One of these is enough."
             case .busy: "Your troops are out on a raid."
+            case .full: "A village cannot hold more than this."
+            case .hut: "This needs a Herb Hut."
+            case .last: "The village cannot do without this one."
+            case .work: "It is being raised. Wait until that is done."
+            case .home: "Send some of your army home first. Without this there is no room for all of it."
+            case .ranks: "Your troops owe their ranks to the Smithy."
+            case .land: "All the land is yours already."
             }
         }
     }
     private func check(_ p: Kind.Price) throws(Refusal) {
+        if (stone < p.stone && p.stone > stoneRoom) || (honey < p.honey && p.honey > honeyRoom) { throw .stores }
         if stone < p.stone { throw .stone(p.stone - stone) }
         if honey < p.honey { throw .honey(p.honey - honey) }
     }
@@ -145,20 +154,80 @@ public struct Realm: Codable, Equatable, Sendable {
     }
 
     public func whyNotBuild(_ k: Kind) -> Refusal? {
-        if k == .keep { return .count }
-        if base.count(k) >= k.count(keep: level) { return (level + 1...Rules.top + 1).first { $0 <= Rules.top && k.count(keep: $0) > base.count(k) }.map { .keep($0) } ?? .count }
-        do throws(Refusal) { try check(k.price(1)); return nil } catch { return error }
+        if k.isSingle, base.count(k) > 0 { return .count }
+        if k == .wall ? base.walls.count >= Base.mostWalls : base.buildings.count >= Base.mostBuildings { return .full }
+        do throws(Refusal) { try check(price(k)); return nil } catch { return error }
+    }
+    /// How many more there would be than the Keep provides for, with a new one. Walls cost the same always.
+    public func extra(_ k: Kind) -> Int { k == .wall ? 0 : max(0, base.count(k) + 1 - k.count(keep: level)) }
+    /// What a new one costs now: for each one beyond what the Keep provides for, half the plain price more.
+    public func price(_ k: Kind) -> Kind.Price {
+        var p = k.price(1)
+        let part = 100 + 50 * extra(k)
+        p.stone = p.stone * part / 100; p.honey = p.honey * part / 100
+        return p
     }
     /// A new building stands at once.
     @discardableResult public mutating func build(_ k: Kind, at: Spot) throws(Refusal) -> Int {
         if let r = whyNotBuild(k) { throw r }
         guard base.fits(k, at: at) else { throw .place }
-        try pay(k.price(1))
+        try pay(price(k))
         if k == .wall { base.walls.insert(at); return 0 }
         nextID += 1
         base.buildings.append(Building(id: nextID, k, 1, at: at))
         return nextID
     }
+
+    // MARK: Selling
+
+    /// Half of the plain price of all its levels. Less than what was paid, so that buying and selling brings nothing.
+    public static func worth(_ b: Building) -> Purse {
+        let all = (1...max(1, b.level)).map(b.kind.price)
+        return Purse(stone: all.reduce(0) { $0 + $1.stone } / 2, honey: all.reduce(0) { $0 + $1.honey } / 2)
+    }
+    public func whyNotSell(_ id: Int) -> Refusal? {
+        guard let b = base.building(id) else { return .unknown }
+        if b.kind == .keep || ([.quarry, .hive, .green, .drill].contains(b.kind) && base.count(b.kind) == 1) { return .last }
+        guard raid == nil else { return .busy }
+        guard job(id) == nil else { return .work }
+        switch b.kind {
+        case .green where army.room > troopRoom - Kind.room(b.level), .hut where army.helpRoom > helpRoom - Kind.helpRoom(b.level): return .home
+        case .works:
+            if let t = troopJob?.troop, t.school == .works { return .smithy }
+            if Troop.allCases.contains(where: { $0.school == .works && army[$0] > 0 }) { return .home }
+        case .smithy:
+            if troopJob != nil { return .smithy }
+            if ranks.contains(where: { $0 > 1 }) { return .ranks }
+        default: break
+        }
+        return nil
+    }
+    @discardableResult public mutating func sell(_ id: Int) throws(Refusal) -> Purse {
+        if let r = whyNotSell(id) { throw r }
+        let worth = Self.worth(base.building(id)!)
+        base.buildings.removeAll { $0.id == id }
+        giveBack(stone: worth.stone, honey: worth.honey)
+        return worth
+    }
+
+    // MARK: More land
+
+    static let landPrices = [Kind.Price(stone: 1200, honey: 600), Kind.Price(stone: 3000, honey: 1500), Kind.Price(stone: 6000, honey: 3000), Kind.Price(stone: 10_000, honey: 5000)]
+    /// What the next strip of land costs. Nil when there is no more.
+    public var landPrice: Kind.Price? { Self.landPrices.indices.contains(base.grown) ? Self.landPrices[base.grown] : nil }
+    public var whyNotEnlarge: Refusal? {
+        guard let p = landPrice else { return .land }
+        do throws(Refusal) { try check(p); return nil } catch { return error }
+    }
+    /// Two more squares on every side. Everything stays where it is.
+    public mutating func enlarge() throws(Refusal) {
+        if let r = whyNotEnlarge { throw r }
+        try pay(landPrice!)
+        base.grown += 1
+    }
+
+    // MARK: Raising
+
     public func whyNotRaise(_ id: Int) -> Refusal? {
         guard let b = base.building(id), job(id) == nil else { return .unknown }
         guard b.level < b.kind.top(keep: Rules.top) else { return .top }
@@ -196,7 +265,7 @@ public struct Realm: Codable, Equatable, Sendable {
     public mutating func take(plan: Base) throws(Refusal) {
         // Only places are taken over. A building may have been raised since the plan was begun
         func bare(_ b: Base) -> [Int: Kind] { Dictionary(b.buildings.map { ($0.id, $0.kind) }) { a, _ in a } }
-        guard plan.isSound, bare(plan) == bare(base), plan.buildings.count == base.buildings.count, plan.walls.count <= base.walls.count else { throw .unknown }
+        guard plan.isSound, plan.grown == base.grown, bare(plan) == bare(base), plan.buildings.count == base.buildings.count, plan.walls.count <= base.walls.count else { throw .unknown }
         giveBack(stone: (base.walls.count - plan.walls.count) * Self.wallPrice)
         for n in base.buildings.indices { base.buildings[n].at = plan.building(base.buildings[n].id)!.at }
         base.walls = plan.walls
@@ -212,7 +281,7 @@ public struct Realm: Codable, Equatable, Sendable {
     }
     public func whyNotTrain(_ h: Help) -> Refusal? {
         guard raid == nil else { return .busy }
-        guard helpRoom > 0 else { return .keep(Kind.hut.first) }
+        guard helpRoom > 0 else { return .hut }
         guard army.helpRoom < helpRoom else { return .room }
         return honey < h.price ? .honey(h.price - honey) : nil
     }
@@ -426,7 +495,7 @@ public struct Realm: Codable, Equatable, Sendable {
                   f.claimed.allSatisfy({ Festival.goals.indices.contains($0) }) else { return false }
         }
         let ids = Set(base.buildings.map(\.id))
-        guard base.isSound, base.isAllowed(keep: level), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
+        guard base.isSound, base.isLevel(keep: level), Kind.allCases.allSatisfy({ !$0.isSingle || base.count($0) <= 1 }), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
               stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,
               ranks.count == Troop.allCases.count, ranks.allSatisfy({ (1...max(1, topRank)).contains($0) }), army.isSound, last.isSound, army.room <= troopRoom, army.helpRoom <= helpRoom,
               stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...140).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true
@@ -454,22 +523,26 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: The Elder
 
     public enum Advice: Equatable, Sendable {
-        case build(Kind), raise(Int), walls, train, raid(Int), smith, wait
+        case build(Kind), land, raise(Int), walls, train, raid(Int), smith, wait
     }
     /// One sensible next step.
     public var advice: (what: Advice, text: String) {
-        func can(_ k: Kind) -> Bool { whyNotBuild(k) == nil }
+        // Only what the Keep provides for: whoever wants more knows why
+        func can(_ k: Kind) -> Bool { extra(k) == 0 && whyNotBuild(k) == nil }
         if base.count(.nest) == 0 { return can(.nest) ? (.build(.nest), "Build an Arrow Nest, so that the village can defend itself.") : (.wait, "Save \(Kind.nest.price(1).stone) stone for an Arrow Nest.") }
         if army.canFight == false, honey >= Troop.spear.price { return (.train, "Train some troops at the Muster Green. A raid brings more than any quarry.") }
-        for k in [Kind.stoneyard, .cellar, .smithy, .hut, .green, .works, .thrower, .quarry, .hive, .nest, .gunpost, .bramble, .sunglass, .kite, .rockets, .shock] where can(k) { return (.build(k), "Your Keep allows a new \(k.name). \(k.about)") }
-        if base.walls.count + 8 <= Kind.wall.count(keep: level), stone >= 40 { return (.build(.wall), "Set some walls. They keep walkers under your nests for longer.") }
+        for k in [Kind.stoneyard, .cellar, .smithy, .hut, .green, .works, .thrower, .quarry, .hive, .nest, .gunpost, .bramble, .sunglass, .kite, .rockets, .shock] where can(k) {
+            if !base.places(k).isEmpty { return (.build(k), "Time for a new \(k.name). \(k.about)") }
+            if whyNotEnlarge == nil { return (.land, "There is no room for a new \(k.name). Buy more land.") }
+        }
+        if base.walls.count + 8 <= Kind.wall.count(keep: level), stone >= 40, !base.places(.wall).isEmpty { return (.build(.wall), "Set some walls. They keep walkers under your nests for longer.") }
         // The Drill Yard and greens first, then what is lowest; the Keep when most is done
         let raisable = base.buildings.filter { $0.kind != .keep && whyNotRaise($0.id) == nil }
         let waiting = base.buildings.filter { b in b.kind != .keep && b.level < b.kind.top(keep: level) && job(b.id) == nil }
         if let b = raisable.first(where: { $0.kind == .drill || $0.kind == .works }) ?? raisable.first(where: { $0.kind == .green }) { return (.raise(b.id), "Raise the \(b.kind.name) to level \(b.level + 1).") }
         if whyNotRaiseWalls == nil, base.walls.count > 10 { return (.walls, "Raise your walls to level \(base.wallLevel + 1).") }
         if let t = Troop.allCases.first(where: { whyNotRaise($0) == nil && army[$0] > 0 }) { return (.smith, "The Smithy can make your \(t.name) better.") }
-        if waiting.count * 2 <= base.buildings.count, let k = base.buildings.first(where: { $0.kind == .keep }), whyNotRaise(k.id) == nil { return (.raise(k.id), "Raise the Keep to level \(k.level + 1). It opens new buildings.") }
+        if waiting.count * 2 <= base.buildings.count, let k = base.buildings.first(where: { $0.kind == .keep }), whyNotRaise(k.id) == nil { return (.raise(k.id), "Raise the Keep to level \(k.level + 1). Everything else may then be raised higher, too.") }
         if let b = raisable.min(by: { ($0.level, $0.kind.isDefence ? 0 : 1, $0.id) < ($1.level, $1.kind.isDefence ? 0 : 1, $1.id) }) { return (.raise(b.id), "Raise the \(b.kind.name) to level \(b.level + 1).") }
         if let n = nextVillage, army.canFight { return (.raid(n), "Raid \(Campaign.villages[n - 1].name). \(Campaign.villages[n - 1].word)") }
         if army.canFight { return (.raid(0), "Raid a village without end. The loot builds the rest.") }

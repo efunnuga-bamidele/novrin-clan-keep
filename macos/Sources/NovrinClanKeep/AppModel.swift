@@ -30,7 +30,7 @@ typealias Settings = KeepCore.Settings
     private(set) var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; hidesWelcome = true; areRaidersNear = false }; if panel != oldValue { row = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; question = nil; hidesWelcome = true; areRaidersNear = false }; if panel != oldValue { row = nil }; refresh() } }
     /// The marked card of the open list: whichever moved last, the keys or the pointer.
     private(set) var row: Int?
     private(set) var picked: FieldLook.Pick?
@@ -49,7 +49,7 @@ typealias Settings = KeepCore.Settings
     private(set) var hover: String?
     /// Asked before something is given up.
     var question: Question?
-    enum Question: Equatable { case callHome, dropPlan }
+    enum Question: Equatable { case callHome, dropPlan, sell(Int), land }
 
     @ObservationIgnored let field = FieldView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
     @ObservationIgnored let player: Player
@@ -227,7 +227,7 @@ typealias Settings = KeepCore.Settings
     func tick() {
         passTime()
         // Raiders come only while nothing else is going on
-        guard isVillageShown, fight == nil, plan == nil, hand == nil, !areRaidersNear, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
+        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
         // Not in the middle of a list or a choice: the next Return would let them in
         if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
     }
@@ -287,10 +287,11 @@ typealias Settings = KeepCore.Settings
     }
     func choose(_ k: Kind) {
         if let r = realm.whyNotBuild(k) { say(r.text, .no); return }
+        guard let first = firstPlace(k) else { say(realm.landPrice == nil ? "There is no room left for this. Move or sell something first." : "There is no room left for this. Buy more land, or sell something first.", .no); return }
         picked = nil
         hand = .placing(k)
         panel = nil
-        spot = firstPlace(k)
+        spot = first
         cursor = spot
         sound(.tap)
         say(k == .wall ? "Click or draw to set walls. Esc ends it." : "Click where the \(k.name) shall stand. Esc puts it away.")
@@ -301,7 +302,7 @@ typealias Settings = KeepCore.Settings
     func firstPlace(_ k: Kind, without id: Int? = nil) -> Spot? { freePlaces(k, without: id).first }
     private func freePlaces(_ k: Kind, without id: Int? = nil) -> [Spot] {
         let base = plan?.base ?? realm.base
-        return Base.land.flatMap { y in Base.land.map { Spot($0, y) } }.filter { base.fits(k, at: $0, without: id) }.sorted { a, b in
+        return base.places(k, without: id).sorted { a, b in
             func far(_ s: Spot) -> Int { let x = s.x * 2 + k.size - 32, y = s.y * 2 + k.size - 32; return x * x + y * y }
             return (far(a), a) < (far(b), b)
         }
@@ -330,6 +331,26 @@ typealias Settings = KeepCore.Settings
         if !settings.hasTimes { done(realm.finishJobs()); saveSoon() }
     }
     func raiseWalls() { if attempt(.build, { try realm.raiseWalls() }) { say("All walls are now level \(realm.base.wallLevel).", .done) } }
+    static func words(_ p: Purse) -> String { [p.stone > 0 ? "\(p.stone.formatted()) stone" : nil, p.honey > 0 ? "\(p.honey.formatted()) honey" : nil].compactMap { $0 }.joined(separator: " and ") }
+    /// Nothing is sold by one click.
+    func askSell(_ id: Int) {
+        if let r = realm.whyNotSell(id) { say(r.text, .no) } else { question = .sell(id); sound(.tap) }
+    }
+    func sell(_ id: Int) {
+        question = nil
+        guard let b = realm.base.building(id) else { return }
+        if attempt(.tap, { try realm.sell(id) }) { if picked == .building(id) { picked = nil; refresh() }; say("\(b.kind.name) sold for \(Self.words(Realm.worth(b))).") }
+    }
+    func askLand() {
+        guard plan == nil, !areRaidersNear else { return }
+        panel = nil; picked = nil; hand = nil; spot = nil
+        question = .land
+        sound(.tap); refresh()
+    }
+    func buyLand() {
+        question = nil
+        if attempt(.done, { try realm.enlarge() }) { say("Your land is now \(realm.base.land.count) by \(realm.base.land.count) squares.") }
+    }
     func takeWall() {
         guard case .wall(let s)? = picked else { return }
         realm.removeWall(s)
@@ -353,6 +374,7 @@ typealias Settings = KeepCore.Settings
         switch a {
         case .build(let k): choose(k)
         case .raise(let id): pick(.building(id)); if let b = realm.base.building(id) { field.reveal(b.at) }
+        case .land: askLand()
         case .walls: if let w = realm.base.walls.min() { pick(.wall(w)) }
         case .train: panel = .army
         case .smith: panel = .smithy
@@ -377,6 +399,7 @@ typealias Settings = KeepCore.Settings
 
     func startPlan() {
         guard !areRaidersNear, plan == nil else { return }
+        question = nil
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil
         plan = Plan(realm.base)
         sound(.tap); refresh(); takeKeys()
@@ -605,7 +628,7 @@ typealias Settings = KeepCore.Settings
         let n = row.map { isDown ? min(most - 1, ($0 / wide + d + lines) % lines * wide + $0 % wide) : ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
         row = n
         switch panel {
-        case .build: let k = Self.buildRows[n]; announce("\(k.name), \(realm.base.count(k)) of \(k.count(keep: realm.level)). \(realm.whyNotBuild(k)?.text ?? "")")
+        case .build: let k = Self.buildRows[n]; announce("\(k.name), \(realm.base.count(k)) built. \(realm.whyNotBuild(k)?.text ?? "")")
         case .army: if n < Troop.allCases.count { let t = Troop.allCases[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
         case .smithy: let t = Troop.allCases[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
         }
@@ -625,6 +648,7 @@ typealias Settings = KeepCore.Settings
     }
     private func takeRow() { guard panel == .army, let n = row else { return }; if n < Troop.allCases.count { dismiss(Troop.allCases[n]) } else { dismiss(Help.allCases[n - Troop.allCases.count]) } }
     func raisePicked() { switch picked { case .building(let id): raise(id); case .wall: raiseWalls(); case nil: break } }
+    func sellPicked() { switch picked { case .building(let id): askSell(id); case .wall: takeWall(); case nil: break } }
     func movePicked() { if case .building(let id)? = picked { startMoving(id) } }
     /// The next village on the raid page that is open.
     func nextTarget(_ d: Int) {
@@ -729,7 +753,7 @@ typealias Settings = KeepCore.Settings
         if let f, case .replay = f.kind, case .arrow(let d, _) = k { if d != 0 { seek(min(f.length, max(0, f.battle.step + d * 5 * Rules.second))) }; return true }
         switch k {
         case .arrow(let dx, let dy):
-            let c = cursor ?? spot ?? Spot(f == nil ? 14 : 2, f == nil ? 20 : 16), n = Spot(min(31, max(0, c.x + dx)), min(31, max(0, c.y + dy)))
+            let c = cursor ?? spot ?? Spot(f == nil ? 14 : 2, f == nil ? 20 : 16), all = (f?.battle.setup.base ?? realm.base).grid.squares, n = Spot(min(all.upperBound - 1, max(all.lowerBound, c.x + dx)), min(all.upperBound - 1, max(all.lowerBound, c.y + dy)))
             cursor = n
             if f == nil, hand != nil { spot = n }
             field.reveal(n)
@@ -751,7 +775,9 @@ typealias Settings = KeepCore.Settings
             if let c = BattleBar.choice(n, in: f.battle.setup.army) { choose(c) }
         case .space: guard f != nil else { return false }; pause()
         case .escape: if let f { if f.isDone { close() } else if !f.isBegun || { if case .replay = f.kind { true } else { false } }() { close() } else { return false } } else if plan != nil, hand == nil { endPlan(uses: false) } else { letGo() }
-        case .delete: guard f == nil, plan == nil, case .wall? = picked else { return false }; takeWall()
+        case .delete:
+            guard f == nil, plan == nil else { return false }
+            switch picked { case .wall: takeWall(); case .building(let id): askSell(id); case nil: return false }
         }
         return true
     }

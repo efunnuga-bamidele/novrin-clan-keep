@@ -111,8 +111,8 @@ import OSLog
         // Building
         await rest(0.2)
         say("Build opens the list", await Controls.press("Build") && m.panel == .build)
-        await expect("the Arrow Nest is in it") { Controls.find("Arrow Nest, 0 of") != nil }
-        await Controls.press("Arrow Nest, 0 of")
+        await expect("the Arrow Nest is in it") { Controls.find("Arrow Nest, 0 built") != nil }
+        await Controls.press("Arrow Nest, 0 built")
         say("it is in the hand", m.hand == .placing(.nest))
         await rest()
         let at = m.firstPlace(.nest)!
@@ -145,6 +145,20 @@ import OSLog
         say("walls go through the hand", m.plan?.inHand == 0 && m.plan!.base.walls == Set((10...14).map { Spot($0, 24) }))
         await Controls.press("Use this plan")
         say("the plan is used", m.plan == nil && m.realm.base.walls.contains(Spot(12, 24)) && m.realm.isSound)
+
+        // Selling and land
+        m.pick(.building(nest!.id))
+        say("Sell asks first", await Controls.press("Sell") && m.question == .sell(nest!.id) && m.realm.base.building(nest!.id) != nil)
+        await Controls.press("Keep it")
+        say("and nothing is sold", m.question == nil && m.realm.base.building(nest!.id) != nil)
+        m.letGo()
+        say("Land opens its dialog", await Controls.press("More land") && m.question == .land)
+        await Controls.press("Close")
+        say("and closes it", m.question == nil && m.realm.base.grown == 0)
+        m.pick(.building(nest!.id))
+        key(51, "\u{7f}", in: w)
+        await Controls.press("Sell it")
+        say("sold for half", m.realm.base.building(nest!.id) == nil && m.notice == "Arrow Nest sold for 45 stone.")
 
         // Troops
         time += 3_600

@@ -87,10 +87,10 @@ public struct Captain: Sendable {
         var found: (Int, Int)?
         for shift in [0, 1, 2, 3, 4, 6, 8, 10] {
             let a = across > 0 ? max(0, across - shift * 1000) : min(0, across + shift * 1000)
-            var t = 23_000
+            var t = 23_000 + b.setup.base.grown * 3000
             while t > 0 {
                 let x = 16_000 + (dx * t - dy * a) / 1000, y = 16_000 + (dy * t + dx * a) / 1000
-                if x >= 0, y >= 0, x < Rules.side * 1000, y < Rules.side * 1000 { if b.canLand(x: x, y: y) { found = (x, y) } else { break } }
+                if b.grid.contains(x: x, y: y) { if b.canLand(x: x, y: y) { found = (x, y) } else { break } }
                 t -= 250
             }
             if found != nil { return found }
