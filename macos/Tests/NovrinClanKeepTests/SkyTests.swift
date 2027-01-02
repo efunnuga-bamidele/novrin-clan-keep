@@ -28,7 +28,8 @@ import Testing
         func light(_ s: Double) -> DayLight { let k = Sky(clock: s); return DayLight(time: k.time, turning: k.turning) }
         for s in stride(from: 0.0, to: Sky.day, by: 0.5) {
             let a = light(s), b = light(s + 0.5)
-            #expect(a.isLight != b.isLight || abs(a.tint(on: a.isLight) - b.tint(on: b.isLight)).max() < 0.02, "\(s)")
+            #expect(a.isLight != b.isLight || abs(a.tint(on: a.isLight) - b.tint(on: b.isLight)).max() < 0.02 && abs(a.haze(on: a.isLight) - b.haze(on: b.isLight)).max() < 0.02, "\(s)")
+            if a.isLight != b.isLight { #expect(abs(a.haze(on: a.isLight)).max() < 0.01 && abs(b.haze(on: b.isLight)).max() < 0.01) }
         }
         // The pictures change in the middle of dusk and dawn, and nowhere else
         #expect(light(689).isLight && !light(691).isLight && !light(1409).isLight && light(1411).isLight)

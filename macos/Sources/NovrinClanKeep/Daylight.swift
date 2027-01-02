@@ -2,26 +2,31 @@ import KeepCore
 import KeepView
 import SwiftUI
 
-/// The light over the field: the time of day, and how much of the next one there is already. There are pictures for the day and for the evening; the four times are made of them by a colour that everything on the field is multiplied with.
+/// The light over the field: the time of day, and how much of the next one there is already. There are pictures for the day and for the evening; the four times are made of them by two colours: everything on the field is multiplied with the tint, and then the haze is added as light.
 struct DayLight: Equatable, Sendable {
     var time = DayTime.noon, turning = 0.0
     /// Whether the pictures of the day belong to it. They change in the middle of dusk and dawn.
     var isLight: Bool { Self.isDay(turning < 0.5 ? time : time.next) }
     private static func isDay(_ t: DayTime) -> Bool { t == .morning || t == .noon }
     private static func tint(_ t: DayTime) -> RGB {
-        switch t { case .morning: RGB(1, 0.91, 0.78); case .noon: RGB(1, 1, 1); case .evening: RGB(1, 0.9, 0.78); case .night: RGB(0.6, 0.72, 1) }
+        switch t { case .morning: RGB(0.97, 0.82, 0.68); case .noon: RGB(1, 1, 1); case .evening: RGB(1, 0.92, 0.8); case .night: RGB(0.76, 0.8, 0.98) }
+    }
+    private static func haze(_ t: DayTime) -> RGB {
+        switch t { case .morning: RGB(0.07, 0.035, 0.03); case .noon: .zero; case .evening: RGB(0.2, 0.095, 0.03); case .night: RGB(0, 0.01, 0.045) }
     }
     /// With it the pictures of the day are about as dark as those of the evening, so that hardly more than the lamps is new when they change places.
     private static func middle(_ isLight: Bool) -> RGB { isLight ? RGB(0.48, 0.52, 0.72) : RGB(1, 1, 1) }
     /// The colour for the pictures that are seen just now. The new ones may come later than the light asks for them.
-    func tint(on isLight: Bool) -> RGB {
+    func tint(on isLight: Bool) -> RGB { blend(on: isLight, Self.tint, Self.middle(isLight)) }
+    func haze(on isLight: Bool) -> RGB { blend(on: isLight, Self.haze, .zero) }
+    private func blend(on isLight: Bool, _ of: (DayTime) -> RGB, _ middle: RGB) -> RGB {
         func blend(_ a: RGB, _ b: RGB, _ t: Double) -> RGB { a + (b - a) * min(1, max(0, t)) }
         let isFrom = Self.isDay(time) == isLight, isTo = Self.isDay(time.next) == isLight
         return switch (isFrom, isTo) {
-        case (true, true): blend(Self.tint(time), Self.tint(time.next), turning)
-        case (true, false): blend(Self.tint(time), Self.middle(isLight), turning * 2)
-        case (false, true): blend(Self.middle(isLight), Self.tint(time.next), turning * 2 - 1)
-        case (false, false): Self.middle(isLight)
+        case (true, true): blend(of(time), of(time.next), turning)
+        case (true, false): blend(of(time), middle, turning * 2)
+        case (false, true): blend(middle, of(time.next), turning * 2 - 1)
+        case (false, false): middle
         }
     }
 }

@@ -131,7 +131,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     private let ground = SKNode(), plants = SKNode(), houses = SKNode(), marks = SKNode(), action = SKNode()
     private(set) var paths = SKNode()
     /// Lies over all that stands on the field, below bars, numbers and marks.
-    private let veil = SKSpriteNode(color: .white, size: CGSize(width: 9000, height: 9000))
+    private let veil = SKSpriteNode(color: .white, size: CGSize(width: 9000, height: 9000)), glow = SKSpriteNode(color: .black, size: CGSize(width: 9000, height: 9000))
     private var trails: [VillagePaths.Link] = [], isPaving = false, pathTurn = 0
     /// The middles of the buildings the paths lead to.
     private var paved: [CGPoint] = [], streets: [CGPoint] = []
@@ -162,6 +162,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         camera = lens
         addChild(lens)
         veil.blendMode = .multiply; veil.zPosition = 4900; veil.isHidden = true; lens.addChild(veil)
+        glow.blendMode = .add; glow.zPosition = 4901; glow.isHidden = true; lens.addChild(glow)
         for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
         addChild(blasts.layer)
         addChild(crowd.layer); crowd.hide(true)
@@ -192,15 +193,16 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     private func showSky(old: FieldSky) { if !isPatient { tint() } }
     /// Whether the pictures that are seen are those of the day.
     private(set) var isSeenLight = true
-    /// The colour that lies over the field now.
-    private(set) var tone = RGB(1, 1, 1)
-    /// Goes towards the colour that is wanted, in `t` seconds of its way; without `t` at once.
+    /// The colours that lie over the field now.
+    private(set) var tone = RGB(1, 1, 1), haze = RGB.zero
+    /// Goes towards the colours that are wanted, in `t` seconds of its way; without `t` at once.
     private func tint(_ t: Double? = nil) {
-        let goal = sky.light.tint(on: isSeenLight), way = goal - tone
-        guard way != .zero else { return }
-        tone = t == nil || abs(way).max() < 0.002 ? goal : tone + way * min(1, t! * 3)
-        veil.color = NSColor(srgbRed: tone.x, green: tone.y, blue: tone.z, alpha: 1)
-        veil.isHidden = tone == RGB(1, 1, 1)
+        let light = sky.light
+        func go(_ c: RGB, _ goal: RGB) -> RGB { guard let t, abs(goal - c).max() >= 0.002 else { return goal }; return c + (goal - c) * min(1, t * 3) }
+        let new = (go(tone, light.tint(on: isSeenLight)), go(haze, light.haze(on: isSeenLight)))
+        guard new != (tone, haze) else { return }
+        (tone, haze) = new
+        for (n, c, none) in [(veil, tone, RGB(1, 1, 1)), (glow, haze, .zero)] { n.color = NSColor(srgbRed: c.x, green: c.y, blue: c.z, alpha: 1); n.isHidden = c == none }
     }
     /// The pictures for the other light are being drawn. They are all seen at once when the last is there, and with them the ground and the paths.
     private var isLightComing = false
