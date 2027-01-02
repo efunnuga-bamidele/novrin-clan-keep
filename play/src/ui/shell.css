@@ -35,6 +35,7 @@
 /* Not wide: the strip stands beside the name board where both fit, or below it; its corner leaves the middle of the edge to the village */
 .shell:not([data-layout="wide"]) .plaque { zoom: .82; }
 .shell:not([data-layout="wide"]) .corner.upper { left: auto; right: var(--edge); translate: none; max-width: calc(100% - 2 * var(--edge) - 190px); }
+@container field (max-width: 899.98px) { .shell[data-layout="wide"] .corner.upper { left: auto; right: var(--edge); translate: none; max-width: calc(100% - 290px); } }
 .shell[data-layout="lying"] .corner.upper { max-width: 216px; }
 .shell[data-layout="narrow"] .corner.upper { top: calc(var(--edge) + 62px); right: auto; left: var(--edge); max-width: calc(100% - 2 * var(--edge)); }
 .zoom { display: grid; gap: 7px; } .zoom .gap { height: 2px; }

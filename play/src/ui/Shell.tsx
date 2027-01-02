@@ -54,7 +54,7 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
         return () => { cancelAnimationFrame(frame); see.disconnect() }
     }, [])
     // The view keeps to what the bars and cards leave free. Notices come and go over it, and behind a panel it rests.
-    const seen = useRef<{ room?: string; focus?: unknown }>({}), shape = `${layout} ${size.width} ${size.height} ${model.fight !== undefined} ${model.plan !== undefined}`
+    const seen = useRef<{ room?: string; focus?: unknown; isPut?: boolean; hadHand?: boolean }>({}), shape = `${layout} ${size.width} ${size.height} ${model.fight !== undefined} ${model.plan !== undefined}`
     useLayoutEffect(() => {
         const r = root.current!, was = seen.current
         if (page || panel && (layout === 'narrow' || layout === 'wide')) return
@@ -63,7 +63,10 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
             const f = r.querySelector('.shell-field')!.getBoundingClientRect(), covers = [...r.querySelectorAll<HTMLElement>('[data-covers]')].map(e => ({ side: e.dataset['covers'] as 'top' | 'bottom', box: e.getBoundingClientRect() }))
             const room = roomOf(f, covers), now = JSON.stringify(room), { picked, hand } = model, focus = picked ?? hand, isNew = focus !== was.focus
             if (now !== was.room) { was.room = now; model.field.give(room, focus !== undefined) } else if (!isNew) return
-            was.focus = focus
+            // What was just put down is chosen by itself: the view stays under the finger
+            if (isNew) was.isPut = picked !== undefined && was.hadHand === true
+            was.focus = focus; was.hadHand = !picked && hand !== undefined
+            if (picked && was.isPut) return
             if (picked) { const b = model.pickedBuilding; if (b) model.field.reveal(b.at, Kind.size(b.kind)); else if (picked.is === 'wall') model.field.reveal(picked.at) } else if (hand && isNew && model.cursor) model.field.reveal(model.cursor)
         }, see = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(look) })
         look(); see.observe(r.querySelector('.shell-field')!); for (const e of r.querySelectorAll('[data-covers]')) see.observe(e)
