@@ -7,7 +7,7 @@ import { Camera, type Room } from './Camera.ts'
 import { Field, type FieldLook } from './Field.ts'
 import { Hands, wheel } from './Hands.ts'
 import { Pace } from './Pace.ts'
-import { drawnBy, isSoft } from './Soft.ts'
+import { drawnBy, isDrawnSoftly, isSoft, softPour } from './Soft.ts'
 import type { Point } from './View.ts'
 import type { Grounds } from './ground/Grounds.ts'
 import type { Land } from './types.ts'
@@ -136,7 +136,7 @@ export class FieldView {
         const ms = share(Math.min(gap, this.#before, 2)); this.#before = gap
         this.field.frame(seconds, ms)
         if (t - this.#focused > 0.2) { this.#focused = t; this.#focus() }
-        this.field.art.pour(ms)
+        this.field.art.pour(ms, isDrawnSoftly ? softPour : Infinity)
         this.#draw(t)
     }
     /** What is in sight gets as sharp as the screen shows it, as far as the memory goes. */

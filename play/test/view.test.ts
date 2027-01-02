@@ -30,6 +30,17 @@ test('names of buildings, walls and bridges, and how large they are', () => {
     assert.deepEqual([0, 1, 2, 4, 6, 7, 8, 9].map(n => strikeFrame(n, 10)), [2, 2, 3, 4, 0, 0, 1, 1])
 })
 const sizeOf = (names: string[], shrink: Shrink) => names.reduce((n, name) => n + bytesOf(Object.values(lists()).map(l => l.sprites[name]).find(x => x)!, shrink), 0)
+test('a frame brings in no more than it may, but always one picture', async () => {
+    const art = new Art(lists(), '', fake()), came: unknown[] = [], names = Object.keys(lists().economy!.sprites).slice(0, 6)
+    art.upload = s => { came.push(s) }
+    const all = names.map(n => art.picture(n)), rest = () => new Promise(r => setTimeout(r, 5))
+    await rest()
+    art.pour(1000, 1); assert.equal(came.length, 1)
+    art.pour(1000, 1); assert.equal(came.length, 2)
+    art.pour(1000, sizeOf(names.slice(2, 4), 2)); assert.equal(came.length, 4)
+    art.pour(1000); assert.equal(came.length, 6)
+    await Promise.all(all)
+})
 test('a cut-out keeps the place in the blocks of its sheet, and its halves are whole pixels', () => {
     for (const l of Object.values(lists())) for (const s of [...Object.values(l.sprites), ...Object.values(l.glows)]) for (const k of [1, 2, 4] as const) {
         const c = cutOf(s, k)

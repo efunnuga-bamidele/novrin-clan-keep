@@ -4,6 +4,8 @@
 export const isSoftName = (name: string): boolean => /swiftshader|llvmpipe|softpipe|basic render/i.test(name)
 /** The name of what draws, as it was found. */
 export let drawnBy = 'unknown'
+/** Bytes of pictures that one frame brings in where the processor draws. */
+export const softPour = 1e6
 /** What `isSoft` found last; false in tests and workers. */
 export let isDrawnSoftly = false
 export function isSoft(): boolean {

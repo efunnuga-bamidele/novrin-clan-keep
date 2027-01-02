@@ -91,7 +91,7 @@ export class Art extends ArtNames {
     /** The least recently used first. */
     readonly #cuts = new Map<string, Cut>()
     readonly #of = new WeakMap<Texture, Cut>()
-    readonly #arrived: (() => void)[] = []
+    readonly #arrived: { put: () => void; bytes: number }[] = []
     #round = 0
     #held = new Set<string>()
     #shrink: Shrink = 2
@@ -152,9 +152,14 @@ export class Art extends ArtNames {
         }
     }
     /** Brings waiting images into graphics memory, as many as a frame can take. */
-    pour(ms = 3): void {
+    /** `most`: bytes for this frame, though one picture always comes. Without a graphics card bringing one in only looks quick: the work is done afterwards, and piles up until nothing moves. */
+    pour(ms = 3, most = Infinity): void {
         const t = performance.now(), before = this.#arrived.length
-        while (this.#arrived.length > 0 && performance.now() - t < ms) this.#arrived.shift()!()
+        for (let sum = 0; this.#arrived.length > 0 && performance.now() - t < ms;) {
+            sum += this.#arrived[0]!.bytes
+            if (sum > most && this.#arrived.length < before) break
+            this.#arrived.shift()!.put()
+        }
         if (before > 0) { this.#poured += before - this.#arrived.length; this.#pouring += performance.now() - t }
         if (this.#arrived.length > 0) this.onWaiting()
     }
@@ -194,7 +199,7 @@ export class Art extends ArtNames {
         try {
             const image = await this.#kitchen.make({ ...c.order, shrink })
             const put = () => { if (isOld()) image.close(); else this.#put(c, shrink, image) }
-            if (this.upload) await new Promise<void>((done, fail) => { this.#arrived.push(() => { try { put(); done() } catch (e) { fail(e as Error) } }); this.onWaiting() })
+            if (this.upload) await new Promise<void>((done, fail) => { this.#arrived.push({ bytes: bytesOf(c.sprite, shrink), put: () => { try { put(); done() } catch (e) { fail(e as Error) } } }); this.onWaiting() })
             else put()
         } finally { this.#making--; if (epoch === this.#epoch) c.making = null }
     }
