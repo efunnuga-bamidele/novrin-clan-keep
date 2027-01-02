@@ -1,0 +1,1416 @@
+{
+  "glows" : {
+    "car-back-fallen" : {
+      "ax" : -20,
+      "ay" : -21,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 5,
+      "x" : 316,
+      "y" : 92
+    },
+    "car-back-fallen-foe" : {
+      "ax" : -20,
+      "ay" : -21,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 5,
+      "x" : 323,
+      "y" : 92
+    },
+    "car-back-stand" : {
+      "ax" : -12,
+      "ay" : -35,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 372,
+      "y" : 92
+    },
+    "car-back-stand-foe" : {
+      "ax" : -12,
+      "ay" : -35,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 375,
+      "y" : 92
+    },
+    "car-back-strike0" : {
+      "ax" : -12,
+      "ay" : -34,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 330,
+      "y" : 92
+    },
+    "car-back-strike0-foe" : {
+      "ax" : -12,
+      "ay" : -34,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 333,
+      "y" : 92
+    },
+    "car-back-strike1" : {
+      "ax" : -13,
+      "ay" : -34,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 378,
+      "y" : 92
+    },
+    "car-back-strike1-foe" : {
+      "ax" : -13,
+      "ay" : -34,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 381,
+      "y" : 92
+    },
+    "car-back-strike2" : {
+      "ax" : 18,
+      "ay" : -9,
+      "h" : 41,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 51,
+      "x" : 1458,
+      "y" : 0
+    },
+    "car-back-strike2-foe" : {
+      "ax" : 19,
+      "ay" : -7,
+      "h" : 43,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 53,
+      "x" : 1403,
+      "y" : 0
+    },
+    "car-back-strike3" : {
+      "ax" : 30,
+      "ay" : -15,
+      "h" : 37,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 62,
+      "x" : 1575,
+      "y" : 0
+    },
+    "car-back-strike3-foe" : {
+      "ax" : 30,
+      "ay" : -12,
+      "h" : 40,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 62,
+      "x" : 1511,
+      "y" : 0
+    },
+    "car-back-strike4" : {
+      "ax" : -12,
+      "ay" : -34,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 336,
+      "y" : 92
+    },
+    "car-back-strike4-foe" : {
+      "ax" : -12,
+      "ay" : -34,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 340,
+      "y" : 92
+    },
+    "car-back-walk0" : {
+      "ax" : -11,
+      "ay" : -35,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 344,
+      "y" : 92
+    },
+    "car-back-walk0-foe" : {
+      "ax" : -11,
+      "ay" : -35,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 348,
+      "y" : 92
+    },
+    "car-back-walk1" : {
+      "ax" : -12,
+      "ay" : -36,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 384,
+      "y" : 92
+    },
+    "car-back-walk1-foe" : {
+      "ax" : -12,
+      "ay" : -36,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 387,
+      "y" : 92
+    },
+    "car-back-walk2" : {
+      "ax" : -13,
+      "ay" : -35,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 390,
+      "y" : 92
+    },
+    "car-back-walk2-foe" : {
+      "ax" : -13,
+      "ay" : -35,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 393,
+      "y" : 92
+    },
+    "car-back-walk3" : {
+      "ax" : -13,
+      "ay" : -34,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 352,
+      "y" : 92
+    },
+    "car-back-walk3-foe" : {
+      "ax" : -13,
+      "ay" : -34,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 355,
+      "y" : 92
+    },
+    "car-back-walk4" : {
+      "ax" : -12,
+      "ay" : -35,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 358,
+      "y" : 92
+    },
+    "car-back-walk4-foe" : {
+      "ax" : -12,
+      "ay" : -35,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 362,
+      "y" : 92
+    },
+    "car-back-walk5" : {
+      "ax" : -12,
+      "ay" : -36,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 396,
+      "y" : 92
+    },
+    "car-back-walk5-foe" : {
+      "ax" : -12,
+      "ay" : -36,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 399,
+      "y" : 92
+    },
+    "car-back-walk6" : {
+      "ax" : -11,
+      "ay" : -35,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 366,
+      "y" : 92
+    },
+    "car-back-walk6-foe" : {
+      "ax" : -11,
+      "ay" : -35,
+      "h" : 2,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 369,
+      "y" : 92
+    },
+    "car-back-walk7" : {
+      "ax" : -11,
+      "ay" : -35,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 402,
+      "y" : 92
+    },
+    "car-back-walk7-foe" : {
+      "ax" : -11,
+      "ay" : -35,
+      "h" : 1,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 1,
+      "x" : 405,
+      "y" : 92
+    },
+    "car-front-fallen" : {
+      "ax" : -10,
+      "ay" : -4,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 14,
+      "x" : 284,
+      "y" : 92
+    },
+    "car-front-fallen-foe" : {
+      "ax" : -10,
+      "ay" : -4,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 14,
+      "x" : 300,
+      "y" : 92
+    },
+    "car-front-stand" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1639,
+      "y" : 0
+    },
+    "car-front-stand-foe" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1667,
+      "y" : 0
+    },
+    "car-front-strike0" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1695,
+      "y" : 0
+    },
+    "car-front-strike0-foe" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1723,
+      "y" : 0
+    },
+    "car-front-strike1" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 31,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 228,
+      "y" : 92
+    },
+    "car-front-strike1-foe" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 31,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 256,
+      "y" : 92
+    },
+    "car-front-strike2" : {
+      "ax" : 30,
+      "ay" : 2,
+      "h" : 54,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 61,
+      "x" : 1277,
+      "y" : 0
+    },
+    "car-front-strike2-foe" : {
+      "ax" : 30,
+      "ay" : 2,
+      "h" : 54,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 61,
+      "x" : 1340,
+      "y" : 0
+    },
+    "car-front-strike3" : {
+      "ax" : 19,
+      "ay" : 2,
+      "h" : 65,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 52,
+      "x" : 1168,
+      "y" : 0
+    },
+    "car-front-strike3-foe" : {
+      "ax" : 19,
+      "ay" : 2,
+      "h" : 65,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 53,
+      "x" : 1222,
+      "y" : 0
+    },
+    "car-front-strike4" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1751,
+      "y" : 0
+    },
+    "car-front-strike4-foe" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1779,
+      "y" : 0
+    },
+    "car-front-walk0" : {
+      "ax" : -6,
+      "ay" : 3,
+      "h" : 32,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 56,
+      "y" : 92
+    },
+    "car-front-walk0-foe" : {
+      "ax" : -6,
+      "ay" : 3,
+      "h" : 32,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 85,
+      "y" : 92
+    },
+    "car-front-walk1" : {
+      "ax" : -7,
+      "ay" : 3,
+      "h" : 32,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 114,
+      "y" : 92
+    },
+    "car-front-walk1-foe" : {
+      "ax" : -7,
+      "ay" : 3,
+      "h" : 32,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 142,
+      "y" : 92
+    },
+    "car-front-walk2" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 32,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 170,
+      "y" : 92
+    },
+    "car-front-walk2-foe" : {
+      "ax" : -6,
+      "ay" : 4,
+      "h" : 32,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 199,
+      "y" : 92
+    },
+    "car-front-walk3" : {
+      "ax" : -6,
+      "ay" : 5,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1807,
+      "y" : 0
+    },
+    "car-front-walk3-foe" : {
+      "ax" : -6,
+      "ay" : 5,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1835,
+      "y" : 0
+    },
+    "car-front-walk4" : {
+      "ax" : -5,
+      "ay" : 3,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1863,
+      "y" : 0
+    },
+    "car-front-walk4-foe" : {
+      "ax" : -5,
+      "ay" : 3,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1892,
+      "y" : 0
+    },
+    "car-front-walk5" : {
+      "ax" : -4,
+      "ay" : 2,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1921,
+      "y" : 0
+    },
+    "car-front-walk5-foe" : {
+      "ax" : -4,
+      "ay" : 2,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 28,
+      "x" : 1951,
+      "y" : 0
+    },
+    "car-front-walk6" : {
+      "ax" : -5,
+      "ay" : 2,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1981,
+      "y" : 0
+    },
+    "car-front-walk6-foe" : {
+      "ax" : -5,
+      "ay" : 2,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 27,
+      "x" : 2010,
+      "y" : 0
+    },
+    "car-front-walk7" : {
+      "ax" : -6,
+      "ay" : 3,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 0,
+      "y" : 92
+    },
+    "car-front-walk7-foe" : {
+      "ax" : -6,
+      "ay" : 3,
+      "h" : 33,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 26,
+      "x" : 28,
+      "y" : 92
+    },
+    "motorpool0" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 71,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 146,
+      "x" : 872,
+      "y" : 0
+    },
+    "motorpool0.foe" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 71,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 146,
+      "x" : 1020,
+      "y" : 0
+    },
+    "motorpool1" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 75,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 147,
+      "x" : 574,
+      "y" : 0
+    },
+    "motorpool1.foe" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 75,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 147,
+      "x" : 723,
+      "y" : 0
+    },
+    "motorpool2" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 85,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 147,
+      "x" : 276,
+      "y" : 0
+    },
+    "motorpool2.foe" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 85,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 147,
+      "x" : 425,
+      "y" : 0
+    },
+    "motorpool3" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 86,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 136,
+      "x" : 138,
+      "y" : 0
+    },
+    "motorpool3.foe" : {
+      "ax" : 76,
+      "ay" : 68,
+      "h" : 90,
+      "sheet" : 3,
+      "size" : 3,
+      "w" : 136,
+      "x" : 0,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "guard0.heic",
+    "guard1.heic",
+    "guard2.heic",
+    "guard-glow0.heic",
+    "guard-turf0.png"
+  ],
+  "sprites" : {
+    "car-back-fallen" : {
+      "ax" : 153,
+      "ay" : 82,
+      "h" : 248,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 358,
+      "x" : 1286,
+      "y" : 1059
+    },
+    "car-back-fallen-foe" : {
+      "ax" : 153,
+      "ay" : 82,
+      "h" : 248,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 358,
+      "x" : 1646,
+      "y" : 1059
+    },
+    "car-back-stand" : {
+      "ax" : 160,
+      "ay" : 78,
+      "h" : 227,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 328,
+      "x" : 1322,
+      "y" : 0
+    },
+    "car-back-stand-foe" : {
+      "ax" : 160,
+      "ay" : 78,
+      "h" : 227,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 328,
+      "x" : 1652,
+      "y" : 0
+    },
+    "car-back-strike0" : {
+      "ax" : 160,
+      "ay" : 78,
+      "h" : 227,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 328,
+      "x" : 0,
+      "y" : 230
+    },
+    "car-back-strike0-foe" : {
+      "ax" : 160,
+      "ay" : 78,
+      "h" : 227,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 328,
+      "x" : 330,
+      "y" : 230
+    },
+    "car-back-strike1" : {
+      "ax" : 160,
+      "ay" : 79,
+      "h" : 228,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 328,
+      "x" : 0,
+      "y" : 0
+    },
+    "car-back-strike1-foe" : {
+      "ax" : 160,
+      "ay" : 79,
+      "h" : 228,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 328,
+      "x" : 330,
+      "y" : 0
+    },
+    "car-back-strike2" : {
+      "ax" : 164,
+      "ay" : 81,
+      "h" : 231,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 332,
+      "x" : 0,
+      "y" : 1558
+    },
+    "car-back-strike2-foe" : {
+      "ax" : 164,
+      "ay" : 81,
+      "h" : 231,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 332,
+      "x" : 334,
+      "y" : 1558
+    },
+    "car-back-strike3" : {
+      "ax" : 164,
+      "ay" : 79,
+      "h" : 235,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 332,
+      "x" : 660,
+      "y" : 1319
+    },
+    "car-back-strike3-foe" : {
+      "ax" : 164,
+      "ay" : 79,
+      "h" : 235,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 332,
+      "x" : 994,
+      "y" : 1319
+    },
+    "car-back-strike4" : {
+      "ax" : 160,
+      "ay" : 78,
+      "h" : 237,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 0,
+      "y" : 1319
+    },
+    "car-back-strike4-foe" : {
+      "ax" : 160,
+      "ay" : 78,
+      "h" : 237,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 330,
+      "y" : 1319
+    },
+    "car-back-walk0" : {
+      "ax" : 161,
+      "ay" : 79,
+      "h" : 231,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 329,
+      "x" : 668,
+      "y" : 1558
+    },
+    "car-back-walk0-foe" : {
+      "ax" : 161,
+      "ay" : 79,
+      "h" : 231,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 329,
+      "x" : 999,
+      "y" : 1558
+    },
+    "car-back-walk1" : {
+      "ax" : 160,
+      "ay" : 79,
+      "h" : 233,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 1328,
+      "y" : 1319
+    },
+    "car-back-walk1-foe" : {
+      "ax" : 160,
+      "ay" : 79,
+      "h" : 233,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 1658,
+      "y" : 1319
+    },
+    "car-back-walk2" : {
+      "ax" : 161,
+      "ay" : 78,
+      "h" : 229,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 326,
+      "x" : 1310,
+      "y" : 1791
+    },
+    "car-back-walk2-foe" : {
+      "ax" : 161,
+      "ay" : 78,
+      "h" : 229,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 326,
+      "x" : 1638,
+      "y" : 1791
+    },
+    "car-back-walk3" : {
+      "ax" : 162,
+      "ay" : 78,
+      "h" : 227,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 330,
+      "x" : 660,
+      "y" : 230
+    },
+    "car-back-walk3-foe" : {
+      "ax" : 162,
+      "ay" : 78,
+      "h" : 227,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 330,
+      "x" : 992,
+      "y" : 230
+    },
+    "car-back-walk4" : {
+      "ax" : 160,
+      "ay" : 80,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 323,
+      "x" : 0,
+      "y" : 1791
+    },
+    "car-back-walk4-foe" : {
+      "ax" : 160,
+      "ay" : 80,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 323,
+      "x" : 325,
+      "y" : 1791
+    },
+    "car-back-walk5" : {
+      "ax" : 161,
+      "ay" : 80,
+      "h" : 231,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 1330,
+      "y" : 1558
+    },
+    "car-back-walk5-foe" : {
+      "ax" : 161,
+      "ay" : 80,
+      "h" : 231,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 1660,
+      "y" : 1558
+    },
+    "car-back-walk6" : {
+      "ax" : 161,
+      "ay" : 80,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 650,
+      "y" : 1791
+    },
+    "car-back-walk6-foe" : {
+      "ax" : 161,
+      "ay" : 80,
+      "h" : 230,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 328,
+      "x" : 980,
+      "y" : 1791
+    },
+    "car-back-walk7" : {
+      "ax" : 161,
+      "ay" : 79,
+      "h" : 228,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 329,
+      "x" : 660,
+      "y" : 0
+    },
+    "car-back-walk7-foe" : {
+      "ax" : 161,
+      "ay" : 79,
+      "h" : 228,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 329,
+      "x" : 991,
+      "y" : 0
+    },
+    "car-front-fallen" : {
+      "ax" : 167,
+      "ay" : 103,
+      "h" : 257,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 319,
+      "x" : 644,
+      "y" : 1059
+    },
+    "car-front-fallen-foe" : {
+      "ax" : 167,
+      "ay" : 103,
+      "h" : 257,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 319,
+      "x" : 965,
+      "y" : 1059
+    },
+    "car-front-stand" : {
+      "ax" : 156,
+      "ay" : 81,
+      "h" : 259,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 648,
+      "y" : 797
+    },
+    "car-front-stand-foe" : {
+      "ax" : 156,
+      "ay" : 81,
+      "h" : 259,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 972,
+      "y" : 797
+    },
+    "car-front-strike0" : {
+      "ax" : 159,
+      "ay" : 82,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 325,
+      "x" : 648,
+      "y" : 534
+    },
+    "car-front-strike0-foe" : {
+      "ax" : 159,
+      "ay" : 82,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 325,
+      "x" : 975,
+      "y" : 534
+    },
+    "car-front-strike1" : {
+      "ax" : 156,
+      "ay" : 83,
+      "h" : 261,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 0,
+      "y" : 534
+    },
+    "car-front-strike1-foe" : {
+      "ax" : 156,
+      "ay" : 83,
+      "h" : 261,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 324,
+      "y" : 534
+    },
+    "car-front-strike2" : {
+      "ax" : 160,
+      "ay" : 82,
+      "h" : 259,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 324,
+      "x" : 1296,
+      "y" : 797
+    },
+    "car-front-strike2-foe" : {
+      "ax" : 160,
+      "ay" : 82,
+      "h" : 259,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 324,
+      "x" : 1622,
+      "y" : 797
+    },
+    "car-front-strike3" : {
+      "ax" : 159,
+      "ay" : 81,
+      "h" : 271,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 321,
+      "x" : 1346,
+      "y" : 1480
+    },
+    "car-front-strike3-foe" : {
+      "ax" : 159,
+      "ay" : 81,
+      "h" : 271,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 321,
+      "x" : 1669,
+      "y" : 1480
+    },
+    "car-front-strike4" : {
+      "ax" : 156,
+      "ay" : 82,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 1302,
+      "y" : 534
+    },
+    "car-front-strike4-foe" : {
+      "ax" : 156,
+      "ay" : 82,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 1626,
+      "y" : 534
+    },
+    "car-front-walk0" : {
+      "ax" : 156,
+      "ay" : 82,
+      "h" : 264,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 319,
+      "x" : 1282,
+      "y" : 0
+    },
+    "car-front-walk0-foe" : {
+      "ax" : 156,
+      "ay" : 82,
+      "h" : 264,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 319,
+      "x" : 1603,
+      "y" : 0
+    },
+    "car-front-walk1" : {
+      "ax" : 157,
+      "ay" : 82,
+      "h" : 266,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 319,
+      "x" : 0,
+      "y" : 0
+    },
+    "car-front-walk1-foe" : {
+      "ax" : 157,
+      "ay" : 82,
+      "h" : 266,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 319,
+      "x" : 321,
+      "y" : 0
+    },
+    "car-front-walk2" : {
+      "ax" : 157,
+      "ay" : 83,
+      "h" : 263,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 323,
+      "x" : 636,
+      "y" : 268
+    },
+    "car-front-walk2-foe" : {
+      "ax" : 157,
+      "ay" : 83,
+      "h" : 263,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 323,
+      "x" : 961,
+      "y" : 268
+    },
+    "car-front-walk3" : {
+      "ax" : 156,
+      "ay" : 83,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 0,
+      "y" : 797
+    },
+    "car-front-walk3-foe" : {
+      "ax" : 156,
+      "ay" : 83,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 322,
+      "x" : 324,
+      "y" : 797
+    },
+    "car-front-walk4" : {
+      "ax" : 156,
+      "ay" : 81,
+      "h" : 258,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 320,
+      "x" : 0,
+      "y" : 1059
+    },
+    "car-front-walk4-foe" : {
+      "ax" : 156,
+      "ay" : 81,
+      "h" : 258,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 320,
+      "x" : 322,
+      "y" : 1059
+    },
+    "car-front-walk5" : {
+      "ax" : 157,
+      "ay" : 85,
+      "h" : 264,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 316,
+      "x" : 0,
+      "y" : 268
+    },
+    "car-front-walk5-foe" : {
+      "ax" : 157,
+      "ay" : 85,
+      "h" : 264,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 316,
+      "x" : 318,
+      "y" : 268
+    },
+    "car-front-walk6" : {
+      "ax" : 158,
+      "ay" : 85,
+      "h" : 263,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 324,
+      "x" : 1286,
+      "y" : 268
+    },
+    "car-front-walk6-foe" : {
+      "ax" : 158,
+      "ay" : 85,
+      "h" : 263,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 324,
+      "x" : 1612,
+      "y" : 268
+    },
+    "car-front-walk7" : {
+      "ax" : 156,
+      "ay" : 86,
+      "h" : 265,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 318,
+      "x" : 642,
+      "y" : 0
+    },
+    "car-front-walk7-foe" : {
+      "ax" : 156,
+      "ay" : 86,
+      "h" : 265,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 318,
+      "x" : 962,
+      "y" : 0
+    },
+    "motorpool0" : {
+      "ax" : 306,
+      "ay" : 297,
+      "h" : 467,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 671,
+      "x" : 0,
+      "y" : 1480
+    },
+    "motorpool0.foe" : {
+      "ax" : 306,
+      "ay" : 297,
+      "h" : 467,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 671,
+      "x" : 673,
+      "y" : 1480
+    },
+    "motorpool1" : {
+      "ax" : 311,
+      "ay" : 298,
+      "h" : 484,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 714,
+      "x" : 0,
+      "y" : 994
+    },
+    "motorpool1.foe" : {
+      "ax" : 311,
+      "ay" : 298,
+      "h" : 484,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 714,
+      "x" : 716,
+      "y" : 994
+    },
+    "motorpool2" : {
+      "ax" : 314,
+      "ay" : 298,
+      "h" : 496,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 718,
+      "x" : 0,
+      "y" : 0
+    },
+    "motorpool2.foe" : {
+      "ax" : 314,
+      "ay" : 298,
+      "h" : 496,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 718,
+      "x" : 720,
+      "y" : 0
+    },
+    "motorpool3" : {
+      "ax" : 314,
+      "ay" : 298,
+      "h" : 494,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 726,
+      "x" : 0,
+      "y" : 498
+    },
+    "motorpool3.foe" : {
+      "ax" : 314,
+      "ay" : 298,
+      "h" : 494,
+      "sheet" : 0,
+      "size" : 3,
+      "w" : 726,
+      "x" : 728,
+      "y" : 498
+    }
+  },
+  "turfs" : {
+    "motorpool0" : {
+      "ax" : 277,
+      "ay" : 281,
+      "h" : 185,
+      "sheet" : 4,
+      "size" : 3,
+      "w" : 557,
+      "x" : 0,
+      "y" : 0
+    },
+    "motorpool1" : {
+      "ax" : 269,
+      "ay" : 281,
+      "h" : 180,
+      "sheet" : 4,
+      "size" : 3,
+      "w" : 547,
+      "x" : 559,
+      "y" : 0
+    },
+    "motorpool2" : {
+      "ax" : 269,
+      "ay" : 281,
+      "h" : 180,
+      "sheet" : 4,
+      "size" : 3,
+      "w" : 547,
+      "x" : 1108,
+      "y" : 0
+    },
+    "motorpool3" : {
+      "ax" : 269,
+      "ay" : 281,
+      "h" : 180,
+      "sheet" : 4,
+      "size" : 3,
+      "w" : 547,
+      "x" : 0,
+      "y" : 187
+    }
+  }
+}

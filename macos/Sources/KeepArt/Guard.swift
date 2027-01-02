@@ -22,7 +22,7 @@ enum Guard {
     private static func oil(_ m: Model, _ p: V, _ k: Mat, _ band: Mat) {
         m.lathe(p, [SIMD2(0, 0), SIMD2(0.15, 0), SIMD2(0.15, 0.4), SIMD2(0, 0.4)], k, r: 0.02)
         for z in [0.02, 0.14, 0.27, 0.39] as [Float] { m.ring(p + V(0, 0, z), 0.149, 0.016, Kit.tone(k, 0.8)) }
-        m.lathe(p + V(0, 0, 0.165), [SIMD2(0, 0), SIMD2(0.156, 0), SIMD2(0.156, 0.08), SIMD2(0, 0.08)], band, r: 0.008)
+        m.lathe(p + V(0, 0, 0.165), [SIMD2(0, 0), SIMD2(0.17, 0), SIMD2(0.17, 0.08), SIMD2(0, 0.08)], band, r: 0.008)
         m.ball(p + V(0.06, 0.04, 0.405), V(0.035, 0.035, 0.018), Modern.brass)
     }
     /// An engine with its cylinders, pipes and fan; `p` is its eye, by which it hangs.
@@ -227,26 +227,26 @@ enum Car {
                 // The open seat: a windscreen in front, the badger behind it
                 m.box(V(0.1, 0, 0.56), V(0.17, 0.2, 0.014), soot, r: 0.01)
                 m.put(V(0.285, 0, 0.6), y: -22) { for s in sides { m.rod(V(0, s * 0.215, -0.05), V(0, s * 0.215, 0.09), 0.018, nil, brass) }; m.rod(V(0, -0.215, 0.09), V(0, 0.215, 0.09), 0.018, nil, brass); m.box(V(0, 0, 0.01), V(0.01, 0.2, 0.07), Mat(color: rgb(0xA9DDEE), stuff: .gloss, shine: 0.9), r: 0.006) }
-                m.put(V(0.1, 0, 0.8), z: isLost ? 20 : 5, y: isLost ? 26 : p.nod, scale: 0.98) { badger(m, cloth, isLost: isLost) }
+                m.put(V(0.13, 0, 0.8), z: isLost ? 20 : 5, y: isLost ? 26 : p.nod, scale: 0.98) { badger(m, cloth, isLost: isLost) }
                 // Behind hangs a wheel, and a box with a rolled blanket
                 m.put(V(-0.77, 0, 0.43), y: -84) { m.put(.zero, scale: 0.86) { Guard.tyre(m, r, 0.07, paint); m.ring(V(0, 0, 0.06), r * 0.6, 0.018, cream); m.ball(V(0, 0, 0.065), 0.045, brass) } }
                 for s in sides { m.rod(V(-0.6, s * 0.23, 0.22), V(-0.82, s * 0.23, 0.2), 0.032, nil, iron) }
 
-                // The ring with its two guns, higher than the driver's head, so that they shoot over it
+                // The ring with its two guns, short and higher than the driver's head, so that none hides it
                 m.put(V(-0.34, 0, 0.56), y: isLost ? 16 : 0) {
                     m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.255, 0), SIMD2(0.255, 0.05), SIMD2(0, 0.05)], iron, r: 0.012); m.ring(V(0, 0, 0.055), 0.245, 0.022, brass)
-                    m.lathe(V(0, 0, 0.05), [SIMD2(0, 0), SIMD2(0.22, 0), SIMD2(0.235, 0.12), SIMD2(0.2, 0.38), SIMD2(0.12, 0.45), SIMD2(0, 0.46)], paint, r: 0.03)
+                    m.lathe(V(0, 0, 0.05), [SIMD2(0, 0), SIMD2(0.22, 0), SIMD2(0.235, 0.12), SIMD2(0.21, 0.4), SIMD2(0.13, 0.48), SIMD2(0, 0.49)], paint, r: 0.03)
                     for k in 0..<8 { let a = (Float(k) + 0.5) * .pi / 4; m.ball(V(cos(a) * 0.235, sin(a) * 0.235, 0.15), 0.019, brass) }
-                    m.lathe(V(0, 0, 0.5), [SIMD2(0, 0), SIMD2(0.1, 0), SIMD2(0.1, 0.03), SIMD2(0, 0.04)], iron, r: 0.01); m.ball(V(0, 0, 0.55), 0.024, brass)
-                    m.box(V(0.19, 0, 0.35), V(0.045, 0.19, 0.095), cream, r: 0.03)
+                    m.lathe(V(-0.04, 0, 0.53), [SIMD2(0, 0), SIMD2(0.1, 0), SIMD2(0.1, 0.03), SIMD2(0, 0.04)], iron, r: 0.01); m.ball(V(-0.04, 0, 0.58), 0.024, brass)
+                    m.box(V(0.12, 0, 0.49), V(0.045, 0.19, 0.09), cream, r: 0.03)
                     for s in sides {
-                        let isHot = p.aim.x == s, b: Float = isHot ? 0.07 : 0, a = V(0.2 - b, s * 0.115, 0.36), e = V(0.72 - b, s * 0.115, 0.375)
+                        let isHot = p.aim.x == s, b: Float = isHot ? 0.07 : 0, a = V(0.1 - b, s * 0.115, 0.5), e = V(0.54 - b, s * 0.115, 0.52)
                         Modern.pipe(m, a, e, 0.046, steel, hoops: 2, mouth: 1.35)
                         // Its box of rounds
-                        m.box(V(0.06, s * 0.255, 0.33), V(0.085, 0.045, 0.075), Kit.tone(iron, 1.1), r: 0.018); for k in 0..<4 { m.rod(V(0.0 + Float(k) * 0.04, s * 0.255, 0.41), V(0.0 + Float(k) * 0.04, s * 0.2, 0.42), 0.014, nil, brass) }
+                        m.box(V(0.02, s * 0.25, 0.43), V(0.085, 0.045, 0.075), Kit.tone(iron, 1.1), r: 0.018); for k in 0..<4 { m.rod(V(-0.04 + Float(k) * 0.04, s * 0.25, 0.51), V(-0.04 + Float(k) * 0.04, s * 0.18, 0.53), 0.014, nil, brass) }
                         if isHot {
                             Machines.flash(m, e, p.hit, 0.8)
-                            for k in 0..<2 { let u = Float(k) * 0.13; m.put(V(0.02 - u, s * (0.33 + u * 0.7), 0.5 + u * 0.5), z: 40, y: Float(k) * 70) { m.rod(V(-0.03, 0, 0), V(0.03, 0, 0), 0.017, nil, brass) } }
+                            for k in 0..<2 { let u = Float(k) * 0.13; m.put(V(0.02 - u, s * (0.33 + u * 0.7), 0.6 + u * 0.5), z: 40, y: Float(k) * 70) { m.rod(V(-0.03, 0, 0), V(0.03, 0, 0), 0.017, nil, brass) } }
                         } else if p.hit > 0, p.hit < 0.5 { m.melt(0.03) { m.ball(e + V(0.05, 0, 0.03), 0.04, cream); m.ball(e + V(0.07, 0.01, 0.09), 0.048, cream) } }
                     }
                 }
@@ -258,10 +258,10 @@ enum Car {
         }
         guard isLost else { return all() }
         m.put(V(-0.04, 0, -0.05), y: 9, x: -15) { all() }
-        m.put(V(0.62, 0.66, 0.1), z: 20, x: 8) { m.put(.zero) { wheel(m, 1, paint) } }
+        m.put(V(0.6, 0.68, 0.1), z: 20, x: 84) { wheel(m, 1, paint) }
         // Smoke from the bonnet, and what has burnt
         let smoke = Mat(color: rgb(0x8C8890), stuff: .plain, shine: 0)
-        m.melt(0.05) { for (q, w) in [(V(0.5, 0.02, 0.5), Float(0.09)), (V(0.44, 0, 0.64), 0.12), (V(0.36, -0.03, 0.82), 0.13), (V(0.45, -0.04, 0.95), 0.09), (V(0.33, -0.02, 1.05), 0.065)] { m.ball(q, w, smoke, rough: 0.01) } }
+        m.melt(0.05) { for (q, w) in [(V(0.58, 0.02, 0.5), Float(0.1)), (V(0.6, 0, 0.66), 0.13), (V(0.55, -0.03, 0.85), 0.15), (V(0.66, -0.04, 1.0), 0.11), (V(0.56, -0.02, 1.13), 0.075)] { m.ball(q, w, smoke, rough: 0.01) } }
         m.ball(V(0.56, 0.1, 0.45), V(0.07, 0.07, 0.05), Modern.ember); m.ball(V(0.6, -0.08, 0.42), V(0.05, 0.05, 0.035), Modern.ember)
         m.ball(V(0.3, 0.52, 0.008), V(0.2, 0.13, 0.01), soot)
     }
