@@ -30,7 +30,7 @@ const TYPES = {
   ".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav",
 };
 
-let window = null, closing = null;
+let window = null, closing = null, hasSaved = false;
 const own = url => url === ORIGIN || url.startsWith(`${ORIGIN}/`);
 
 function lockDown(s) {
@@ -136,7 +136,8 @@ function openWindow(folder) {
     e.preventDefault();
     if (closing) return;
     if (!testFolder) rememberSize();
-    const wait = new Promise(done => { closing = done; setTimeout(done, 2000); });
+    // A slow computer needs seconds to save. Only a page that hangs is not waited for
+    const wait = new Promise(done => { closing = () => { hasSaved = true; done(); }; setTimeout(done, 8000); });
     say("novrinEvent", "closing");
     void wait.then(() => folder.settled()).then(() => w.destroy());
   });
@@ -205,11 +206,11 @@ async function selfTest(loaded) {
       await picture(`selftest.${name}.png`);
     }
     await page.executeJavaScript('window.demo("own")');
-    // The page answers that it has saved: sooner than the 2 seconds after which the window closes anyway.
+    // The page itself answers that it has saved; the window does not just close because time is up.
     const began = Date.now(), closed = new Promise(done => window.once("closed", done));
     window.close();
     await closed;
-    ok = note(Date.now() - began < 1500, `closes when the page has saved (${Date.now() - began} ms)`) && ok;
+    ok = note(hasSaved, `closes when the page has saved (${Date.now() - began} ms)`) && ok;
   } catch (e) { ok = note(false, String(e)); }
   end();
 }

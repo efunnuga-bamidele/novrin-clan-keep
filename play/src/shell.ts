@@ -11,7 +11,7 @@ export interface ShellEvents {
   /** The app can no longer be seen. On Android this is the last sure moment to save. */
   paused?: () => void;
   resumed?: () => void;
-  /** The window is closing (Windows only). The shell waits at most 2 seconds for the promise. */
+  /** The window is closing (Windows only). The shell waits at most 8 seconds for the promise. */
   closing?: () => void | Promise<void>;
   /** The app is in front, or no longer. */
   front?: (inFront: boolean) => void;

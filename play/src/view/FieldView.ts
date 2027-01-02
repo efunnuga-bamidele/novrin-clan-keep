@@ -2,9 +2,11 @@
 import 'pixi.js/unsafe-eval'
 import { Application, RenderTexture, Sprite } from 'pixi.js'
 import { share, type Art } from './Art.ts'
+import { Awake } from './Awake.ts'
 import { Camera, type Room } from './Camera.ts'
 import { Field, type FieldLook } from './Field.ts'
 import { Hands, wheel } from './Hands.ts'
+import { isSoft } from './Soft.ts'
 import type { Point } from './View.ts'
 import type { Grounds } from './ground/Grounds.ts'
 import type { Land } from './types.ts'
@@ -39,7 +41,7 @@ export class FieldView {
 
     readonly #app: Application; readonly #host: HTMLElement; readonly #list = document.createElement('div'); readonly #buttons = new Map<string, HTMLButtonElement>()
     readonly #hands: Hands; readonly #end = new AbortController(); readonly #sizes: ResizeObserver
-    #isBusy = false; #awakeUntil = 0; #asked = 0; #last = 0
+    #isBusy = false; readonly #awake = new Awake(); #asked = 0; #last = 0
     #awaited: FieldLook | null = null; #isLate = false; #waiting = 0
     /** Graphics memory for everything together, and what the screen itself takes of it for a pixel. */
     readonly #bound: number; readonly #screen: number; readonly #finest: number; #focused = 0
@@ -47,15 +49,17 @@ export class FieldView {
 
     /** `host` needs a size; the canvas fills it. */
     static async create(host: HTMLElement, art: Art, grounds: Grounds): Promise<FieldView> {
-        const app = new Application(), isTouch = matchMedia('(pointer: coarse)').matches
-        await app.init({ width: host.clientWidth || 1, height: host.clientHeight || 1, resolution: Math.min(devicePixelRatio, isTouch ? 2 : 4), autoDensity: true, antialias: !isTouch, autoStart: false, sharedTicker: false, preference: 'webgl' })
-        return new FieldView(host, app, new Field(art, grounds), isTouch)
+        const app = new Application(), isTouch = matchMedia('(pointer: coarse)').matches, isSlow = isSoft()
+        // The processor takes six times as long for four pixels to a point with smoothed edges
+        const finest = isSlow ? 1 : isTouch ? 2 : 4
+        await app.init({ width: host.clientWidth || 1, height: host.clientHeight || 1, resolution: Math.min(devicePixelRatio, finest), autoDensity: true, antialias: !isTouch && !isSlow, autoStart: false, sharedTicker: false, preference: 'webgl' })
+        return new FieldView(host, app, new Field(art, grounds), isTouch, finest)
     }
-    private constructor(host: HTMLElement, app: Application, field: Field, isTouch: boolean) {
+    private constructor(host: HTMLElement, app: Application, field: Field, isTouch: boolean, finest: number) {
         this.#host = host; this.#app = app; this.field = field
         app.stage.addChild(field.world)
         // The picture on the screen, the one being drawn, and its depth; four of each where edges are smoothed
-        this.#bound = isTouch ? 300e6 : 600e6; this.#screen = isTouch ? 12 : 40; this.#finest = isTouch ? 2 : 4
+        this.#bound = isTouch ? 300e6 : 600e6; this.#screen = isTouch ? 12 : 40; this.#finest = finest
         field.art.upload = s => { app.renderer.texture.initSource(s) }; field.art.onWaiting = () => this.wake()
         app.stage.eventMode = 'none'
         const c = app.canvas, signal = this.#end.signal
@@ -97,13 +101,13 @@ export class FieldView {
     set isAlive(v: boolean) { this.field.isAlive = v; this.wake() }
     /** Draws for a moment. After that nothing is drawn until the next change. */
     wake(seconds = 0.25): void {
-        this.#awakeUntil = Math.max(this.#awakeUntil, now() + seconds)
+        this.#awake.wake(now(), seconds)
         if (this.#asked === 0 && !document.hidden) { this.#last = 0; this.#asked = requestAnimationFrame(t => this.#frame(t / 1000)) }
     }
     #before = 0
     get isResting(): boolean { return this.#asked === 0 }
     #frame(t: number): void {
-        const isQuick = this.#isBusy || now() < this.#awakeUntil || this.#cover !== null
+        const isQuick = this.#awake.takes(now()) || this.#isBusy || this.#cover !== null
         if (!isQuick && !this.isAlive) { this.#asked = 0; this.#focus(); return }
         this.#asked = requestAnimationFrame(t => this.#frame(t / 1000))
         if (!isQuick && this.#last > 0 && t - this.#last < 1 / 33) return
