@@ -28,7 +28,10 @@ struct VillagePage: View {
             .overlay(alignment: .bottomLeading) { if model.panel == nil { ZoomButtons(field: model.field).padding(12) } }
             .overlay(alignment: .topLeading) {
                 if model.panel == nil && !isAsked {
-                    NamePlaque(land: "HOME", name: "Birch Vale", line: model.hover ?? "Clan village · Keep level \(r.level)", level: r.level).padding(12).allowsHitTesting(false)
+                    VStack(alignment: .leading, spacing: 6) {
+                        NamePlaque(land: "HOME", name: "Birch Vale", line: model.hover ?? "Clan village · Keep level \(r.level)", level: r.level)
+                        SkySign(sky: r.sky ?? Sky()).padding(.leading, 20)
+                    }.padding(12).allowsHitTesting(false)
                 }
             }
             .overlay(alignment: .top) { if model.panel == nil, !isAsked, model.plan == nil, LifeStrip.isNeeded(r) { LifeStrip(model: model).padding(12) } }

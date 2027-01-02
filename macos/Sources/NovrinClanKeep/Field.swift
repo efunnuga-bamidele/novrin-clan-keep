@@ -123,13 +123,15 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     private let easel = DispatchQueue(label: "pictures", qos: .userInitiated)
     /// For tests: pictures drawn on the main thread, those drawn beside it, and how often the paths were drawn in each way.
     private(set) var drawn = (here: 0, beside: 0), pathsDrawn = (here: 0, beside: 0)
-    var isFinished: Bool { pending.isEmpty && !isPaving }
+    var isFinished: Bool { pending.isEmpty && !isPaving && !isLightComing }
     /// Pixels to a point of the drawings.
     private(set) var sharpness = 2.0
     private(set) var look = FieldLook()
     private let lens = SKCameraNode()
     private let ground = SKNode(), plants = SKNode(), houses = SKNode(), marks = SKNode(), action = SKNode()
     private(set) var paths = SKNode()
+    /// Lies over all that stands on the field, below bars, numbers and marks.
+    private let veil = SKSpriteNode(color: .white, size: CGSize(width: 9000, height: 9000))
     private var trails: [VillagePaths.Link] = [], isPaving = false, pathTurn = 0
     /// The middles of the buildings the paths lead to.
     private var paved: [CGPoint] = [], streets: [CGPoint] = []
@@ -159,15 +161,17 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         anchorPoint = CGPoint(x: 0.5, y: 0.5)
         camera = lens
         addChild(lens)
+        veil.blendMode = .multiply; veil.zPosition = 4900; veil.isHidden = true; lens.addChild(veil)
         for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
         addChild(blasts.layer)
         addChild(crowd.layer); crowd.hide(true)
-        grounds.onDrawn = { [weak self] in if let self { if !self.isGrounded { self.lay(); self.onGround?() }; self.onTurnable?() } }
+        grounds.onDrawn = { [weak self] in if let self { if self.isLightComing { self.changeLight() } else if !self.isGrounded { self.lay(); self.onGround?() }; self.onTurnable?() } }
     }
     required init?(coder: NSCoder) { fatalError() }
     override func update(_ now: TimeInterval) {
         let t = last.map { min(0.25, max(0, now - $0)) } ?? 0
         last = now
+        tint(t)
         if isAlive, fight == nil { let old = Int(crowd.clock); crowd.move(t); if Int(crowd.clock) != old { ripen() } }
         onFrame?(t)
     }
@@ -179,6 +183,41 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         old?.removeFromParent(); old = n
         lens.addChild(n)
         n.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()]))
+    }
+
+    // MARK: The sky
+
+    /// Light, season and weather. Whoever draws snow, leaves or rain begins in `showSky`.
+    var sky = FieldSky() { didSet { if sky != oldValue { showSky(old: oldValue) } } }
+    private func showSky(old: FieldSky) { if !isPatient { tint() } }
+    /// Whether the pictures that are seen are those of the day.
+    private(set) var isSeenLight = true
+    /// The colour that lies over the field now.
+    private(set) var tone = RGB(1, 1, 1)
+    /// Goes towards the colour that is wanted, in `t` seconds of its way; without `t` at once.
+    private func tint(_ t: Double? = nil) {
+        let goal = sky.light.tint(on: isSeenLight), way = goal - tone
+        guard way != .zero else { return }
+        tone = t == nil || abs(way).max() < 0.002 ? goal : tone + way * min(1, t! * 3)
+        veil.color = NSColor(srgbRed: tone.x, green: tone.y, blue: tone.z, alpha: 1)
+        veil.isHidden = tone == RGB(1, 1, 1)
+    }
+    /// The pictures for the other light are being drawn. They are all seen at once when the last is there, and with them the ground and the paths.
+    private var isLightComing = false
+    private var held: [String: Shape] = [:], heldPaths: SKTexture??
+    /// Just before they are seen.
+    var onLight: (() -> Void)?
+    private func changeLight() {
+        guard isLightComing, pending.isEmpty, !isPaving, grounds.kept.contains(key(look.land, sharpness)) else { return }
+        onLight?()
+        isLightComing = false; isSeenLight = look.isLight
+        put(held); held = [:]
+        textures = textures.filter { $0.value.dress == worn }
+        if let p = heldPaths { lay(paths: p) }
+        backgroundColor = plain(GroundArt.look(look.land).around)
+        lay(); tint()
+        if fight != nil { onDressed?() }
+        onGround?()
     }
 
     // MARK: Camera
@@ -213,7 +252,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         return false
     }
     private func ask(_ key: String, _ make: @escaping @Sendable () -> Picture) {
-        guard pending.insert(key).inserted else { return }
+        guard held[key] == nil, pending.insert(key).inserted else { return }
         asked.append((key, make))
         if asked.count == 1 { DispatchQueue.main.async { [weak self] in self?.send() } }
     }
@@ -243,6 +282,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         guard dress == worn else { return }
         drawn.beside += made.count
         pending.subtract(made.keys)
+        if isLightComing { held.merge(made) { $1 }; changeLight(); return }
         put(made)
         if pending.isEmpty { textures = textures.filter { $0.value.dress == worn } }
         // Who had no picture yet gets it now, also while the battle rests
@@ -291,6 +331,10 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         let isWhole = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
         // Those of another land or clan are not shown any longer
         if new.land != look.land || new.isFoe != look.isFoe || paths.parent == nil { put(nil) }
+        if isWhole {
+            held = [:]
+            isLightComing = isPatient && !ground.children.isEmpty && new.land == look.land && new.base.grown == look.base.grown && new.isFoe == look.isFoe && new.turn == look.turn && new.isLight != isSeenLight
+        }
         look = new
         sharpness = s
         paved = route; streets = served; trails = links
@@ -318,14 +362,17 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             if !isWhole { plant(); dressFight(); if fight != nil { onDressed?() } }
             if !isPatient { let all = missing(new); put(Self.drawn(all)); drawn.here += all.count }
         }
+        if isWhole, !isLightComing, isSeenLight != new.isLight { isSeenLight = new.isLight; tint() }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
         build()
         if fight == nil { crowd.show(look.base, people: look.people, busy: look.busy, roads: look.roads, isNew: isWhole); ripen() }
         crowd.hide(!isAlive || fight != nil)
         mark()
+        changeLight()
     }
     private func put(_ picture: CGImage?) { lay(paths: picture.map { SKTexture(cgImage: $0) }) }
     private func lay(paths picture: SKTexture?) {
+        heldPaths = nil
         paths.removeFromParent()
         paths = VillagePaths.node(picture, grown: look.base.grown)
         addChild(paths)
@@ -347,6 +394,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         isPaving = false
         pathsDrawn.beside += 1
         guard turn == pathTurn else { pave(); return }
+        if isLightComing { heldPaths = .some(picture.map { SKTexture(cgImage: $0) }); changeLight(); return }
         put(picture); onGround?()
     }
     private func plain(_ k: RGB) -> NSColor { NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(k))! }
@@ -358,6 +406,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     /// Puts down the ground, or the plain colour of the land until it is drawn.
     private func lay() {
         let found = grounds.show(key(look.land, sharpness))
+        if isLightComing { laid = nil; return }
         laid = found?.key
         ground.removeAllChildren()
         if let t = found?.picture {
@@ -376,7 +425,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     /// For tests.
     var plantNodes: [SKSpriteNode] { plants.children.compactMap { $0 as? SKSpriteNode } }
     private func plant() {
-        backgroundColor = plain(GroundArt.look(look.land).around)
+        if !isLightComing { backgroundColor = plain(GroundArt.look(look.land).around) }
         lay()
         let land = look.land, night = isNight, s = sharpness, way = Planted(land: land, grown: look.base.grown, turn: look.turn)
         if let p = planted, p.way == way {
@@ -832,6 +881,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         preferredFramesPerSecond = 60
         presentScene(field)
         field.onGround = { [weak self] in self?.wake() }
+        field.onLight = { [weak self] in if let self, self.window != nil, !self.field.isCalm() { self.fade() } }
         field.onTurnable = { [weak self] in if let self, let l = self.awaited { self.show(l) } }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
         isPaused = true
@@ -863,6 +913,8 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         if preferredFramesPerSecond != rate { preferredFramesPerSecond = rate }
         if !isBusy, !isAlive, CACurrentMediaTime() > awakeUntil, !isPaused { DispatchQueue.main.async { [weak self] in guard let self, !self.isBusy, !self.isAlive, CACurrentMediaTime() > self.awakeUntil else { return }; self.isPaused = true } }
     }
+
+    func show(_ s: FieldSky) { if s != field.sky { field.sky = s; wake(1.5) } }
 
     // MARK: Size and sharpness
 

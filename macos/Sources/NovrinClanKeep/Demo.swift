@@ -130,6 +130,15 @@ import KeepCore
         return r
     }
     /// Keep level 8 with land bought `n` times, and more weapons than the Keep provides for.
+    /// The city with its clock some seconds into a time of day, seen last at `now`.
+    static func city(at t: DayTime, _ seconds: Double, now: Double) -> Realm {
+        var r = city()
+        // Going back in time changes nothing but the last sight
+        r.pass(to: now + 1); r.pass(to: now + 2)
+        let want = Double(DayTime.allCases.firstIndex(of: t)!) * Sky.day / 4 + seconds, have = r.sky!.clock.truncatingRemainder(dividingBy: Sky.day)
+        r.pass(to: now - (want - have + Sky.day).truncatingRemainder(dividingBy: Sky.day)); r.pass(to: now)
+        return r
+    }
     static func grown(_ n: Int) -> Realm {
         var r = realm(8), t = 1e7
         func rest() { for _ in 0..<12 { t += 28_000; r.pass(to: t) } }
@@ -309,6 +318,7 @@ import KeepCore
         switch parts[0] {
         case "start", "damaged": break
         case "new": m.set(Realm())
+        case "morning", "noon", "evening", "night", "dusk": m.settings.light = .cycle; m.set(Demo.city(at: DayTime(rawValue: parts[0]) ?? .noon, parts[0] == "dusk" ? 329.9 : 180, now: m.now()))
         case "village2": m.set(Demo.realm(2))
         case "village4": m.set(Demo.realm(4, army: 0)); m.pick(.building(1))
         case "village8": m.set(Demo.realm(8, army: 1)); m.pick(.building(m.realm.base.buildings.first { $0.kind == .thrower }!.id))
@@ -507,6 +517,27 @@ import KeepCore
         }
         t.invalidate()
     }
+    /// `light`: what a frame needs at noon and while the evening comes, in a city of over a hundred buildings.
+    private static func light(_ m: AppModel, seconds: Double) async {
+        m.field.field.isPatient = true
+        m.settings.light = .cycle
+        let start = m.now(), began = CACurrentMediaTime()
+        var from = began, quick = 0.0
+        m.now = { start + (CACurrentMediaTime() - from) * quick }
+        m.set(Demo.city(at: .noon, 300, now: start))
+        print("\(m.realm.base.buildings.count) buildings")
+        try? await Task.sleep(for: .seconds(5))
+        for isTurning in [false, true] {
+            from = CACurrentMediaTime(); quick = isTurning ? 60 / seconds : 0
+            var gaps: [Double] = [], last = from, work = 0.0
+            m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); work += CACurrentMediaTime() - a; gaps.append(a - last); last = a }
+            let before = used()
+            for _ in 0..<Int(seconds) { m.tick(); try? await Task.sleep(for: .seconds(1)) }
+            let n = Double(max(1, gaps.count)), cost = (used() - before) / n * 1000
+            gaps.sort()
+            print(String(format: "%@: %d frames, %.2f ms of processor a frame, own work %.3f ms, middle gap %.1f ms, 99th %.1f ms, longest %.1f ms, day pictures %@", isTurning ? "evening comes" : "noon", gaps.count, cost, work / n * 1000, gaps[gaps.count / 2] * 1000, gaps[gaps.count * 99 / 100] * 1000, gaps.last! * 1000, m.field.field.isSeenLight ? "yes" : "no"))
+        }
+    }
     static func runIfAsked(_ app: AppDelegate) -> Bool {
         let e = ProcessInfo.processInfo.environment
         guard Demo.root != nil, let seconds = e["NOVRIN_MEASURE"].flatMap(Double.init) else { return false }
@@ -518,6 +549,7 @@ import KeepCore
             if scene == "largest" || scene == "largest4" { await Stalls.largest(m, scene == "largest" ? Demo.grand() : Demo.grown(4), seconds: seconds); Demo.cleanUp(); exit(0) }
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
+            if scene == "light" { await light(m, seconds: seconds); Demo.cleanUp(); exit(0) }
             if scene == "turn" { await turn(m); Demo.cleanUp(); exit(0) }
             if scene == "battle" { m.scout(.village(24)) }
             try? await Task.sleep(for: .seconds(3))
