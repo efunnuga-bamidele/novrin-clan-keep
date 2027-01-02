@@ -14,6 +14,8 @@ public struct Beasts: Codable, Equatable, Sendable {
     public var season: Int, isNight: Bool
     /// Where they leave the woods: sixteenths of the way round the land.
     public var side: Int
+    /// A friendly fight of a tale: whoever falls rests, and nothing else comes of it. Nil: no.
+    var isBout: Bool?
     public init(_ packs: [Pack], rank: Int, season: Int = 0, isNight: Bool = true, side: Int = 0) { self.packs = packs; self.rank = rank; self.season = season; self.isNight = isNight; self.side = side }
     var isSound: Bool {
         !packs.isEmpty && packs.count <= Troop.beasts.count && packs.allSatisfy { $0.troop.isBeast && (1...Rules.mostBeasts).contains($0.count) } && packs.reduce(0) { $0 + $1.count } <= Rules.mostBeasts

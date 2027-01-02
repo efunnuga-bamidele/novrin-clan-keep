@@ -107,6 +107,22 @@ extension Tale {
             #expect(r.stone == before.stone && r.honey == before.honey && r.coins >= before.coins && r.heat == before.heat && r.raid == nil && r.isSound)
         }
     }
+    /// Won or lost, only who fell rests: the beasts of the woods, the coins and the animals know nothing of it.
+    @Test func aFriendlyFightChangesNothingElse() throws {
+        for isGuarded in [true, false] {
+            var r = waiting(.wolfWager, in: try rich())
+            for n in r.heroes!.indices { r.heroes![n].level = r.topHero }
+            if !isGuarded { r.heroes = nil; r.paint { $0.buildings.removeAll { $0.kind == .nest } } }
+            r.wild = .init(); r.wild!.beaten = [.boar]
+            try r.choose(0)
+            var should = r
+            should.raid = nil
+            let end = r.settleAttack(), report = try #require(end)
+            #expect(report.outcome.keep == !isGuarded && report.spoils?.coins ?? 0 == 0)
+            should.heroes = r.heroes; should.companions = r.companions
+            #expect(r == should)
+        }
+    }
     /// Plays until a traveller comes. Gives back after how many seconds.
     private func wait(_ r: inout Realm) -> Int { var n = 0; while n < 5000 { n += 1; if r.wander(1) { return n } }; return n }
     @Test func theDiceOfTheVillageSayWhoComesAndWhen() throws {

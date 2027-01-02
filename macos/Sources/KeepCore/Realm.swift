@@ -609,7 +609,7 @@ public struct Realm: Codable, Equatable, Sendable {
         var report = Report(id: r.id, target: .home, outcome: o)
         rest(end.guards)
         restCompanions(end.guards)
-        if let b = whole.setup.beasts { settle(b, end, &report, saved: saved); return report }
+        if let b = whole.setup.beasts { if b.isBout == true { report.spoils = Spoils() } else { settle(b, end, &report, saved: saved) }; return report }
         if o.keep {
             fell = min(Self.most, fell + 1)
             heat = max(25, heat - 12)
