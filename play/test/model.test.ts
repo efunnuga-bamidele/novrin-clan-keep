@@ -322,3 +322,9 @@ test("what the first of two fingers began leaves nothing, and a finger that stay
     field.onPress!(...middle(at)); await wait(200); assert.equal(walls(), n + 1, "the finger stays")
     field.onRelease!(...middle(at), true); assert.equal(walls(), n + 1)
 })
+test("back closes the welcome, and sends raiders away who wait at the border", async () => {
+    const { m } = await new Place().model()
+    assert.ok(m.showsWelcome); assert.ok(m.back()); assert.ok(!m.showsWelcome)
+    m.callRaiders(); assert.ok(m.back()); assert.ok(!m.areRaidersNear && !m.fight)
+    assert.equal(m.back(), false)
+})

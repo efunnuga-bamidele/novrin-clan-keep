@@ -128,6 +128,7 @@ export class AppModel extends Observed {
     private drawn: Spot | undefined
     private spot: Spot | undefined
     private isDragging = false
+    private isHauling = false
     private isLaying = false
     private isTaking = false
     private pointer: { x: number, y: number } | undefined
@@ -334,7 +335,7 @@ export class AppModel extends Observed {
     finishSaving(): Promise<void> { return this.saved.finish() }
     /** The app is left, closed, or ends. `isLast`: nothing may come after it, so the promise waits for the disk. What counts is given to the shell before the first wait. */
     async leave(isLast = true): Promise<void> {
-        this.isHolding = false; this.isLaying = false; this.isDragging = false
+        this.isHolding = false; this.isLaying = false; this.isDragging = false; this.isHauling = false
         const f = this.fight
         if (f?.isRunning) { f.isPaused = true; this.refresh() }
         this.noteRaid()
@@ -612,6 +613,8 @@ export class AppModel extends Observed {
     /** Android's back button: one thing after the other. False: nothing is open any more, and the app may go to the background. */
     back(): boolean {
         if (this.question || this.showsMore || this.hand || this.picked || this.panel) { this.letGo(); return true }
+        if (this.showsWelcome) { this.hidesWelcome = true; return true }
+        if (this.areRaidersNear) { this.sendRaidersAway(); return true }
         if (this.plan) { this.endPlan(false); return true }
         const f = this.shownBattle
         if (f && (f.isDone || !f.isBegun || f.kind.is === "replay")) { this.close(); return true }
@@ -971,7 +974,7 @@ export class AppModel extends Observed {
     private drop(): void {
         clearTimeout(this.begunSoon); this.begun = undefined
         if (this.isDragging && this.hand?.is === "moving") { this.hand = undefined; this.spot = undefined }
-        this.isHolding = false; this.isLaying = false; this.isDragging = false
+        this.isHolding = false; this.isLaying = false; this.isDragging = false; this.isHauling = false
         this.refresh()
     }
     private press(x: number, y: number): Press {
@@ -993,6 +996,8 @@ export class AppModel extends Observed {
         }
         if (hand?.is === "laying") return this.begin(() => { this.isLaying = true; this.drawn = undefined; this.draw(hand.ground, s) })
         if (k) return this.begin(() => { this.isLaying = true; this.isTaking = false; if (this.canStand(k, s)) this.put(s); else this.say(Refusal.text({ is: "place" }), "no") })
+        // A finger has no hover: what is in the hand follows it, and stands where it leaves
+        if (this.isTouch && hand) return this.begin(() => { this.isHauling = true; this.drag(x, y) })
         if (!hand && this.pickedBuilding?.covers(s)) { this.isDragging = true; return "hold" }
         return "pan"
     }
@@ -1013,7 +1018,7 @@ export class AppModel extends Observed {
             if (this.plan) { if (this.plan.inHand > 0 || this.isTaking) this.lay(s) } else if (this.hand?.is === "laying") { if (!sameSpot(s, this.drawn)) this.draw(this.hand.ground, s) } else if (k && this.canStand(k, s)) this.put(s)
             return
         }
-        if (!this.isDragging) return
+        if (!this.isDragging && !this.isHauling) return
         if (!this.hand && this.picked?.is === "building") this.hand = { is: "moving", id: this.picked.id }
         const k = this.handKind()
         if (k) { const c = AppModel.corner(k, x, y); if (!sameSpot(c, this.spot)) { this.spot = c; this.refresh() } }
@@ -1021,7 +1026,7 @@ export class AppModel extends Observed {
     private release(x: number, y: number, isClick: boolean): void {
         this.goOn()
         this.isHolding = false
-        try { this.released(x, y, isClick) } finally { this.isLaying = false; this.isDragging = false }
+        try { this.released(x, y, isClick) } finally { this.isLaying = false; this.isDragging = false; this.isHauling = false }
     }
     private released(x: number, y: number, isClick: boolean): void {
         if (this.shownBattle || this.isLaying) return
@@ -1031,7 +1036,7 @@ export class AppModel extends Observed {
             if (this.spot && this.hand) { this.put(this.spot); this.hand = undefined; this.spot = undefined; this.refresh() }
             return
         }
-        if (!isClick || this.question) return
+        if (!isClick && !this.isHauling || this.question) return
         const k = this.handKind()
         if (k) { const c = AppModel.corner(k, x, y); this.spot = c; this.put(c); this.refresh(); return }
         if (this.plan) return
