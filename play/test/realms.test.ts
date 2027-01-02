@@ -3,11 +3,12 @@ import { readFileSync, writeFileSync } from "node:fs"
 import { test } from "node:test"
 import { Spot } from "../src/core/Base.ts"
 import { Captain } from "../src/core/Captain.ts"
-import { Site } from "../src/core/Country.ts"
-import { Age, Law } from "../src/core/Living.ts"
+import { Campaign } from "../src/core/Campaign.ts"
+import { Site, type Cost } from "../src/core/Country.ts"
+import { Age, Duty, Law } from "../src/core/Living.ts"
 import { Festival, Realm, Refusal, Refused, type RealmJSON, type Report, type Target } from "../src/core/Realm.ts"
 import { Help, Kind, Rules, Troop, type Price } from "../src/core/Rules.ts"
-import { Lane } from "../src/core/Trade.ts"
+import { Lane, Vehicle } from "../src/core/Trade.ts"
 import { Goods, Ground } from "../src/core/Traits.ts"
 
 // Written by `KeepLab golden` on the Mac: villages lived through by the same actions. After each action everything must be the same.
@@ -94,13 +95,15 @@ function told(r: Realm): string {
     for (const k of Kind.allCases) o.push(`${k} ${r.extra(k)} ${price(r.price(k))} ${no(r.whyNotBuild(k))}`)
     for (const b of r.base.buildings) {
         const x = r.work(b), what = "goods" in x ? " " + x.goods : "way" in x ? " " + x.way : "", p = Realm.worth(b)
-        o.push(`${b.id} ${no(r.whyNotRaise(b.id))} ${no(r.whyNotSell(b.id))} ${x.is}${what}${"n" in x ? " " + x.n : ""} ${purse(p)} ${each(p.goods)} ${r.vehicles(b.id)} ${r.journey(b.id, 7)}`)
+        o.push(`${b.id} ${no(r.whyNotRaise(b.id))} ${no(r.whyNotSell(b.id))} ${x.is}${what}${"n" in x ? " " + x.n : ""} ${purse(p)} ${each(p.goods)} ${r.vehicles(b.id)} ${r.journey(b.id, 7)} ${r.journey(b.id, 1)}`)
     }
     for (const t of Troop.allCases) o.push(`${t} ${no(r.whyNotTrain(t))} ${no(r.whyNotRaiseTroop(t))}`)
     for (const h of Help.allCases) o.push(`${h} ${no(r.whyNotTrain(h))}`)
     for (const g of Goods.allCases) o.push(`${g} ${r.have(g)} ${r.flow(g)} ${r.pays(g, 7)} ${r.asks(g, 7)} ${r.mood(g)} ${no(r.whyNotSellGoods(g, 5))} ${no(r.whyNotBuyGoods(g, 5))}`)
     for (const s of Site.allCases) { const t = r.town(s); o.push(`${s} ${no(r.whyNotFound(s))} ${no(r.whyNotRaiseTown(s))} ${Lane.allCases.map(w => no(r.whyNotJoin(s, w))).join("|")} ${t ? r.isJoined(t) : false}`) }
     for (const x of r.routes) o.push(`${x.id} ${r.isFull(x)} ${r.gain(x.gives, 50, x.village, x.wants)}`)
+    for (const g of Goods.allCases) o.push(`${r.gain(g, 50, 3, undefined)} ${r.gain(g, 50, 12, "bread")}`)
+    o.push(Campaign.villages.map(v => r.isOpen(v.id)).join(" "))
     o.push(`${r.festivalProgress(0)} ${r.festivalProgress(1)} ${r.festivalProgress(2)} ${r.festival ? Festival.name(r.festival) : "-"} ${r.untilAttack === 0}`)
     return o.join("\n")
 }
@@ -127,6 +130,17 @@ function differs(mac: unknown, here: unknown, path = ""): string | undefined {
     return undefined
 }
 
+test("the world's tables", () => {
+    const levels = [1, 2, 3, 4, 5, 6, 7, 8], cost = (c: Cost) => `${purse(c.price)}/${each(c.price.goods)}/${c.coins}`
+    assert.deepEqual([
+        ...Age.allCases.map(a => `${a} ${Age.name(a)} ${Age.gift(a)} ${Age.next(a) ?? "-"}`),
+        ...Law.allCases.map(l => `${l} ${Law.name(l)} ${Law.about(l)}`),
+        ...Lane.allCases.map(w => `${w} ${Lane.name(w)} ${Lane.missing(w)}`),
+        ...Site.allCases.map(s => `${s} ${Site.name(s)} ${Site.about(s)} ${levels.map(l => cost(Site.price(s, l))).join(" ")} ${Lane.allCases.map(w => cost(Site.wayPrice(s, w))).join(" ")}`),
+        ...Kind.allCases.flatMap(k => levels.map(l => { const v = Vehicle.of(k, l); return `${k} ${l} ${Duty.homes(k, l)} ${Duty.places(k, l)} ${Duty.serves(k, l)} ${Duty.power(k, l)} ${Duty.draws(k, l)} ${v ? `${Vehicle.name(v)} ${Vehicle.cargo(v)} ${Vehicle.speed(v)}` : "-"}` })),
+    ], JSON.parse(readFileSync(new URL("golden/world.json", import.meta.url), "utf8")))
+})
+
 const reached = new Set<string>(), written: unknown[] = []
 for (const { name, start, steps } of book) test(`village ${name}`, t => {
     const p = new Player(realm(start)), want = { ...start }
@@ -145,7 +159,7 @@ for (const { name, start, steps } of book) test(`village ${name}`, t => {
         if (i % 10 === 0 || i === steps.length - 1) written.push(JSON.parse(JSON.stringify(p.realm)))
         // What came of it
         const w = s.act.split(" "), out = s.out.split(" ")
-        if (!s.out.endsWith(".") && !["none", "false"].includes(s.out)) { reached.add(w[0]); if (["build", "lay", "join"].includes(w[0])) reached.add(w[0] + " " + w[w[0] === "join" ? 2 : 1]) }
+        if (!s.out.endsWith(".") && !["none", "false"].includes(s.out)) { reached.add(w[0]); if (["build", "lay", "join", "law"].includes(w[0])) reached.add(w[0] + " " + w[w[0] === "join" ? 2 : 1]) }
         if (w[0] === "pass" && Number(w[1]) >= 86_400 && Number(out[0]) > 1) reached.add("jobs done while away")
         if (w[0] === "pass" && fed && !p.realm.isFed) reached.add("hunger")
         if (w[0] === "defend" && s.out !== "none") reached.add(s.out.includes("lost 0/0") ? "held" : "fell")
@@ -157,7 +171,7 @@ for (const { name, start, steps } of book) test(`village ${name}`, t => {
 })
 test("the actions reach everything", t => {
     assert.ok(book.length >= 12)
-    const all = ["build", "build wall", "build fence", "build mine", "raise", "rank", "walls", "move", "turn", "sell", "unwall", "clear", "lay road", "lay rail", "lay water", "bridge", "railBridge", "enlarge", "hire", "train", "dismiss", "again", "market", "send", "stop", "found", "grow", "join road", "join rail", "join water", "join air", "law", "finish", "play", "away", "attack", "watch", "defend", "held", "fell", "launch", "return", "new star", "festival", "claim", "hunger", "jobs done while away"]
+    const all = ["build", "build wall", "build fence", "build mine", "raise", "rank", "walls", "move", "turn", "sell", "unwall", "clear", "lay road", "lay rail", "lay water", "bridge", "railBridge", "enlarge", "hire", "train", "dismiss", "again", "market", "send", "stop", "found", "grow", "join road", "join rail", "join water", "join air", "law", "finish", "play", "away", "attack", "watch", "defend", "held", "fell", "launch", "return", "new star", "festival", "claim", "hunger", "jobs done while away", ...Law.allCases.map(l => `law ${l}`)]
     assert.deepEqual(all.filter(x => !reached.has(x)), [])
     t.diagnostic(`${book.length} villages, ${book.reduce((n, v) => n + v.steps.length, 0)} actions`)
     // For `KeepLab check`

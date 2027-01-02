@@ -85,15 +85,30 @@ enum Villages {
         for b in r.base.buildings {
             let work = switch r.work(b) { case .makes(let g, let n): "makes \(g) \(n)"; case .lacks(let g): "lacks \(g)"; case .full(let g): "full \(g)"; case .serves(let n): "serves \(n)"; case .power(let n): "power \(n)"; case .noCoal: "noCoal"; case .homes(let n): "homes \(n)"; case .cut(let w): "cut \(w)"; case .ready: "ready"; case .none: "none" }
             let w = Realm.worth(b), g = Realm.worthGoods(b)
-            o.append("\(b.id) \(no(r.whyNotRaise(b.id))) \(no(r.whyNotSell(b.id))) \(work) \(purse(w)) \(Goods.allCases.map { "\(g[$0] ?? 0)" }.joined(separator: ",")) \(r.vehicles(b.id)) \(r.journey(from: b.id, to: 7))")
+            o.append("\(b.id) \(no(r.whyNotRaise(b.id))) \(no(r.whyNotSell(b.id))) \(work) \(purse(w)) \(Goods.allCases.map { "\(g[$0] ?? 0)" }.joined(separator: ",")) \(r.vehicles(b.id)) \(r.journey(from: b.id, to: 7)) \(r.journey(from: b.id, to: 1))")
         }
         for t in Troop.allCases { o.append("\(t.rawValue) \(no(r.whyNotTrain(t))) \(no(r.whyNotRaise(t)))") }
         for h in Help.allCases { o.append("\(h.rawValue) \(no(r.whyNotTrain(h)))") }
         for g in Goods.allCases { o.append("\(g) \(r.have(g)) \(r.flow(g)) \(r.pays(g, 7)) \(r.asks(g, 7)) \(r.mood(g)) \(no(r.whyNotSell(g, 5))) \(no(r.whyNotBuy(g, 5)))") }
         for s in Site.allCases { o.append("\(s) \(no(r.whyNotFound(s))) \(no(r.whyNotRaise(s))) " + Lane.allCases.map { no(r.whyNotJoin(s, $0)) }.joined(separator: "|") + " \(r.town(s).map { r.isJoined($0) } ?? false)") }
         for x in r.routes { o.append("\(x.id) \(r.isFull(x)) \(r.gain(x.gives, 50, village: x.village, for: x.wants))") }
+        for g in Goods.allCases { o.append("\(r.gain(g, 50, village: 3, for: nil)) \(r.gain(g, 50, village: 12, for: .bread))") }
+        o.append(Campaign.villages.map { "\(r.isOpen($0.id))" }.joined(separator: " "))
         o.append("\(r.festivalProgress(0)) \(r.festivalProgress(1)) \(r.festivalProgress(2)) \(r.festival?.name ?? "-") \(r.untilAttack == 0)")
         return o.joined(separator: "\n")
+    }
+    /// The tables of the world beyond the fortress, line by line.
+    static var known: [String] {
+        func cost(_ c: (price: Kind.Price, coins: Int)) -> String { "\(c.price.stone)/\(c.price.honey)/" + Goods.allCases.map { "\(c.price.goods[$0] ?? 0)" }.joined(separator: ",") + "/\(c.coins)" }
+        var o: [String] = []
+        for a in Age.allCases { o.append("\(a) \(a.name) \(a.gift) \(a.next.map { "\($0)" } ?? "-")") }
+        for l in Law.allCases { o.append("\(l) \(l.name) \(l.about)") }
+        for w in Lane.allCases { o.append("\(w) \(w.name) \(w.missing)") }
+        for s in Site.allCases { o.append("\(s) \(s.name) \(s.about) " + (1...8).map { cost(s.price($0)) }.joined(separator: " ") + " " + Lane.allCases.map { cost(Realm().wayPrice(s, $0)) }.joined(separator: " ")) }
+        for k in Kind.allCases { for l in 1...8 {
+            o.append("\(k.rawValue) \(l) \(Kind.homes(k, l)) \(k.places(l)) \(k.serves(l)) \(k.power(l)) \(k.draws(l)) " + (Vehicle(k, l).map { "\($0.name) \($0.cargo) \($0.speed)" } ?? "-"))
+        } }
+        return o
     }
     static func print32(_ s: String) -> UInt32 { s.utf8.reduce(2_166_136_261) { ($0 ^ UInt32($1)) &* 16_777_619 } }
 
@@ -163,7 +178,7 @@ enum Villages {
     }
     static let given = [
         "new": ["pass 0", "build nest 9 20", "train spear", "pass 0.5", "pass 30.25", "raise 2", "pass 7.125", "raise 99", "pass 3600", "raise 1", "pass 86400", "walls", "build woodcutter 24 9", "build house 24 12", "build orchard 24 20", "pass 11", "pass 3599.9"],
-        "country": ["lay road 5 10", "lay rail 5 11", "lay road 5 12", "clear 5 12", "lay water 5 12", "build wall 0 0", "build wall 1 0", "build fence 1 0", "build fence 2 0", "build mine 0 2", "unwall 1 0", "found woodham", "join woodham rail", "found millbrook", "join millbrook road", "found saltmere", "join saltmere water", "law feasts", "hire", "raise 1000", "raise 1004", "raise 1008", "rank spear", "pass 86400", "raise 1001", "raise 1005", "pass 259200", "pass 86400"],
+        "country": Law.allCases.flatMap { ["law \($0)", "pass 600", "law \($0)"] } + ["lay road 5 10", "lay rail 5 11", "lay road 5 12", "clear 5 12", "lay water 5 12", "build wall 0 0", "build wall 1 0", "build fence 1 0", "build fence 2 0", "build mine 0 2", "unwall 1 0", "found woodham", "join woodham rail", "found millbrook", "join millbrook road", "found saltmere", "join saltmere water", "law feasts", "hire", "raise 1000", "raise 1004", "raise 1008", "rank spear", "pass 86400", "raise 1001", "raise 1005", "pass 259200", "pass 86400"],
         "hungry": ["pass 600", "market bread 60 1", "pass 60", "pass 3600", "build orchard 24 20", "raise 1000", "raise 1001", "pass 86400", "pass 86400"],
         "middle": ["build wall 24 24", "build fence 25 24"] + Array(repeating: "play 55.5", count: 11) + ["attack 5", "play 55.5", "watch 50", "defend", "attack 6", "defend", "raise 1", "pass 86400"],
         "festival": ["festival", "train bull", "train bull", "train slinger", "train slinger", "train slinger", "train spear", "launch 3 3 village 1", "festival", "sell 1000", "return", "again", "launch 5 2 village 1", "return", "again", "launch 3 3 village 1", "return", "launch 9 2 village 2", "return", "claim 0", "claim 0", "claim 1", "attack 77", "watch 90", "pass 40", "defend", "claim 2"],
@@ -215,6 +230,7 @@ enum Villages {
         }
         let data = try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys, .withoutEscapingSlashes])
         try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("realms.json"))
+        try JSONSerialization.data(withJSONObject: known, options: [.withoutEscapingSlashes]).write(to: URL(fileURLWithPath: folder).appendingPathComponent("world.json"))
         print(out.count, "villages", data.count / 1000, "kB")
     }
     /// What a village answers after an action, in full: for finding what differs when a fingerprint does.
