@@ -64,6 +64,8 @@ extension Troop {
     }
     /// The name of its own, and what its power is called and does.
     public var ownName: String { hero.own }
+    /// How far its power reaches, in thousandths of a square.
+    public var powerReach: Int { hero.reach }
     public var power: (name: String, about: String, uses: Int) { (hero.power, hero.about, hero.uses) }
     var isMagic: Bool { isHero || self == .shade }
     /// Who may stand in a `Post`.

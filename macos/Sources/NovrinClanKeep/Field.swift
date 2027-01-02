@@ -151,7 +151,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     var onDressed: (() -> Void)?
     var isCalm: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     private var last: TimeInterval?
-    private(set) lazy var blasts = Blasts { [unowned self] name in let s = sharpness, night = isNight; return texture(name) { Art.picture(name, scale: s, isNight: night) ?? Picture.draw(CGRect(x: -1, y: -1, width: 2, height: 2), scale: 1, isNight: false) { _ in } } }
+    private(set) lazy var blasts = Blasts { [unowned self] name in let s = sharpness, night = isNight; return texture(name) { Art.picture(name, scale: s, isNight: night) ?? Powers.picture(name, scale: s) ?? Picture.draw(CGRect(x: -1, y: -1, width: 2, height: 2), scale: 1, isNight: false) { _ in } } }
 
     override convenience init() { self.init(grounds: Grounds()) }
     init(grounds: Grounds) {
@@ -695,6 +695,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         for size in Set(f.pieces.map(\.kind.size)).sorted() { want("rubble \(size)") { BuildingArt.rubble(size, scale: s, isNight: night) } }
         for k in [Battle.Shot.Kind.arrow, .boulder, .lance, .stone, .storm, .bullet, .rocket, .spark, .shell, .flak, .missile, .bomb, .ray, .mine] { want("shot \(k)") { Self.shot(k, scale: s, isNight: night) } }
         for name in ["fx.puff0", "fx.puff1", "fx.block", "fx.coin", "fx.flash", "fx.muzzle", "fx.ring", "fx.spark", "fx.stone", "shot.spark"] where Art.has(name) { want(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
+        if !HeroArt.cast(b).isEmpty { for name in Powers.names { want(name) { Powers.picture(name, scale: s) ?? .missing } } }
     }
     /// A ring at the feet and a crown over the head, so that a hero is found at once in a crowd.
     private static func crown(_ node: SKSpriteNode, isFoe: Bool) {
@@ -824,7 +825,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + TroopArt.bar(f.troop).high); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
             fight!.fighters[n] = d
         }
-        blasts.draw(b, part: part, isCalm: isStill)
+        blasts.draw(b, before: before, part: part, isCalm: isStill)
         // What flies through the air
         for n in b.shots.indices {
             if n >= fight!.shots.count { let node = SKSpriteNode(); action.addChild(node); fight!.shots.append(node) }

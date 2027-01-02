@@ -33,6 +33,23 @@ import KeepCore
         m.set(guild(8)); for t in [Troop.knight, .mage, .witch, .frost, .hunter, .tamer, .paladin] { m.teach(t) }; m.closeNotice()
         m.settings.raidHeroes = [.knight, .mage, .paladin]
     }
+    /// The power of that hero in the middle of a raid; with "-home" at the end, as it defends.
+    static func power(_ m: AppModel, _ text: String) {
+        let parts = text.split(separator: "-"), isHome = parts.contains("home")
+        guard let t = Troop.heroes.first(where: { "\($0)" == parts.first ?? "" }) else { print("no \(text)"); return }
+        m.set(guild(10)); m.teach(t); m.closeNotice(); m.settings.raidHeroes = [t]
+        let wait = [.mage, .rogue, .paladin, .smith].contains(t) && !(isHome && t == .smith) ? 0.3 : 2.2
+        func begun(_ b: Battle) -> Bool { b.events.contains { if case .power(_, let g) = $0 { g == isHome } else { false } } }
+        if isHome { m.meetRaiders(); for _ in 0..<2400 { guard let f = m.fight, !f.isDone, !begun(f.battle) else { break }; m.frame(1.0 / 20) } } else {
+            m.scout(.village(16)); lead(m, side: 2, seconds: 2)
+            guard let f = m.fight, let p = Captain.spot(f.battle.setup.base, 2) else { return }
+            m.choose(.hero(t)); m.order(Double(p.0) / 1000, Double(p.1) / 1000)
+            run(m, seconds: 6); m.choose(.hero(t)); m.frame(1.0 / 20)
+        }
+        run(m, seconds: wait); m.closeNotice()
+        let f = m.fight, who = f.flatMap { f in (isHome ? f.battle.guards : f.battle.fighters).first { $0.troop == t } }
+        if let who { m.field.zoom(by: 1.5 / m.field.field.zoom); m.field.field.middle = m.turn.screen(Double(who.x) / 1000, Double(who.y) / 1000, 1) }
+    }
     /// A village as it may look at a Keep level, built by the game's own steps.
     static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true, hasWorks: Bool = false) -> Realm {
         var r = Realm(), t = 0.0
@@ -442,6 +459,7 @@ import KeepCore
                 if f.status.heroes[.knight] != .waiting { m.choose(.hero(.knight)) }
                 Demo.run(m, seconds: 1); m.closeNotice()
             }
+        case let s where s.hasPrefix("heropower="): Demo.power(m, String(s.dropFirst(10)))
         case "heroparty": Demo.heroes(m); m.page = .raids
         case "herohome":
             // The raid is over after thirteen seconds
