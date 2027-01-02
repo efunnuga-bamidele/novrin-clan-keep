@@ -132,7 +132,15 @@ typealias Settings = KeepCore.Settings
 
     // MARK: Looking
 
-    var isLight: Bool { settings.light == .system ? isSystemLight : settings.light == .light }
+    /// Which of the two lights the pictures have. By itself it goes with the battle that is shown, or with the clock of the village.
+    var isLight: Bool {
+        switch settings.light {
+        case .system: isSystemLight
+        case .morning, .light: true
+        case .dark, .night: false
+        case .cycle: [.morning, .noon].contains(shownBattle?.battle.setup.time ?? realm.sky?.time ?? .morning)
+        }
+    }
     /// The battle of this page, if there is one.
     var shownBattle: Fight? { fight?.page == page ? fight : nil }
     /// A raid that counts is not over yet.
@@ -281,7 +289,8 @@ typealias Settings = KeepCore.Settings
     }
     private func passTime() {
         if realm.syncFestival(at: now()) { saveSoon() }
-        let p = realm.pass(to: now())
+        let wasLight = isLight, p = realm.pass(to: now())
+        if isLight != wasLight { refresh() }
         if !p.done.isEmpty { done(p.done) }
         // What the quarries bring is worked out from the time anyway, so it need not be written every second
         if p.stone + p.honey + p.coins > 0 || !p.goods.isEmpty { isUnsaved = true }

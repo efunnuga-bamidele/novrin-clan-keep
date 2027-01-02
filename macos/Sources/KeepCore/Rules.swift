@@ -1,7 +1,7 @@
 /// All numbers of the game. A battle is counted in whole numbers only: 1 square = 1000, 20 steps = 1 second.
 public enum Rules {
     /// Raise this whenever a battle could go differently than before. Replays and a raid that is going on are bound to it.
-    public static let version = 3
+    public static let version = 4
     public static let side = 32, rim = 3, square = 1000, second = 20
     public static let longest = 150 * second
     public static let top = 20

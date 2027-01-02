@@ -1,6 +1,9 @@
 public struct Settings: Codable, Equatable, Sendable {
-    public enum Light: String, Codable, CaseIterable, Sendable { case system, light, dark }
-    public var light = Light.system
+    public enum Light: String, Codable, CaseIterable, Sendable { 
+        /// By itself: morning, noon, evening and night follow each other. `light` is always noon, and `dark` always evening, as before there were times of day.
+        case cycle, system, morning, light, dark, night
+    }
+    public var light = Light.cycle
     public var hasSound = true, volume = 0.5
     /// Raising takes some seconds, or no time.
     public var hasTimes = true

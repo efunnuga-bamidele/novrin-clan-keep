@@ -132,8 +132,8 @@ struct SettingsPage: View {
                         SettingRow("Show how far defences reach", note: "During the whole battle, not only before it.") { toggle($model.settings.showsReach, "Show how far defences reach") }
                     }
                     Niche(title: "Light") {
-                        SettingRow("Day or evening", note: "In the evening the windows are lit.") {
-                            Picker("Light", selection: $model.settings.light) { Text("As the Mac").tag(Settings.Light.system); Text("Day").tag(Settings.Light.light); Text("Evening").tag(Settings.Light.dark) }.pickerStyle(.segmented).labelsHidden().frame(width: 280)
+                        SettingRow("Time of day", note: "By itself, a day goes by in 24 minutes of play.") {
+                            Picker("Light", selection: $model.settings.light) { Text("By itself").tag(Settings.Light.cycle); Text("As the Mac").tag(Settings.Light.system); Text("Always morning").tag(Settings.Light.morning); Text("Always noon").tag(Settings.Light.light); Text("Always evening").tag(Settings.Light.dark); Text("Always night").tag(Settings.Light.night) }.pickerStyle(.menu).labelsHidden().frame(width: 280)
                         }
                     }
                     Niche(title: "Sound") {

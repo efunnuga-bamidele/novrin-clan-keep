@@ -1,0 +1,117 @@
+import Foundation
+import Testing
+@testable import KeepCore
+
+/// The day, the year, the weather, and what they do.
+@Suite struct SeasonTests {
+    private func coded(_ r: Realm) throws -> String { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; return String(decoding: try e.encode(r), as: UTF8.self) }
+    private func read(_ s: String) throws -> Realm { try JSONDecoder().decode(Realm.self, from: Data(s.utf8)) }
+    private func village(at clock: Double) throws -> Realm {
+        var r = Realm()
+        // A Fishing Hut needs water, and fish have no season
+        r.paint { b in
+            b.grown = 6
+            for k in [Kind.house, .house] + Recipe.all.map(\.kind) where !k.needsWater { if let s = b.places(k).first { b.buildings.append(Building(id: 50 + b.buildings.count, k, 3, at: s)) } }
+        }
+        r.pass(to: 0); r.pass(to: 1)
+        let text = try coded(r), old = try coded(r).firstRange(of: "\"clock\":1")
+        return try read(text.replacingCharacters(in: try #require(old), with: "\"clock\":\(clock)"))
+    }
+
+    @Test func anOldVillageOpensUnchangedInASpringMorning() throws {
+        var r = Realm(); r.pass(to: 5000)
+        let text = try coded(r)
+        #expect(!text.contains("\"sky\""))
+        var old = try read(text)
+        #expect(old == r && old.isSound && old.sky == nil)
+        #expect(try coded(old) == text)
+        old.pass(to: 5010)
+        #expect(old.sky?.clock == 10 && old.sky?.time == .morning && old.sky?.season == .spring && old.isSound)
+        #expect(try read(coded(old)) == old)
+    }
+    @Test func theDayAndTheYearGoRound() {
+        func sky(_ t: Double) -> Sky { Sky(clock: t) }
+        #expect((0..<5).map { sky(Double($0) * 360).time } == [.morning, .noon, .evening, .night, .morning])
+        #expect((0..<5).map { sky(Double($0) * 4320).season } == [.spring, .summer, .autumn, .winter, .spring])
+        #expect(sky(299).turning == 0 && sky(330).turning == 0.5 && sky(359.9).turning > 0.99 && sky(360).turning == 0)
+        #expect(zip(300..<359, 301..<360).allSatisfy { sky(Double($0)).turning < sky(Double($1)).turning })
+    }
+    @Test func theSameClockGivesTheSameWeather() {
+        func year(_ n: UInt64) -> [Weather] { stride(from: 0, to: Sky.year, by: 60).map { Sky(number: n, clock: $0).weather } }
+        #expect(year(7) == year(7) && year(7) != year(8))
+        for n in 0..<40 as Range<UInt64> {
+            for t in stride(from: 0, to: Sky.year, by: 240) {
+                let s = Sky(number: n, clock: t)
+                #expect(s.weather != .snow || s.season == .winter)
+                #expect(s.weather != .storm || s.season == .summer)
+            }
+        }
+        #expect(Set((0..<40).flatMap { year($0) }) == Set(Weather.allCases))
+    }
+    @Test func awayTheYearGoesOnByOneSeasonAtMost() {
+        var r = Realm(); r.pass(to: 100); r.pass(to: 100 + 9 * 3600)
+        #expect(r.sky?.clock == Sky.season && r.sky?.season == .summer)
+        r.pass(to: 50)
+        #expect(r.sky?.clock == Sky.season, "a clock set back changes nothing")
+    }
+    @Test func timeInPiecesIsTheSameAsInOne() throws {
+        let start = try village(at: 4300)
+        var a = start, b = start
+        a.pass(to: 601); for n in 2...601 { b.pass(to: Double(n)) }
+        #expect(a.sky == b.sky && a.sky?.season == .summer)
+        #expect(Goods.allCases.allSatisfy { a.have($0) == b.have($0) })
+    }
+    @Test func noSeasonMakesAnythingSmaller() throws {
+        for (n, s) in Season.allCases.enumerated() {
+            let r = try village(at: Double(n) * Sky.season), c = Census(r.base), pace = r.pace
+            #expect(r.season == s)
+            for g in Goods.allCases where g != .fish {
+                let plain = c.makes[g.rawValue] * pace / 100
+                #expect(plain > 0 && r.flow(g) >= plain, "\(s) \(g)")
+                #expect(s.gifts.contains(g) ? r.flow(g) == c.makes[g.rawValue] * pace * 110 / 10_000 : r.flow(g) == plain, "\(s) \(g)")
+            }
+        }
+        // And what really comes in: the same minutes, before the stores are full, in a season with a gift and in one without
+        func grain(_ clock: Double) throws -> Int { var r = try village(at: clock), out = 0; for n in 1...5 { out += r.pass(to: 1 + Double(n) * 60).goods[.grain] ?? 0 }; return out }
+        let plain = try grain(Sky.season * 3), summer = try grain(Sky.season)
+        #expect(plain > 0 && summer > plain, "\(plain) \(summer)")
+    }
+    private func night(_ base: Base, _ time: DayTime?) -> Setup {
+        var s = Setup(base: base, army: Army([.spear: 30, .owl: 4]), ranks: Troop.allCases.map { _ in 4 }, helpLevel: 1)
+        s.time = time; s.season = time == nil ? nil : .winter
+        return s
+    }
+    @Test func aNightBattleReplaysTheSame() throws {
+        let b = Captain.fight(night(Campaign.villages[8].base, .night), .init(side: 3, width: 4)), day = Captain.fight(night(Campaign.villages[8].base, nil), .init(side: 3, width: 4))
+        let again = try JSONDecoder().decode(Replay.self, from: JSONEncoder().encode(Replay(b)))
+        #expect(again.setup.time == .night && again.setup.season == .winter && again.battle(at: Rules.longest).print == b.print)
+        #expect(b.print != day.print)
+        // By day, and in every season, it goes as without a clock
+        for t in [DayTime.morning, .noon, .evening] { #expect(Captain.fight(night(Campaign.villages[8].base, t), .init(side: 3, width: 4)).print == day.print) }
+        #expect(!String(decoding: try JSONEncoder().encode(day.setup), as: UTF8.self).contains("season"))
+    }
+    @Test func atNightATowerSeesATenthLessFarUnlessASearchlightIsNear() {
+        /// The step in which the nest first aims at somebody who comes from the left.
+        func first(_ time: DayTime?, _ light: Spot?) -> Int {
+            var base = Base(buildings: [Building(id: 1, .keep, 1, at: Spot(24, 24)), Building(id: 2, .nest, 1, at: Spot(18, 14))])
+            if let light { base.buildings.append(Building(id: 3, .searchlight, 1, at: light)) }
+            var b = Battle(night(base, time))
+            b.give(.land(.spear), x: 3500, y: 15_000)
+            while !b.isOver, !b.pieces.contains(where: { $0.kind == .nest && $0.aims != nil }) { b.advance() }
+            return b.step
+        }
+        #expect(first(.night, nil) > first(nil, nil) && first(.noon, nil) == first(nil, nil))
+        #expect(first(.night, Spot(18, 18)) == first(nil, Spot(18, 18)), "lit")
+        #expect(first(.night, Spot(28, 4)) == first(.night, nil), "too far away")
+    }
+    @Test func aBattleTakesTheTimeOfTheVillage() throws {
+        let r = try village(at: Sky.season * 3 + 1100), s = try #require(r.setup(.village(1)))
+        #expect(s.time == .night && s.season == .winter)
+        #expect(Realm.Coming(r, 4).battle(for: r)?.setup.time == .night)
+    }
+    @Test func whoeverChoseALightKeepsIt() throws {
+        func read(_ s: String) throws -> Settings.Light { try JSONDecoder().decode(Settings.self, from: Data(s.utf8)).light }
+        #expect(Settings().light == .cycle)
+        #expect(try read(#"{"light":"light"}"#) == .light && read(#"{"light":"dark"}"#) == .dark && read(#"{"light":"system"}"#) == .system)
+    }
+}

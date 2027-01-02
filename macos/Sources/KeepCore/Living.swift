@@ -126,7 +126,7 @@ extension Realm {
                 Cause(name: "Tools", has: have(.tools) > 0 ? 10 : 0, most: 10, help: "Keep some tools in store. The Toolmaker makes them.")]
     }
     /// What all buildings together could make of it in a minute now.
-    public func flow(_ g: Goods) -> Int { let c = Census(base); return c.makes[g.rawValue] * pace(c) / 100 }
+    public func flow(_ g: Goods) -> Int { let c = Census(base); return c.makes[g.rawValue] * pace(c) * bounty(g) / 10_000 }
     /// Meals all people eat in a minute, in tenths.
     public var hungerTenths: Int { people * 6 * (100 + lawful(\.hunger)) / 1000 }
 
@@ -138,7 +138,7 @@ extension Realm {
         if let r = b.kind.recipe {
             if let g = r.uses.first(where: { have($0) == 0 }) { return .lacks(g) }
             if have(r.makes) >= goodsRoom { return .full(r.makes) }
-            return .makes(r.makes, max(1, Kind.makes(b.level) * (b.kind == .mill && base.isByWater(.mill, b.at) ? 3 : 2) / 2 * pace / 100))
+            return .makes(r.makes, max(1, Kind.makes(b.level) * (b.kind == .mill && base.isByWater(.mill, b.at) ? 3 : 2) / 2 * pace * bounty(r.makes) / 10_000))
         }
         if b.kind == .powerhouse, have(.coal) == 0 { return .noCoal }
         if b.kind.power(1) > 0 { return .power(b.kind.power(b.level)) }
@@ -236,7 +236,7 @@ extension Realm {
         l.isFed = hadAny && meals == 0
         if c.steam > 0, l[.coal] > 0 { let rest = max(0, l[.coal] * 1000 + l[part: .coal] - c.steam * 6); l[.coal] = rest / 1000; l[part: .coal] = rest % 1000 }
         for r in Recipe.all where c.makes[r.makes.rawValue] > 0 {
-            let g = r.makes, all = l[part: g] + c.makes[g.rawValue] * pace * 10 / 6, most = max(0, c.room - l[g]), made = min(all / 1000, r.uses.map { l[$0] }.min() ?? Self.most, most)
+            let g = r.makes, all = l[part: g] + c.makes[g.rawValue] * pace * 10 / 6 * bounty(g) / 100, most = max(0, c.room - l[g]), made = min(all / 1000, r.uses.map { l[$0] }.min() ?? Self.most, most)
             l[part: g] = made < all / 1000 ? 0 : all % 1000
             for u in r.uses { l[u] -= made }
             if made > 0 { l[g] += made; out.goods[g, default: 0] += made }
