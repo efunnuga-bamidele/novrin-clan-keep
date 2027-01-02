@@ -2,7 +2,9 @@
 public struct Realm: Codable, Equatable, Sendable {
     public private(set) var stone = 320, honey = 160
     private var stonePart = 0.0, honeyPart = 0.0
-    public private(set) var base: Base
+    public internal(set) var base: Base
+    /// Goods and coins. Nil in villages from before 1.0.0.
+    var life: Life?
     private var nextID = 100
     public struct Job: Codable, Equatable, Sendable {
         public enum What: Codable, Equatable, Sendable { case building(Int), troop(Troop) }
@@ -137,11 +139,15 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
             case .honey(let n): "You need \(n) more honey. Hives and raids bring it."
+            case .goods(let g, let n): "You need \(n) more \(g.name.lowercased()). \(g.from)"
+            case .goodsRoom: "Your stores cannot hold that much of these goods. Raise the Keep, or build a Warehouse."
+            case .water: "A Fishing Hut or a Harbour needs this water."
+            case .shore: "This stands beside water. Lay some water first."
             case .stores: "Your stores cannot hold that much. Raise the Keep, or build more Stoneyards and Honey Cellars."
             case .crews: "All crews are at work. You can hire another one."
             case .crewsAll: "You have all the crews there are."
@@ -169,14 +175,25 @@ public struct Realm: Codable, Equatable, Sendable {
             }
         }
     }
-    private func check(_ p: Kind.Price) throws(Refusal) {
+    func check(_ p: Kind.Price) throws(Refusal) {
         if (stone < p.stone && p.stone > stoneRoom) || (honey < p.honey && p.honey > honeyRoom) { throw .stores }
+        if p.goods.contains(where: { have($0) < $1 && $1 > goodsRoom }) { throw .goodsRoom }
         if stone < p.stone { throw .stone(p.stone - stone) }
         if honey < p.honey { throw .honey(p.honey - honey) }
+        // Always the same one first: a dictionary has no order
+        for g in Goods.allCases { if let n = p.goods[g], have(g) < n { throw .goods(g, n - have(g)) } }
     }
-    private mutating func pay(_ p: Kind.Price) throws(Refusal) { try check(p); stone -= p.stone; honey -= p.honey }
+    mutating func pay(_ p: Kind.Price) throws(Refusal) {
+        try check(p)
+        stone -= p.stone; honey -= p.honey
+        if !p.goods.isEmpty { change { for (g, n) in p.goods { $0[g] -= n } } }
+    }
     /// What was paid comes back whole, also when the stores are full.
     private mutating func giveBack(stone s: Int = 0, honey h: Int = 0) { stone = min(Self.most, stone + s); honey = min(Self.most, honey + h) }
+    mutating func giveBack(_ p: Kind.Price) {
+        giveBack(stone: p.stone, honey: p.honey)
+        if !p.goods.isEmpty { change { for (g, n) in p.goods { $0[g] = min(Self.most, $0[g] + n) } } }
+    }
     /// What is won fills the stores and no more. Gives back what found room.
     private mutating func store(_ p: Purse) -> Purse {
         let s = min(p.stone, max(0, stoneRoom - stone)), h = min(p.honey, max(0, honeyRoom - honey))
@@ -186,8 +203,9 @@ public struct Realm: Codable, Equatable, Sendable {
 
     public func whyNotBuild(_ k: Kind) -> Refusal? {
         if k.isSingle, base.count(k) > 0 { return .count }
-        if k == .wall ? base.walls.count >= Base.mostWalls : base.buildings.count >= Base.mostBuildings { return .full }
+        if k.isWall ? base.walls.count >= Base.mostWalls : base.buildings.count >= Base.mostBuildings { return .full }
         if (k == .green && troopRoom == Self.mostTroops) || (k == .hut && helpRoom == Self.mostHelps) { return .army }
+        if k.needsWater, !base.ground.values.contains(where: \.isWater) { return .shore }
         do throws(Refusal) { try check(price(k)); return nil } catch { return error }
     }
     /// How many more there would be than the Keep provides for, with a new one. Walls cost the same always.
@@ -202,9 +220,11 @@ public struct Realm: Codable, Equatable, Sendable {
     /// A new building stands at once.
     @discardableResult public mutating func build(_ k: Kind, at: Spot) throws(Refusal) -> Int {
         if let r = whyNotBuild(k) { throw r }
-        guard base.fits(k, at: at) else { throw .place }
+        // A wall that stands becomes a fence, and its stone comes back
+        if k == .fence, base.walls.contains(at), !base.live.contains(at) { try pay(price(k)); base.live.insert(at); giveBack(Kind.wall.price(1)); return 0 }
+        guard base.fits(k, at: at) else { throw k.needsWater && !base.isByWater(k, at) ? .shore : .place }
         try pay(price(k))
-        if k == .wall { base.walls.insert(at); return 0 }
+        if k.isWall { base.walls.insert(at); if k == .fence { base.live.insert(at) }; return 0 }
         nextID += 1
         base.buildings.append(Building(id: nextID, k, 1, at: at))
         return nextID
@@ -219,6 +239,10 @@ public struct Realm: Codable, Equatable, Sendable {
     public static func worth(_ b: Building) -> Purse {
         let all = (1...max(1, b.level)).map(b.kind.price)
         return Purse(stone: all.reduce(0) { $0 + $1.stone } / 2, honey: all.reduce(0) { $0 + $1.honey } / 2)
+    }
+    /// The goods that come back with it, half of all that went into it.
+    public static func worthGoods(_ b: Building) -> [Goods: Int] {
+        (1...max(1, b.level)).map { b.kind.price($0).goods }.reduce(into: [:]) { $0.merge($1, uniquingKeysWith: +) }.mapValues { $0 / 2 }.filter { $0.value > 0 }
     }
     public func whyNotSell(_ id: Int) -> Refusal? {
         guard let b = base.building(id) else { return .unknown }
@@ -239,9 +263,9 @@ public struct Realm: Codable, Equatable, Sendable {
     }
     @discardableResult public mutating func sell(_ id: Int) throws(Refusal) -> Purse {
         if let r = whyNotSell(id) { throw r }
-        let worth = Self.worth(base.building(id)!)
+        let b = base.building(id)!, worth = Self.worth(b)
         base.buildings.removeAll { $0.id == id }
-        giveBack(stone: worth.stone, honey: worth.honey)
+        giveBack(Kind.Price(stone: worth.stone, honey: worth.honey, goods: Self.worthGoods(b)))
         return worth
     }
 
@@ -294,16 +318,20 @@ public struct Realm: Codable, Equatable, Sendable {
         guard base.fits(base.buildings[n].kind, at: to, without: id) else { throw .place }
         base.buildings[n].at = to
     }
-    /// A piece of wall is taken away for its full price.
-    public mutating func removeWall(_ s: Spot) { if base.walls.remove(s) != nil { giveBack(stone: Self.wallPrice) } }
+    /// A piece of wall or fence is taken away for its full price.
+    public mutating func removeWall(_ s: Spot) { if base.walls.remove(s) != nil { giveBack((base.live.remove(s) == nil ? Kind.wall : .fence).price(1)) } }
     /// Takes over a planned village: the same buildings at other places, and no more walls than there are.
     public mutating func take(plan: Base) throws(Refusal) {
         // Only places are taken over. A building may have been raised since the plan was begun
         func bare(_ b: Base) -> [Int: Kind] { Dictionary(b.buildings.map { ($0.id, $0.kind) }) { a, _ in a } }
-        guard plan.isSound, plan.grown == base.grown, bare(plan) == bare(base), plan.buildings.count == base.buildings.count, plan.walls.count <= base.walls.count else { throw .unknown }
-        giveBack(stone: (base.walls.count - plan.walls.count) * Self.wallPrice)
-        for n in base.buildings.indices { base.buildings[n].at = plan.building(base.buildings[n].id)!.at }
-        base.walls = plan.walls
+        guard plan.isSound, plan.grown == base.grown, bare(plan) == bare(base), plan.buildings.count == base.buildings.count, plan.walls.count <= base.walls.count, plan.live.count <= base.live.count else { throw .unknown }
+        // Water and roads may have been laid since, and stay as they are
+        var new = base
+        for n in new.buildings.indices { new.buildings[n].at = plan.building(new.buildings[n].id)!.at }
+        new.walls = plan.walls; new.live = plan.live
+        guard new.isSound, new.isWatered else { throw .place }
+        giveBack(stone: (base.walls.count - new.walls.count) * Self.wallPrice, honey: (base.live.count - new.live.count) * Kind.fence.price(1).honey)
+        base = new
     }
 
     // MARK: Troops
@@ -533,7 +561,7 @@ public struct Realm: Codable, Equatable, Sendable {
         guard base.isSound, base.isLevel(keep: level), Kind.allCases.allSatisfy({ !$0.isSingle || base.count($0) <= 1 }), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
               stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,
               ranks.count == Troop.allCases.count, ranks.allSatisfy({ (1...max(1, topRank)).contains($0) }), army.isSound, last.isSound, army.room <= troopRoom, army.helpRoom <= helpRoom,
-              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...140).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true
+              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...140).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true, life?.isSound ?? true
         else { return false }
         // Troops that nobody can train yet
         guard Troop.allCases.allSatisfy({ army[$0] == 0 || knows($0) }) else { return false }
