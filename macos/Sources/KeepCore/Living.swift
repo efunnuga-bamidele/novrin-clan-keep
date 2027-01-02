@@ -194,6 +194,9 @@ extension Realm {
     /// For pictures and tests.
     public mutating func grant(coins n: Int = 0, stone: Int = 0, honey: Int = 0) { change { $0.coins += n }; giveBack(Kind.Price(stone: stone, honey: honey)) }
 
+    /// How modern the roads are: earth, cobbles, asphalt.
+    public var roads: Int { min(2, max(0, age.rawValue - 1)) }
+
     // MARK: Time
 
     /// After something was sold: nobody lives, drives or rules where nothing stands.

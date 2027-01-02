@@ -121,6 +121,7 @@ struct SettingsPage: View {
                         SettingRow("Building takes time", note: "Some seconds, two and a half minutes at most. Off: everything is ready at once.") { toggle($model.settings.hasTimes, "Building takes time") }
                         SettingRow("Raiders come by themselves", note: "Now and then, only while you play. You may always send them away.") { toggle($model.settings.hasRaiders, "Raiders come by themselves") }
                         SettingRow("The Elder’s advice", note: "One sensible next step, below the village.") { toggle($model.settings.showsElder, "The Elder’s advice") }
+                        SettingRow("Life in the streets", note: "People, animals and carts go about. Off: the village stands still and the Mac rests.") { toggle($model.settings.hasLife, "Life in the streets") }
                         SettingRow("Show how far defences reach", note: "During the whole battle, not only before it.") { toggle($model.settings.showsReach, "Show how far defences reach") }
                     }
                     Niche(title: "Light") {

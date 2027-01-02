@@ -23,6 +23,8 @@ typealias Settings = KeepCore.Settings
         }
         init(_ b: Base) { base = b; start = b }
         var inHand: Int { start.walls.count - base.walls.count }
+        /// How many of them are electric.
+        var liveInHand: Int { start.live.count - base.live.count }
         mutating func change(_ work: (inout Base) -> Void) { var b = base; work(&b); guard b != base else { return }; undo.append(base); redo = []; base = b }
     }
 
@@ -80,7 +82,7 @@ typealias Settings = KeepCore.Settings
     @ObservationIgnored private var heard: [Sound: Double] = [:]
     @ObservationIgnored private var sinceNote = 0.0
     @ObservationIgnored private var shownFight: ObjectIdentifier?
-    @ObservationIgnored var isWatched = false { didSet { if isWatched != oldValue { runClock() } } }
+    @ObservationIgnored var isWatched = false { didSet { if isWatched != oldValue { runClock(); refresh() } } }
     @ObservationIgnored var now: () -> Double
     @ObservationIgnored var start: () -> UInt64 = { UInt64.random(in: .min ... .max) }
 
@@ -152,19 +154,26 @@ typealias Settings = KeepCore.Settings
             l.showsReach = plan != nil && settings.showsReach
             l.cursor = cursor
             if let g = ghost { l.ghost = g }
+            l.roads = realm.roads; l.people = realm.people
+            l.busy = Set(realm.base.buildings.filter { b in b.kind.way.map { w in realm.routes.contains { $0.from == b.id } || realm.towns.contains { $0.way == w } } ?? false }.map(\.id))
             field.show(l)
         }
         field.isBusy = shownBattle?.isRunning == true
+        field.isAlive = isVillageShown && isWatched && panel == nil && plan == nil && settings.hasLife && !field.field.isCalm()
     }
     private var ghost: FieldLook.Ghost? {
         guard let s = spot else { return nil }
         let base = plan?.base ?? realm.base
         switch hand {
-        case .placing(let k): return .init(kind: k, level: k == .wall ? realm.base.wallLevel : 1, at: s, isGood: base.fits(k, at: s) && realm.whyNotBuild(k) == nil, id: nil)
+        case .placing(let k): return .init(kind: k, level: k.isWall ? realm.base.wallLevel : 1, at: s, isGood: canStand(k, s) && realm.whyNotBuild(k) == nil, id: nil)
         case .moving(let id): return base.building(id).map { .init(kind: $0.kind, level: $0.level, at: s, isGood: base.fits($0.kind, at: s, without: id), id: id) }
         case .laying, nil: return nil
         }
     }
+
+    /// An electric fence may also take the place of a wall.
+    private func canStand(_ k: Kind, _ s: Spot) -> Bool { let b = realm.base; return b.fits(k, at: s) || k == .fence && b.walls.contains(s) && !b.live.contains(s) }
+    private var wallInHand: Kind? { if case .placing(let k)? = hand, k.isWall { k } else { nil } }
 
     // MARK: Words and sounds
 
@@ -315,7 +324,7 @@ typealias Settings = KeepCore.Settings
         spot = first
         cursor = spot
         sound(.tap)
-        say(k == .wall ? "Click or draw to set walls. Esc ends it." : "Click where the \(k.name) shall stand. Esc puts it away.")
+        say(k.isWall ? k == .wall ? "Click or draw to set walls. Esc ends it." : "Click or draw, also over walls that stand. Esc ends it." : "Click where the \(k.name) shall stand. Esc puts it away.")
         refresh()
         takeKeys()
     }
@@ -334,9 +343,9 @@ typealias Settings = KeepCore.Settings
             let isOver = !attempt(.build) { try realm.build(k, at: s) }
             if isOver { return }
             // Walls go on, everything else once
-            if k == .wall || (!k.isSingle && (placesMany || NSEvent.modifierFlags.contains(.shift))) {
+            if k.isWall || (!k.isSingle && (placesMany || NSEvent.modifierFlags.contains(.shift))) {
                 refresh()
-                if let r = realm.whyNotBuild(k) { letGo(); say(r.text) } else if k != .wall, firstPlace(k) == nil { letGo(); say("There is no room left for another one.") }
+                if let r = realm.whyNotBuild(k) { letGo(); say(r.text) } else if !k.isWall, firstPlace(k) == nil { letGo(); say("There is no room left for another one.") }
             } else { hand = nil; spot = nil; cursor = nil; if let b = realm.base.building(at: s) { picked = .building(b.id) }; refresh() }
         case .moving(let id):
             if plan != nil {
@@ -465,14 +474,14 @@ typealias Settings = KeepCore.Settings
     func planUndo() { guard plan != nil, let b = plan!.undo.popLast() else { return }; plan!.redo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
     func planRedo() { guard plan != nil, let b = plan!.redo.popLast() else { return }; plan!.undo.append(plan!.base); plan!.base = b; hand = nil; spot = nil; sound(.tap); refresh() }
     func planWalls(_ on: Bool) { plan?.isWalls = on; hand = nil; spot = nil; refresh() }
-    func planTakeAllWalls() { plan?.change { $0.walls = [] }; plan?.isWalls = true; hand = nil; spot = nil; sound(.tap); refresh() }
+    func planTakeAllWalls() { plan?.change { $0.walls = []; $0.live = [] }; plan?.isWalls = true; hand = nil; spot = nil; sound(.tap); refresh() }
     func endPlan(uses: Bool, isSure: Bool = false) {
         guard let p = plan else { return }
         if !uses, p.base != p.start, !isSure { question = .dropPlan; return }
         question = nil
         if uses, !attempt(.done, { try realm.take(plan: p.base) }) { return }
         plan = nil; hand = nil; spot = nil; cursor = nil
-        if uses { say(p.inHand > 0 ? "Your village stands as planned. \(p.inHand) walls went back for \(p.inHand * Realm.wallPrice) stone." : "Your village stands as planned.") }
+        if uses { say(p.inHand > 0 ? "Your village stands as planned. \(p.inHand) walls went back for \(Self.words(Purse(stone: p.inHand * Realm.wallPrice, honey: p.liveInHand * Kind.fence.price(1).honey)))." : "Your village stands as planned.") }
         refresh()
     }
 
@@ -778,20 +787,20 @@ typealias Settings = KeepCore.Settings
             return .pan
         }
         if case .laying(let g)? = hand { isLaying = true; drawn = nil; draw(g, to: s); return .hold }
-        if hand == .placing(.wall) { isLaying = true; isTaking = false; if realm.base.fits(.wall, at: s) { put(at: s) } else { say(Realm.Refusal.place.text, .no) }; return .hold }
+        if let k = wallInHand { isLaying = true; isTaking = false; if canStand(k, s) { put(at: s) } else { say(Realm.Refusal.place.text, .no) }; return .hold }
         if hand == nil, case .building(let id)? = picked, realm.base.building(id)?.covers(s) == true { isDragging = true; return .hold }
         return .pan
     }
     private func lay(_ s: Spot) {
         guard plan != nil else { return }
-        if isTaking { if plan!.base.walls.contains(s) { plan!.change { $0.walls.remove(s) }; sound(.tap) } } else if plan!.inHand > 0, plan!.base.fits(.wall, at: s) { plan!.change { $0.walls.insert(s) }; sound(.build) } else if !isDragging, plan!.inHand == 0 { say("No walls are in your hand. Click a wall to take it up.", .no); isLaying = false }
+        if isTaking { if plan!.base.walls.contains(s) { plan!.change { $0.walls.remove(s); $0.live.remove(s) }; sound(.tap) } } else if plan!.inHand > 0, plan!.base.fits(.wall, at: s) { let isLive = plan!.liveInHand > 0; plan!.change { $0.walls.insert(s); if isLive { $0.live.insert(s) } }; sound(.build) } else if !isDragging, plan!.inHand == 0 { say("No walls are in your hand. Click a wall to take it up.", .no); isLaying = false }
         refresh()
     }
     private func drag(_ x: Double, _ y: Double) {
         let s = Self.spot(x, y)
         if shownBattle != nil { pointer = (x, y); return }
         if isLaying {
-            if plan != nil { if plan!.inHand > 0 || isTaking { lay(s) } } else if case .laying(let g)? = hand { if s != drawn { draw(g, to: s) } } else if hand == .placing(.wall), realm.base.fits(.wall, at: s) { put(at: s) }
+            if plan != nil { if plan!.inHand > 0 || isTaking { lay(s) } } else if case .laying(let g)? = hand { if s != drawn { draw(g, to: s) } } else if let k = wallInHand, canStand(k, s) { put(at: s) }
             return
         }
         guard isDragging else { return }

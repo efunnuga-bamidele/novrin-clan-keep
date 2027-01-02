@@ -30,8 +30,11 @@ struct FieldCompass: View {
                     let low = Double(base.land.lowerBound), land = footprint(low, low, Double(base.land.count))
                     c.fill(land, with: .color(Color(red: 0.23, green: 0.40, blue: 0.26)))
                     c.stroke(land, with: .color(.white.opacity(0.45)), lineWidth: 1)
+                    for (s, g) in base.ground {
+                        c.fill(footprint(Double(s.x) - 0.05, Double(s.y) - 0.05, 1.1), with: .color(g == .water ? Color(red: 0.35, green: 0.68, blue: 0.9) : g.isRail ? Color(white: 0.35) : Color(red: 0.8, green: 0.68, blue: 0.48)))
+                    }
                     for wall in base.walls {
-                        c.fill(footprint(Double(wall.x), Double(wall.y), 1), with: .color(.white.opacity(0.55)))
+                        c.fill(footprint(Double(wall.x), Double(wall.y), 1), with: .color(base.live.contains(wall) ? .cyan : .white.opacity(0.55)))
                     }
                     for b in base.buildings {
                         let tint: Color = b.kind == .keep ? .yellow : b.kind.isDefence ? .orange : .mint

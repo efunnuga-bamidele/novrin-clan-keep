@@ -10,6 +10,8 @@ struct FieldLook: Equatable {
     var base = Base()
     /// How modern its roads are, 0 to 2.
     var roads = 0
+    /// How many people live here, and from which buildings something is on the way.
+    var people = 0, busy: Set<Int> = []
     var picked: Pick?
     /// Shares of the work that is done, by building.
     var work: [Int: Double] = [:]
@@ -96,6 +98,9 @@ struct FieldLook: Equatable {
     /// The pictures of the buildings that stand, without walls and paths.
     var houseTextures: [SKTexture] { look.base.buildings.filter { $0.kind != .wall }.compactMap { shown["b\($0.id)"]?.node.texture } }
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
+    private(set) lazy var crowd = Crowd { [unowned self] node, name in let s = sharpness, night = isNight; dress(node, name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
+    /// The people move. Otherwise nobody is to be seen.
+    var isAlive = false { didSet { if isAlive != oldValue { crowd.hide(!isAlive); if !isAlive { ripen() } } } }
     var onFrame: ((Double) -> Void)?
     /// All battle pictures are new, so troops and bars must be put in their places, even when the battle rests.
     var onDressed: (() -> Void)?
@@ -113,12 +118,14 @@ struct FieldLook: Equatable {
         addChild(lens)
         for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
         addChild(blasts.layer)
+        addChild(crowd.layer); crowd.hide(true)
         grounds.onDrawn = { [weak self] in if let self, !self.isGrounded { self.lay(); self.onGround?() } }
     }
     required init?(coder: NSCoder) { fatalError() }
     override func update(_ now: TimeInterval) {
         let t = last.map { min(0.25, max(0, now - $0)) } ?? 0
         last = now
+        if isAlive, fight == nil { let old = Int(crowd.clock); crowd.move(t); if Int(crowd.clock) != old { ripen() } }
         onFrame?(t)
     }
     func forgetTime() { last = nil }
@@ -171,7 +178,9 @@ struct FieldLook: Equatable {
             if fight != nil { onDressed?() }
         }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
-        if fight == nil { build() } else { shown.values.forEach { $0.node.removeFromParent() }; shown = [:]; works.values.forEach { $0.0.removeFromParent() }; works = [:] }
+        build()
+        if fight == nil { crowd.show(look.base, people: look.people, busy: look.busy, isNew: isWhole); ripen() }
+        crowd.hide(!isAlive || fight != nil)
         mark()
     }
     private func plain(_ k: RGB) -> NSColor { NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(k))! }
@@ -216,7 +225,16 @@ struct FieldLook: Equatable {
     }
     static func z(_ kind: Kind, _ at: Spot) -> Double { Double(at.x + at.y + kind.size) * 10 }
     private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)\(foe ? " foe" : "")") { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
-    private func wall(_ level: Int, _ mask: Int) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("wall \(level) \(mask)") { BuildingArt.wall(level, mask, scale: s, isNight: night) } }
+    private func wall(_ level: Int, _ mask: Int, isLive: Bool) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("\(isLive ? "fence" : "wall") \(level) \(mask)") { BuildingArt.wall(level, mask, isLive: isLive, scale: s, isNight: night) } }
+    /// Fields are sown, grow and are ripe, each in its own time. While nobody moves they are ripe.
+    private func ripen() {
+        guard fight == nil else { return }
+        for b in look.base.buildings where b.kind == .farm {
+            guard let n = shown["b\(b.id)"]?.node else { continue }
+            let t = (Int(crowd.clock) + b.id * 37) % 120, name = "farm\(BuildingArt.tier(b.level))" + (!isAlive || t >= 70 ? "" : t < 35 ? ".young" : ".half"), s = sharpness, night = isNight, land = look.land
+            if Art.has(name) { dress(n, name) { Art.picture(name, land: land, scale: s, isNight: night) ?? .missing } }
+        }
+    }
     static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }
 
     private func build() {
@@ -233,7 +251,8 @@ struct FieldLook: Equatable {
             houses.addChild(n)
             shown[id] = (key, n)
         }
-        for b in look.base.buildings where look.ghost?.id != b.id { want("b\(b.id)", "\(b.kind) \(b.level)", b.at, Self.z(b.kind, b.at)) { house(b.kind, b.level) } }
+        let isVillage = fight == nil
+        if isVillage { for b in look.base.buildings where look.ghost?.id != b.id { want("b\(b.id)", "\(b.kind) \(b.level)", b.at, Self.z(b.kind, b.at)) { house(b.kind, b.level) } } }
         let laid = look.base.ground, land = look.land, night = isNight, s = sharpness
         for (at, g) in laid {
             // A road goes on over its bridges, and water goes on below them
@@ -241,13 +260,17 @@ struct FieldLook: Equatable {
                 let m = Waterways.mask(at) { laid[$0].map(isIt) ?? false }, k = Waterways.Key(of, at, mask: m, land: land, tier: of.isRoad ? look.roads : 0, isNight: night)
                 want("\(id)\(at.x).\(at.y)", k.name, at, z) { sprite(k.name) { Waterways.picture(k, scale: s) } }
             }
+            if g == .bridge || g == .railBridge {
+                let isRail = g == .railBridge, isAlong = [Spot(at.x - 1, at.y), Spot(at.x + 1, at.y)].contains { laid[$0].map { isRail ? $0.isRail : $0.isRoad } ?? false }
+                if let name = Art.bridge(look.roads, isRail: isRail, isAlong: isAlong) { want("h\(at.x).\(at.y)", name, at, -890 + Double(at.x + at.y) * 0.01) { sprite(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } } }
+            }
             if g.isWater { ground(.water, \.isWater, "g", -900) } else if g.isRoad { ground(.road, \.isRoad, "g", -899) } else { ground(.rail, \.isRail, "g", -898) }
         }
         let walls = look.base.walls
-        for s in walls { let m = Self.mask(s, walls.contains); want("w\(s.x).\(s.y)", "\(look.base.wallLevel) \(m)", s, Self.z(.wall, s)) { wall(look.base.wallLevel, m) } }
+        if isVillage { for s in walls { let m = Self.mask(s, walls.contains), isLive = look.base.live.contains(s); want("w\(s.x).\(s.y)", "\(look.base.wallLevel) \(m) \(isLive)", s, Self.z(.wall, s)) { wall(look.base.wallLevel, m, isLive: isLive) } } }
         for (id, n) in shown where !wanted.contains(id) { n.node.removeFromParent(); shown[id] = nil }
-        for (id, w) in works where look.work[id] == nil || look.ghost?.id == id { w.0.removeFromParent(); works[id] = nil }
-        for (id, part) in look.work {
+        for (id, w) in works where !isVillage || look.work[id] == nil || look.ghost?.id == id { w.0.removeFromParent(); works[id] = nil }
+        if isVillage { for (id, part) in look.work {
             guard let b = look.base.building(id), look.ghost?.id != id else { continue }
             if works[id] == nil {
                 let s = sharpness, night = isNight, n = sprite("scaffold \(b.kind.size)") { BuildingArt.scaffold(b.kind.size, scale: s, isNight: night) }
@@ -260,7 +283,7 @@ struct FieldLook: Equatable {
             works[id]!.0.position = Iso.point(Double(b.at.x), Double(b.at.y))
             works[id]!.0.zPosition = Self.z(b.kind, b.at) + 1
             works[id]!.1.xScale = max(0.02, part)
-        }
+        } }
     }
 
     // MARK: Marks
@@ -320,7 +343,7 @@ struct FieldLook: Equatable {
         if let g = look.ghost {
             let k = g.isGood ? NSColor(srgbRed: 0.45, green: 0.95, blue: 0.6, alpha: 1) : NSColor(srgbRed: 1, green: 0.4, blue: 0.35, alpha: 1), size = Double(g.kind.size)
             marks.addChild(outline(diamond(Double(g.at.x), Double(g.at.y), size, size), k, 3, fill: k.withAlphaComponent(0.35), z: 6990))
-            let n = g.kind == .wall ? wall(g.level, Self.mask(g.at, look.base.walls.contains)) : house(g.kind, g.level)
+            let n = g.kind.isWall ? wall(g.level, Self.mask(g.at, look.base.walls.contains), isLive: g.kind == .fence) : house(g.kind, g.level)
             n.position = Iso.point(Double(g.at.x), Double(g.at.y)); n.zPosition = 7000; n.alpha = 0.85
             marks.addChild(n)
             reach(g.kind, g.at, strong: true)
@@ -336,7 +359,7 @@ struct FieldLook: Equatable {
 
     private struct Fighter { let node: SKSpriteNode, bar: SKSpriteNode, back: SKSpriteNode; var pose = -1, isGone = false, isAway = false, walked = 0.0, seen: CGPoint? }
     private struct Drawn {
-        var pieces: [(kind: Kind, level: Int, at: Spot)], landing: [Bool], grid: Grid, up: [Bool], health: [Int], isFoe: Bool
+        var pieces: [(kind: Kind, level: Int, at: Spot, isLive: Bool)], landing: [Bool], grid: Grid, up: [Bool], health: [Int], isFoe: Bool
         var showsBorder = false
         var houses: [SKSpriteNode?] = [], bars: [SKSpriteNode?] = [], fighters: [Fighter] = [], shots: [SKSpriteNode] = [], rays: [Int: SKSpriteNode] = [:], circles: [SKShapeNode] = []
     }
@@ -347,10 +370,12 @@ struct FieldLook: Equatable {
     /// `isFoe`: the attackers are raiders, not the player's.
     func begin(_ b: Battle, isFoe: Bool) {
         end()
-        fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at) }, landing: b.landing, grid: b.grid, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
+        fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at, $0.isLive) }, landing: b.landing, grid: b.grid, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
         Art.prepare(["troops", "machines", "riders", "effects"], isNight: isNight)
+        build()
+        crowd.hide(true)
         dressFight()
         mark()
     }
@@ -358,6 +383,7 @@ struct FieldLook: Equatable {
         action.removeAllChildren()
         blasts.clear()
         fight = nil
+        crowd.hide(!isAlive)
     }
     func showBorder(_ on: Bool) { guard fight != nil, fight!.showsBorder != on else { return }; fight!.showsBorder = on; mark() }
     private func dressFight() {
@@ -373,7 +399,10 @@ struct FieldLook: Equatable {
         let p = f.pieces[n], node: SKSpriteNode
         if p.kind == .wall {
             guard f.up[n] else { fight!.houses[n] = nil; return }
-            node = wall(p.level, Self.mask(p.at) { s in f.pieces.indices.contains { f.pieces[$0].kind == .wall && f.up[$0] && f.pieces[$0].at == s } })
+            node = wall(p.level, Self.mask(p.at, { s in f.pieces.indices.contains { f.pieces[$0].kind == .wall && f.up[$0] && f.pieces[$0].at == s } }), isLive: p.isLive)
+        } else if p.kind == .mine, !f.up[n] || look.isFoe {
+            // The other clan's mines are not to be seen, and one that went off is gone
+            fight!.houses[n] = nil; return
         } else if f.up[n] { node = house(p.kind, p.level) } else { let s = sharpness, night = isNight; node = sprite("rubble \(p.kind.size)") { BuildingArt.rubble(p.kind.size, scale: s, isNight: night) } }
         node.position = Iso.point(Double(p.at.x), Double(p.at.y))
         node.zPosition = f.up[n] ? Self.z(p.kind, p.at) : -820
@@ -504,6 +533,8 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     private var awakeUntil = 0.0, held: NSPoint?, following: Timer?
     /// Something moves, so frames are needed all the time.
     var isBusy = false { didSet { if isBusy { wake() } } }
+    /// People walk about: frames all the time, but only half as many.
+    var isAlive = false { didSet { field.isAlive = isAlive; if isAlive { wake() } } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -526,7 +557,11 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         if isPaused { field.forgetTime(); isPaused = false }
     }
     /// Asked in every frame.
-    func rest() { if !isBusy, CACurrentMediaTime() > awakeUntil, !isPaused { DispatchQueue.main.async { [weak self] in guard let self, !self.isBusy, CACurrentMediaTime() > self.awakeUntil else { return }; self.isPaused = true } } }
+    func rest() {
+        let rate = isBusy || CACurrentMediaTime() < awakeUntil ? 60 : 30
+        if preferredFramesPerSecond != rate { preferredFramesPerSecond = rate }
+        if !isBusy, !isAlive, CACurrentMediaTime() > awakeUntil, !isPaused { DispatchQueue.main.async { [weak self] in guard let self, !self.isBusy, !self.isAlive, CACurrentMediaTime() > self.awakeUntil else { return }; self.isPaused = true } }
+    }
 
     // MARK: Size and sharpness
 

@@ -110,17 +110,17 @@ struct VillagePage: View {
     private func handBar(_ h: AppModel.Hand) -> some View {
         HStack(spacing: 14) {
             if case .placing(let k) = h {
-                Thumb(image: Thumbs.building(k, k == .wall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
-                VStack(alignment: .leading, spacing: 3) { Text(k == .wall ? "Walls: \(r.base.walls.count)" : k.name).font(Craft.font(15)).inked(); r.price(k).view(r, hasTimes: false) }
+                Thumb(image: Thumbs.building(k, k.isWall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
+                VStack(alignment: .leading, spacing: 3) { Text(k.isWall ? "\(k == .wall ? "Walls" : "Fences"): \(r.base.count(k))" : k.name).font(Craft.font(15)).inked(); r.price(k).view(r, hasTimes: false) }
             } else if case .laying(let g) = h {
                 let i = AppModel.BuildItem.ground(g)
                 Thumb(image: Thumbs.ground(g)).frame(width: 52, height: 36)
                 VStack(alignment: .leading, spacing: 3) { Text(i.name).font(Craft.font(15)).inked(); Text("Hold the button and draw").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded) }
             } else { Text("Choose the new place").font(Craft.font(15)).inked() }
-            if case .placing(let k) = h, k != .wall, !k.isSingle {
+            if case .placing(let k) = h, !k.isWall, !k.isSingle {
                 Toggle("Place several", isOn: $model.placesMany).toggleStyle(.checkbox).font(Craft.font(12.5, .semibold)).help("Keep it in hand after each one. Or hold ⇧ while you click")
             }
-            let isDrawn = if case .laying = h { true } else { h == .placing(.wall) }
+            let isDrawn = switch h { case .laying: true; case .placing(let k): k.isWall; default: false }
             Button(isDrawn ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: isDrawn ? .primary : .secondary))
         }
         .board()
@@ -252,15 +252,16 @@ struct PickedCard: View {
         }
     }
     private var wall: some View {
-        HStack(spacing: 16) {
-            PicturePlate(image: Thumbs.building(.wall, r.base.wallLevel), stuff: .stone).frame(width: 76, height: 72)
+        let isLive = if case .wall(let s)? = model.picked { r.base.live.contains(s) } else { false }, kind = isLive ? Kind.fence : .wall
+        return HStack(spacing: 16) {
+            PicturePlate(image: Thumbs.building(kind, r.base.wallLevel), stuff: .stone).frame(width: 76, height: 72)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Wall, level \(r.base.wallLevel)").font(Craft.font(18)).inked(); Text("\(r.base.walls.count) pieces. All have the same level.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
+                Text("\(kind.name), level \(r.base.wallLevel)").font(Craft.font(18)).inked(); Text("\(r.base.walls.count) pieces. All have the same level.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
                 if let w = r.whyNotRaiseWalls { Text(w.text).font(Craft.font(11, .semibold)).foregroundStyle(Tone.warning) } else { r.wallPrice.view(r) }
             }
             Button("Raise all walls") { model.raiseWalls() }.buttonStyle(GameButton(rank: .primary)).disabled(r.whyNotRaiseWalls != nil)
-            Button("Set more") { model.choose(.wall) }.buttonStyle(GameButton())
-            Button("Sell this one for \(Realm.wallPrice)") { model.takeWall() }.buttonStyle(GameButton(rank: .danger))
+            Button("Set more") { model.choose(kind) }.buttonStyle(GameButton())
+            Button("Sell this one for \(AppModel.words(Purse(stone: kind.price(1).stone, honey: kind.price(1).honey)))") { model.takeWall() }.buttonStyle(GameButton(rank: .danger))
         }
         .board(20).accessibilityElement(children: .contain)
     }

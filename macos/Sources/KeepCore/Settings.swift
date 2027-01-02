@@ -6,6 +6,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public var hasTimes = true
     /// Raiders come by themselves now and then.
     public var hasRaiders = true
+    /// People, animals and carts move in the village.
+    public var hasLife = true
     /// Circles that show how far defences reach, during a raid.
     public var showsReach = false
     public var showsElder = true, hasSeenLesson = false
@@ -15,7 +17,7 @@ public struct Settings: Codable, Equatable, Sendable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self), u = Settings()
         func get<T: Decodable>(_ k: CodingKeys, _ usual: T) -> T { (try? c.decode(T.self, forKey: k)) ?? usual }
-        light = get(.light, u.light); hasSound = get(.hasSound, u.hasSound); hasTimes = get(.hasTimes, u.hasTimes); hasRaiders = get(.hasRaiders, u.hasRaiders)
+        light = get(.light, u.light); hasSound = get(.hasSound, u.hasSound); hasTimes = get(.hasTimes, u.hasTimes); hasRaiders = get(.hasRaiders, u.hasRaiders); hasLife = get(.hasLife, u.hasLife)
         showsReach = get(.showsReach, u.showsReach); showsElder = get(.showsElder, u.showsElder); hasSeenLesson = get(.hasSeenLesson, u.hasSeenLesson)
         let v = get(.volume, u.volume)
         volume = v.isFinite ? min(1, max(0, v)) : u.volume
