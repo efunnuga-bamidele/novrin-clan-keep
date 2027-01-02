@@ -37,22 +37,25 @@ struct FieldLook: Equatable {
     private var all: [Key: (SKTexture, CGSize, CGPoint)] = [:]
     /// The one used longest ago comes first.
     private(set) var kept: [Key] = []
-    private var now: Key?, ahead: Key?, busy: Key?, isAsked = false
+    private var now: Key?, turned: Key?, ahead: Key?, busy: Key?, isAsked = false
     var onDrawn: (() -> Void)?
 
     init(draw: @escaping @Sendable (Key) -> Picture = { GroundArt.ground($0.land, grown: $0.grown, turn: $0.turn, scale: $0.scale, isNight: $0.isNight) }) { self.draw = draw }
 
-    /// The ground that is shown from now on. If it is missing it is drawn, and until then the same land in another sharpness or turn will do.
+    /// The ground that is shown from now on. If it is missing it is drawn, and until then the same land in another sharpness will do, but never one that is turned another way: its roads and shores would lie beside everything that stands on them.
     func show(_ key: Key) -> (key: Key, picture: (SKTexture, CGSize, CGPoint))? {
         now = key
         if all[key] == nil { start() }
-        let like = kept.filter { $0.land == key.land && $0.isNight == key.isNight && $0.grown == key.grown }
-        guard let k = all[key] != nil ? key : like.last(where: { $0.turn == key.turn }) ?? like.last else { return nil }
+        if turned == key { turned = nil }
+        guard let k = all[key] != nil ? key : kept.last(where: { $0.land == key.land && $0.isNight == key.isNight && $0.grown == key.grown && $0.turn == key.turn }) else { return nil }
         use(k)
         return (k, all[k]!)
     }
     /// One that will soon be shown.
     func drawAhead(_ key: Key) { ahead = key; if all[key] == nil { start() } else { use(key) } }
+
+    /// Whether the ground for a turn of the view is there. If not it is drawn.
+    func isReady(_ key: Key) -> Bool { turned = key; if all[key] == nil { start(); return false }; use(key); return true }
 
     private func use(_ key: Key) { kept.removeAll { $0 == key }; kept.append(key) }
     /// Waits for the end of this step of the main thread: land and sharpness often change together, and only the last counts.
@@ -62,7 +65,7 @@ struct FieldLook: Equatable {
         DispatchQueue.main.async { [weak self] in self?.isAsked = false; self?.next() }
     }
     private func next() {
-        guard busy == nil, let key = [now, ahead].compactMap({ $0 }).first(where: { all[$0] == nil }) else { return }
+        guard busy == nil, let key = [now, turned, ahead].compactMap({ $0 }).first(where: { all[$0] == nil }) else { return }
         busy = key
         queue.async { [weak self, draw] in
             // Nobody waits for it any more
@@ -140,7 +143,7 @@ struct FieldLook: Equatable {
         for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
         addChild(blasts.layer)
         addChild(crowd.layer); crowd.hide(true)
-        grounds.onDrawn = { [weak self] in if let self, !self.isGrounded { self.lay(); self.onGround?() } }
+        grounds.onDrawn = { [weak self] in if let self { if !self.isGrounded { self.lay(); self.onGround?() }; self.onTurnable?() } }
     }
     required init?(coder: NSCoder) { fatalError() }
     override func update(_ now: TimeInterval) {
@@ -252,7 +255,10 @@ struct FieldLook: Equatable {
         look = new
         sharpness = s
         paved = route; streets = served; trails = links
-        if pathsChanged { pave(now: isTurned) }
+        if pathsChanged {
+            if let p = ahead, p.way == way(new) { pathTurn += 1; put(p.picture) } else { if isTurned { put(nil) }; pave() }
+        }
+        ahead = nil
         if isWhole {
             worn = Dress(land: new.land, isLight: new.isLight, sharpness: s)
             newest.withLock { [worn] in $0 = worn }
@@ -270,7 +276,7 @@ struct FieldLook: Equatable {
         if isTurned {
             crowd.turn = new.turn; blasts.turn = new.turn
             if !isWhole { plant(); dressFight(); if fight != nil { onDressed?() } }
-            wet()
+            if !isPatient { let all = missing(new); keep(Self.drawn(all)); drawn.here += all.count }
         }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
         build()
@@ -284,15 +290,15 @@ struct FieldLook: Equatable {
         addChild(paths)
     }
     /// The picture of all paths, for the whole land. Of several changes while one is being drawn only the last is drawn.
-    private func pave(now: Bool = false) {
+    private func pave() {
         pathTurn += 1
-        let links = trails, land = look.land, grown = look.base.grown, light = look.isLight, way = look.turn
-        guard isPatient, !now else { pathsDrawn.here += 1; put(VillagePaths.picture(links, land: land, grown: grown, light: light, turn: way)); return }
+        let links = trails, land = look.land, grown = look.base.grown, light = look.isLight, view = look.turn
+        guard isPatient else { pathsDrawn.here += 1; put(VillagePaths.picture(links, land: land, grown: grown, light: light, turn: view)); return }
         guard !isPaving else { return }
         isPaving = true
         let turn = pathTurn
         easel.async { [weak self] in
-            let p = VillagePaths.picture(links, land: land, grown: grown, light: light, turn: way)
+            let p = VillagePaths.picture(links, land: land, grown: grown, light: light, turn: view)
             DispatchQueue.main.async { self?.finishPaving(p, turn) }
         }
     }
@@ -359,17 +365,63 @@ struct FieldLook: Equatable {
             if Art.has(name), isReady(name, { Art.picture(name, land: land, scale: s, isNight: night) ?? .missing }) { dress(n, name) { Art.picture(name, land: land, scale: s, isNight: night) ?? .missing } }
         }
     }
-    /// After a turn most squares of water, roads and rails are new pictures: all at the same time, so that it takes no time to notice.
-    private func wet() {
-        let laid = look.base.ground, turn = look.turn, s = min(sharpness, Waterways.sharpest)
-        var all = Set<Waterways.Key>()
-        for (at, g) in laid {
-            func need(_ of: Ground, _ isIt: (Ground) -> Bool) { all.insert(.init(of, turn.spot(at), mask: turn.eight(Waterways.mask(at) { laid[$0].map(isIt) ?? false }), land: look.land, tier: of.isRoad ? look.roads : 0, isNight: isNight)) }
-            if g.isWater { need(.water, \.isWater) } else if g.isRoad { need(.road, \.isRoad) } else { need(.rail, \.isRail) }
+
+    // MARK: Turning
+
+    /// Asks again whether a turn can be shown.
+    var onTurnable: (() -> Void)?
+    private struct Way: Equatable, Sendable { let links: [VillagePaths.Link], land: Land, grown: Int, isLight: Bool, turn: Turn }
+    private func way(_ l: FieldLook) -> Way {
+        let route = VillagePaths.centers(l.base, without: l.ghost?.id), served = VillagePaths.served(l.base)
+        return Way(links: route != paved || served != streets ? VillagePaths.trodden(route, served: served) : trails, land: l.land, grown: l.base.grown, isLight: l.isLight, turn: l.turn)
+    }
+    /// The paths for a turn that is not shown yet.
+    private var ahead: (way: Way, picture: CGImage?)?, isTurning = false
+    /// Whether everything for this turn of the view is there. If not it is drawn beside the main thread, and until then the old turn stays: ground, paths, water, roads and all that stands change at once.
+    func canTurn(_ new: FieldLook, sharpness s: Double) -> Bool {
+        guard isPatient, !ground.children.isEmpty, new.land == look.land, new.base.grown == look.base.grown, new.isLight == look.isLight, new.isFoe == look.isFoe, s == sharpness else { return true }
+        let hasGround = grounds.isReady(.init(new.land, grown: new.base.grown, turn: new.turn, sharpness: s, isNight: isNight))
+        let way = way(new), all = missing(new), hasPaths = ahead?.way == way
+        if hasGround, hasPaths, all.isEmpty { return true }
+        guard !isTurning, !hasPaths || !all.isEmpty else { return false }
+        isTurning = true
+        let dress = worn
+        easel.async { [weak self] in
+            let p = VillagePaths.picture(way.links, land: way.land, grown: way.grown, light: way.isLight, turn: way.turn)
+            nonisolated(unsafe) let made = Self.drawn(all)
+            SKTexture.preload(made.values.map { $0.0 }) { DispatchQueue.main.async {
+                guard let self else { return }
+                self.isTurning = false
+                self.ahead = (way, p); self.pathsDrawn.beside += 1
+                // Another light or sharpness came meanwhile
+                if dress == self.worn { self.keep(made); self.drawn.beside += made.count }
+                self.onTurnable?()
+            } }
         }
-        let new = all.filter { textures[$0.name] == nil }, done = OSAllocatedUnfairLock(uncheckedState: [String: Shape]()), list = Array(new)
-        DispatchQueue.concurrentPerform(iterations: list.count) { i in let p = Self.shape(Waterways.picture(list[i], scale: s)); done.withLockUnchecked { $0[list[i].name] = p } }
-        for (name, p) in done.withLockUnchecked({ $0 }) { textures[name] = (p, worn); drawn.here += 1 }
+        return false
+    }
+    private func keep(_ made: [String: Shape]) { for (name, p) in made { textures[name] = (p, worn) } }
+    private nonisolated static func drawn(_ all: [(name: String, make: @Sendable () -> Picture)]) -> [String: Shape] {
+        let done = OSAllocatedUnfairLock(uncheckedState: [String: Shape]())
+        DispatchQueue.concurrentPerform(iterations: all.count) { i in let p = autoreleasepool { shape(all[i].make()) }; done.withLockUnchecked { $0[all[i].name] = p } }
+        return done.withLockUnchecked { $0 }
+    }
+    /// The pictures that look different from another side and are not there yet: water, roads, rails, bridges, walls and fences.
+    private func missing(_ l: FieldLook) -> [(name: String, make: @Sendable () -> Picture)] {
+        let laid = l.base.ground, turn = l.turn, s = sharpness, fine = min(s, Waterways.sharpest), night = !l.isLight, level = l.base.wallLevel
+        var all: [String: @Sendable () -> Picture] = [:]
+        func need(_ name: String, _ make: @escaping @Sendable () -> Picture) { if textures[name]?.dress != worn || textures[name] == nil { all[name] = make } }
+        for (at, g) in laid {
+            func lay(_ of: Ground, _ isIt: (Ground) -> Bool) {
+                let k = Waterways.Key(of, turn.spot(at), mask: turn.eight(Waterways.mask(at) { laid[$0].map(isIt) ?? false }), land: l.land, tier: of.isRoad ? l.roads : 0, isNight: night)
+                need(k.name) { Waterways.picture(k, scale: fine) }
+            }
+            if g.isWater { lay(.water, \.isWater) }
+            if g.isRoad { lay(.road, \.isRoad) } else if g.isRail { lay(.rail, \.isRail) }
+        }
+        for isRail in [false, true] { for isAlong in [false, true] { if let name = Art.bridge(l.roads, isRail: isRail, isAlong: isAlong), laid.values.contains(where: { $0.isWater && (isRail ? $0.isRail : $0.isRoad) }) { need(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } } } }
+        if fight == nil { let walls = l.base.walls; for w in walls { let m = turn.four(Self.mask(w, walls.contains)), isLive = l.base.live.contains(w); need("\(isLive ? "fence" : "wall") \(level) \(m)") { BuildingArt.wall(level, m, isLive: isLive, scale: s, isNight: night) } } }
+        return all.map { ($0.key, $0.value) }
     }
     static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }
 
@@ -699,6 +751,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         preferredFramesPerSecond = 60
         presentScene(field)
         field.onGround = { [weak self] in self?.wake() }
+        field.onTurnable = { [weak self] in if let self, let l = self.awaited { self.show(l) } }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
         isPaused = true
     }
@@ -739,9 +792,14 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     var isWide = true { didSet { if isWide != oldValue { fit() } } }
     var fitZoom: Double { fitZoom(isWide: isWide, grown: field.look.base.grown) }
     private func fitZoom(isWide: Bool, grown: Int) -> Double { let w = 256 * Double(grown), h = 128 * Double(grown); return max(0.2, isWide ? min(bounds.width / (2120 + w), bounds.height / (1130 + h)) : min(bounds.width / (1780 + w), bounds.height / (980 + h))) }
+    /// The look with another turn whose pictures are still being drawn.
+    private var awaited: FieldLook?
     func show(_ look: FieldLook) {
+        var look = look
+        awaited = nil
+        if look.turn != field.look.turn, !field.canTurn(look, sharpness: wanted) { awaited = look; look.turn = field.look.turn }
         let old = field.look.base.grown, isTurned = look.turn != field.look.turn, middle = land(field.middle)
-        if isTurned, window != nil, !field.isCalm() { fade() }
+        if isTurned, window != nil, field.laid != nil, !field.isCalm() { fade() }
         field.show(look, sharpness: wanted)
         // The same place stays in the middle
         if isTurned, hasOwnView { field.middle = look.turn.screen(middle.0, middle.1); settle() }
