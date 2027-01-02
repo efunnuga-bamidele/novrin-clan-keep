@@ -1,6 +1,6 @@
 # Novrin Clan Keep
 
-A world-building strategy game for the Mac. Raise a fortress into a village, a town, a city and a country of your own. Train troops and raid the villages of other clans.
+A world-building strategy game for the Mac, with an early version for Windows. Raise a fortress into a village, a town, a city and a country of your own. Train troops and raid the villages of other clans.
 
 - **Your village:** a Keep with twenty levels that looks grander as it grows, quarries and hives, camps, walls, and defences from arrow nests to flak guns, missiles, lasers, radar and electric fences. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land, up to twelve strips, when the field is full.
 - **People who live there:** houses, food, water, schools and parks bring villagers and joy. Animals, fields, mills and bakeries feed them, mines and workshops make what is needed, and wind, sun or coal bring power.
@@ -18,6 +18,12 @@ A world-building strategy game for the Mac. Raise a fortress into a village, a t
 - **Weekly festivals** offer three objectives for raids, new stars and successful defences. Collect each gift once before the next Monday UTC.
 - **Fair:** no advertising, no purchases, no account. Raising a building takes seconds or a few minutes, or no time at all if you like. Nothing is ever lost because you were away.
 - **For everybody:** mouse, trackpad or keyboard alone, VoiceOver, day and evening, and four short lessons.
+
+## Windows
+
+Version 1.1.0 is for Windows 10 and 11 on ordinary (x64) computers. It is the same game from fortress to country, with the same villages, troops and rules as the Mac had in its version 1.1.0. What came to the Mac later is not in it yet: levels above eight, more than four strips of land, an army that defends the village, seasons, beasts, heroes and tales. It has been tried by automatic play on one Windows computer, not yet by people.
+
+The installer is not signed with a paid certificate, so Windows may warn you. Choose **More info**, then **Run anyway**. Everything stays in `%APPDATA%\Novrin Clan Keep`. An Android version is in work.
 
 ## Your village is safe
 
@@ -80,6 +86,7 @@ Needs macOS 14 or later and Apple silicon. The app is not signed with a paid App
 - `macos/Sources/KeepCore`: rules, battles, villages, campaign, files and sounds, without the window.
 - `macos/Sources/KeepArt`: models the pictures in code and renders them, in sets with a file each: `defences`, `economy`, `people`, `food`, `industry`, `trade`, `weapons`, `ways`, `traffic`, `folk`, `goods`, `troops`, `crowd` and others (all are in `ArtIndex.sets`). `cd macos && swift build && .build/debug/KeepArt economy` writes the sheets of one set anew and leaves the others alone; without a name, all. The same models give the same files. `.build/debug/KeepArt --look <folder> nest3` renders single pictures to look at.
 - `macos/Sources/KeepView`: the field's view and the list of pictures, shared by both.
+- `play`: the version for Windows and Android, in TypeScript; see [docs/play.md](docs/play.md).
 - `macos/Sources/NovrinClanKeep`: the app. It uses `novrin-kit`, which must be in the folder next to this one.
 
 ```bash
