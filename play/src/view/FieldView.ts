@@ -6,6 +6,7 @@ import { Awake } from './Awake.ts'
 import { Camera } from './Camera.ts'
 import { Field, type FieldLook } from './Field.ts'
 import { Hands, wheel } from './Hands.ts'
+import { isSoft } from './Soft.ts'
 import type { Point } from './View.ts'
 import type { Grounds } from './ground/Grounds.ts'
 import type { Land } from './types.ts'
@@ -48,15 +49,17 @@ export class FieldView {
 
     /** `host` needs a size; the canvas fills it. */
     static async create(host: HTMLElement, art: Art, grounds: Grounds): Promise<FieldView> {
-        const app = new Application(), isTouch = matchMedia('(pointer: coarse)').matches
-        await app.init({ width: host.clientWidth || 1, height: host.clientHeight || 1, resolution: Math.min(devicePixelRatio, isTouch ? 2 : 4), autoDensity: true, antialias: !isTouch, autoStart: false, sharedTicker: false, preference: 'webgl' })
-        return new FieldView(host, app, new Field(art, grounds), isTouch)
+        const app = new Application(), isTouch = matchMedia('(pointer: coarse)').matches, isSlow = isSoft()
+        // The processor takes six times as long for four pixels to a point with smoothed edges
+        const finest = isSlow ? 1 : isTouch ? 2 : 4
+        await app.init({ width: host.clientWidth || 1, height: host.clientHeight || 1, resolution: Math.min(devicePixelRatio, finest), autoDensity: true, antialias: !isTouch && !isSlow, autoStart: false, sharedTicker: false, preference: 'webgl' })
+        return new FieldView(host, app, new Field(art, grounds), isTouch, finest)
     }
-    private constructor(host: HTMLElement, app: Application, field: Field, isTouch: boolean) {
+    private constructor(host: HTMLElement, app: Application, field: Field, isTouch: boolean, finest: number) {
         this.#host = host; this.#app = app; this.field = field
         app.stage.addChild(field.world)
         // The picture on the screen, the one being drawn, and its depth; four of each where edges are smoothed
-        this.#bound = isTouch ? 300e6 : 600e6; this.#screen = isTouch ? 12 : 40; this.#finest = isTouch ? 2 : 4
+        this.#bound = isTouch ? 300e6 : 600e6; this.#screen = isTouch ? 12 : 40; this.#finest = finest
         field.art.upload = s => { app.renderer.texture.initSource(s) }; field.art.onWaiting = () => this.wake()
         app.stage.eventMode = 'none'
         const c = app.canvas, signal = this.#end.signal
