@@ -35,11 +35,6 @@ const Sign = ({ kind, size = 13 }: { kind: keyof typeof signs; size?: number }) 
 
 function FightBar({ fight: f }: { fight: Fight }) {
     const m = useModel(), s = f.status, isDefence = f.kind.is === 'defence', isLeaving = f.kind.is === 'replay' || !f.isBegun
-    useEffect(() => {
-        const key = (e: KeyboardEvent) => { if (e.key === ' ' && !e.defaultPrevented && !(e.target as Element).closest?.('button, input, dialog') && m.canPause) { e.preventDefault(); m.pause() } }
-        addEventListener('keydown', key)
-        return () => removeEventListener('keydown', key)
-    }, [m])
     const leave = isLeaving ? 'Leave' : isDefence ? 'Skip to the end' : 'Call home', go = f.isPaused ? 'Go on' : 'Pause'
     return <div class={`fight-bar ${carved('dark', true)}`}><div class="fight-bar-in">
         <div class="fight-title"><strong class="inked">{f.title}</strong><span>{f.isBegun ? word(f.kind) : 'Look round. The time begins with the first troop.'}</span></div>

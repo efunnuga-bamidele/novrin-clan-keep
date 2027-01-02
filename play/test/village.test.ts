@@ -41,12 +41,12 @@ Object.assign(globalThis, { requestAnimationFrame: (w: () => void) => setTimeout
 
 mkdirSync(out, { recursive: true })
 await build({ stdin: { resolveDir: root, loader: 'tsx', contents: `import { render } from 'preact'; import './src/core/Base.ts'; import { ModelContext, useModel } from './src/ui/observe.ts'; import { fightSlots } from './src/ui/FightPage.tsx'; import { RaidsPage } from './src/ui/RaidsPage.tsx'; import { villageSlots } from './src/ui/VillagePage.tsx'; import * as Frame from './src/ui/Shell.tsx'
-    export { AppModel } from './src/ui/AppModel.ts'; export { Fight } from './src/ui/Fight.ts'; export { Realm } from './src/core/Realm.ts'; export { Campaign } from './src/core/Campaign.ts'; export { Thumbs } from './src/ui/Thumbs.tsx'; export { ArtNames, artSets } from './src/view/Art.ts'
+    export { AppModel } from './src/ui/AppModel.ts'; export { Troop } from './src/core/Rules.ts'; export { keyLines } from './src/ui/Keys.ts'; export { waysToPlay } from './src/ui/OtherPages.tsx'; export { Fight } from './src/ui/Fight.ts'; export { Realm } from './src/core/Realm.ts'; export { Campaign } from './src/core/Campaign.ts'; export { Thumbs } from './src/ui/Thumbs.tsx'; export { ArtNames, artSets } from './src/view/Art.ts'
     function Window() { const m = useModel(), f = m.shownBattle, v = villageSlots(m, Frame); return <Frame.GameShell {...(f ? fightSlots(m, f, null) : m.page === 'raids' ? { page: <RaidsPage /> } : v)} /> }
     export const close = into => render(null, into)
     export const draw = (model, into) => render(<ModelContext.Provider value={model}><Window /></ModelContext.Provider>, into)` }, outfile: join(out, 'pages.mjs'), bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'error', loader: { '.css': 'empty' } })
 type Model = import('../src/ui/AppModel.ts').AppModel
-const ui = await import(join(out, 'pages.mjs')) as typeof import('../src/ui/AppModel.ts') & typeof import('../src/ui/Fight.ts') & typeof import('../src/core/Realm.ts') & typeof import('../src/core/Campaign.ts') & typeof import('../src/ui/Thumbs.tsx') & typeof import('../src/view/Art.ts') & { draw(model: unknown, into: Piece): void; close(into: Piece): void }
+const ui = await import(join(out, 'pages.mjs')) as typeof import('../src/ui/AppModel.ts') & typeof import('../src/ui/Keys.ts') & Pick<typeof import('../src/core/Rules.ts'), 'Troop'> & { waysToPlay: typeof import('../src/ui/OtherPages.tsx').waysToPlay } & typeof import('../src/ui/Fight.ts') & typeof import('../src/core/Realm.ts') & typeof import('../src/core/Campaign.ts') & typeof import('../src/ui/Thumbs.tsx') & typeof import('../src/view/Art.ts') & { draw(model: unknown, into: Piece): void; close(into: Piece): void }
 ui.Thumbs.begin(new ui.ArtNames(Object.fromEntries(ui.artSets.map(s => [s, JSON.parse(readFileSync(join(root, `assets/art/${s}.json`), 'utf8'))])) as never), { postMessage() {} } as unknown as Worker, 'assets/art/')
 
 const drawn = () => new Promise(go => setTimeout(go, 40)), no = () => {}
@@ -149,4 +149,67 @@ test('after a lesson Enter leads on only when it was won, as on the Mac', async 
         assert.ok(body.all().some(e => e.localName === 'button' && e.text === 'Next lesson'))
         assert.deepEqual(first(), isWin ? ['Next lesson'] : [])
     }
+})
+
+type Open = Awaited<ReturnType<typeof open>>
+/** What each cap of How to Play does, told apart from the table: a line without a check here fails. */
+const does: Record<string, (w: Open) => Promise<void>> = {
+    'Arrows': async ({ m }) => { m.field.onKey!({ is: 'tab', by: 1 }); const was = m.cursor; m.field.onKey!({ is: 'arrow', x: 1, y: 0 }); assert.notDeepEqual(m.cursor, was) },
+    'Enter': async ({ m }) => { m.field.onKey!({ is: 'tab', by: 1 }); m.field.onKey!({ is: 'enter' }); assert.ok(m.picked) },
+    'Tab': async ({ m }) => { m.field.onKey!({ is: 'tab', by: 1 }); assert.ok(m.cursor) },
+    '1 to 9': async w => { const f = await raid(w); f.choice = undefined; assert.ok(await w.key('1')); assert.deepEqual(f.choice, { is: 'troop', troop: 'spear' }); assert.ok(!await w.key('9')) },
+    '0': async w => { const f = await raid(w, true); assert.ok(await w.key('0')); assert.equal(f.choice?.is, 'troop') },
+    '-': async w => { const f = await raid(w, true); await w.key('0'); const was = f.choice; assert.ok(await w.key('-')); assert.notDeepEqual(f.choice, was) },
+    'D': w => helps(w, 'd', 'balm'), 'F': w => helps(w, 'f', 'ward'), 'G': w => helps(w, 'g', 'roots'),
+    'Space': async w => { const f = await raid(w); assert.ok(!await w.key(' ')); begin(w.m); for (const k of [' ', 'p']) { assert.ok(await w.key(k)); assert.ok(f.isPaused); await w.key(k); assert.ok(!f.isPaused) } },
+    'X': async w => { const f = await raid(w); for (const n of [2, 4, 1]) { await w.key('x'); assert.equal(f.speed, n) } },
+    'H': async w => { assert.ok(!await w.key('h')); await raid(w); begin(w.m); assert.ok(await w.key('h')); assert.deepEqual(w.m.question, { is: 'callHome' }) },
+    'B': w => lists(w, 'b', 'build'), 'T': w => lists(w, 't', 'army'), 'S': w => lists(w, 's', 'smithy'), 'V': w => lists(w, 'v', 'life'),
+    'L': async ({ m, key }) => { assert.ok(await key('l')); assert.ok(m.plan) },
+    'R': async ({ m, r, key }) => { assert.ok(!await key('r')); const b = r.base.buildings.find(b => b.kind !== 'keep' && !r.whyNotRaise(b.id))!; m.pick({ is: 'building', id: b.id }); await key('r'); assert.ok(r.job(b.id)) },
+    'M': async ({ m, r, key }) => { const b = r.base.buildings[1]!; m.pick({ is: 'building', id: b.id }); await key('m'); assert.deepEqual(m.hand, { is: 'moving', id: b.id }) },
+    'Delete': async ({ m, r, key }) => { const b = r.base.buildings.find(b => b.kind !== 'keep' && !r.whyNotSell(b.id))!; for (const k of ['Delete', 'Backspace']) { m.question = undefined; m.picked = { is: 'building', id: b.id }; await key(k); assert.deepEqual(m.question, { is: 'sell', id: b.id }) } },
+    'N': async ({ m, key }) => { await key('n'); assert.equal(m.question?.is, 'land') },
+    'E': async ({ m, r, key }) => { const all: unknown[] = []; m.follow = w => { all.push(w) }; const a = r.advice.what; assert.equal(await key('e'), a.is !== 'wait'); assert.deepEqual(all, a.is === 'wait' ? [] : [a]) },
+    '+': w => zooms(w, [['+', {}], ['=', {}]], true), '_': w => zooms(w, [['_', { shiftKey: true }]], false),
+    'Ctrl++': w => zooms(w, [['+', { ctrlKey: true, shiftKey: true }], ['=', { ctrlKey: true }]], true), 'Ctrl+-': w => zooms(w, [['-', { ctrlKey: true }]], false),
+    'Ctrl+0': async ({ m, key }) => { let n = 0; m.field.fit = () => { n++ }; await key('0', { ctrlKey: true }); assert.equal(n, 1) },
+    ',': async ({ m, key }) => { await key(','); assert.equal(m.turn.n, 3) }, '.': async ({ m, key }) => { await key('.'); assert.equal(m.turn.n, 1) },
+    'Esc': async ({ m, key }) => { m.panel = 'build'; await key('Escape'); assert.equal(m.panel, undefined) },
+    'A': async ({ m, r, key }) => { assert.ok(!await key('a')); r.last = r.army.copy(); r.army = new (r.army.constructor as new () => typeof r.army)(); m.setRealm(r); assert.ok(await key('a')); assert.ok(r.army.get('spear') > 0) },
+    'W': async ({ m, key }) => { assert.ok(!await key('w')); m.startPlan(); await key('w'); assert.ok(m.plan!.isWalls); await key('w'); assert.ok(!m.plan!.isWalls) },
+    'K': async ({ m, key }) => { m.startPlan(); await key('k'); assert.equal(m.plan!.base.walls.size, 0); assert.ok(!await key('k')) },
+    'U': async ({ m, r, key }) => { m.startPlan(); assert.ok(!await key('u')); await key('k'); assert.ok(await key('u')); assert.equal(m.plan, undefined); assert.equal(r.base.walls.size, 0) },
+    'Ctrl+Z': async ({ m, key }) => { m.startPlan(); await key('k'); assert.ok(await key('z', { ctrlKey: true })); assert.ok(m.plan!.base.walls.size > 0) },
+    'Ctrl+Shift+Z': async ({ m, key }) => { m.startPlan(); await key('k'); await key('z', { ctrlKey: true }); assert.ok(await key('Z', { ctrlKey: true, shiftKey: true })); assert.equal(m.plan!.base.walls.size, 0) },
+    'O': async ({ m, key }) => { assert.ok(!await key('o')); m.addTrouble('One'); m.addTrouble('Two'); await key('o'); assert.deepEqual([...m.troubles], ['Two']) },
+    'Ctrl+1 to 7': async ({ m, key }) => { for (const [n, p] of ['village', 'trade', 'country', 'raids', 'battles', 'learn', 'festivals'].entries()) { assert.ok(await key(String(n + 1), { ctrlKey: true })); assert.equal(m.page, p) } },
+    'Ctrl+,': async ({ m, key }) => { await key(',', { ctrlKey: true }); assert.equal(m.page, 'settings'); assert.equal(m.turn.n, 0); assert.ok(!await key('.')) },
+    'Ctrl+Left': async ({ m, key }) => { const all: number[] = []; m.nextTarget = n => { all.push(n) }; assert.ok(!await key('ArrowLeft', { ctrlKey: true })); m.page = 'raids'; await key('ArrowLeft', { ctrlKey: true }); assert.deepEqual(all, [-1]) },
+    'Ctrl+Right': async ({ m, key }) => { const all: number[] = []; m.nextTarget = n => { all.push(n) }; m.page = 'raids'; await key('ArrowRight', { ctrlKey: true }); assert.deepEqual(all, [1]) },
+    'F11': async () => { assert.match(readFileSync(join(root, 'desktop/src/main.js'), 'utf8'), /key\.key === "F11"[^\n]*setFullScreen/) },
+}
+async function raid({ m, r }: Open, isGreat = false) { if (isGreat) for (const t of ui.Troop.allCases) r.army.set(t, 1); m.page = 'raids'; m.scout(m.target); await drawn(); return m.shownBattle! }
+function begin(m: Model) { m.order(1, 1); m.frame(0.1) }
+async function helps(w: Open, k: string, help: string) { w.r.army.set(help as never, 1); const f = await raid(w); assert.ok(await w.key(k)); assert.deepEqual(f.choice, { is: 'help', help }) }
+async function lists({ m, key }: Open, k: string, panel: string) { assert.ok(await key(k)); assert.equal(m.panel, panel); await key(k); assert.equal(m.panel, undefined) }
+async function zooms({ m, key }: Open, all: [string, object][], isLarger: boolean) { const by: number[] = []; m.field.zoom = n => { by.push(n) }; for (const [k, more] of all) { await key(k, more); await key(k, { ...more, repeat: true }) } assert.equal(by.length, all.length * 2); assert.ok(by.every(n => n > 1 === isLarger)) }
+for (const c of ui.keyLines.flatMap(l => l.caps)) test(`the key ${c.cap} does what How to Play says`, async () => { assert.ok(does[c.cap], 'no check'); await does[c.cap]!(await open()) })
+
+test('How to Play names every key of the table, and fingers on a touch screen', () => {
+    const all = ui.waysToPlay(false).map(([k]) => k)
+    for (const l of ui.keyLines) { const line = all.find(k => l.caps.every(c => k.includes(c.cap))); assert.ok(line, l.what) }
+    assert.ok(!ui.waysToPlay(false, 'android').some(([k]) => k === 'F11'))
+    assert.deepEqual(ui.waysToPlay(true).map(([k]) => k), ['One finger', 'Two fingers', 'Tap'])
+})
+test('no key works while a question is open, while somebody types, or with Alt', async () => {
+    const { m, key } = await open(), all = ui.keyLines.flatMap(l => l.caps).filter(c => c.work).flatMap(c => c.keys), was = m.page
+    const press = (k: string, more = {}) => key(k.replace(/^ctrl\+(shift\+)?/, ''), { ctrlKey: k.startsWith('ctrl+'), shiftKey: k.includes('shift+'), ...more })
+    m.question = { is: 'land' }; for (const k of all) assert.ok(!await press(k), k)
+    m.question = undefined
+    for (const k of ['b', 'ctrl+2', ',']) {
+        assert.ok(!await press(k, { altKey: true }))
+        const e = Object.assign(new Event('keydown', { cancelable: true }), { key: k.replace('ctrl+', ''), ctrlKey: k.startsWith('ctrl+') }); Object.defineProperty(e, 'target', { value: { closest: () => ({}) } }); view.dispatchEvent(e); assert.ok(!e.defaultPrevented)
+    }
+    assert.deepEqual([m.page, m.panel, m.turn.n], [was, undefined, 0])
 })
