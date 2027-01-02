@@ -191,6 +191,7 @@ extension Realm {
         guard raid == nil, doBeastsCome, level >= Rules.beastKeep else { return nil }
         let b = p.battle(for: self) ?? Self.beasts(on: base, loot: food, guards: guards, season: p.season, isNight: p.isNight, p.start)
         planBeasts(p.start)
+        guard b.setup.isSound else { return nil }
         battles = min(Self.most, battles + 1)
         var whole = Replay(b)
         whole.step = 0

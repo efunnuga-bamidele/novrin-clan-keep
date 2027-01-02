@@ -490,7 +490,7 @@ public struct Realm: Codable, Equatable, Sendable {
     /// The first troop has landed: now the army is away. From here on the raid is saved.
     @discardableResult public mutating func begin(_ target: Target, _ battle: Battle) -> Bool {
         // A rank may have risen while the player was looking round, but the army must be the one that is here
-        guard raid == nil, target != .home, !army.isEmpty, battle.setup.army == army, battle.setup.might == 100, battle.setup.base == base(of: target), areHere(battle.setup.heroes) else { return false }
+        guard raid == nil, target != .home, !army.isEmpty, battle.setup.army == army, battle.setup.might == 100, battle.setup.base == base(of: target), battle.setup.isSound, areHere(battle.setup.heroes) else { return false }
         battles = min(Self.most, battles + 1)
         last = army
         army = Army()
@@ -584,6 +584,8 @@ public struct Realm: Codable, Equatable, Sendable {
         let start = coming.start, b = coming.battle(for: self) ?? Self.attack(on: base, stone: stone, honey: honey, heat: heat, guards: guards, sky: sky, start)
         var d = Dice(start &+ 1)
         planAttack(&d)
+        // A file with it would be refused
+        guard b.setup.isSound else { return nil }
         battles = min(Self.most, battles + 1)
         var whole = Replay(b)
         whole.step = 0
