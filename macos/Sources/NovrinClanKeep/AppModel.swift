@@ -1102,6 +1102,8 @@ typealias Settings = KeepCore.Settings
     func set(_ r: Realm) { realm = r; target = .village(r.nextVillage ?? 30); refresh() }
     func set(_ c: Chronicle) { chronicle = c }
     func callRaiders() { areRaidersNear = true }
+    /// Beasts at the edge of the woods, worked out already.
+    func call(_ p: Realm.Prowl) { forgetProwl(); prowl = p; areBeastsNear = true }
     var isAttackReady: Bool { coming != nil }
     func addTrouble(_ t: String) { troubles.append(t) }
     #endif

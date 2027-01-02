@@ -214,7 +214,7 @@ import KeepCore
                 try? await Task.sleep(for: .seconds(0.9))
                 if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card
-                if one.hasPrefix("modern") || one.hasPrefix("guard"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
+                if one.hasPrefix("modern") || one.hasPrefix("guard") || one.hasPrefix("beasts"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 for _ in 0..<100 where m.field.field.isCovered { try? await Task.sleep(for: .milliseconds(30)) }
                 if isPatient { for _ in 0..<300 where !m.field.field.isFinished { try? await Task.sleep(for: .milliseconds(30)) }; try? await Task.sleep(for: .seconds(0.5)) }
                 if m.field.field.isCovered { print("\(asked) is still covered by the old turn") }
@@ -303,6 +303,23 @@ import KeepCore
         w.ignoresMouseEvents = true
         w.orderFrontRegardless()
     }
+    /// `beasts` by day, `beastsnight`, `beastswarn` before the attack, `beastsreport` after it.
+    private static func beasts(_ scene: String, _ m: AppModel) {
+        let bits = scene.split(separator: "=").map(String.init), isNight = bits[0] == "beastsnight"
+        let kind = bits.count > 1 ? Troop(rawValue: bits[1]) ?? .wolf : isNight ? .bat : .troll, season = kind == .wyrm ? 3 : kind == .dragon ? 1 : 2
+        if isNight { m.settings.light = .dark }
+        m.set(Demo.realm(8, army: 1))
+        let start = (0..<4000 as Range<UInt64>).first { var d = Dice($0); return Beasts.come(keep: 8, season: season, isNight: isNight, &d).packs.contains { $0.troop == kind } }
+        guard let start else { print("no \(kind) comes \(isNight ? "at night" : "by day")"); return }
+        m.call(Realm.Prowl(m.realm, start, season: season, isNight: isNight))
+        guard bits[0] != "beastswarn" else { return }
+        m.letBeastsCome()
+        guard bits[0] != "beastsreport" else { m.callHome(); return }
+        // Until the first of them lie there and others still fight
+        for _ in 0..<60 { guard let b = m.fight?.battle, !b.isOver, b.fighters.count > 1 ? b.fighters.count(where: { !$0.isUp }) < 3 : b.fighters[0].health * 10 > b.fighters[0].most * 7 else { break }; Demo.run(m, seconds: 0.5) }
+        guard let b = m.fight?.battle, let f = b.fighters.first(where: { $0.troop == kind && $0.isUp }) ?? b.fighters.first(where: \.isUp) else { return }
+        m.field.zoom(by: 1.7); m.field.look(at: Double(f.x) / 1000, Double(f.y) / 1000)
+    }
     private static func clear(_ m: AppModel) {
         while m.plan != nil { m.endPlan(uses: false, isSure: true) }
         if let f = m.fight { if m.isRaidOn { if f.isPaused { m.pause() }; m.page = f.page; m.callHome(isSure: true) }; m.close() }
@@ -325,6 +342,8 @@ import KeepCore
         case "work": m.set(Demo.realm(3)); for b in m.realm.base.buildings.suffix(2) { m.raise(b.id) }; m.raise(1)
         case "buildfood", "buildland": m.set(Demo.realm(5)); m.panel = .build; m.openTab(parts[0] == "buildfood" ? 3 : 7)
         case "build": m.set(Demo.realm(2, isFull: false)); m.panel = .build
+        // `beasts=bear`: an attack with this kind in it
+        case let s where s.hasPrefix("beasts"): beasts(s, m)
         case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
         case "grown1", "grown2", "grown4": m.set(Demo.grown(Int(parts[0].dropFirst(5))!))
