@@ -287,7 +287,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .jet: "What shoots at flyers first, then other defences"
         case .engineer: "Walls and fences first"
         case .herb, .medic: "Follows the nearest friend who fights"
-        case .car: "Raiders near the village"
+        case .car: "The nearest raiders on your land"
         }
     }
     public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 4; case .robot: 9; case .tank: 19; case .copter: 8; case .jet: 12; case .medic: 6; case .engineer: 2; case .car: 7 } }

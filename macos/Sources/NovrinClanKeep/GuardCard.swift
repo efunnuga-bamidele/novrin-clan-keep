@@ -47,6 +47,16 @@ struct GuardCard: View {
 }
 #if DEBUG
 extension Demo {
+    /// Runs the defence until guards and raiders fight on the ground and in the air, away from the edge of the land.
+    static func meet(_ m: AppModel) {
+        for _ in 0..<1200 {
+            guard let b = m.fight?.battle, !b.isOver else { break }
+            func fights(_ isAir: Bool) -> Int { b.guards.count { g in g.isUp && g.troop.flies == isAir && b.step - g.struck < 20 && b.grid.squares.dropFirst(4).dropLast(4).contains(g.x / 1000) && b.grid.squares.dropFirst(4).dropLast(4).contains(g.y / 1000) } }
+            if fights(false) >= 2, fights(true) >= 1, b.fighters.count(where: { $0.isUp }) >= 4 { break }
+            m.frame(1.0 / 30)
+        }
+        m.fight?.isPaused = false
+    }
     /// A village with an army at home, an Air Base and a Motor Pool.
     static func guarded() -> Realm {
         var r = Demo.grown(1)
