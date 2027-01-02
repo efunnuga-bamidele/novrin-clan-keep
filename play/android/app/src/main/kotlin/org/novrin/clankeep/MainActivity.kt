@@ -180,13 +180,17 @@ class MainActivity : ComponentActivity() {
     private fun answering(id: Int, what: () -> Any?) {
         if (work.isShutdown) return
         work.execute {
-            val (ok, value) = try { true to what().takeUnless { it is Unit } } catch (e: Exception) { false to (e.message ?: e.javaClass.simpleName) }
+            val (ok, value) = Mishaps.attempt(what)
             runOnUiThread { answer(id, ok, value) }
         }
     }
 
     private fun answer(id: Int, ok: Boolean, value: Any?) {
         if (isDestroyed) return
+        Mishaps.withMemory({ send(id, ok, value) }) { send(id, false, it) }
+    }
+
+    private fun send(id: Int, ok: Boolean, value: Any?) {
         page.evaluateJavascript("window.novrinAnswer?.($id, $ok, ${if (value is String) JSONObject.quote(value) else value ?: "null"})", null)
     }
 
@@ -208,7 +212,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun load(from: Uri): JSONObject {
-        val text = (contentResolver.openInputStream(from) ?: throw IOException("The file cannot be read")).use(KeepFiles::text)
+        val text = (contentResolver.openInputStream(from) ?: throw IOException("The file cannot be read")).use { KeepFiles.text(it, KeepFiles.IMPORT_LIMIT) }
         val name = contentResolver.query(from, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
         return JSONObject(mapOf("name" to (name ?: "village.json"), "text" to text))
     }

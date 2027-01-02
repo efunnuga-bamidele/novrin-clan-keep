@@ -14,7 +14,7 @@ import java.time.Instant
 
 /** The page's files: one folder, plain names, each written whole. The same rules as `play/desktop/src/files.js`. */
 class KeepFiles(private val folder: File) {
-    fun read(name: String): String? = at(name).takeIf { it.exists() }?.inputStream()?.use(::text)
+    fun read(name: String): String? = at(name).takeIf { it.exists() }?.inputStream()?.use { text(it) }
 
     /** Writes beside the file, forces it to the disk and only then puts it in the place of the old one. */
     fun write(name: String, text: String) {
@@ -55,6 +55,8 @@ class KeepFiles(private val folder: File) {
 
     companion object {
         const val LIMIT = 20 * 1024 * 1024
+        /** For a file from outside, which goes to the page in one piece. The largest true village is far below. */
+        const val IMPORT_LIMIT = 4 * 1024 * 1024
         private val PLAIN = Regex("[A-Za-z0-9][A-Za-z0-9._ -]{0,99}")
         private val DEVICE = Regex("(con|prn|aux|nul|com\\d|lpt\\d)(\\..*)?", RegexOption.IGNORE_CASE)
 
@@ -66,14 +68,14 @@ class KeepFiles(private val folder: File) {
         fun bytes(text: String): ByteArray = text.toByteArray().also { if (it.size > LIMIT) throw IOException("More than 20 MB") }
 
         /** Bytes that are no text are an error, never a text with holes. */
-        fun text(from: InputStream): String {
+        fun text(from: InputStream, limit: Int = LIMIT): String {
             val out = ByteArrayOutputStream()
             val part = ByteArray(65536)
             while (true) {
                 val n = from.read(part)
                 if (n < 0) break
                 out.write(part, 0, n)
-                if (out.size() > LIMIT) throw IOException("More than 20 MB")
+                if (out.size() > limit) throw IOException("More than ${limit / (1024 * 1024)} MB")
             }
             return Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(out.toByteArray())).toString()
         }
