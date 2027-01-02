@@ -88,6 +88,7 @@ import OSLog
         await Controls.press("Next lesson")
         say("it is the second", m.fight?.kind == .lesson(2))
 
+        func pads(_ v: NSView) -> [MapPad.Pad] { (v as? MapPad.Pad).map { [$0] } ?? v.subviews.flatMap(pads) }
         // Keys in a battle
         await rest(0.2)
         w.makeFirstResponder(f)

@@ -6,15 +6,17 @@ import Testing
 /// The lists that open over the field.
 @MainActor @Suite struct ListTests {
     @Test func everyBuildingHasOneCard() {
-        #expect(AppModel.buildRows.count == Set(AppModel.buildRows).count && Set(AppModel.buildRows) == Set(Kind.allCases).subtracting([.keep]))
-        // Two full rows, so that up and down stay in their column
-        #expect(AppModel.buildRows.count == 2 * AppModel.buildColumns)
+        let all = AppModel.buildGroups.flatMap(\.items)
+        #expect(all.count == Set(all).count && Set(all.compactMap { if case .kind(let k) = $0 { k } else { nil } }) == Set(Kind.allCases).subtracting([.keep]))
+        #expect(Set(all).isSuperset(of: [.ground(.water), .ground(.road), .ground(.rail), .ground(nil)]))
+        // Two rows are seen at once
+        #expect(AppModel.buildGroups.allSatisfy { !$0.items.isEmpty && $0.items.count <= 2 * AppModel.buildColumns })
     }
     /// No building waits for a Keep level: what can be paid can be built, and the card shows what it costs now.
     @Test(arguments: [1, 3, 5]) func everyCardCanBeBuiltForItsPrice(_ level: Int) {
         let r = Demo.realm(level, isFull: false)
         #expect(r.level == level)
-        for k in AppModel.buildRows {
+        for k in Kind.allCases where k != .keep {
             let s = BuildState.of(k, r), isThere = k.isSingle && r.base.count(k) > 0
             #expect(s == (isThere ? .built : r.whyNotBuild(k) == nil ? .ready : .short), "\(k)")
             #expect((s.tag == nil) != isThere, "\(k)")
@@ -29,10 +31,11 @@ import Testing
         func key(_ k: FieldView.Key) { _ = m.field.onKey?(k) }
         m.panel = .build
         key(.arrow(1, 0)); key(.arrow(1, 0))
-        #expect(m.row.map { AppModel.buildRows[$0] } == .thrower)
+        #expect(m.row.map { m.buildItems[$0] } == .kind(.thrower))
         key(.arrow(0, 1))
-        #expect(m.row.map { AppModel.buildRows[$0] } == .hive)
-        key(.arrow(0, -1)); key(.arrow(-1, 0)); key(.enter)
+        #expect(m.row.map { m.buildItems[$0] } == .kind(.missiles))
+        key(.tab(1)); #expect(m.buildTab == 1 && m.row == nil)
+        key(.tab(-1)); key(.arrow(1, 0)); key(.enter)
         #expect(m.hand == .placing(.nest))
     }
     /// The marked card and the line at the foot follow whichever moved last, the keys or the pointer.

@@ -111,11 +111,16 @@ struct VillagePage: View {
             if case .placing(let k) = h {
                 Thumb(image: Thumbs.building(k, k == .wall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
                 VStack(alignment: .leading, spacing: 3) { Text(k == .wall ? "Walls: \(r.base.walls.count)" : k.name).font(Craft.font(15)).inked(); r.price(k).view(r, hasTimes: false) }
+            } else if case .laying(let g) = h {
+                let i = AppModel.BuildItem.ground(g)
+                Thumb(image: Thumbs.ground(g)).frame(width: 52, height: 36)
+                VStack(alignment: .leading, spacing: 3) { Text(i.name).font(Craft.font(15)).inked(); Text("Hold the button and draw").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded) }
             } else { Text("Choose the new place").font(Craft.font(15)).inked() }
             if case .placing(let k) = h, k != .wall, !k.isSingle {
                 Toggle("Place several", isOn: $model.placesMany).toggleStyle(.checkbox).font(Craft.font(12.5, .semibold)).help("Keep it in hand after each one. Or hold ⇧ while you click")
             }
-            Button(h == .placing(.wall) ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: h == .placing(.wall) ? .primary : .secondary))
+            let isDrawn = if case .laying = h { true } else { h == .placing(.wall) }
+            Button(isDrawn ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: isDrawn ? .primary : .secondary))
         }
         .board()
     }
@@ -197,7 +202,7 @@ struct PickedCard: View {
             }
             .frame(width: 312, alignment: .leading)
             VStack(alignment: .trailing, spacing: 7) {
-                if let job { WorkBar(part: job.part).frame(width: 160); Text("Ready in \(Goods.time(max(1, Int(job.left.rounded(.up)))))").font(Craft.font(12.5, .bold)).monospacedDigit() } else if isTop { Text("As high as it goes").font(Craft.font(12, .bold)).foregroundStyle(Craft.faded) } else {
+                if let job { WorkBar(part: job.part).frame(width: 160); Text("Ready in \(GoodsLine.time(max(1, Int(job.left.rounded(.up)))))").font(Craft.font(12.5, .bold)).monospacedDigit() } else if isTop { Text("As high as it goes").font(Craft.font(12, .bold)).foregroundStyle(Craft.faded) } else {
                     b.kind.price(b.level + 1).view(r, hasTimes: model.settings.hasTimes)
                     Button("Raise to level \(b.level + 1)") { model.raise(b.id) }.buttonStyle(GameButton(rank: .primary, size: 14)).help("Raise it (R)").disabled(why != nil)
                     if let why { Text(why.text).font(Craft.font(11, .semibold)).foregroundStyle(Tone.warning).multilineTextAlignment(.trailing).frame(width: 200, alignment: .trailing).fixedSize(horizontal: false, vertical: true) }

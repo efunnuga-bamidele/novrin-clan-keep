@@ -72,7 +72,7 @@ struct SmithyShelf: View {
                     Group {
                         if let tag = state.tag { Text(tag).font(Craft.font(11.5)).foregroundStyle(Color(hex: 0xFFE2A0)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85) }
                         else if state == .atWork, let j = r.troopJob { work(j.job).padding(.horizontal, 8) }
-                        else if isNarrow { VStack(spacing: 0) { Goods(honey: price.honey, isShort: (false, r.honey < price.honey), size: 11.5); if model.settings.hasTimes { Goods(time: price.time, size: 11.5) } } }
+                        else if isNarrow { VStack(spacing: 0) { GoodsLine(honey: price.honey, isShort: (false, r.honey < price.honey), size: 11.5); if model.settings.hasTimes { GoodsLine(time: price.time, size: 11.5) } } }
                         else { price.view(r, hasTimes: model.settings.hasTimes, size: 12) }
                     }
                     .frame(height: (isNarrow ? 33 : 24) + (state.isLocked ? 18 : 0))
@@ -90,7 +90,7 @@ struct SmithyShelf: View {
     private func value(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 2) { Image(systemName: icon).font(.system(size: 9.5, weight: .bold)); Text(text).font(Craft.font(11.5)).monospacedDigit() }.foregroundStyle(Craft.faded).fixedSize()
     }
-    private func left(_ j: Realm.Job) -> String { Goods.time(max(1, Int(j.left.rounded(.up)))) }
+    private func left(_ j: Realm.Job) -> String { GoodsLine.time(max(1, Int(j.left.rounded(.up)))) }
     private func work(_ j: Realm.Job) -> some View {
         VStack(spacing: 3) {
             Text(left(j)).font(Craft.font(11.5)).monospacedDigit().foregroundStyle(.white)

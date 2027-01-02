@@ -69,7 +69,7 @@ private struct TargetCard: View {
                 Thumb(image: Thumbs.village(b, AppModel.land(t), isLight: model.isLight, key: AppModel.title(t))).clipShape(.rect(cornerRadius: 9)).padding(4).padding(.bottom, 3).background(Carved(stuff: .timber, corner: 12, lip: 3, isGilded: true)).frame(maxWidth: .infinity).frame(height: 165)
                 HStack { Text(AppModel.title(t)).font(Craft.font(19)).inked().accessibilityAddTraits(.isHeader); Spacer(); if let v { Stars(count: r.starCount(v.id), size: 15) } }
                 Text(v?.word ?? "Drawn from its number. The same number gives the same village on every Mac.").font(Craft.font(13, .semibold)).foregroundStyle(Craft.paper).fixedSize(horizontal: false, vertical: true)
-                HStack { Text("Loot").font(Craft.font(13, .semibold)); Spacer(); Goods(stone: Realm.loot(t).stone, honey: Realm.loot(t).honey) }
+                HStack { Text("Loot").font(Craft.font(13, .semibold)); Spacer(); GoodsLine(stone: Realm.loot(t).stone, honey: Realm.loot(t).honey) }
                 if let v { HStack { Text("Can be won with").font(Craft.font(13, .semibold)); Spacer(); Text("Keep level \(v.level)").font(Craft.font(13)).foregroundStyle(r.level < v.level ? Tone.warning : .white) } }
                 if !isOpen { Text("Win a star at \(Campaign.villages[max(0, v!.id - 2)].name) first.").font(Craft.font(13, .semibold)).foregroundStyle(Tone.warning) }
                 Button { model.scout(t) } label: { Text("Go there").frame(width: 262) }.buttonStyle(GameButton(rank: .primary, size: 15)).disabled(!isOpen).keyboardShortcut(.defaultAction)

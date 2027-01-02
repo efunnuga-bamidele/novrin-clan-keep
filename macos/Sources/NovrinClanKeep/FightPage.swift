@@ -95,7 +95,7 @@ struct FightPage: View {
                     if let word { Text(word).font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.paper).fixedSize(horizontal: false, vertical: true) }
                 }
             }
-            HStack(spacing: 10) { Text("To win here:").font(Craft.font(12.5, .bold)).foregroundStyle(Craft.faded); Spacer(minLength: 0); Goods(stone: loot.stone, honey: loot.honey, size: 14) }
+            HStack(spacing: 10) { Text("To win here:").font(Craft.font(12.5, .bold)).foregroundStyle(Craft.faded); Spacer(minLength: 0); GoodsLine(stone: loot.stone, honey: loot.honey, size: 14) }
                 .padding(.horizontal, 11).frame(height: 32).background(Craft.ink.opacity(0.6), in: .rect(cornerRadius: 10))
             if spare.0 < loot.stone || spare.1 < loot.honey { Text(max(spare.0, spare.1) <= 0 ? "Your stores are full, so loot finds no room. Stars still count." : "Your stores have room for \(max(0, spare.0).formatted()) stone and \(max(0, spare.1).formatted()) honey.").font(Craft.font(12, .semibold)).foregroundStyle(Tone.warning).fixedSize(horizontal: false, vertical: true) }
         }
@@ -162,13 +162,13 @@ struct EndCard: View {
     @ViewBuilder private func report(_ r: Realm.Report) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             if r.isDefence {
-                if !r.lost.isEmpty { row("They took") { Goods(stone: r.lost.stone, honey: r.lost.honey, size: 14) } }
-                if !r.gift.isEmpty { row("The clan gives you") { Goods(stone: r.gift.stone, honey: r.gift.honey, size: 14) } }
+                if !r.lost.isEmpty { row("They took") { GoodsLine(stone: r.lost.stone, honey: r.lost.honey, size: 14) } }
+                if !r.gift.isEmpty { row("The clan gives you") { GoodsLine(stone: r.gift.stone, honey: r.gift.honey, size: 14) } }
                 Text("All buildings stand again.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
             } else {
-                row("Loot") { Goods(stone: r.won.stone, honey: r.won.honey, size: 14) }
-                if !r.left.isEmpty { row("No room for") { Goods(stone: r.left.stone, honey: r.left.honey, size: 14) } }
-                if r.newStars > 0 { row(r.newStars == 1 ? "Gift for a new star" : "Gift for \(r.newStars) new stars") { Goods(stone: r.gift.stone, honey: r.gift.honey, size: 14) } }
+                row("Loot") { GoodsLine(stone: r.won.stone, honey: r.won.honey, size: 14) }
+                if !r.left.isEmpty { row("No room for") { GoodsLine(stone: r.left.stone, honey: r.left.honey, size: 14) } }
+                if r.newStars > 0 { row(r.newStars == 1 ? "Gift for a new star" : "Gift for \(r.newStars) new stars") { GoodsLine(stone: r.gift.stone, honey: r.gift.honey, size: 14) } }
                 row("Troops back home") { Text("\(r.home.count) of \(fight.battle.setup.army.count)").font(Craft.font(14)).monospacedDigit() }
             }
         }

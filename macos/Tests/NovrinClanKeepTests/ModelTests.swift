@@ -188,7 +188,7 @@ import Testing
         let p = Place(), m = p.model()
         func keys(_ k: FieldView.Key...) { for x in k { _ = m.field.onKey?(x) } }
         m.panel = .build
-        for _ in 0..<AppModel.buildRows.firstIndex(of: .nest)! + 1 { keys(.arrow(0, 1)) }
+        keys(.arrow(1, 0))
         keys(.enter)
         #expect(m.hand == .placing(.nest))
         keys(.enter)
@@ -326,6 +326,18 @@ import Testing
         }
         // Near the edge a drag moves the view, in the middle it does not
         #expect(f.edge(NSPoint(x: 500, y: 300)) == .zero && f.edge(NSPoint(x: 2, y: 300)).width < -0.9 && f.edge(NSPoint(x: 500, y: 599)).height > 0.9)
+    }
+    /// A river drawn with a quick hand has no gaps, and a road over it becomes what it shall.
+    @Test func groundIsDrawn() {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(4))
+        m.take(.ground(.water))
+        let free = m.realm.base.land.first { y in m.realm.base.land.allSatisfy { x in m.realm.base.fits(.wall, at: Spot(x, y)) } }!
+        _ = m.field.onPress?(5.5, Double(free) + 0.5); m.field.onDrag?(12.5, Double(free) + 0.5); m.field.onRelease?(12.5, Double(free) + 0.5, false)
+        #expect((5...12).allSatisfy { m.realm.base.ground[Spot($0, free)]?.isWater == true } && m.hand == .laying(.water))
+        m.letGo(); m.take(.ground(nil))
+        _ = m.field.onPress?(7.5, Double(free) + 0.5); m.field.onRelease?(7.5, Double(free) + 0.5, true)
+        #expect(m.realm.base.ground[Spot(7, free)] == nil && m.realm.base.ground[Spot(8, free)] != nil)
     }
     /// Several of the same are placed one after another, until it is put away or nothing more can be paid.
     @Test func severalArePlaced() throws {

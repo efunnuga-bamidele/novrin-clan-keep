@@ -69,6 +69,7 @@ enum Art {
         }
     }
 
+    static func has(_ name: String) -> Bool { home[name] != nil }
     static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\(k.rawValue)\(BuildingArt.tier(level))", isFoe) }
     static func wall(_ level: Int, _ mask: Int) -> String? { named("wall\(BuildingArt.tier(level)).\(mask)", false) }
     /// Every moment of these is rendered.

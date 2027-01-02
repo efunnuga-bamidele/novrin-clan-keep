@@ -66,8 +66,9 @@ enum BuildState: Equatable {
     }
     /// What the Keep provides for, and what one beyond that costs.
     static func words(_ k: Kind, _ r: Realm) -> String {
-        let extra = r.extra(k), most = k.count(keep: r.level)
+        let extra = r.extra(k), most = k.isWorld ? r.base.count(k) + 1 - extra : k.count(keep: r.level)
         if extra == 0 || (k.isSingle && r.base.count(k) > 0) { return k.about }
+        if k.isWorld { return "There is a good place for \(most). This one costs \(50 * extra)% more. \(k.about)" }
         return "\(most == 0 ? "Your Keep does not provide for this yet" : "Your Keep provides for \(most)"), so this one costs \(50 * extra)% more. \(k.about)"
     }
 }
@@ -79,11 +80,15 @@ struct BuildShelf: View {
     nonisolated static let gap = 7.0, margin = 12.0
     var body: some View {
         GeometryReader { g in
-            let width = min(1240, g.size.width), card = (width - 10 - Self.margin * 2 - Self.gap * Double(AppModel.buildColumns - 1)) / Double(AppModel.buildColumns), high = min(184, max(132, (g.size.height - 196) / 2))
+            let width = min(1240, g.size.width), columns = Double(AppModel.buildColumns), card = (width - 10 - Self.margin * 2 - Self.gap * (columns - 1)) / columns, high = min(184, max(128, (g.size.height - 200) / 2))
+            let items = model.buildItems, rows = stride(from: 0, to: items.count, by: AppModel.buildColumns).map { Array(items[$0..<min(items.count, $0 + AppModel.buildColumns)]) }
             GamePanel(title: "Build", close: { model.panel = nil }) {
                 VStack(spacing: 9) {
-                    group(AppModel.buildGroups[0], card, high)
-                    HStack(spacing: Self.gap) { ForEach(AppModel.buildGroups.dropFirst(), id: \.name) { group($0, card, high) } }
+                    tabs
+                    VStack(alignment: .leading, spacing: Self.gap) {
+                        ForEach(rows, id: \.self) { row in HStack(spacing: Self.gap) { ForEach(row, id: \.self) { self.card($0, items.firstIndex(of: $0)!, card).frame(width: card, height: high) } } }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .contain).accessibilityLabel(AppModel.buildGroups[model.buildTab].name)
                     detail
                 }
                 .padding(.horizontal, Self.margin).padding(.top, 4).padding(.bottom, 10)
@@ -91,21 +96,41 @@ struct BuildShelf: View {
             .frame(width: width).frame(maxWidth: .infinity)
         }
     }
-    private func group(_ g: AppModel.BuildGroup, _ width: Double, _ high: Double) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            GroupTitle(text: g.name)
-            HStack(spacing: Self.gap) { ForEach(g.kinds, id: \.self) { card($0, width).frame(width: width, height: high) } }
+    private var tabs: some View {
+        HStack(spacing: 5) {
+            ForEach(Array(AppModel.buildGroups.enumerated()), id: \.offset) { n, g in
+                let isOn = n == model.buildTab
+                Button { model.openTab(n) } label: {
+                    Text(g.name).font(Craft.font(12.5)).foregroundStyle(isOn ? Craft.ink : Color(hex: 0xFFE2A0)).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity).frame(height: 28).background(isOn ? AnyShapeStyle(Craft.gold) : AnyShapeStyle(Craft.ink.opacity(0.55)), in: .rect(cornerRadius: 9)).contentShape(.rect)
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(isOn ? [.isSelected] : [])
+            }
         }
-        .fixedSize(horizontal: true, vertical: false).accessibilityElement(children: .contain).accessibilityLabel(g.name)
     }
-    private func picture(_ k: Kind) -> CGImage { Thumbs.building(k, k == .wall ? r.base.wallLevel : 1) }
-    private func card(_ k: Kind, _ width: Double) -> some View {
-        let state = BuildState.of(k, r), have = r.base.count(k), n = AppModel.buildRows.firstIndex(of: k)!
+    private func picture(_ i: AppModel.BuildItem) -> CGImage { switch i { case .kind(let k): Thumbs.building(k, k.isWall ? r.base.wallLevel : 1); case .ground(let g): Thumbs.ground(g) } }
+    @ViewBuilder private func card(_ i: AppModel.BuildItem, _ n: Int, _ width: Double) -> some View {
+        switch i {
+        case .ground:
+            Button { model.take(i) } label: {
+                GameCard(image: picture(i), stuff: .sea, isReady: i.refusal(r) == nil, isChosen: n == model.row(in: .build)) {
+                    Text(i.name).font(Craft.font(12.5)).foregroundStyle(.white).frame(height: 44)
+                }
+            }
+            .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: n, in: .build) } }.help(i.about).accessibilityLabel("\(i.name). \(i.about)")
+        case .kind(let k): card(k, n, width)
+        }
+    }
+    private func card(_ k: Kind, _ n: Int, _ width: Double) -> some View {
+        let state = BuildState.of(k, r), have = r.base.count(k), p = r.price(k)
         return Button { model.choose(k) } label: {
-            GameCard(image: picture(k), stuff: .of(k), badge: "\(have)", isReady: state == .ready, isQuiet: state == .built || state == .full, isChosen: n == model.row(in: .build)) {
-                VStack(spacing: 2) {
-                    Text(k.name).font(Craft.font(12.5)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-2).minimumScaleFactor(0.85).frame(height: 32)
-                    Group { if let t = state.tag { Text(t).font(Craft.font(11.5)).foregroundStyle(Craft.faded).lineLimit(1).minimumScaleFactor(0.8) } else { r.price(k).view(r, hasTimes: false, size: width < 104 ? 11 : 12.5) } }.frame(height: 20)
+            GameCard(image: picture(.kind(k)), stuff: .of(k), badge: "\(have)", isReady: state == .ready, isQuiet: state == .built || state == .full, isChosen: n == model.row(in: .build)) {
+                VStack(spacing: 1) {
+                    Text(k.name).font(Craft.font(12.5)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-2).minimumScaleFactor(0.85).frame(height: p.goods.isEmpty ? 32 : 18)
+                    if let t = state.tag { Text(t).font(Craft.font(11.5)).foregroundStyle(Craft.faded).lineLimit(1).minimumScaleFactor(0.8).frame(height: 20) } else {
+                        p.view(r, hasTimes: false, size: width < 104 ? 11 : 12.5).frame(height: p.goods.isEmpty ? 20 : 17)
+                        if !p.goods.isEmpty { GoodsRow(goods: p.goods, size: 10.5).frame(height: 15) }
+                    }
                 }
                 .padding(.horizontal, 3).padding(.top, 2).padding(.bottom, 4)
             }
@@ -115,7 +140,28 @@ struct BuildShelf: View {
     }
     /// What the marked building is good for.
     private var detail: some View {
-        let k = model.row(in: .build).map { AppModel.buildRows[$0] }
-        return DetailLine(name: k?.name, text: k.map { BuildState.words($0, r) } ?? "Choose a building, then click where it shall stand.", warning: k.flatMap { r.whyNotBuild($0)?.text })
+        let i = model.row(in: .build).map { model.buildItems[$0] }, words: String? = i.map { if case .kind(let k) = $0 { BuildState.words(k, r) } else { $0.about } }
+        return DetailLine(name: i?.name, text: words ?? "Choose something, then click where it shall stand. Tab leads to the next list.", warning: i.flatMap { $0.refusal(r)?.text })
+    }
+}
+/// Goods with their signs, in a fixed order.
+struct GoodsRow: View {
+    let goods: [Goods: Int]
+    var size = 13.0
+    var isShort: (Goods) -> Bool = { _ in false }
+    var body: some View {
+        HStack(spacing: size * 0.6) {
+            ForEach(Goods.allCases.filter { (goods[$0] ?? 0) > 0 }, id: \.self) { g in
+                HStack(spacing: 2) { GoodsIcon(goods: g).frame(width: size * 1.35, height: size * 1.35); Text("\(goods[g]!)").font(Craft.font(size)).monospacedDigit().foregroundStyle(isShort(g) ? Tone.warning : .white) }
+                    .fixedSize().accessibilityElement(children: .ignore).accessibilityLabel("\(goods[g]!) \(g.name.lowercased())")
+            }
+        }
+    }
+}
+/// A rendered picture of each of the goods; its first letter until there is one.
+struct GoodsIcon: View {
+    let goods: Goods
+    var body: some View {
+        if let i = Thumbs.goods(goods) { Thumb(image: i) } else { Text(goods.name.prefix(1)).font(Craft.font(10)).foregroundStyle(Craft.ink).frame(maxWidth: .infinity, maxHeight: .infinity).background(Craft.gold, in: .circle) }
     }
 }

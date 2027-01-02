@@ -44,12 +44,26 @@ struct FieldCompass: View {
                     if !view.isEmpty { c.stroke(Path(roundedRect: seen.intersection(CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)), cornerRadius: 2), with: .color(.white.opacity(0.9)), lineWidth: 1.2) }
                 }
                 .frame(width: Self.size.width, height: Self.size.height).contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: 0).onChanged { e in
-                    let a = (e.location.x - Self.size.width / 2) / unit, b = (e.location.y - Self.size.height / 2) / unit * 2 + 32
+                .overlay(MapPad { p in
+                    let a = (p.x - Self.size.width / 2) / unit, b = (p.y - Self.size.height / 2) / unit * 2 + 32
                     go((a + b) / 2, (b - a) / 2)
                 })
             }
             .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 12).background(Carved(stuff: .dark, corner: 15, isGilded: true))
             .help("Click or drag to go there").accessibilityHidden(true)
     }
+}
+
+/// Takes clicks and drags on the map, from the upper left.
+struct MapPad: NSViewRepresentable {
+    let work: (CGPoint) -> Void
+    final class Pad: NSView {
+        var work: (CGPoint) -> Void = { _ in }
+        override var isFlipped: Bool { true }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with e: NSEvent) { work(convert(e.locationInWindow, from: nil)) }
+        override func mouseDragged(with e: NSEvent) { work(convert(e.locationInWindow, from: nil)) }
+    }
+    func makeNSView(context: Context) -> Pad { let p = Pad(); p.work = work; return p }
+    func updateNSView(_ p: Pad, context: Context) { p.work = work }
 }

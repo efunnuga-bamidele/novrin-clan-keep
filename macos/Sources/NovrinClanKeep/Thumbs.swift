@@ -13,6 +13,23 @@ import SwiftUI
         return i
     }
     static func building(_ k: Kind, _ level: Int) -> CGImage { keep("b \(k) \(level)") { k == .wall ? walls(level) : BuildingArt.picture(k, level: level, scale: k == .keep ? 1.4 : 2, isNight: false).image } }
+    static func goods(_ g: Goods) -> CGImage? { Art.has("goods-\(g)") ? keep("g \(g)") { Art.picture("goods-\(g)", scale: 3, isNight: false)!.image } : nil }
+    /// A piece of river, road or rails; nothing but grass for taking up.
+    static func ground(_ g: Ground?) -> CGImage {
+        keep("ground \(g.map { "\($0)" } ?? "none")") {
+            Picture.draw(CGRect(x: -78, y: -84, width: 156, height: 92), scale: 2, isNight: false) { p in
+                p.c.interpolationQuality = .high
+                let turf = CGMutablePath(); turf.addLines(between: [Iso.point(0, 0), Iso.point(2.4, 0), Iso.point(2.4, 2.4), Iso.point(0, 2.4)]); turf.closeSubpath()
+                p.c.addPath(turf); p.c.setFillColor(CGColor(srgbRed: 0.56, green: 0.75, blue: 0.3, alpha: 1)); p.c.fillPath()
+                guard let g else { return }
+                let all = Set((0..<3).map { Spot($0, 1) } + (g == .water ? [Spot(1, 0), Spot(2, 0)] : g == .road ? [Spot(1, 2)] : []))
+                for s in all.sorted() {
+                    let k = Waterways.Key(g, s, mask: Waterways.mask(s, all.contains), land: .vale, tier: 1, isNight: false), i = Waterways.picture(k, scale: 3), q = Iso.point(Double(s.x) * 0.8, Double(s.y) * 0.8)
+                    p.c.draw(i.image, in: CGRect(x: q.x - i.anchor.x * i.size.width * 0.8, y: q.y - i.anchor.y * i.size.height * 0.8, width: i.size.width * 0.8, height: i.size.height * 0.8))
+                }
+            }.image
+        }
+    }
     private static func walls(_ level: Int) -> CGImage {
         Picture.draw(CGRect(x: -44, y: -62, width: 100, height: 96), scale: 2, isNight: false) { g in
             g.c.interpolationQuality = .high
@@ -50,7 +67,7 @@ struct Stars: View {
     }
 }
 /// Stone or honey with its sign.
-struct Goods: View {
+struct GoodsLine: View {
     var stone: Int?, honey: Int?, time: Int?
     var isShort: (stone: Bool, honey: Bool) = (false, false)
     var size = 13.0
@@ -71,4 +88,4 @@ struct Goods: View {
         .fixedSize().accessibilityElement(children: .ignore)
     }
 }
-extension Kind.Price { @MainActor func view(_ r: Realm, hasTimes: Bool = true, size: Double = 13) -> Goods { Goods(stone: stone > 0 ? stone : nil, honey: honey > 0 ? honey : nil, time: hasTimes ? time : nil, isShort: (r.stone < stone, r.honey < honey), size: size) } }
+extension Kind.Price { @MainActor func view(_ r: Realm, hasTimes: Bool = true, size: Double = 13) -> GoodsLine { GoodsLine(stone: stone > 0 ? stone : nil, honey: honey > 0 ? honey : nil, time: hasTimes ? time : nil, isShort: (r.stone < stone, r.honey < honey), size: size) } }

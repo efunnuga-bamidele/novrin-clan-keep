@@ -97,7 +97,7 @@ struct TroopShelf: View {
                     Text(i.name).font(Craft.font(12.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).frame(height: 17)
                     if let o = i.opens { Text(o).font(Craft.font(11.5)).foregroundStyle(Color(hex: 0xFFE2A0)).multilineTextAlignment(.center).lineLimit(2).frame(height: 46) } else {
                         HStack(spacing: 6) {
-                            Goods(honey: i.price, isShort: (false, r.honey < i.price), size: 12)
+                            GoodsLine(honey: i.price, isShort: (false, r.honey < i.price), size: 12)
                             sign("person.fill", i.room)
                             if let k = i.rank { sign("chevron.up.2", k) }
                         }

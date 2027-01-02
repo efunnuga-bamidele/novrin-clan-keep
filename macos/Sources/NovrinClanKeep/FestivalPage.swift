@@ -54,7 +54,7 @@ struct FestivalPage: View {
                 .frame(maxWidth: 380)
             }
             Spacer(minLength: 0)
-            Goods(stone: gift.stone, honey: gift.honey, size: 15)
+            GoodsLine(stone: gift.stone, honey: gift.honey, size: 15)
             Button { model.claimFestival(i) } label: { Text(isClaimed ? "Collected" : "Collect").frame(width: 78) }
                 .buttonStyle(GameButton(rank: isReady ? .primary : .secondary, size: 14)).disabled(!isReady)
         }
