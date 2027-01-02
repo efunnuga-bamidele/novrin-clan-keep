@@ -20,7 +20,9 @@ export function BattlesPage() {
         <GameButton rank="primary" size={16} work={() => { m.page = 'raids' }}>To the raids</GameButton></div></div></SteadyScroll></GamePage>
     return <GamePage title="Battles" note="Your last battles, the newest first."><SteadyScroll name="Battles"><div class="pg-column">{all.map(e => <Row key={e.id} e={e} />)}</div></SteadyScroll></GamePage>
 }
-const when = (seconds: number) => new Date(seconds * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
+/** The day and the hour in the order of the device's region, the words in English as everywhere in the game. */
+const region = () => navigator.language.startsWith('en') ? navigator.language : 'en-GB'
+const when = (seconds: number) => new Date(seconds * 1000).toLocaleString(region(), { dateStyle: 'medium', timeStyle: 'short' })
 function Row({ e }: { e: Entry }) {
     const m = useModel(), title = AppModel.titleOf(e.target), share = e.outcome.share
     return <div class="niche pg-battle" role="group" aria-label={title}>
