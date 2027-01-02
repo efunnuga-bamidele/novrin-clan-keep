@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.ViewGroup.MarginLayoutParams
@@ -16,6 +17,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
@@ -47,7 +49,7 @@ class MainActivity : ComponentActivity() {
     private var exporting: Pair<Int, String>? = null
     private var importing: Int? = null
     private val exportDialog = registerForActivityResult(CreateDocument("application/json")) { to ->
-        val (id, text) = exporting ?: return@registerForActivityResult
+        val (id, text) = exporting ?: return@registerForActivityResult lost(to)
         exporting = null
         if (to == null) answer(id, true, false) else answering(id) { save(to, text); true }
     }
@@ -191,6 +193,18 @@ class MainActivity : ComponentActivity() {
     private fun save(to: Uri, text: String) {
         val bytes = KeepFiles.bytes(text)
         (contentResolver.openOutputStream(to, "wt") ?: throw IOException("The file cannot be written")).use { it.write(bytes) }
+    }
+
+    /** The system ended the app while the dialog was open, and the text went with it. The page has started anew and waits for no answer. */
+    private fun lost(to: Uri?) {
+        if (to == null) return
+        work.execute {
+            try {
+                val size = contentResolver.query(to, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
+                if (contentResolver.openInputStream(to).use { Mishaps.isEmpty(size, it) }) DocumentsContract.deleteDocument(contentResolver, to)
+            } catch (e: Exception) { Log.w("Export", "The empty file stays", e) }
+        }
+        Toast.makeText(this, "The export failed. Please export your village again.", Toast.LENGTH_LONG).show()
     }
 
     private fun load(from: Uri): JSONObject {
