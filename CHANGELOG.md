@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0
+
+Clan Keep becomes a world-building game. The fights stay; they are now one part of a larger life.
+
+- **The view** goes out until the whole land can be seen, and moves freely past its edge. Click or drag in the field map to go there. While you build there is a grid, and Place several, or ⇧, keeps the same thing in your hand.
+- **More crews:** hire up to eight. The more they have raised, the quicker they are.
+- **New defences:** Flak Gun, Missile Battery, Radar, Searchlight, Mortar, Laser Tower, Mine, and the Electric Fence, a wall that strikes back.
+- **New troops:** Helicopter and Fighter Jet from the Air Base, Ambulance from the Hospital, Engineer from the Toolmaker. Raiders bring them too.
+- **Water and ways:** rivers, ponds, bridges, roads and railways, laid square by square. Walkers wade slowly, so water slows raiders down.
+- **People:** houses bring villagers. Food, water, parks, schools, a hospital and cloth bring joy, and joy and enough hands bring more of everything. You see them walk about, and animals graze beside their pens.
+- **Food and materials:** fields, orchards, hens, sheep, cows, pigs, horses, fishing, mill and bakery; wood, clay, iron, coal, bricks, steel, tools, wool and cloth.
+- **Power** from wind, sun and coal.
+- **Trade:** a market whose prices move, and routes to villages you have beaten, by cart, wagon, lorry, boat, ship, train and aircraft.
+- **Ages:** Fortress, Village, Town, City, Country. Each comes once, with a gift, and changes the look of your roads.
+- **Laws:** choose one, and more with a better Town Hall.
+- **Your country:** found up to six more settlements on the map and join them by road, rail, water or air.
+- Most strong villages without end now use the new defences, so the same number can show another village than in 0.5.0.
+- Nothing harms an older village: what is missing only means less of a gain. Battles and replays from 0.5.0 stay as they were.
+- Once this version has saved your village, 0.5.0 cannot read it any more. It would set the file aside and go on from an older copy.
+
 ## 0.5.0
 
 - Buildings, weapons and walls can be sold. Choose one and press Sell, or the Delete key. For a building the game asks first and says what comes back: half the plain price of all its levels. A wall goes at once and brings its whole price. What the village cannot do without stays, such as the Keep, the last quarry, or the room your army needs.

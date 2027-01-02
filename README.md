@@ -1,9 +1,13 @@
 # Novrin Clan Keep
 
-A strategy game for the Mac. Build a village, train troops, raid the villages of other clans.
+A world-building strategy game for the Mac. Raise a fortress into a village, a town, a city and a country of your own. Train troops and raid the villages of other clans.
 
-- **Your village:** a Keep with eight levels, quarries and hives, camps, walls and eight kinds of defence, from arrow nests to machine guns and rockets. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land when the field is full.
-- **Twelve troops and three helps**, each with a strength and a weakness.
+- **Your village:** a Keep with eight levels, quarries and hives, camps, walls, and defences from arrow nests to flak guns, missiles, lasers, radar and electric fences. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land when the field is full.
+- **People who live there:** houses, food, water, schools and parks bring villagers and joy. Animals, fields, mills and bakeries feed them, mines and workshops make what is needed, and wind, sun or coal bring power.
+- **Water and ways:** lay rivers, ponds, bridges, roads and railways square by square.
+- **Trade and transport:** a market with prices that move, and carts, lorries, boats, ships, trains and aircraft that carry goods to the villages you have beaten.
+- **Five ages**, from fortress to country, laws of your choice, and six more settlements to found and join by road, rail, water or air.
+- **Sixteen troops and three helps**, from spears to helicopters, fighter jets, ambulances and engineers, each with a strength and a weakness.
 - **Thirty villages to raid** in five lands, each made by hand, and villages without end: the same number gives the same village on every Mac.
 - **See every battle again**, at one, two or four times the speed, from any moment.
 - **Raiders come to you**, now and then, only while you play. You may send them away.
@@ -44,12 +48,12 @@ All rules are in [docs/design.md](docs/design.md).
 | Esc | put away, close, leave |
 | ⌘Z and ⇧⌘Z | undo and redo in a plan |
 | ⌘+, ⌘-, ⌘0 | larger, smaller, show everything |
-| ⌘1 to ⌘5, and ⌘, | Village, Raids, Battles, How to Play, Festival, Settings |
+| ⌘1 to ⌘7, and ⌘, | Village, Trade, Country, Raids, Battles, How to Play, Festival, Settings |
 | ⌃⌘F | full screen |
 
 To reach the buttons and settings on the other pages with Tab, switch on Keyboard navigation in System Settings, Keyboard.
 
-Two fingers move the field, a pinch makes it larger. Hold the mouse button to land one troop after another.
+Two fingers move the field, a pinch makes it larger. Hold the mouse button to land one troop after another. Hold ⇧ while you build to place several of the same.
 
 ## Limits
 
@@ -68,7 +72,7 @@ Needs macOS 14 or later and Apple silicon. The app is not signed with a paid App
 ## Build
 
 - `macos/Sources/KeepCore`: rules, battles, villages, campaign, files and sounds, without the window.
-- `macos/Sources/KeepArt`: models the pictures in code and renders them, in sets with a file each: `Defences`, `Economy`, `Troops`, `Lands`, `Things`. `cd macos && swift build && .build/debug/KeepArt economy` writes the sheets of one set anew and leaves the others alone; without a name, all. The same models give the same files. `.build/debug/KeepArt --look <folder> nest3` renders single pictures to look at.
+- `macos/Sources/KeepArt`: models the pictures in code and renders them, in sets with a file each: `defences`, `economy`, `people`, `food`, `industry`, `trade`, `weapons`, `ways`, `traffic`, `folk`, `goods`, `troops`, `crowd` and others (all are in `ArtIndex.sets`). `cd macos && swift build && .build/debug/KeepArt economy` writes the sheets of one set anew and leaves the others alone; without a name, all. The same models give the same files. `.build/debug/KeepArt --look <folder> nest3` renders single pictures to look at.
 - `macos/Sources/KeepView`: the field's view and the list of pictures, shared by both.
 - `macos/Sources/NovrinClanKeep`: the app. It uses `novrin-kit`, which must be in the folder next to this one.
 

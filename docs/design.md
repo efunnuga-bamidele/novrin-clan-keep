@@ -123,7 +123,7 @@ When a later version with other rules finds such a raid, it gives all its troops
 ## Building and selling
 
 Everything can be built from the start by whoever can pay for it. The numbers in brackets above say from which Keep level one is provided for. Each one beyond what the Keep provides for
-costs half of the plain price more than the one before. There is only one Keep, Drill Yard, Iron Works and Smithy. At most 200 buildings, 800 walls, and an army of 400 places and 40 helps, so that battles stay quick.
+costs half of the plain price more than the one before. There is only one Keep, Drill Yard, Iron Works and Smithy. At most 600 buildings, 800 walls, and an army of 400 places and 40 helps, so that battles stay quick.
 
 Selling brings back half of the plain price of all levels, never the extra, so building and selling is never a gain; a wall brings its whole price. Not for sale: the Keep, the Drill Yard, the last quarry, hive
 and Muster Green, what is being raised, what the army needs for its room or its kinds of troop, and the Smithy while troops hold ranks from it. Nothing is sold during a raid. For a building the game asks first; a wall goes at once.
@@ -176,6 +176,7 @@ What the tests show by fighting: every village can be won with what a Keep of it
 once in one place, whichever of many places and armies is tried; and the strength that is needed rises from village to village.
 
 **Without end**: a number and a strength from 1 to 8 give a village. The same number always gives the same one.
+From strength 4 on, three of four numbers are modern: new defences stand on the squares of older ones, never on top of them, with a house, a field and a park; mines too, and fences under power from strength 6. Raiders go with the times as well: an Engineer from Keep 4, an Ambulance from 5, a Helicopter from 6, a Fighter Jet from 7.
 
 **Automatic player** (`Captain`): it chooses a side and an army, sends the strong ones first, opens walls, keeps the others behind, uses the helps where the troops are. It only gives orders a player could give. The computer's raids on you use it too.
 
