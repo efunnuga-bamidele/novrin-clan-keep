@@ -41,17 +41,22 @@ export class FieldView {
     readonly #hands: Hands; readonly #end = new AbortController(); readonly #sizes: ResizeObserver
     #isBusy = false; #awakeUntil = 0; #asked = 0; #last = 0
     #awaited: FieldLook | null = null; #isLate = false; #waiting = 0
+    /** Graphics memory for everything together, and what the screen itself takes of it for a pixel. */
+    readonly #bound: number; readonly #screen: number; #focused = 0
     #cover: { sprite: Sprite; since: number } | null = null; #telling = 0
 
     /** `host` needs a size; the canvas fills it. */
     static async create(host: HTMLElement, art: Art, grounds: Grounds): Promise<FieldView> {
         const app = new Application(), isTouch = matchMedia('(pointer: coarse)').matches
         await app.init({ width: host.clientWidth || 1, height: host.clientHeight || 1, resolution: Math.min(devicePixelRatio, isTouch ? 2 : 4), autoDensity: true, antialias: !isTouch, autoStart: false, sharedTicker: false, preference: 'webgl' })
-        return new FieldView(host, app, new Field(art, grounds))
+        return new FieldView(host, app, new Field(art, grounds), isTouch)
     }
-    private constructor(host: HTMLElement, app: Application, field: Field) {
+    private constructor(host: HTMLElement, app: Application, field: Field, isTouch: boolean) {
         this.#host = host; this.#app = app; this.field = field
         app.stage.addChild(field.world)
+        // The picture on the screen, the one being drawn, and its depth; four of each where edges are smoothed
+        this.#bound = isTouch ? 300e6 : 600e6; this.#screen = isTouch ? 12 : 40
+        field.art.upload = s => { app.renderer.texture.initSource(s) }; field.art.onWaiting = () => this.wake()
         app.stage.eventMode = 'none'
         const c = app.canvas, signal = this.#end.signal
         c.tabIndex = 0; c.style.touchAction = 'none'; c.style.display = 'block'; c.style.outline = 'none'
@@ -72,13 +77,14 @@ export class FieldView {
         c.addEventListener('contextmenu', e => e.preventDefault(), { signal })
         c.addEventListener('wheel', e => { e.preventDefault(); const w = wheel(e); if ('zoom' in w) this.zoom(w.zoom, at(e)); else this.#move(() => this.camera.pan(w.pan.x, w.pan.y)) }, { signal, passive: false })
         c.addEventListener('keydown', e => this.#key(e), { signal })
-        c.addEventListener('webglcontextrestored', () => { this.#uncover(); setTimeout(() => this.wake()) }, { signal })
+        c.addEventListener('webglcontextlost', () => field.art.blank(), { signal })
+        c.addEventListener('webglcontextrestored', () => { this.#uncover(); field.art.restock(); setTimeout(() => this.wake()) }, { signal })
         document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(this.#asked); this.#asked = 0; this.#hands.lose() } else this.wake() }, { signal })
         this.#sizes = new ResizeObserver(() => this.#resize())
         this.#sizes.observe(host)
         this.#resize()
     }
-    close(): void { this.#end.abort(); this.#sizes.disconnect(); cancelAnimationFrame(this.#asked); clearTimeout(this.#waiting); clearTimeout(this.#telling); this.#uncover(); this.#list.remove(); this.#app.destroy({ removeView: true }, { children: true }) }
+    close(): void { this.#end.abort(); this.field.art.upload = null; this.#sizes.disconnect(); cancelAnimationFrame(this.#asked); clearTimeout(this.#waiting); clearTimeout(this.#telling); this.#uncover(); this.#list.remove(); this.#app.destroy({ removeView: true }, { children: true }) }
 
     // Rest
 
@@ -96,7 +102,7 @@ export class FieldView {
     get isResting(): boolean { return this.#asked === 0 }
     #frame(t: number): void {
         const isQuick = this.#isBusy || now() < this.#awakeUntil || this.#cover !== null
-        if (!isQuick && !this.isAlive) { this.#asked = 0; return }
+        if (!isQuick && !this.isAlive) { this.#asked = 0; this.#focus(); return }
         this.#asked = requestAnimationFrame(t => this.#frame(t / 1000))
         if (!isQuick && this.#last > 0 && t - this.#last < 1 / 33) return
         const seconds = this.#last > 0 ? Math.min(0.25, Math.max(0, t - this.#last)) : 0
@@ -105,7 +111,15 @@ export class FieldView {
         const held = this.#hands.held, d = held && this.camera.edge(held)
         if (held && d && (d.x !== 0 || d.y !== 0)) { this.#move(() => this.camera.pan(-d.x * 540 * seconds, -d.y * 540 * seconds)); this.onDrag(...this.camera.ground(held)) }
         this.field.frame(seconds)
+        if (t - this.#focused > 0.2) { this.#focused = t; this.#focus() }
+        this.field.art.pour()
         this.#draw(t)
+    }
+    /** What is in sight gets as sharp as the screen shows it, as far as the memory goes. */
+    #focus(): void {
+        const { camera: c, field: f } = this, { canvas, resolution } = this.#app.renderer, w = c.width / c.zoom, h = c.height / c.zoom
+        f.art.bound = this.#bound - f.bytes - canvas.width * canvas.height * this.#screen
+        f.focus(c.zoom * resolution * 0.98, { x: c.middle.x - w / 2, y: c.middle.y - h / 2, width: w, height: h })
     }
     #draw(t: number): void {
         const { camera: c, field: { world } } = this

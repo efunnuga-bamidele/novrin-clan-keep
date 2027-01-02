@@ -1,12 +1,12 @@
 // The pictures that `KeepArt` rendered (`Art.swift`, and the names of `BuildingArt.swift` and `TroopArt.swift`). Names and sizes are known at once; the sheets are opened when first needed.
 import { ImageSource, Rectangle, Texture } from 'pixi.js'
+import { bytesOf, cutOf, shrinkFor, type Box, type Shrink } from './Cut.ts'
 import { Kitchen, type Order } from './Kitchen.ts'
 import type { ArtIndex, Land, Sprite } from './types.ts'
 
 /** Each has its own list `<set>.json` and its own sheets. */
 export const artSets = ['defences', 'economy', 'modern', 'troops', 'machines', 'riders', 'lands', 'effects', 'weapons', 'people', 'food', 'industry', 'trade', 'crowd', 'ways', 'traffic', 'folk', 'goods'] as const
-/** In points round the zero point of the drawing; y goes down. */
-export interface Box { x: number; y: number; width: number; height: number }
+export type { Box } from './Cut.ts'
 /**
  * A sprite with `texture` stands at `box`. In the evening a second one with `glow.texture` and blend mode `add` stands over it at `glow.box`.
  * An anchor of (-box.x / box.width, -box.y / box.height) puts the zero point on the sprite's place.
@@ -59,36 +59,61 @@ export function workerKitchen(worker: Worker): Pick<Kitchen, 'make'> {
     return { make: order => new Promise((done, fail) => { waiting.set(++n, image => image ? done(image) : fail(new Error(order.sheet))); worker.postMessage([n, order]) }) }
 }
 
-/** One texture that fills the graphics memory: a sheet by day or in the evening, or one picture of another land. */
-interface Page { source: Promise<ImageSource>; bytes: number; round: number }
+/** What is seen together is sharpened together: a figure with all moments of its walk and blow. */
+export const figureOf = (name: string): string => name.replace(/-(stand|walk\d|strike\d)(?=-foe$|$)/, '')
 
+/** Brings an image into graphics memory right now. */
+export type Upload = (s: ImageSource) => void
+/** One picture, cut out of its sheet. Its texture stays the same while what it shows gets sharper or is given back. */
+interface Cut {
+    readonly name: string; readonly figure: string; readonly sprite: Sprite; readonly order: Omit<Order, 'shrink'>; readonly isLight: boolean
+    readonly texture: Texture
+    shrink: Shrink | null
+    /** What is being made now. */
+    making: Shrink | null
+    ready: Promise<void>; round: number; seen: number; bytes: number
+}
+
+/**
+ * Every picture has a texture of its own rather than a place on a shared page: what nobody shows is given back to the last byte, each can be as sharp as it is seen, nothing bleeds,
+ * and bringing one in takes well under a millisecond. The renderer draws 16 textures in one go.
+ */
 export class Art extends ArtNames {
-    /**
-     * Graphics memory for pictures. A sheet needs up to 21 MB with its smaller copies, a large village by night about 15 sheets; a phone with 8 GB gives a page over 1 GB.
-     * What the last `hold` named is never given back, so a scene that needs more gets it.
-     */
-    static readonly bound = 384 * 1024 * 1024
+    /** Graphics memory for pictures. What the last `hold` named is never given back; only how sharp it is depends on this. */
+    static readonly bound = 384e6
+    bound: number
+    /** The field's view sets it, and calls `pour` for every frame. Without it images are brought in when they are first drawn. */
+    upload: Upload | null = null
+    /** Images wait for the next frame. */
+    onWaiting = (): void => {}
     /** The least recently used first. */
-    readonly #pages = new Map<string, Page>()
+    readonly #cuts = new Map<string, Cut>()
+    readonly #of = new WeakMap<Texture, Cut>()
+    readonly #arrived: (() => void)[] = []
     #round = 0
     #held = new Set<string>()
+    #shrink: Shrink = 2
+    #look = 0
+    #making = 0
+    #epoch = 0
     readonly #folder: string
     readonly #kitchen: Pick<Kitchen, 'make'>
-    readonly #bound: number
-    constructor(indexes: Record<string, ArtIndex>, folder: string, kitchen: Pick<Kitchen, 'make'> = new Kitchen(), bound = Art.bound) { super(indexes); this.#folder = folder; this.#kitchen = kitchen; this.#bound = bound }
+    constructor(indexes: Record<string, ArtIndex>, folder: string, kitchen: Pick<Kitchen, 'make'> = new Kitchen(), bound = Art.bound) { super(indexes); this.#folder = folder; this.#kitchen = kitchen; this.bound = bound }
     /** Reads the lists beside the sheets in `folder` (an address that ends with `/`). */
     static async load(folder: string, kitchen?: Pick<Kitchen, 'make'>): Promise<Art> {
         const lists = await Promise.all(artSets.map(async s => [s, await (await fetch(`${folder}${s}.json`)).json() as ArtIndex] as const))
         return new Art(Object.fromEntries(lists), folder, kitchen)
     }
     /** Bytes of graphics memory in use. */
-    get bytes(): number { let n = 0; for (const p of this.#pages.values()) n += p.bytes; return n }
+    get bytes(): number { let n = 0; for (const c of this.#cuts.values()) n += c.bytes; return n }
+    /** Nothing is being made or sharpened. */
+    get isSettled(): boolean { return this.#making === 0 }
 
-    /** Call it when the scene changes, with every picture that it shows: these stay, others may be given back. Textures of others must not be used any more. */
+    /** Call it when the scene changes, with every picture that it shows: these stay, others are given back. Textures of others must not be used any more. */
     hold(names: Iterable<string>, land: Land = 'vale', isNight = false): void {
         this.#round++
         this.#held = new Set([...names].flatMap(n => this.#orders(n, land, isNight).map(o => o.key)))
-        this.#trim()
+        for (const [key, c] of this.#cuts) if (c.round !== this.#round && !this.#held.has(key) && c.shrink !== null) { this.#cuts.delete(key); this.#empty(c) }
     }
     /** Opens what these need before they are asked for. */
     async prepare(names: Iterable<string>, land: Land = 'vale', isNight = false): Promise<void> { await Promise.all([...names].map(n => this.picture(n, land, isNight))) }
@@ -96,48 +121,86 @@ export class Art extends ArtNames {
     async picture(name: string, land: Land = 'vale', isNight = false): Promise<Picture | null> {
         const s = this.find(name), orders = this.#orders(name, land, isNight)
         if (!s || !orders[0]) return null
-        const [source, light] = await Promise.all(orders.map(o => this.#page(o))), settled = orders[0].order.settled !== undefined, glow = isNight ? s.index.glows[name] : undefined, k = 1 / s.index.scale
-        return {
-            texture: new Texture({ source: source!, frame: settled ? new Rectangle(0, 0, s.sprite.w, s.sprite.h) : new Rectangle(s.sprite.x, s.sprite.y, s.sprite.w, s.sprite.h) }), box: boxOf(s.sprite, k),
-            ...(glow && light ? { glow: { texture: new Texture({ source: light, frame: new Rectangle(glow.x, glow.y, glow.w, glow.h) }), box: boxOf(glow, 3 * k) } } : {}),
+        const [body, light] = orders.map(o => this.#cut(name, o)), glow = isNight ? s.index.glows[name] : undefined, k = 1 / s.index.scale
+        await Promise.all([body!.ready, light?.ready])
+        return { texture: body!.texture, box: boxOf(s.sprite, k), ...(glow && light ? { glow: { texture: light.texture, box: boxOf(glow, 3 * k) } } : {}) }
+    }
+    /** Whether its textures were given back: then it has to be asked for again. */
+    isGone(p: Picture): boolean { return !this.#cuts.has(this.#keys.get(p.texture) ?? '') }
+    readonly #keys = new WeakMap<Texture, string>()
+
+    /**
+     * How sharp things are seen, and the textures in sight. What is in sight gets what the screen shows; what is not needs no more than the half, and that of what was seen last goes first.
+     * Everything keeps what it has until the other copy is there.
+     */
+    look(sharpness: number, inSight: Iterable<Texture>): void {
+        const now = ++this.#look, figures = new Set<string>()
+        this.#shrink = shrinkFor(sharpness)
+        for (const t of inSight) { const c = this.#of.get(t); if (c) figures.add(c.figure) }
+        const all = [...this.#cuts.values()].filter(c => !c.isLight), base: Shrink = this.#shrink === 4 ? 4 : 2
+        for (const c of all) if (figures.has(c.figure)) c.seen = now
+        let bytes = 0
+        for (const c of this.#cuts.values()) bytes += c.isLight ? c.bytes : bytesOf(c.sprite, base)
+        // Seen last first; the sharp ones of things just out of sight stay a while, so that going back and forth makes nothing anew
+        for (const c of all.sort((a, b) => b.seen - a.seen)) {
+            const more = bytesOf(c.sprite, 1) - bytesOf(c.sprite, base), isSharp = this.#shrink === 1 && c.seen > 0 && now - c.seen < 20 && bytes + more <= this.bound
+            if (isSharp) bytes += more
+            const to: Shrink = isSharp ? 1 : base
+            if (c.making === null && c.shrink !== null && c.shrink !== to) this.#make(c, to).catch(() => {})
         }
     }
+    /** Brings waiting images into graphics memory, as many as a frame can take. */
+    pour(ms = 3): void { const t = performance.now(); while (this.#arrived.length > 0 && performance.now() - t < ms) this.#arrived.shift()!() ; if (this.#arrived.length > 0) this.onWaiting() }
+    /** The graphics memory was lost: nothing shows until `restock` has made everything again. */
+    blank(): void { this.#epoch++; for (const c of this.#cuts.values()) this.#empty(c) }
+    restock(): void { for (const c of this.#cuts.values()) { const to = c.making ?? this.#base(c); c.making = null; c.ready = this.#make(c, to); c.ready.catch(() => {}) } }
 
-    #orders(name: string, land: Land, isNight: boolean): { key: string; order: Order }[] {
+    #base(c: Pick<Cut, 'isLight'>): Shrink { return c.isLight ? 1 : this.#shrink === 4 ? 4 : 2 }
+    #orders(name: string, land: Land, isNight: boolean): { key: string; sprite: Sprite; isLight: boolean; order: Omit<Order, 'shrink'> }[] {
         const s = this.find(name)
         if (!s) return []
         const { index, sprite } = s, sheet = this.#folder + index.sheets[sprite.sheet]!, mark = land === 'vale' ? undefined : this.marks(name), glow = isNight ? index.glows[name] : undefined, time = isNight ? 'night' : 'day'
-        const first = mark
-            ? { key: `${name} ${land} ${time}`, order: { sheet, isNight, settled: { sprite, marks: this.#folder + index.sheets[mark.sheet]!, mark, land, scale: index.scale } } }
-            : { key: `${sheet} ${time}`, order: { sheet, isNight } }
+        const first = { key: `${name} ${mark ? land : ''} ${time}`, sprite, isLight: false, order: { sheet, isNight, sprite, ...(mark ? { settled: { marks: this.#folder + index.sheets[mark.sheet]!, mark, land, scale: index.scale } } : {}) } }
         // Lamps do not get darker in the evening
-        const light = glow && this.#folder + index.sheets[glow.sheet]!
-        return light ? [first, { key: `${light} day`, order: { sheet: light, isNight: false } }] : [first]
+        return glow ? [first, { key: `${name} light`, sprite: glow, isLight: true, order: { sheet: this.#folder + index.sheets[glow.sheet]!, isNight: false, sprite: glow } }] : [first]
     }
-    #page({ key, order }: { key: string; order: Order }): Promise<ImageSource> {
-        let p = this.#pages.get(key)
-        if (!p) {
-            const page: Page = { bytes: 0, round: 0, source: this.#kitchen.make(order).then(image => {
-                // With smaller copies, so that nothing flickers when the field is seen from far
-                page.bytes = Math.round(image.width * image.height * 4 * 4 / 3)
-                const source = new ImageSource({ resource: image, scaleMode: 'linear', autoGenerateMipmaps: true })
-                this.#trim()
-                return source
-            }) }
-            page.source.catch(() => this.#pages.delete(key))
-            p = page
+    #cut(name: string, { key, sprite, isLight, order }: { key: string; sprite: Sprite; isLight: boolean; order: Omit<Order, 'shrink'> }): Cut {
+        let c = this.#cuts.get(key)
+        if (!c) {
+            // As large as in the sheet, whatever it shows
+            const texture = new Texture({ source: Texture.EMPTY.source, orig: new Rectangle(0, 0, sprite.w, sprite.h), frame: new Rectangle(0, 0, 1, 1), dynamic: true })
+            const made: Cut = { name, figure: figureOf(name), sprite, order, isLight, texture, shrink: null, making: null, ready: Promise.resolve(), round: 0, seen: 0, bytes: 0 }
+            this.#of.set(texture, made); this.#keys.set(texture, key); this.#cuts.set(key, made)
+            made.ready = this.#make(made, this.#base(made))
+            made.ready.catch(() => { if (this.#cuts.get(key) === made) this.#cuts.delete(key) })
+            c = made
         }
-        p.round = this.#round
-        this.#pages.delete(key); this.#pages.set(key, p)
-        return p.source
+        c.round = this.#round
+        return c
     }
-    #trim(): void {
-        let bytes = this.bytes
-        for (const [key, p] of this.#pages) {
-            if (bytes <= this.#bound) return
-            if (p.bytes === 0 || p.round === this.#round || this.#held.has(key)) continue
-            this.#pages.delete(key); bytes -= p.bytes
-            void p.source.then(s => { const image = s.resource as ImageBitmap; s.destroy(); image.close() })
-        }
+    async #make(c: Cut, shrink: Shrink): Promise<void> {
+        const epoch = this.#epoch, isOld = () => epoch !== this.#epoch || this.#cuts.get(this.#keys.get(c.texture)!) !== c
+        c.making = shrink; this.#making++
+        try {
+            const image = await this.#kitchen.make({ ...c.order, shrink })
+            const put = () => { if (isOld()) image.close(); else this.#put(c, shrink, image) }
+            if (this.upload) await new Promise<void>((done, fail) => { this.#arrived.push(() => { try { put(); done() } catch (e) { fail(e as Error) } }); this.onWaiting() })
+            else put()
+        } finally { this.#making--; if (epoch === this.#epoch) c.making = null }
+    }
+    #put(c: Cut, shrink: Shrink, image: ImageBitmap): void {
+        // With smaller copies, so that nothing flickers when the field is seen from far
+        const source = new ImageSource({ resource: image, scaleMode: 'linear', autoGenerateMipmaps: true, autoGarbageCollect: false }), { frame } = cutOf(c.sprite, shrink)
+        // The graphics card has it now; a second one in the page's memory would be as large again
+        if (this.upload) { this.upload(source); image.close() }
+        this.#show(c, source, frame)
+        c.shrink = shrink; c.bytes = bytesOf(c.sprite, shrink)
+    }
+    #empty(c: Cut): void { this.#show(c, Texture.EMPTY.source as ImageSource, { x: 0, y: 0, width: 1, height: 1 }); c.shrink = null; c.bytes = 0 }
+    #show(c: Cut, source: ImageSource, { x, y, width, height }: Box): void {
+        const t = c.texture, old = t.source
+        t.frame.x = x; t.frame.y = y; t.frame.width = width; t.frame.height = height
+        t.source = source; t.update()
+        if (old !== Texture.EMPTY.source && old !== source) { const image = old.resource as ImageBitmap | null; old.destroy(); image?.close() }
     }
 }

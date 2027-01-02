@@ -1,0 +1,1 @@
+body { margin: 0; background: #3b2213; color: #f5ead3; font: 600 10px system-ui; } #page { padding: 10px; } .all { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; } .all > div { text-align: center; } .all .plate { width: 92px; height: 84px; }

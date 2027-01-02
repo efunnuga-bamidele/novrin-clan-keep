@@ -1,0 +1,92 @@
+/* The frame around the pages (`Shell.tsx`): one grid, placed anew for each shape. Columns: places, field, panel. Rows: stores, field, foot, sheet, places. */
+.shell {
+  --in-top: max(env(safe-area-inset-top, 0px), var(--inset-top, 0px)); --in-right: max(env(safe-area-inset-right, 0px), var(--inset-right, 0px)); --in-bottom: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)); --in-left: max(env(safe-area-inset-left, 0px), var(--inset-left, 0px));
+  --air0: #1f8a84; --air1: #0b4650; --edge: 12px; --places: var(--side);
+  position: fixed; inset: 0; box-sizing: border-box; overflow: hidden; padding: var(--in-top) var(--in-right) var(--in-bottom) var(--in-left);
+  display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / auto minmax(0, 1fr) auto; background: radial-gradient(circle at 20% 0, var(--air0), var(--air1) 70%);
+}
+.shell[data-page="trade"], .shell[data-page="raids"], .shell[data-page="festivals"] { --air0: #a8602a; --air1: #47210f; }
+.shell[data-page="battles"] { --air0: #2b6fa8; --air1: #102f52; } .shell[data-page="learn"] { --air0: #a34a72; --air1: #451a36; } .shell[data-page="settings"] { --air0: #6a55a8; --air1: #281f50; }
+.shell:not([data-layout="wide"]) { --hand: 44px; }
+.shell-safe { position: absolute; inset: var(--in-top) var(--in-right) var(--in-bottom) var(--in-left); visibility: hidden; pointer-events: none; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.probe { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; width: 1px; height: 10em; line-height: 1; }
+.shell h1:focus, .shell h2[tabindex="-1"]:focus { outline: none; }
+
+/* Places */
+.shell-places { grid-area: 1 / 1 / 5 / 2; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 9px; }
+.shell-places > span, .shell-more span[data-place] { display: block; } .shell-places .at-bottom { margin-top: auto; }
+.shell:not([data-rail]) .shell-places { grid-area: 5 / 1 / 6 / 4; flex-direction: row; justify-content: center; gap: 6px; padding: 6px 6px 7px; }
+.shell:not([data-rail]) .at-bottom { margin: 0; }
+.shell:not([data-layout="wide"]) .shell-places { background: linear-gradient(#4a2c18, #2a170c); box-shadow: 0 0 0 1.5px var(--ink), 0 0 10px rgb(0 0 0 / .45); }
+.shell:not([data-layout="wide"], [data-rail]) .shell-places { border-top: 2px solid #c98d2b; margin: 0 calc(-1 * var(--in-right)) calc(-1 * var(--in-bottom)) calc(-1 * var(--in-left)); padding-bottom: calc(7px + var(--in-bottom)); }
+.shell:not([data-layout="wide"])[data-rail] .shell-places { border-right: 2px solid #c98d2b; gap: 6px; padding: 6px 7px; margin: calc(-1 * var(--in-top)) 0 calc(-1 * var(--in-bottom)) calc(-1 * var(--in-left)); padding-left: calc(7px + var(--in-left)); padding-block: calc(6px + var(--in-top)) calc(6px + var(--in-bottom)); }
+.shell-veil { position: absolute; inset: 0; z-index: 5; background: rgb(8 20 22 / .35); }
+.shell-more { z-index: 6; position: absolute; grid-area: 2 / 1 / 5 / 4; align-self: end; justify-self: end; margin: 0 8px 10px; --side: 72px; }
+.shell[data-rail] .shell-more { grid-area: 1 / 2 / 5 / 3; align-self: end; justify-self: start; }
+.shell-more .board { display: grid; grid-template-columns: repeat(4, auto); gap: 12px; }
+
+/* The field and what lies over it */
+.shell-field { grid-area: 2 / 2 / 4 / 3; position: relative; container: field / size; overflow: hidden; }
+.shell-field > canvas, .shell-field > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shell-field::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); pointer-events: none; }
+.shell[data-layout="wide"] .shell-field { border-radius: 18px; margin: 0 16px 14px 0; }
+.corner { position: absolute; z-index: 1; } .corner.upper-left { left: var(--edge); top: var(--edge); pointer-events: none; } .corner.upper { left: 50%; top: var(--edge); translate: -50%; } .corner.upper-right { right: var(--edge); top: var(--edge); } .corner.lower-left { left: var(--edge); bottom: var(--edge); }
+.zoom { display: grid; gap: 7px; } .zoom .gap { height: 2px; }
+.compass { display: none; } @container field (min-width: 900px) and (min-height: 480px) { .compass { display: block; } }
+.compass .carved { display: grid; justify-items: center; gap: 3px; padding: 9px 12px 12px; } .compass span { font-size: 9.5px; font-weight: 800; letter-spacing: 1.4px; color: var(--pale); } .compass canvas { width: 132px; height: 75px; touch-action: none; cursor: pointer; }
+.shell-top { grid-area: 1 / 2 / 2 / 3; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 72px; min-width: 0; padding: 4px 20px 4px 0; }
+.shell-top > * { flex: 0 1 172px; min-width: 0; } .shell .shell-top > .resource:not(.long) { flex: 0 0 92px; }
+.shell-actions { grid-area: 1 / 2 / 2 / 3; z-index: 2; justify-self: end; align-self: center; display: flex; gap: 7px; margin-right: 20px; }
+.shell-low { grid-area: 3 / 2 / 4 / 3; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.shell-low > :not(:empty) { max-width: calc(100% - 24px); box-sizing: border-box; margin-bottom: 10px; } .shell-low .trouble, .shell-foot { pointer-events: auto; }
+.shell[data-layout="wide"] .shell-low { padding: 0 62px 16px 46px; }
+.notice .board { max-width: 520px; text-align: center; animation: arrive .2s ease-out; text-wrap: balance; }
+.trouble .board { display: flex; align-items: center; gap: 14px; max-width: 640px; box-sizing: border-box; } .trouble .glyph { color: #ffb340; } .trouble p { flex: 1; font-weight: 600; user-select: text; }
+.shell-page { grid-area: 2 / 2 / 5 / 4; z-index: 1; min-width: 0; min-height: 0; animation: arrive .25s ease-out; }
+.shell:has(> .shell-page) .shell-field { visibility: hidden; }
+.shell-panel { z-index: 3; min-width: 0; min-height: 0; display: flex; flex-direction: column; } .shell-panel > .panel { flex: 0 1 auto; max-height: 100%; }
+.shell[data-layout="wide"] .shell-panel { grid-area: 2 / 2 / 3 / 3; align-self: start; max-height: 100%; box-sizing: border-box; padding: 12px 28px 8px 12px; animation: fall .3s cubic-bezier(.3, 1.4, .5, 1); }
+.shell[data-layout="wide"][data-open] .corner { visibility: hidden; }
+
+/* Beside the field: unfolded, and a phone that lies */
+.shell[data-layout="open"] .shell-panel, .shell[data-layout="lying"] .shell-panel { grid-area: 2 / 3 / 5 / 4; box-sizing: border-box; width: clamp(300px, 44vw, 420px); padding: 0 8px 8px; animation: from-right .25s ease-out; }
+.shell[data-layout="open"] .shell-top, .shell[data-layout="open"] .shell-actions { grid-column: 2 / 4; } .shell[data-layout="open"] .shell-top { padding: 4px 12px; } .shell[data-layout="open"] .shell-top > * { flex-basis: 138px; } .shell[data-layout="open"] .shell-actions { --side: 58px; margin-right: 12px; }
+.shell[data-layout="lying"] .shell-panel { grid-row: 1 / 5; padding: 6px 8px 6px 6px; }
+.shell[data-layout="lying"] .shell-top { min-height: 52px; padding: 0 8px; gap: 6px; } .shell[data-layout="lying"] .shell-top > * { flex-basis: 118px; }
+.shell[data-layout="lying"] .shell-actions { --side: 48px; gap: 6px; margin-right: 8px; } .shell[data-layout="lying"][data-open] .shell-actions { display: none; }
+.shell[data-layout="lying"] .shell-low .board { padding: 8px 14px 11px; }
+
+/* A sheet from below: a phone that stands */
+.shell[data-layout="narrow"] .shell-top { grid-area: 1 / 1 / 2 / 4; min-height: 48px; padding: 2px 8px; gap: 6px; }
+.shell[data-layout="narrow"] .shell-field { grid-area: 2 / 1 / 5 / 4; } .shell[data-layout="narrow"] .shell-low { grid-area: 3 / 1 / 4 / 4; }
+.shell[data-layout="narrow"] .shell-page { grid-area: 2 / 1 / 5 / 4; }
+.shell[data-layout="narrow"] .shell-actions { --side: 52px; grid-area: 2 / 1 / 3 / 4; align-self: end; flex-direction: column; margin: 0 8px 12px 0; gap: 8px; }
+.shell[data-layout="narrow"] .shell-panel { grid-area: 4 / 1 / 5 / 4; max-height: 62vh; padding: 0 4px 4px; animation: rise .28s cubic-bezier(.2, 1, .4, 1); }
+.shell[data-layout="narrow"][data-hand] .shell-panel { max-height: 40vh; }
+.shell[data-layout="narrow"][data-open] :is(.shell-actions, .zoom), .shell[data-hand]:not([data-layout="wide"]) .shell-actions { display: none; }
+.shell[data-layout="narrow"] .shell-foot { width: 100%; }
+
+/* Phones: small stores, and no buttons for what two fingers do, except for the keyboard */
+.shell:is([data-layout="narrow"], [data-layout="lying"]) { --edge: 8px; }
+.shell:not([data-layout="wide"]) .corner.lower-left { bottom: calc(var(--low, 0px) + 8px); }
+.shell:is([data-layout="narrow"], [data-layout="lying"]) .by-fingers:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.shell:is([data-layout="narrow"], [data-layout="lying"]) .zoom .gap { display: none; }
+.shell:is([data-layout="narrow"], [data-layout="lying"]) .plaque { transform: scale(.82); transform-origin: 0 0; }
+.shell:is([data-layout="narrow"], [data-layout="lying"]) .resource { min-width: 0; } .shell:is([data-layout="narrow"], [data-layout="lying"]) .resource .tube { inset: 8px 0 8px 14px; }
+.shell:is([data-layout="narrow"], [data-layout="lying"]) .coin-place { width: 36px; height: 36px; top: 4px; } .shell:is([data-layout="narrow"], [data-layout="lying"]) .resource .numbers { inset: 0 8px 0 38px; }
+/* The bar shows how full a store is; its room would make the number too small to read */
+.shell:is([data-layout="narrow"], [data-layout="lying"]) .long small { display: none; } .shell:is([data-layout="narrow"], [data-layout="lying"]) .long .numbers > span { font-size: min(16px * var(--letters), 100cqw / var(--alone)) !important; }
+
+/* Scrolling */
+.scroll { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.scroll-box { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: #c98d2b transparent; scrollbar-gutter: stable; }
+.scroll-box:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.scroll-inner { padding: 4px 10px 16px; }
+.scroll::before, .scroll::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; height: 30px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.scroll::before { top: 0; background: linear-gradient(rgb(28 14 7 / .9), transparent); }
+.scroll::after { bottom: 0; height: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3l8 7 8-7' stroke='%2324140b' stroke-width='7'/%3E%3Cpath d='M4 3l8 7 8-7' stroke='%23ffd56b' stroke-width='3.5'/%3E%3C/svg%3E") center bottom 5px / 22px 13px no-repeat, linear-gradient(transparent, rgb(28 14 7 / .92)); }
+.scroll[data-above]::before, .scroll[data-below]::after { opacity: 1; }
+
+@keyframes arrive { from { opacity: 0; } } @keyframes rise { from { transform: translateY(100%); } } @keyframes fall { from { opacity: 0; transform: translateY(-14px); } } @keyframes from-right { from { opacity: 0; transform: translateX(40px); } }
+@media (prefers-reduced-motion: reduce) { .shell-page, .shell-panel.shell-panel, .notice .board { animation: none !important; } .scroll::before, .scroll::after { transition: none; } }
