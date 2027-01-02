@@ -15,18 +15,20 @@ public struct Post: Codable, Equatable, Sendable {
 extension Rules {
     /// The whole army, and what the buildings send.
     static let mostGuards = 520, mostMachines = 120
-    /// How far from its post a guard goes for raiders. Flyers and cars go half as far again.
-    static let watch = 12_000
+    /// From farther away than this, in thousandths of a square, a guard walks to the part of the land where its raider is, and only then to the raider itself.
+    static let sight = 6000
     /// The pace of an Armed Car on a road, in hundredths.
     static let driving = 160
     /// By how much raiders at home become stronger when a village holds, without a guard and with one.
     static let bolder = 6, warier = 3
+    /// Raiders who know of a guard come stronger: by this much, in hundredths, for a guard that is worth as much as they are. A small one they hardly notice, twice as much makes them four times as careful, and more than that they do not count.
+    public static let answer = 28
+    static let mostWorth = 200
 }
 
 extension Troop {
     /// Whoever strikes by hand reaches only walkers, and the shells of a Tank fly too low.
     func reaches(_ other: Troop) -> Bool { !other.flies || flies || (arms.flight > 0 && self != .tank) }
-    var watch: Int { flies || self == .car ? Rules.watch * 3 / 2 : Rules.watch }
 }
 
 extension Battle {
@@ -67,6 +69,12 @@ extension Battle {
 
     // MARK: What a guard does
 
+    /// How many guards are after each raider, so that not all run for the same one.
+    mutating func count() {
+        hunted = Array(repeating: 0, count: fighters.count)
+        for g in guards where g.isUp && g.target >= 0 { hunted[g.target] += 1 }
+    }
+    /// Everybody goes out to meet the raiders, wherever they are on the land. Nobody leaves the land, as no raider does.
     mutating func watch(_ n: Int) {
         if guards[n].wait > 0 { guards[n].wait -= 1 }
         guards[n].isMoving = false
@@ -75,17 +83,20 @@ extension Battle {
         // A jet flies on past what it struck, and back from there
         if g.troop == .jet, g.isBound { if guards[n].go(g.goalX, g.goalY, a.pace) { guards[n].isBound = false }; return }
         func away(_ t: Int) -> Int { Self.square(fighters[t].x - g.x, fighters[t].y - g.y) }
-        func isPrey(_ t: Int) -> Bool { let r = fighters[t]; return r.isUp && g.troop.reaches(r.troop) && Self.square(r.x - g.homeX, r.y - g.homeY) <= g.troop.watch * g.troop.watch }
+        func isPrey(_ t: Int) -> Bool { fighters[t].isUp && g.troop.reaches(fighters[t].troop) }
         var t = g.target
         // Keeps to the one it fights, and while it is on its way looks twice a second for a nearer one
         if t < 0 || !isPrey(t) || (away(t) > a.reach * a.reach && (step + n) % 10 == 0) {
             var best = Int.max
+            if t >= 0 { hunted[t] -= 1 }
             t = -1
-            for i in fighters.indices where isPrey(i) { let d = away(i); if d < best { best = d; t = i } }
+            // Flyers take the nearest. On the ground one that others are after already counts as farther away
+            for i in fighters.indices where isPrey(i) { let d = g.troop.flies ? away(i) : (away(i) + 1_000_000) * (2 + hunted[i]); if d < best { best = d; t = i } }
+            if t >= 0 { hunted[t] += 1 }
             guards[n].target = t
         }
         guard t >= 0 else { rest(n); return }
-        if !g.isOut { guards[n].isOut = true; events.append(.guardOut(n)) }
+        if !g.isOut { guards[n].isOut = true; guards[n].hasBeenOut = true; events.append(.guardOut(n)) }
         if away(t) <= a.reach * a.reach { strike(guard: n, t) } else { approach(n, fighters[t].x, fighters[t].y) }
     }
     private mutating func rest(_ n: Int) {
@@ -105,8 +116,7 @@ extension Battle {
         if g.troop.flies { _ = guards[n].go(x, y, pace); return }
         if !g.isBound {
             if here == there { _ = guards[n].go(x, y, pace); return }
-            if guardWays[there] == nil { guardWays[there] = Way(to: [grid.spot(there)], grid, solid: doors, wet: wet, target: -1, wall: 0, isWall: noWalls, isClosed: true) }
-            let next = Int(guardWays[there]!.next[here])
+            let next = Int(way(to: there, isFar: Self.square(x - g.x, y - g.y) > Rules.sight * Rules.sight, isCar: g.troop == .car && !roads.isEmpty).next[here])
             // Nothing but a building between: it waits
             guard next >= 0, doors[next] < 0 else { return }
             let s = grid.spot(next)
@@ -115,6 +125,19 @@ extension Battle {
             guards[n].isBound = true
         }
         if guards[n].go(guards[n].goalX, guards[n].goalY, pace) { guards[n].isBound = false }
+    }
+    /// From far away to any free square of the same sixteen, so that a few hundred ways are enough for everybody. To a flyer over a building: to that building.
+    private mutating func way(to there: Int, isFar: Bool, isCar: Bool) -> Way {
+        let side = grid.side, all = doors.count, x = there % side / 4 * 4, y = there / side / 4 * 4
+        var key = there, to: [Int] = []
+        if isFar { key = all + y * side + x }
+        if isCar { key += all * 2 }
+        if let w = guardWays[key] { return w }
+        if isFar { for b in y..<min(y + 4, side) { for a in x..<min(x + 4, side) where doors[b * side + a] < 0 { to.append(b * side + a) } } }
+        if to.isEmpty { to = doors[there] < 0 ? [there] : Building.spots(pieces[doors[there]].kind, pieces[doors[there]].at).map(grid.index) }
+        let w = Way(to: to.map(grid.spot), grid, solid: doors, wet: wet, quick: isCar ? roads : [], target: -1, wall: 0, isWall: noWalls, isClosed: true)
+        guardWays[key] = w
+        return w
     }
     /// Herbalists and Ambulances heal guards, and follow the nearest one who is out.
     private mutating func nurse(_ n: Int) {
@@ -135,7 +158,7 @@ extension Battle {
         }
         let f = guards[n].friend
         guard f >= 0 else { rest(n); return }
-        if !me.isOut { guards[n].isOut = true; events.append(.guardOut(n)) }
+        if !me.isOut { guards[n].isOut = true; guards[n].hasBeenOut = true; events.append(.guardOut(n)) }
         if away(f) > 1600 * 1600 { approach(n, guards[f].x, guards[f].y) }
     }
 
@@ -170,11 +193,11 @@ extension Battle {
             guards[n].isBound = true
         }
     }
-    /// A raider strikes the guard nearest to it, if its weapon reaches so far. It does not go after guards. True when it was busy with one.
+    /// A raider strikes the guard nearest to it, if its weapon reaches so far. It does not go after guards. True when it stood still for one: a jet strikes in passing.
     mutating func clash(_ n: Int) -> Bool {
         let f = fighters[n], a = f.troop.arms
-        // One blow for a wall, and one that never stands
-        guard f.troop != .ram, f.troop != .jet else { return false }
+        // Its one blow is for a wall
+        guard f.troop != .ram, f.troop != .jet || f.wait == 0 else { return false }
         func isNear(_ i: Int) -> Bool { guards[i].isUp && f.troop.reaches(guards[i].troop) && Self.square(guards[i].x - f.x, guards[i].y - f.y) <= a.reach * a.reach }
         if f.foe < 0 || !isNear(f.foe) {
             var best = Int.max, found = -1
@@ -195,7 +218,7 @@ extension Battle {
             if a.splash > 0 { sweep(guards: g.x, g.y, a.splash, harm / 2, flies: g.troop.flies, but: t) }
             hurt(guard: t, harm)
         }
-        return true
+        return f.troop != .jet
     }
     private mutating func volley(_ from: Fighter, _ to: Fighter, _ t: Int, _ harm: Int, isAttack: Bool) {
         let a = from.troop.arms
@@ -255,6 +278,13 @@ extension Base {
 }
 
 extension Realm {
+    /// The strength of raiders against a guard, in hundredths. What somebody is worth is its room and its rank.
+    static func might(_ heat: Int, _ raiders: Army, ranks: [Int], against guards: [Post], share: Int = Rules.answer) -> Int {
+        let theirs = Troop.allCases.reduce(0) { $0 + raiders[$1] * $1.room * Rules.grown(100, ranks[$1.number]) }
+        // A machine takes much room for what it does in defence, so it counts half.
+        let ours = guards.reduce(0) { $0 + $1.count * $1.troop.room * Rules.grown(100, $1.rank) / ([.copter, .jet, .car, .tank].contains($1.troop) ? 2 : 1) }, part = min(Rules.mostWorth, ours * 100 / max(1, theirs))
+        return min(1000, heat * (100 + share * part * part / 10_000) / 100)
+    }
     /// Everybody who would come out against raiders now.
     public var guards: [Post] { (doesArmyDefend ? base.posts(army, ranks: ranks) : []) + base.machines }
 }

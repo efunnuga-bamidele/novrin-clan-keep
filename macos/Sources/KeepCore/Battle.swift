@@ -78,7 +78,7 @@ public struct Battle: Sendable {
         /// The guard a raider is busy with.
         var foe = -1
         /// Where a guard waits, and whether it has left that place.
-        public internal(set) var homeX = 0, homeY = 0, isOut = false
+        public internal(set) var homeX = 0, homeY = 0, isOut = false, hasBeenOut = false
         public var isUp: Bool { health > 0 }
         /// Straight to a place. True on arrival.
         mutating func go(_ x: Int, _ y: Int, _ v: Int) -> Bool {
@@ -124,7 +124,7 @@ public struct Battle: Sendable {
     /// Which piece stands on a square, or -1.
     private(set) var solid: [Int]
     /// The same for guards, whose own walls open for them, and the ways they go. All of it is empty without guards.
-    var doors: [Int] = [], noWalls: [Bool] = [], guardWays: [Int: Way] = [:], roads: [Bool] = []
+    var doors: [Int] = [], noWalls: [Bool] = [], guardWays: [Int: Way] = [:], roads: [Bool] = [], hunted: [Int] = []
     private var ways: [Int: Way] = [:]
     /// Mines come last among the pieces, and count for nothing. `buildingCount` is without them.
     private let defenders: [Int], buildingCount: Int, defenceCount: Int
@@ -223,6 +223,7 @@ public struct Battle: Sendable {
         for n in fighters.indices where fighters[n].isUp { act(n) }
         for n in mines where pieces[n].isUp { lurk(n) }
         for n in defenders where pieces[n].isUp { defend(n) }
+        if !guards.isEmpty { count() }
         for n in guards.indices where guards[n].isUp { watch(n) }
         look()
     }
@@ -596,10 +597,11 @@ public struct Battle: Sendable {
 struct Way: Sendable {
     /// The next square, or -1 at the target.
     private(set) var next: [Int16]
-    init(to target: [Spot], _ grid: Grid = Grid(), solid: [Int], wet: [Bool] = [], target t: Int, wall: Int, isWall: [Bool], isClosed: Bool = false) {
+    init(to target: [Spot], _ grid: Grid = Grid(), solid: [Int], wet: [Bool] = [], quick: [Bool] = [], target t: Int, wall: Int, isWall: [Bool], isClosed: Bool = false) {
         let side = grid.side, all = side * side
         var next = [Int16](repeating: -1, count: all), cost = [Int32](repeating: .max, count: all)
         // Buckets by cost: no step costs more than 10 + 100 + 8, since nothing solid stands in water
+        // Quick: roads, for cars. There a square takes ten, and sixteen everywhere else, as in `Rules.driving`
         // Closed: nobody goes through anything solid
         let ring = 128
         var buckets = [[Int16]](repeating: [], count: ring)
@@ -626,6 +628,10 @@ struct Way: Sendable {
                         // Entering `c` from `m` costs what stands on `c`
                         var k = now + (isSlanted ? 14 : 10) + extra(c)
                         // Half of the step is on each square, and in water it takes two and a half times as long
+                        if !quick.isEmpty {
+                            if !quick[c] { k += isSlanted ? 4 : 3 }
+                            if !quick[m] { k += isSlanted ? 4 : 3 }
+                        }
                         if !wet.isEmpty { if wet[c] { k += isSlanted ? 11 : 8 }; if wet[m] { k += isSlanted ? 10 : 7 } }
                         if k < Int(cost[m]) { cost[m] = Int32(k); next[m] = Int16(c); buckets[k % ring].append(Int16(m)); waiting += 1 }
                     }

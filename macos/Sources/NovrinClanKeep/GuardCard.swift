@@ -14,9 +14,17 @@ enum GuardWords {
     static func now(_ r: Realm) -> String { who(r.guards, r.base).map { "\($0) would come out now." } ?? "Nobody would come out now. Train troops, or build an Air Base or a Motor Pool." }
     /// For the card after the battle. Nil without a guard.
     static func after(_ b: Battle) -> String? {
-        guard let who = who(b.setup.guards ?? [], b.setup.base) else { return nil }
+        // Only those who came out: whoever finds no raider it can reach stays at its post
+        var n = 0
+        let out = (b.setup.guards ?? []).compactMap { p -> Post? in
+            var q = p
+            q.count = b.guards[n..<min(n + p.count, b.guards.count)].count { $0.hasBeenOut }
+            n += p.count
+            return q.count > 0 ? q : nil
+        }
+        guard let who = who(out, b.setup.base) else { return b.guards.isEmpty ? nil : "Your guard stayed at its posts." }
         let beaten = b.guards.count { !$0.isUp }
-        return "Your guard: \(who). " + (beaten == 0 ? "Nobody was beaten." : "\(beaten) \(beaten == 1 ? "was" : "were") beaten and \(beaten == 1 ? "is" : "are") well again. Nobody is lost.")
+        return "Your guard came out: \(who). " + (beaten == 0 ? "Nobody was beaten." : "\(beaten) \(beaten == 1 ? "was" : "were") beaten and \(beaten == 1 ? "is" : "are") well again. Nobody is lost.")
     }
     /// What a building sends out, and what its next level adds.
     static func sends(_ b: Building, _ next: Int?) -> String {

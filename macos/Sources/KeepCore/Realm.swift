@@ -524,10 +524,10 @@ public struct Realm: Codable, Equatable, Sendable {
     private mutating func planAttack(_ dice: inout Dice) { untilAttack = Double(480 + dice.below(300)) }
     public mutating func sendRaidersAway(_ start: UInt64) { var d = Dice(start); planAttack(&d) }
     /// The whole attack is worked out here; the player watches it.
-    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], _ start: UInt64) -> Battle {
+    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], share: Int = Rules.answer, _ start: UInt64) -> Battle {
         var d = Dice(start)
-        let f = Force(keep: base.keepLevel, isModern: true), mix = d.below(f.mixes.count)
-        let s = Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: heat, guards: guards)
+        let f = Force(keep: base.keepLevel, isModern: true), mix = d.below(f.mixes.count), army = f.army(mix)
+        let s = Setup(base: base, army: army, ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: might(heat, army, ranks: f.ranks, against: guards, share: share), guards: guards)
         return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
     }
     public mutating func beginAttack(_ start: UInt64) -> Replay? {

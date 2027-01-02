@@ -521,7 +521,7 @@ typealias Settings = KeepCore.Settings
     /// The land a village lies in; the player's own lies in the vale.
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
     private func open(_ f: Fight) {
-        fight = f
+        fight = f; isGuardOut = false
         closeNotice()
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; question = nil
         page = f.page
@@ -562,7 +562,6 @@ typealias Settings = KeepCore.Settings
         passTime()
         guard let r = realm.beginAttack(start()) else { return }
         isUnsaved = true; save()
-        isGuardOut = false
         open(Fight(.defence, page: .village, title: "Raiders at home", replay: r))
         sound(.horn)
     }
