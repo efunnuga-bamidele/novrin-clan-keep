@@ -7,7 +7,7 @@ import Testing
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-test-\(UUID().uuidString)")
     var time = 1_000_000_000.0
     private static let third = Demo.realm(3, army: 0, isFull: false)
-    func model() -> AppModel { let m = AppModel(folder: folder, isReal: false) { [unowned self] in time }; m.hidesWelcome = true; return m }
+    func model() -> AppModel { let m = AppModel(folder: folder, isReal: false) { self.time }; m.hidesWelcome = true; return m }
     /// A village that can pay for the next steps.
     func village() -> AppModel { let m = model(); m.set(Self.third); m.tick(); time += Realm.mostAway; m.tick(); m.closeNotice(); return m }
     deinit { try? FileManager.default.removeItem(at: folder) }

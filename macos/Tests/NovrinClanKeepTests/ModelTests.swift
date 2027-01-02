@@ -6,7 +6,7 @@ import Testing
 @MainActor private final class Place {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-test-\(UUID().uuidString)")
     var time = 1_000_000.0
-    func model() -> AppModel { let m = AppModel(folder: folder, isReal: false) { [unowned self] in time }; m.hidesWelcome = true; return m }
+    func model() -> AppModel { let m = AppModel(folder: folder, isReal: false) { self.time }; m.hidesWelcome = true; return m }
     deinit { try? FileManager.default.removeItem(at: folder) }
 }
 
@@ -18,6 +18,13 @@ import Testing
         m.scout(.village(1))
         Demo.lead(m, side: 4, seconds: 4)
         return m
+    }
+    /// The clock of a village is asked once a second, for as long as the village is there.
+    @Test func aVillageMayOutliveItsPlace() async throws {
+        let m = Place().model()
+        try await Task.sleep(for: .seconds(1.3))
+        m.tick()
+        #expect(m.realm.isSound)
     }
     /// Where the mouse points and where things are drawn are the same place, at every size of the view.
     @Test func theMouseFindsTheGroundItPointsAt() {
