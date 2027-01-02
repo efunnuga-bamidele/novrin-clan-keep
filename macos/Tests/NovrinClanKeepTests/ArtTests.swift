@@ -11,7 +11,7 @@ struct ArtTests {
     @Test func picturesStandOnTheirSquares() throws {
         #expect(Art.indexes.values.reduce(0) { $0 + $1.sprites.count } >= 19)
         let sizes = Dictionary(uniqueKeysWithValues: Kind.allCases.map { ($0.rawValue, $0.size) })
-        for index in Art.indexes.values { for (name, s) in index.sprites where s.size > 0 {
+        for index in Art.indexes.values { for (name, s) in index.sprites where s.size > 0 && !name.contains("bridge") {
             let kind = String(name.prefix { !$0.isNumber }), n = Double(s.size), k = Double(index.scale)
             #expect(sizes[kind] == s.size, "\(name)")
             let p = try #require(Art.picture(name, scale: k, isNight: false)), w = p.image.width, h = p.image.height
@@ -31,8 +31,26 @@ struct ArtTests {
             let isWall = kind == "wall" || kind == "fence", mask = isWall ? Int(name.split(separator: ".").last!)! : 15
             if mask & 10 == 10 { #expect(Double(onSquares) > Double(squares) * (kind == "wall" ? 0.3 : kind == "fence" ? 0.1 : 0.6), "\(name) does not fill its squares: \(Double(onSquares) / Double(squares))") }
             // Its foremost corner lies at the front of its squares
-            #expect(lowest < Iso.point(n, n).y + 10, "\(name)")
+            // Without a neighbour in front of it, a fence is a post in the middle of its square
+            let front = kind == "fence" && mask & 10 == 0 ? Iso.point(n / 2, n / 2).y - 2 : Iso.point(n, n).y + 10
+            #expect(lowest < front, "\(name): \(lowest), \(front)")
         } }
+    }
+    /// A bridge is no building: it lies over the water from edge to edge, and its pillars may reach over the corner in front, but not further.
+    @Test func bridgesReachFromEdgeToEdge() throws {
+        let all = Art.indexes.values.flatMap { i in i.sprites.filter { $0.key.contains("bridge") && $0.value.size > 0 }.map { ($0.key, $0.value, Double(i.scale)) } }
+        #expect(all.count == 8)
+        for (name, s, k) in all {
+            let p = try #require(Art.picture(name, scale: k, isNight: false)), px = try #require(p.image.dataProvider?.data) as Data
+            var x0 = 9.0, x1 = -9.0, y0 = 9.0, y1 = -9.0
+            for y in 0..<s.h { for x in 0..<s.w where px[y * p.image.bytesPerRow + x * 4 + 3] > 240 {
+                let g = Iso.ground(CGPoint(x: (Double(x) + 0.5 - Double(s.ax)) / k, y: (Double(s.h - 1 - y) + 0.5 - Double(s.ay)) / k))
+                x0 = min(x0, g.x); x1 = max(x1, g.x); y0 = min(y0, g.y); y1 = max(y1, g.y)
+            } }
+            let reach = "\(name): x \(x0)...\(x1), y \(y0)...\(y1)", along = name.hasSuffix("x") ? (x0, x1) : (y0, y1)
+            #expect(along.0 < 0.06 && along.1 > 0.94, "\(reach)")
+            #expect(max(x1, y1) < 1.5, "\(reach)")
+        }
     }
     /// All that grows in the vale is rendered, high trees leave the field free, and no land borrows the plants of another.
     @Test func valeIsRendered() {
