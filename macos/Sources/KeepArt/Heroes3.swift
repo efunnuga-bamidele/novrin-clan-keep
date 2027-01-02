@@ -52,9 +52,9 @@ enum Druid {
             }
         }
         // The roots come out of the ground before him
-        if p.hit > 0.2 { for (k, q) in [V(0.5, 0.02, 0.5), V(0.64, 0.2, 0.36), V(0.66, -0.17, 0.4), V(0.84, 0.03, 0.3)].enumerated() {
+        if p.hit > 0.2 { for (k, q) in [V(0.52, 0.02, 0.62), V(0.66, 0.24, 0.44), V(0.68, -0.2, 0.5), V(0.88, 0.03, 0.38)].enumerated() {
             let h = q.z * p.hit, b = V(q.x, q.y, 0), s: Float = k % 2 == 0 ? 1 : -1
-            m.melt(0.03, rough: 0.008) { m.rod(b - V(0, 0, 0.03), b + V(0.06, s * 0.05, h * 0.5), 0.062, 0.046, bark); m.rod(b + V(0.06, s * 0.05, h * 0.5), b + V(0.02, -s * 0.03, h), 0.046, 0.03, bark); m.rod(b + V(0.02, -s * 0.03, h), b + V(-0.1, 0, h * 1.12), 0.03, 0.01, bark) }
+            m.melt(0.03, rough: 0.008) { m.rod(b - V(0, 0, 0.03), b + V(0.06, s * 0.05, h * 0.5), 0.075, 0.056, bark); m.rod(b + V(0.06, s * 0.05, h * 0.5), b + V(0.02, -s * 0.03, h), 0.056, 0.036, bark); m.rod(b + V(0.02, -s * 0.03, h), b + V(-0.1, 0, h * 1.12), 0.036, 0.01, bark) }
             m.ball(b, V(0.1, 0.1, 0.035), Kit.earth, rough: 0.02); Heroes.leaf(m, b + V(0.09, s * 0.08, h * 0.6), s * 50, 50, 0.9, lime); Heroes.leaf(m, b + V(0.02, 0, h * 1.08), 0, 70, 0.8, fern)
         } }
     }
@@ -62,7 +62,7 @@ enum Druid {
 
 /// A woman in white and gold, her face open to all; a war hammer, and light about her head.
 enum Paladin {
-    static let hero = Hero(folk: Folk(name: "paladin", box: CGRect(x: -80, y: -52, width: 196, height: 206), build: build, pose: pose, dress: dress), hasFoe: false, card: CGRect(x: -96, y: 62, width: 200, height: 184))
+    static let hero = Hero(folk: Folk(name: "paladin", box: CGRect(x: -80, y: -52, width: 196, height: 206), build: build, pose: pose, dress: dress), hasFoe: false, card: CGRect(x: -96, y: 62, width: 222, height: 204))
     static let build = Build(hip: 0.45, legs: 0.1, thigh: 0.21, shin: 0.21, thick: 0.07, shoe: V(0.13, 0.08, 0.056), shoulder: V(0, 0.205, 0.31), upper: 0.2, lower: 0.2, head: V(0.03, 0, 0.52), size: 1.24)
     static func pose(_ f: Frame) -> Pose {
         var p = Heroes.going(f, V(0.12, 0.3, 0.06), V(0.17, -0.34, 0.12), V(0.05, -0.3, 1), wide: 0.11)
@@ -77,18 +77,18 @@ enum Paladin {
         return p
     }
     static func dress(_ f: Figure) {
-        let m = f.m, p = f.p, white = Mat(color: rgb(0xFBF6EA), stuff: .gloss, shine: 0.55), cloth = Mat(color: rgb(0xFFF8E6), stuff: .cloth, shine: 0.1), gold = Kit.gold, light = Heroes.glow(0xFFE98A), skin = Heroes.skin(0x6E4029), hair = Mat(color: rgb(0x2A1815), stuff: .straw, shine: 0.3)
+        let m = f.m, p = f.p, white = Mat(color: rgb(0xFBF6EA), stuff: .gloss, shine: 0.55), cloth = Mat(color: rgb(0xFBD679), stuff: .cloth, shine: 0.1), gold = Kit.gold, light = Heroes.glow(0xFFE98A), skin = Heroes.skin(0x6E4029), hair = Mat(color: rgb(0x2A1815), stuff: .straw, shine: 0.3)
         f.legs(white, sock: white, shoe: gold)
         f.hips {
             m.lathe(.zero, [SIMD2(0, 0.08), SIMD2(0.15, 0.07), SIMD2(0.2, -0.1), SIMD2(0, -0.1)], white); m.ring(V(0, 0, 0.05), 0.158, 0.034, f.clan)
             // The tabard, down to her shins in front and behind
-            for s in [Float(1), -1] { m.put(V(s * 0.19, 0, 0.04), y: s > 0 ? 3 + p.sway * 40 : -5 + p.sway * 150) { m.box(V(0, 0, -0.2), V(0.02, 0.115, 0.2), cloth, r: 0.016); m.box(V(0, 0, -0.395), V(0.026, 0.12, 0.024), gold, r: 0.014); for y in [Float(0.11), -0.11] { m.rod(V(0, y, -0.02), V(0, y, -0.39), 0.016, gold) }; m.ball(V(s * 0.016, 0, -0.2), V(0.016, 0.046, 0.046), gold); for k in 0..<8 { let a = Float(k) * .pi / 4; m.rod(V(s * 0.016, cos(a) * 0.055, sin(a) * 0.055 - 0.2), V(s * 0.016, cos(a) * 0.088, sin(a) * 0.088 - 0.2), 0.012, 0.005, gold) } } }
+            for s in [Float(1), -1] { m.put(V(s * 0.19, 0, 0.04), y: s > 0 ? 3 + p.sway * 40 : -5 + p.sway * 150) { m.box(V(0, 0, -0.2), V(0.02, 0.115, 0.2), cloth, r: 0.016); m.box(V(0, 0, -0.395), V(0.026, 0.12, 0.024), gold, r: 0.014); for y in [Float(0.11), -0.11] { m.rod(V(0, y, -0.02), V(0, y, -0.39), 0.016, gold) }; m.ball(V(s * 0.016, 0, -0.2), V(0.016, 0.052, 0.052), white); for k in 0..<8 { let a = Float(k) * .pi / 4; m.rod(V(s * 0.016, cos(a) * 0.055, sin(a) * 0.055 - 0.2), V(s * 0.016, cos(a) * 0.088, sin(a) * 0.095 - 0.2), 0.015, 0.006, white) } } }
         }
         f.chest {
             Heroes.trunk(f, white, 0.165, 0.2); m.ring(V(0.0, 0, 0.365), 0.115, 0.032, gold)
-            for s in [Float(1), -1] { m.box(V(s * 0.155, 0, 0.16), V(0.02, 0.1, 0.13), cloth, r: 0.016); m.ball(V(s * 0.172, 0, 0.21), V(0.018, 0.045, 0.045), gold) }
+            for s in [Float(1), -1] { m.box(V(s * 0.155, 0, 0.16), V(0.02, 0.1, 0.13), cloth, r: 0.016); m.ball(V(s * 0.172, 0, 0.2), V(0.018, 0.045, 0.045), white) }
             for i in 0..<2 { let s: Float = i == 0 ? 1 : -1
-                f.arm(i, 0.064, sleeve: cloth, cuff: white, skin: white, palm: 0.075); m.ring(f.mixed(f.elbow(i), f.hand(i), 0.65), 0.06, 0.022, gold)
+                f.arm(i, 0.064, sleeve: white, cuff: white, skin: white, palm: 0.075); m.ring(f.mixed(f.elbow(i), f.hand(i), 0.65), 0.06, 0.022, gold)
                 m.put(f.shoulder(i) + V(0, s * 0.01, 0.03), x: -s * 26) { m.ball(.zero, V(0.115, 0.11, 0.08), white); m.ring(V(0, 0, -0.015), 0.108, 0.02, gold); m.ball(V(0, 0, 0.08), 0.028, gold) } }
             f.along(f.hand(1), f.inChest(p.aim)) {
                 m.rod(V(0, 0, -0.34), V(0, 0, 0.44), 0.026, Kit.oak); m.ball(V(0, 0, -0.35), 0.04, gold); for z in [Float(-0.1), 0.1] { m.ring(V(0, 0, z), 0.03, 0.013, gold) }
@@ -138,7 +138,7 @@ enum Rogue {
         f.chest {
             Heroes.trunk(f, slate, 0.115, 0.145); m.rod(V(0.105, 0.12, 0.3), V(0.11, -0.1, 0.05), 0.022, leather); m.ball(V(0.13, 0.03, 0.18), V(0.016, 0.026, 0.026), Kit.gold)
             m.melt(0.03) { for i in 0..<10 { let a = Float(i) / 10 * 2 * .pi; m.ball(V(cos(a) * 0.12, sin(a) * 0.135, 0.31), V(0.055, 0.055, 0.05), f.clan) } }
-            for (y, k) in [(Float(0.05), Float(1)), (-0.03, 0.75)] { m.melt(0.02) { m.rod(V(-0.11, y, 0.31), V(-0.25 - p.sway, y * 1.6, 0.24), 0.045, 0.05, f.clan); m.rod(V(-0.25 - p.sway, y * 1.6, 0.24), V(-0.3 - 0.14 * k - p.sway * 1.8, y * 2, 0.15), 0.05, 0.03, Kit.tone(f.clan, 0.9)) } }
+            for (y, k) in [(Float(0.05), Float(1)), (-0.03, 0.75)] { m.melt(0.02) { let a = V(-0.11, y, 0.31), b = a + f.inChest(V(-0.14 - p.sway * 0.6, y * 0.6, -0.1)), c = b + f.inChest(V(-0.06 - p.sway * 0.8, y * 0.4, -0.16 * k)); m.rod(a, b, 0.045, 0.05, f.clan); m.rod(b, c, 0.05, 0.03, Kit.tone(f.clan, 0.9)) } }
             for i in 0..<2 { f.arm(i, 0.05, sleeve: slate, cuff: leather, skin: dark, palm: 0.064)
                 f.along(f.hand(i), f.inChest(i == 0 ? p.cover : p.aim)) { m.rod(V(0, 0, -0.08), V(0, 0, 0.06), 0.024, leather); m.ball(V(0, 0, -0.09), 0.03, Kit.gold); m.rod(V(-0.065, 0, 0.065), V(0.065, 0, 0.065), 0.02, Kit.gold); m.slab(V(0, 0, 0.07), [SIMD2(-0.038, 0), SIMD2(0.038, 0), SIMD2(0.042, 0.14), SIMD2(0, 0.31), SIMD2(-0.03, 0.14)], 0.016, steel); Heroes.fingers(m, dark) } }
         }

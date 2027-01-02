@@ -1,0 +1,3174 @@
+{
+  "glows" : {
+    "bard-back-strike2" : {
+      "ax" : -10,
+      "ay" : -20,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 24,
+      "x" : 1031,
+      "y" : 0
+    },
+    "bard-back-strike3" : {
+      "ax" : -10,
+      "ay" : -22,
+      "h" : 43,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 21,
+      "x" : 1300,
+      "y" : 0
+    },
+    "bard-back-strike4" : {
+      "ax" : -8,
+      "ay" : -22,
+      "h" : 40,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 17,
+      "x" : 1566,
+      "y" : 0
+    },
+    "bard-front-strike2" : {
+      "ax" : 17,
+      "ay" : 6,
+      "h" : 50,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 44,
+      "x" : 906,
+      "y" : 0
+    },
+    "bard-front-strike3" : {
+      "ax" : 17,
+      "ay" : 5,
+      "h" : 51,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 42,
+      "x" : 808,
+      "y" : 0
+    },
+    "bard-front-strike4" : {
+      "ax" : 16,
+      "ay" : -5,
+      "h" : 43,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1323,
+      "y" : 0
+    },
+    "druid-back-fallen" : {
+      "ax" : 24,
+      "ay" : 6,
+      "h" : 6,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 6,
+      "x" : 400,
+      "y" : 133
+    },
+    "druid-back-stand" : {
+      "ax" : 16,
+      "ay" : -57,
+      "h" : 6,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 408,
+      "y" : 133
+    },
+    "druid-back-strike0" : {
+      "ax" : 16,
+      "ay" : -61,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 220,
+      "y" : 133
+    },
+    "druid-back-strike1" : {
+      "ax" : 18,
+      "ay" : -70,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 8,
+      "x" : 229,
+      "y" : 133
+    },
+    "druid-back-strike2" : {
+      "ax" : 13,
+      "ay" : -54,
+      "h" : 9,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 9,
+      "x" : 167,
+      "y" : 133
+    },
+    "druid-back-strike3" : {
+      "ax" : 13,
+      "ay" : -55,
+      "h" : 8,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 9,
+      "x" : 189,
+      "y" : 133
+    },
+    "druid-back-strike4" : {
+      "ax" : 15,
+      "ay" : -56,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 239,
+      "y" : 133
+    },
+    "druid-back-walk0" : {
+      "ax" : 14,
+      "ay" : -56,
+      "h" : 6,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 417,
+      "y" : 133
+    },
+    "druid-back-walk1" : {
+      "ax" : 14,
+      "ay" : -57,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 248,
+      "y" : 133
+    },
+    "druid-back-walk2" : {
+      "ax" : 14,
+      "ay" : -59,
+      "h" : 6,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 426,
+      "y" : 133
+    },
+    "druid-back-walk3" : {
+      "ax" : 14,
+      "ay" : -57,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 257,
+      "y" : 133
+    },
+    "druid-back-walk4" : {
+      "ax" : 14,
+      "ay" : -55,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 266,
+      "y" : 133
+    },
+    "druid-back-walk5" : {
+      "ax" : 14,
+      "ay" : -57,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 275,
+      "y" : 133
+    },
+    "druid-back-walk6" : {
+      "ax" : 14,
+      "ay" : -59,
+      "h" : 6,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 435,
+      "y" : 133
+    },
+    "druid-back-walk7" : {
+      "ax" : 14,
+      "ay" : -57,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 284,
+      "y" : 133
+    },
+    "druid-front-fallen" : {
+      "ax" : 23,
+      "ay" : -27,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 293,
+      "y" : 133
+    },
+    "druid-front-stand" : {
+      "ax" : -21,
+      "ay" : -47,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 302,
+      "y" : 133
+    },
+    "druid-front-strike0" : {
+      "ax" : -20,
+      "ay" : -52,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 311,
+      "y" : 133
+    },
+    "druid-front-strike1" : {
+      "ax" : -16,
+      "ay" : -65,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 8,
+      "x" : 320,
+      "y" : 133
+    },
+    "druid-front-strike2" : {
+      "ax" : -23,
+      "ay" : -39,
+      "h" : 9,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 9,
+      "x" : 178,
+      "y" : 133
+    },
+    "druid-front-strike3" : {
+      "ax" : -23,
+      "ay" : -40,
+      "h" : 8,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 9,
+      "x" : 200,
+      "y" : 133
+    },
+    "druid-front-strike4" : {
+      "ax" : -21,
+      "ay" : -45,
+      "h" : 8,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 211,
+      "y" : 133
+    },
+    "druid-front-walk0" : {
+      "ax" : -25,
+      "ay" : -40,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 330,
+      "y" : 133
+    },
+    "druid-front-walk1" : {
+      "ax" : -25,
+      "ay" : -42,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 339,
+      "y" : 133
+    },
+    "druid-front-walk2" : {
+      "ax" : -23,
+      "ay" : -45,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 348,
+      "y" : 133
+    },
+    "druid-front-walk3" : {
+      "ax" : -22,
+      "ay" : -45,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 6,
+      "x" : 357,
+      "y" : 133
+    },
+    "druid-front-walk4" : {
+      "ax" : -21,
+      "ay" : -44,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 365,
+      "y" : 133
+    },
+    "druid-front-walk5" : {
+      "ax" : -22,
+      "ay" : -45,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 6,
+      "x" : 374,
+      "y" : 133
+    },
+    "druid-front-walk6" : {
+      "ax" : -23,
+      "ay" : -45,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 382,
+      "y" : 133
+    },
+    "druid-front-walk7" : {
+      "ax" : -25,
+      "ay" : -42,
+      "h" : 7,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 7,
+      "x" : 391,
+      "y" : 133
+    },
+    "druid-portrait" : {
+      "ax" : -59,
+      "ay" : -124,
+      "h" : 17,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 17,
+      "x" : 148,
+      "y" : 133
+    },
+    "necromancer-back-fallen" : {
+      "ax" : 36,
+      "ay" : 16,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1943,
+      "y" : 94
+    },
+    "necromancer-back-stand" : {
+      "ax" : 7,
+      "ay" : -32,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1057,
+      "y" : 0
+    },
+    "necromancer-back-strike0" : {
+      "ax" : 7,
+      "ay" : -38,
+      "h" : 39,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1618,
+      "y" : 0
+    },
+    "necromancer-back-strike1" : {
+      "ax" : 13,
+      "ay" : -44,
+      "h" : 38,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 1797,
+      "y" : 0
+    },
+    "necromancer-back-strike2" : {
+      "ax" : 6,
+      "ay" : -43,
+      "h" : 41,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 52,
+      "x" : 1409,
+      "y" : 0
+    },
+    "necromancer-back-strike3" : {
+      "ax" : -1,
+      "ay" : -42,
+      "h" : 41,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1463,
+      "y" : 0
+    },
+    "necromancer-back-strike4" : {
+      "ax" : 7,
+      "ay" : -37,
+      "h" : 40,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 31,
+      "x" : 1585,
+      "y" : 0
+    },
+    "necromancer-back-walk0" : {
+      "ax" : 1,
+      "ay" : -30,
+      "h" : 44,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 20,
+      "x" : 1234,
+      "y" : 0
+    },
+    "necromancer-back-walk1" : {
+      "ax" : 1,
+      "ay" : -32,
+      "h" : 44,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 20,
+      "x" : 1256,
+      "y" : 0
+    },
+    "necromancer-back-walk2" : {
+      "ax" : 4,
+      "ay" : -33,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 1086,
+      "y" : 0
+    },
+    "necromancer-back-walk3" : {
+      "ax" : 5,
+      "ay" : -31,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1113,
+      "y" : 0
+    },
+    "necromancer-back-walk4" : {
+      "ax" : 5,
+      "ay" : -28,
+      "h" : 46,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1002,
+      "y" : 0
+    },
+    "necromancer-back-walk5" : {
+      "ax" : 5,
+      "ay" : -31,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1142,
+      "y" : 0
+    },
+    "necromancer-back-walk6" : {
+      "ax" : 4,
+      "ay" : -33,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 25,
+      "x" : 1171,
+      "y" : 0
+    },
+    "necromancer-back-walk7" : {
+      "ax" : 1,
+      "ay" : -32,
+      "h" : 44,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 20,
+      "x" : 1278,
+      "y" : 0
+    },
+    "necromancer-front-fallen" : {
+      "ax" : 34,
+      "ay" : -3,
+      "h" : 45,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1198,
+      "y" : 0
+    },
+    "necromancer-front-stand" : {
+      "ax" : 10,
+      "ay" : -24,
+      "h" : 37,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 43,
+      "x" : 1872,
+      "y" : 0
+    },
+    "necromancer-front-strike0" : {
+      "ax" : 7,
+      "ay" : -27,
+      "h" : 33,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 41,
+      "x" : 886,
+      "y" : 94
+    },
+    "necromancer-front-strike1" : {
+      "ax" : 19,
+      "ay" : -33,
+      "h" : 39,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 47,
+      "x" : 1647,
+      "y" : 0
+    },
+    "necromancer-front-strike2" : {
+      "ax" : 6,
+      "ay" : -3,
+      "h" : 60,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 46,
+      "x" : 569,
+      "y" : 0
+    },
+    "necromancer-front-strike3" : {
+      "ax" : 6,
+      "ay" : -7,
+      "h" : 52,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 45,
+      "x" : 711,
+      "y" : 0
+    },
+    "necromancer-front-strike4" : {
+      "ax" : 8,
+      "ay" : -24,
+      "h" : 37,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 42,
+      "x" : 1917,
+      "y" : 0
+    },
+    "necromancer-front-walk0" : {
+      "ax" : 10,
+      "ay" : -22,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 49,
+      "x" : 287,
+      "y" : 94
+    },
+    "necromancer-front-walk1" : {
+      "ax" : 10,
+      "ay" : -24,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 48,
+      "x" : 573,
+      "y" : 94
+    },
+    "necromancer-front-walk2" : {
+      "ax" : 10,
+      "ay" : -24,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 45,
+      "x" : 338,
+      "y" : 94
+    },
+    "necromancer-front-walk3" : {
+      "ax" : 10,
+      "ay" : -21,
+      "h" : 36,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 43,
+      "x" : 51,
+      "y" : 94
+    },
+    "necromancer-front-walk4" : {
+      "ax" : 11,
+      "ay" : -19,
+      "h" : 37,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 43,
+      "x" : 1961,
+      "y" : 0
+    },
+    "necromancer-front-walk5" : {
+      "ax" : 10,
+      "ay" : -21,
+      "h" : 36,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 43,
+      "x" : 96,
+      "y" : 94
+    },
+    "necromancer-front-walk6" : {
+      "ax" : 10,
+      "ay" : -24,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 45,
+      "x" : 385,
+      "y" : 94
+    },
+    "necromancer-front-walk7" : {
+      "ax" : 10,
+      "ay" : -24,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 48,
+      "x" : 623,
+      "y" : 94
+    },
+    "necromancer-portrait" : {
+      "ax" : 37,
+      "ay" : -74,
+      "h" : 92,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 114,
+      "x" : 0,
+      "y" : 0
+    },
+    "paladin-back-fallen" : {
+      "ax" : 58,
+      "ay" : 8,
+      "h" : 39,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 56,
+      "x" : 1696,
+      "y" : 0
+    },
+    "paladin-back-stand" : {
+      "ax" : 19,
+      "ay" : -31,
+      "h" : 36,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 141,
+      "y" : 94
+    },
+    "paladin-back-strike0" : {
+      "ax" : 26,
+      "ay" : -31,
+      "h" : 39,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 41,
+      "x" : 1754,
+      "y" : 0
+    },
+    "paladin-back-strike1" : {
+      "ax" : 29,
+      "ay" : -27,
+      "h" : 43,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 44,
+      "x" : 1363,
+      "y" : 0
+    },
+    "paladin-back-strike2" : {
+      "ax" : 9,
+      "ay" : -28,
+      "h" : 41,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 59,
+      "x" : 1505,
+      "y" : 0
+    },
+    "paladin-back-strike3" : {
+      "ax" : 7,
+      "ay" : -14,
+      "h" : 52,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 48,
+      "x" : 758,
+      "y" : 0
+    },
+    "paladin-back-strike4" : {
+      "ax" : 16,
+      "ay" : -32,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 673,
+      "y" : 94
+    },
+    "paladin-back-walk0" : {
+      "ax" : 18,
+      "ay" : -32,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 707,
+      "y" : 94
+    },
+    "paladin-back-walk1" : {
+      "ax" : 18,
+      "ay" : -33,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 741,
+      "y" : 94
+    },
+    "paladin-back-walk2" : {
+      "ax" : 17,
+      "ay" : -33,
+      "h" : 36,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 31,
+      "x" : 175,
+      "y" : 94
+    },
+    "paladin-back-walk3" : {
+      "ax" : 16,
+      "ay" : -32,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 432,
+      "y" : 94
+    },
+    "paladin-back-walk4" : {
+      "ax" : 16,
+      "ay" : -30,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 466,
+      "y" : 94
+    },
+    "paladin-back-walk5" : {
+      "ax" : 16,
+      "ay" : -32,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 500,
+      "y" : 94
+    },
+    "paladin-back-walk6" : {
+      "ax" : 17,
+      "ay" : -33,
+      "h" : 36,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 31,
+      "x" : 208,
+      "y" : 94
+    },
+    "paladin-back-walk7" : {
+      "ax" : 18,
+      "ay" : -33,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 32,
+      "x" : 775,
+      "y" : 94
+    },
+    "paladin-front-fallen" : {
+      "ax" : 54,
+      "ay" : 12,
+      "h" : 47,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 48,
+      "x" : 952,
+      "y" : 0
+    },
+    "paladin-front-stand" : {
+      "ax" : 19,
+      "ay" : -38,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 50,
+      "x" : 1200,
+      "y" : 94
+    },
+    "paladin-front-strike0" : {
+      "ax" : 19,
+      "ay" : -34,
+      "h" : 36,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 44,
+      "x" : 241,
+      "y" : 94
+    },
+    "paladin-front-strike1" : {
+      "ax" : 24,
+      "ay" : -34,
+      "h" : 53,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 37,
+      "x" : 672,
+      "y" : 0
+    },
+    "paladin-front-strike2" : {
+      "ax" : 16,
+      "ay" : 14,
+      "h" : 74,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 60,
+      "x" : 307,
+      "y" : 0
+    },
+    "paladin-front-strike3" : {
+      "ax" : 16,
+      "ay" : 26,
+      "h" : 83,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 51,
+      "x" : 116,
+      "y" : 0
+    },
+    "paladin-front-strike4" : {
+      "ax" : 18,
+      "ay" : -30,
+      "h" : 37,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 49,
+      "x" : 0,
+      "y" : 94
+    },
+    "paladin-front-walk0" : {
+      "ax" : 16,
+      "ay" : -36,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 51,
+      "x" : 1252,
+      "y" : 94
+    },
+    "paladin-front-walk1" : {
+      "ax" : 16,
+      "ay" : -37,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 50,
+      "x" : 1305,
+      "y" : 94
+    },
+    "paladin-front-walk2" : {
+      "ax" : 17,
+      "ay" : -38,
+      "h" : 30,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 49,
+      "x" : 1532,
+      "y" : 94
+    },
+    "paladin-front-walk3" : {
+      "ax" : 19,
+      "ay" : -37,
+      "h" : 30,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 50,
+      "x" : 1583,
+      "y" : 94
+    },
+    "paladin-front-walk4" : {
+      "ax" : 19,
+      "ay" : -36,
+      "h" : 30,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 49,
+      "x" : 1635,
+      "y" : 94
+    },
+    "paladin-front-walk5" : {
+      "ax" : 19,
+      "ay" : -37,
+      "h" : 30,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 50,
+      "x" : 1686,
+      "y" : 94
+    },
+    "paladin-front-walk6" : {
+      "ax" : 17,
+      "ay" : -38,
+      "h" : 30,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 49,
+      "x" : 1738,
+      "y" : 94
+    },
+    "paladin-front-walk7" : {
+      "ax" : 16,
+      "ay" : -37,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 50,
+      "x" : 1357,
+      "y" : 94
+    },
+    "paladin-portrait" : {
+      "ax" : 54,
+      "ay" : -116,
+      "h" : 79,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 136,
+      "x" : 169,
+      "y" : 0
+    },
+    "smith-back-fallen" : {
+      "ax" : 25,
+      "ay" : 19,
+      "h" : 38,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1831,
+      "y" : 0
+    },
+    "smith-back-stand" : {
+      "ax" : 24,
+      "ay" : -28,
+      "h" : 26,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1830,
+      "y" : 94
+    },
+    "smith-back-strike0" : {
+      "ax" : 36,
+      "ay" : -23,
+      "h" : 35,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 37,
+      "x" : 534,
+      "y" : 94
+    },
+    "smith-back-strike1" : {
+      "ax" : 40,
+      "ay" : -25,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 40,
+      "x" : 809,
+      "y" : 94
+    },
+    "smith-back-strike2" : {
+      "ax" : -13,
+      "ay" : -1,
+      "h" : 60,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 53,
+      "x" : 617,
+      "y" : 0
+    },
+    "smith-back-strike3" : {
+      "ax" : -18,
+      "ay" : 2,
+      "h" : 51,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 52,
+      "x" : 852,
+      "y" : 0
+    },
+    "smith-back-strike4" : {
+      "ax" : 10,
+      "ay" : -36,
+      "h" : 20,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 23,
+      "x" : 92,
+      "y" : 133
+    },
+    "smith-back-walk0" : {
+      "ax" : 23,
+      "ay" : -27,
+      "h" : 26,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1859,
+      "y" : 94
+    },
+    "smith-back-walk1" : {
+      "ax" : 23,
+      "ay" : -28,
+      "h" : 26,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1887,
+      "y" : 94
+    },
+    "smith-back-walk2" : {
+      "ax" : 22,
+      "ay" : -30,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 1979,
+      "y" : 94
+    },
+    "smith-back-walk3" : {
+      "ax" : 22,
+      "ay" : -29,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 29,
+      "x" : 2008,
+      "y" : 94
+    },
+    "smith-back-walk4" : {
+      "ax" : 22,
+      "ay" : -28,
+      "h" : 24,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 30,
+      "x" : 60,
+      "y" : 133
+    },
+    "smith-back-walk5" : {
+      "ax" : 22,
+      "ay" : -29,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 29,
+      "x" : 0,
+      "y" : 133
+    },
+    "smith-back-walk6" : {
+      "ax" : 22,
+      "ay" : -30,
+      "h" : 25,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 27,
+      "x" : 31,
+      "y" : 133
+    },
+    "smith-back-walk7" : {
+      "ax" : 23,
+      "ay" : -28,
+      "h" : 26,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 26,
+      "x" : 1915,
+      "y" : 94
+    },
+    "smith-front-fallen" : {
+      "ax" : 13,
+      "ay" : -21,
+      "h" : 19,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 29,
+      "x" : 117,
+      "y" : 133
+    },
+    "smith-front-stand" : {
+      "ax" : -4,
+      "ay" : -12,
+      "h" : 32,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1054,
+      "y" : 94
+    },
+    "smith-front-strike0" : {
+      "ax" : 0,
+      "ay" : -26,
+      "h" : 34,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 33,
+      "x" : 851,
+      "y" : 94
+    },
+    "smith-front-strike1" : {
+      "ax" : 9,
+      "ay" : -43,
+      "h" : 32,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 22,
+      "x" : 1094,
+      "y" : 94
+    },
+    "smith-front-strike2" : {
+      "ax" : 13,
+      "ay" : 38,
+      "h" : 67,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 63,
+      "x" : 369,
+      "y" : 0
+    },
+    "smith-front-strike3" : {
+      "ax" : 16,
+      "ay" : 39,
+      "h" : 65,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 65,
+      "x" : 434,
+      "y" : 0
+    },
+    "smith-front-strike4" : {
+      "ax" : 0,
+      "ay" : -3,
+      "h" : 33,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 43,
+      "x" : 929,
+      "y" : 94
+    },
+    "smith-front-walk0" : {
+      "ax" : -7,
+      "ay" : -9,
+      "h" : 30,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1789,
+      "y" : 94
+    },
+    "smith-front-walk1" : {
+      "ax" : -6,
+      "ay" : -10,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1409,
+      "y" : 94
+    },
+    "smith-front-walk2" : {
+      "ax" : -5,
+      "ay" : -11,
+      "h" : 32,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1118,
+      "y" : 94
+    },
+    "smith-front-walk3" : {
+      "ax" : -4,
+      "ay" : -10,
+      "h" : 33,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 974,
+      "y" : 94
+    },
+    "smith-front-walk4" : {
+      "ax" : -3,
+      "ay" : -10,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1450,
+      "y" : 94
+    },
+    "smith-front-walk5" : {
+      "ax" : -4,
+      "ay" : -10,
+      "h" : 33,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1014,
+      "y" : 94
+    },
+    "smith-front-walk6" : {
+      "ax" : -5,
+      "ay" : -11,
+      "h" : 32,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1159,
+      "y" : 94
+    },
+    "smith-front-walk7" : {
+      "ax" : -6,
+      "ay" : -10,
+      "h" : 31,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1491,
+      "y" : 94
+    },
+    "smith-portrait" : {
+      "ax" : -50,
+      "ay" : -54,
+      "h" : 61,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 66,
+      "x" : 501,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "heroes20.heic",
+    "heroes21.heic",
+    "heroes22.heic",
+    "heroes23.heic",
+    "heroes2-glow0.heic"
+  ],
+  "sprites" : {
+    "bard-back-fallen" : {
+      "ax" : 147,
+      "ay" : 63,
+      "h" : 174,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 323,
+      "x" : 1633,
+      "y" : 1758
+    },
+    "bard-back-stand" : {
+      "ax" : 87,
+      "ay" : 53,
+      "h" : 241,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 200,
+      "x" : 1679,
+      "y" : 0
+    },
+    "bard-back-strike0" : {
+      "ax" : 93,
+      "ay" : 53,
+      "h" : 241,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 202,
+      "x" : 0,
+      "y" : 248
+    },
+    "bard-back-strike1" : {
+      "ax" : 93,
+      "ay" : 57,
+      "h" : 238,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 198,
+      "x" : 1309,
+      "y" : 248
+    },
+    "bard-back-strike2" : {
+      "ax" : 95,
+      "ay" : 53,
+      "h" : 247,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 219,
+      "x" : 1006,
+      "y" : 1618
+    },
+    "bard-back-strike3" : {
+      "ax" : 91,
+      "ay" : 52,
+      "h" : 246,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 212,
+      "x" : 0,
+      "y" : 0
+    },
+    "bard-back-strike4" : {
+      "ax" : 93,
+      "ay" : 51,
+      "h" : 242,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 210,
+      "x" : 1467,
+      "y" : 0
+    },
+    "bard-back-walk0" : {
+      "ax" : 94,
+      "ay" : 51,
+      "h" : 243,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 207,
+      "x" : 1258,
+      "y" : 0
+    },
+    "bard-back-walk1" : {
+      "ax" : 86,
+      "ay" : 51,
+      "h" : 244,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 851,
+      "y" : 0
+    },
+    "bard-back-walk2" : {
+      "ax" : 83,
+      "ay" : 53,
+      "h" : 246,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 191,
+      "x" : 214,
+      "y" : 0
+    },
+    "bard-back-walk3" : {
+      "ax" : 83,
+      "ay" : 53,
+      "h" : 241,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 200,
+      "x" : 204,
+      "y" : 248
+    },
+    "bard-back-walk4" : {
+      "ax" : 81,
+      "ay" : 56,
+      "h" : 240,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 206,
+      "x" : 871,
+      "y" : 248
+    },
+    "bard-back-walk5" : {
+      "ax" : 82,
+      "ay" : 53,
+      "h" : 241,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 406,
+      "y" : 248
+    },
+    "bard-back-walk6" : {
+      "ax" : 83,
+      "ay" : 53,
+      "h" : 246,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 192,
+      "x" : 407,
+      "y" : 0
+    },
+    "bard-back-walk7" : {
+      "ax" : 91,
+      "ay" : 51,
+      "h" : 244,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 204,
+      "x" : 1052,
+      "y" : 0
+    },
+    "bard-front-fallen" : {
+      "ax" : 160,
+      "ay" : 69,
+      "h" : 165,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 336,
+      "x" : 920,
+      "y" : 0
+    },
+    "bard-front-stand" : {
+      "ax" : 97,
+      "ay" : 59,
+      "h" : 277,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 185,
+      "x" : 419,
+      "y" : 0
+    },
+    "bard-front-strike0" : {
+      "ax" : 96,
+      "ay" : 58,
+      "h" : 275,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 194,
+      "x" : 795,
+      "y" : 0
+    },
+    "bard-front-strike1" : {
+      "ax" : 102,
+      "ay" : 59,
+      "h" : 276,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 187,
+      "x" : 606,
+      "y" : 0
+    },
+    "bard-front-strike2" : {
+      "ax" : 96,
+      "ay" : 84,
+      "h" : 291,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 195,
+      "x" : 397,
+      "y" : 1157
+    },
+    "bard-front-strike3" : {
+      "ax" : 96,
+      "ay" : 78,
+      "h" : 290,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 189,
+      "x" : 1068,
+      "y" : 1157
+    },
+    "bard-front-strike4" : {
+      "ax" : 96,
+      "ay" : 59,
+      "h" : 274,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 184,
+      "x" : 1233,
+      "y" : 0
+    },
+    "bard-front-walk0" : {
+      "ax" : 93,
+      "ay" : 59,
+      "h" : 274,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 187,
+      "x" : 1419,
+      "y" : 0
+    },
+    "bard-front-walk1" : {
+      "ax" : 93,
+      "ay" : 57,
+      "h" : 273,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 184,
+      "x" : 1608,
+      "y" : 0
+    },
+    "bard-front-walk2" : {
+      "ax" : 96,
+      "ay" : 57,
+      "h" : 273,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 185,
+      "x" : 1794,
+      "y" : 0
+    },
+    "bard-front-walk3" : {
+      "ax" : 95,
+      "ay" : 60,
+      "h" : 273,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 190,
+      "x" : 0,
+      "y" : 285
+    },
+    "bard-front-walk4" : {
+      "ax" : 104,
+      "ay" : 62,
+      "h" : 273,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 202,
+      "x" : 192,
+      "y" : 285
+    },
+    "bard-front-walk5" : {
+      "ax" : 97,
+      "ay" : 60,
+      "h" : 273,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 191,
+      "x" : 396,
+      "y" : 285
+    },
+    "bard-front-walk6" : {
+      "ax" : 96,
+      "ay" : 57,
+      "h" : 273,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 186,
+      "x" : 589,
+      "y" : 285
+    },
+    "bard-front-walk7" : {
+      "ax" : 93,
+      "ay" : 57,
+      "h" : 273,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 184,
+      "x" : 777,
+      "y" : 285
+    },
+    "bard-portrait" : {
+      "ax" : 172,
+      "ay" : -150,
+      "h" : 487,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 352,
+      "x" : 0,
+      "y" : 0
+    },
+    "druid-back-fallen" : {
+      "ax" : 165,
+      "ay" : 78,
+      "h" : 167,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 344,
+      "x" : 574,
+      "y" : 0
+    },
+    "druid-back-stand" : {
+      "ax" : 111,
+      "ay" : 51,
+      "h" : 283,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 214,
+      "x" : 1757,
+      "y" : 1743
+    },
+    "druid-back-strike0" : {
+      "ax" : 103,
+      "ay" : 51,
+      "h" : 290,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 204,
+      "x" : 1259,
+      "y" : 1157
+    },
+    "druid-back-strike1" : {
+      "ax" : 112,
+      "ay" : 51,
+      "h" : 316,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 269,
+      "x" : 1071,
+      "y" : 489
+    },
+    "druid-back-strike2" : {
+      "ax" : 104,
+      "ay" : 53,
+      "h" : 291,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 268,
+      "x" : 594,
+      "y" : 1157
+    },
+    "druid-back-strike3" : {
+      "ax" : 99,
+      "ay" : 51,
+      "h" : 288,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 261,
+      "x" : 0,
+      "y" : 1743
+    },
+    "druid-back-strike4" : {
+      "ax" : 106,
+      "ay" : 51,
+      "h" : 286,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 263,
+      "x" : 704,
+      "y" : 1743
+    },
+    "druid-back-walk0" : {
+      "ax" : 109,
+      "ay" : 56,
+      "h" : 290,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 208,
+      "x" : 1465,
+      "y" : 1157
+    },
+    "druid-back-walk1" : {
+      "ax" : 104,
+      "ay" : 53,
+      "h" : 289,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 200,
+      "x" : 203,
+      "y" : 1451
+    },
+    "druid-back-walk2" : {
+      "ax" : 103,
+      "ay" : 52,
+      "h" : 290,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 201,
+      "x" : 1675,
+      "y" : 1157
+    },
+    "druid-back-walk3" : {
+      "ax" : 106,
+      "ay" : 53,
+      "h" : 289,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 210,
+      "x" : 405,
+      "y" : 1451
+    },
+    "druid-back-walk4" : {
+      "ax" : 106,
+      "ay" : 55,
+      "h" : 288,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 209,
+      "x" : 263,
+      "y" : 1743
+    },
+    "druid-back-walk5" : {
+      "ax" : 106,
+      "ay" : 53,
+      "h" : 289,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 210,
+      "x" : 617,
+      "y" : 1451
+    },
+    "druid-back-walk6" : {
+      "ax" : 103,
+      "ay" : 52,
+      "h" : 290,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 201,
+      "x" : 0,
+      "y" : 1451
+    },
+    "druid-back-walk7" : {
+      "ax" : 104,
+      "ay" : 53,
+      "h" : 289,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 202,
+      "x" : 829,
+      "y" : 1451
+    },
+    "druid-front-fallen" : {
+      "ax" : 158,
+      "ay" : 58,
+      "h" : 187,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 334,
+      "x" : 0,
+      "y" : 1569
+    },
+    "druid-front-stand" : {
+      "ax" : 102,
+      "ay" : 50,
+      "h" : 275,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 240,
+      "x" : 991,
+      "y" : 0
+    },
+    "druid-front-strike0" : {
+      "ax" : 102,
+      "ay" : 51,
+      "h" : 272,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 239,
+      "x" : 963,
+      "y" : 285
+    },
+    "druid-front-strike1" : {
+      "ax" : 104,
+      "ay" : 97,
+      "h" : 344,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 251,
+      "x" : 568,
+      "y" : 489
+    },
+    "druid-front-strike2" : {
+      "ax" : 101,
+      "ay" : 100,
+      "h" : 302,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 254,
+      "x" : 768,
+      "y" : 844
+    },
+    "druid-front-strike3" : {
+      "ax" : 100,
+      "ay" : 100,
+      "h" : 304,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 253,
+      "x" : 513,
+      "y" : 844
+    },
+    "druid-front-strike4" : {
+      "ax" : 102,
+      "ay" : 99,
+      "h" : 319,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 248,
+      "x" : 821,
+      "y" : 489
+    },
+    "druid-front-walk0" : {
+      "ax" : 108,
+      "ay" : 50,
+      "h" : 264,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 257,
+      "x" : 227,
+      "y" : 830
+    },
+    "druid-front-walk1" : {
+      "ax" : 104,
+      "ay" : 48,
+      "h" : 265,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 252,
+      "x" : 1496,
+      "y" : 560
+    },
+    "druid-front-walk2" : {
+      "ax" : 100,
+      "ay" : 47,
+      "h" : 268,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 245,
+      "x" : 1688,
+      "y" : 285
+    },
+    "druid-front-walk3" : {
+      "ax" : 100,
+      "ay" : 48,
+      "h" : 263,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 238,
+      "x" : 719,
+      "y" : 830
+    },
+    "druid-front-walk4" : {
+      "ax" : 107,
+      "ay" : 47,
+      "h" : 258,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 244,
+      "x" : 1093,
+      "y" : 1097
+    },
+    "druid-front-walk5" : {
+      "ax" : 100,
+      "ay" : 48,
+      "h" : 263,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 238,
+      "x" : 959,
+      "y" : 830
+    },
+    "druid-front-walk6" : {
+      "ax" : 100,
+      "ay" : 47,
+      "h" : 268,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 245,
+      "x" : 0,
+      "y" : 560
+    },
+    "druid-front-walk7" : {
+      "ax" : 104,
+      "ay" : 48,
+      "h" : 265,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 252,
+      "x" : 1750,
+      "y" : 560
+    },
+    "druid-portrait" : {
+      "ax" : 182,
+      "ay" : -186,
+      "h" : 429,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 497,
+      "x" : 354,
+      "y" : 0
+    },
+    "necromancer-back-fallen" : {
+      "ax" : 162,
+      "ay" : 74,
+      "h" : 163,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 341,
+      "x" : 1258,
+      "y" : 0
+    },
+    "necromancer-back-stand" : {
+      "ax" : 99,
+      "ay" : 50,
+      "h" : 285,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 191,
+      "x" : 1174,
+      "y" : 1743
+    },
+    "necromancer-back-strike0" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 284,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 191,
+      "x" : 1367,
+      "y" : 1743
+    },
+    "necromancer-back-strike1" : {
+      "ax" : 99,
+      "ay" : 49,
+      "h" : 295,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 191,
+      "x" : 1024,
+      "y" : 844
+    },
+    "necromancer-back-strike2" : {
+      "ax" : 104,
+      "ay" : 58,
+      "h" : 314,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 262,
+      "x" : 1537,
+      "y" : 489
+    },
+    "necromancer-back-strike3" : {
+      "ax" : 103,
+      "ay" : 55,
+      "h" : 306,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 252,
+      "x" : 259,
+      "y" : 844
+    },
+    "necromancer-back-strike4" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 284,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 195,
+      "x" : 1560,
+      "y" : 1743
+    },
+    "necromancer-back-walk0" : {
+      "ax" : 111,
+      "ay" : 63,
+      "h" : 291,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 202,
+      "x" : 864,
+      "y" : 1157
+    },
+    "necromancer-back-walk1" : {
+      "ax" : 106,
+      "ay" : 58,
+      "h" : 292,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 195,
+      "x" : 0,
+      "y" : 1157
+    },
+    "necromancer-back-walk2" : {
+      "ax" : 102,
+      "ay" : 54,
+      "h" : 293,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 192,
+      "x" : 1471,
+      "y" : 844
+    },
+    "necromancer-back-walk3" : {
+      "ax" : 108,
+      "ay" : 56,
+      "h" : 289,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 197,
+      "x" : 1033,
+      "y" : 1451
+    },
+    "necromancer-back-walk4" : {
+      "ax" : 113,
+      "ay" : 59,
+      "h" : 286,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 203,
+      "x" : 969,
+      "y" : 1743
+    },
+    "necromancer-back-walk5" : {
+      "ax" : 108,
+      "ay" : 56,
+      "h" : 289,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 194,
+      "x" : 1232,
+      "y" : 1451
+    },
+    "necromancer-back-walk6" : {
+      "ax" : 102,
+      "ay" : 54,
+      "h" : 293,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 193,
+      "x" : 1665,
+      "y" : 844
+    },
+    "necromancer-back-walk7" : {
+      "ax" : 106,
+      "ay" : 58,
+      "h" : 292,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 198,
+      "x" : 197,
+      "y" : 1157
+    },
+    "necromancer-front-fallen" : {
+      "ax" : 160,
+      "ay" : 61,
+      "h" : 204,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 337,
+      "x" : 1352,
+      "y" : 1154
+    },
+    "necromancer-front-stand" : {
+      "ax" : 99,
+      "ay" : 47,
+      "h" : 264,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 231,
+      "x" : 486,
+      "y" : 830
+    },
+    "necromancer-front-strike0" : {
+      "ax" : 99,
+      "ay" : 48,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 231,
+      "x" : 0,
+      "y" : 1097
+    },
+    "necromancer-front-strike1" : {
+      "ax" : 102,
+      "ay" : 47,
+      "h" : 270,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 227,
+      "x" : 1204,
+      "y" : 285
+    },
+    "necromancer-front-strike2" : {
+      "ax" : 107,
+      "ay" : 99,
+      "h" : 311,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 257,
+      "x" : 0,
+      "y" : 844
+    },
+    "necromancer-front-strike3" : {
+      "ax" : 101,
+      "ay" : 85,
+      "h" : 295,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 252,
+      "x" : 1217,
+      "y" : 844
+    },
+    "necromancer-front-strike4" : {
+      "ax" : 99,
+      "ay" : 48,
+      "h" : 260,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 231,
+      "x" : 233,
+      "y" : 1097
+    },
+    "necromancer-front-walk0" : {
+      "ax" : 114,
+      "ay" : 50,
+      "h" : 267,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 257,
+      "x" : 247,
+      "y" : 560
+    },
+    "necromancer-front-walk1" : {
+      "ax" : 107,
+      "ay" : 51,
+      "h" : 267,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 250,
+      "x" : 506,
+      "y" : 560
+    },
+    "necromancer-front-walk2" : {
+      "ax" : 103,
+      "ay" : 51,
+      "h" : 267,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 241,
+      "x" : 758,
+      "y" : 560
+    },
+    "necromancer-front-walk3" : {
+      "ax" : 101,
+      "ay" : 48,
+      "h" : 262,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 233,
+      "x" : 1199,
+      "y" : 830
+    },
+    "necromancer-front-walk4" : {
+      "ax" : 107,
+      "ay" : 46,
+      "h" : 259,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 237,
+      "x" : 466,
+      "y" : 1097
+    },
+    "necromancer-front-walk5" : {
+      "ax" : 101,
+      "ay" : 48,
+      "h" : 262,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 233,
+      "x" : 1434,
+      "y" : 830
+    },
+    "necromancer-front-walk6" : {
+      "ax" : 103,
+      "ay" : 51,
+      "h" : 267,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 241,
+      "x" : 1001,
+      "y" : 560
+    },
+    "necromancer-front-walk7" : {
+      "ax" : 107,
+      "ay" : 51,
+      "h" : 267,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 250,
+      "x" : 1244,
+      "y" : 560
+    },
+    "necromancer-portrait" : {
+      "ax" : 163,
+      "ay" : -222,
+      "h" : 377,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 409,
+      "x" : 1387,
+      "y" : 0
+    },
+    "paladin-back-fallen" : {
+      "ax" : 147,
+      "ay" : 82,
+      "h" : 175,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 326,
+      "x" : 1305,
+      "y" : 1758
+    },
+    "paladin-back-stand" : {
+      "ax" : 111,
+      "ay" : 45,
+      "h" : 255,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 206,
+      "x" : 642,
+      "y" : 1359
+    },
+    "paladin-back-strike0" : {
+      "ax" : 140,
+      "ay" : 46,
+      "h" : 261,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 240,
+      "x" : 1669,
+      "y" : 830
+    },
+    "paladin-back-strike1" : {
+      "ax" : 153,
+      "ay" : 50,
+      "h" : 269,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 253,
+      "x" : 1433,
+      "y" : 285
+    },
+    "paladin-back-strike2" : {
+      "ax" : 93,
+      "ay" : 43,
+      "h" : 248,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 253,
+      "x" : 751,
+      "y" : 1618
+    },
+    "paladin-back-strike3" : {
+      "ax" : 93,
+      "ay" : 44,
+      "h" : 241,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 262,
+      "x" : 607,
+      "y" : 248
+    },
+    "paladin-back-strike4" : {
+      "ax" : 93,
+      "ay" : 46,
+      "h" : 257,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 193,
+      "x" : 1339,
+      "y" : 1097
+    },
+    "paladin-back-walk0" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 252,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 200,
+      "x" : 1293,
+      "y" : 1359
+    },
+    "paladin-back-walk1" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 257,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 193,
+      "x" : 1534,
+      "y" : 1097
+    },
+    "paladin-back-walk2" : {
+      "ax" : 101,
+      "ay" : 46,
+      "h" : 259,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 192,
+      "x" : 705,
+      "y" : 1097
+    },
+    "paladin-back-walk3" : {
+      "ax" : 101,
+      "ay" : 48,
+      "h" : 256,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 196,
+      "x" : 199,
+      "y" : 1359
+    },
+    "paladin-back-walk4" : {
+      "ax" : 101,
+      "ay" : 51,
+      "h" : 254,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 197,
+      "x" : 1094,
+      "y" : 1359
+    },
+    "paladin-back-walk5" : {
+      "ax" : 101,
+      "ay" : 49,
+      "h" : 257,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 196,
+      "x" : 1729,
+      "y" : 1097
+    },
+    "paladin-back-walk6" : {
+      "ax" : 101,
+      "ay" : 46,
+      "h" : 259,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 192,
+      "x" : 899,
+      "y" : 1097
+    },
+    "paladin-back-walk7" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 257,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 197,
+      "x" : 0,
+      "y" : 1359
+    },
+    "paladin-front-fallen" : {
+      "ax" : 154,
+      "ay" : 61,
+      "h" : 187,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 331,
+      "x" : 336,
+      "y" : 1569
+    },
+    "paladin-front-stand" : {
+      "ax" : 93,
+      "ay" : 49,
+      "h" : 256,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 243,
+      "x" : 397,
+      "y" : 1359
+    },
+    "paladin-front-strike0" : {
+      "ax" : 91,
+      "ay" : 50,
+      "h" : 265,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 225,
+      "x" : 0,
+      "y" : 830
+    },
+    "paladin-front-strike1" : {
+      "ax" : 101,
+      "ay" : 49,
+      "h" : 316,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 193,
+      "x" : 1342,
+      "y" : 489
+    },
+    "paladin-front-strike2" : {
+      "ax" : 83,
+      "ay" : 110,
+      "h" : 288,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 228,
+      "x" : 474,
+      "y" : 1743
+    },
+    "paladin-front-strike3" : {
+      "ax" : 82,
+      "ay" : 108,
+      "h" : 279,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 220,
+      "x" : 197,
+      "y" : 0
+    },
+    "paladin-front-strike4" : {
+      "ax" : 91,
+      "ay" : 55,
+      "h" : 255,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 242,
+      "x" : 850,
+      "y" : 1359
+    },
+    "paladin-front-walk0" : {
+      "ax" : 88,
+      "ay" : 51,
+      "h" : 250,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 248,
+      "x" : 501,
+      "y" : 1618
+    },
+    "paladin-front-walk1" : {
+      "ax" : 91,
+      "ay" : 49,
+      "h" : 251,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 250,
+      "x" : 1744,
+      "y" : 1359
+    },
+    "paladin-front-walk2" : {
+      "ax" : 92,
+      "ay" : 47,
+      "h" : 251,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 247,
+      "x" : 0,
+      "y" : 1618
+    },
+    "paladin-front-walk3" : {
+      "ax" : 96,
+      "ay" : 47,
+      "h" : 247,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 247,
+      "x" : 1227,
+      "y" : 1618
+    },
+    "paladin-front-walk4" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 246,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 248,
+      "x" : 601,
+      "y" : 0
+    },
+    "paladin-front-walk5" : {
+      "ax" : 96,
+      "ay" : 47,
+      "h" : 247,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 247,
+      "x" : 1476,
+      "y" : 1618
+    },
+    "paladin-front-walk6" : {
+      "ax" : 92,
+      "ay" : 48,
+      "h" : 252,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 247,
+      "x" : 1495,
+      "y" : 1359
+    },
+    "paladin-front-walk7" : {
+      "ax" : 91,
+      "ay" : 49,
+      "h" : 251,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 250,
+      "x" : 249,
+      "y" : 1618
+    },
+    "paladin-portrait" : {
+      "ax" : 194,
+      "ay" : -186,
+      "h" : 398,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 532,
+      "x" : 853,
+      "y" : 0
+    },
+    "rogue-back-fallen" : {
+      "ax" : 117,
+      "ay" : 64,
+      "h" : 169,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 289,
+      "x" : 283,
+      "y" : 0
+    },
+    "rogue-back-stand" : {
+      "ax" : 84,
+      "ay" : 49,
+      "h" : 215,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 203,
+      "x" : 905,
+      "y" : 717
+    },
+    "rogue-back-strike0" : {
+      "ax" : 92,
+      "ay" : 52,
+      "h" : 215,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 198,
+      "x" : 1110,
+      "y" : 717
+    },
+    "rogue-back-strike1" : {
+      "ax" : 104,
+      "ay" : 48,
+      "h" : 212,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 200,
+      "x" : 480,
+      "y" : 938
+    },
+    "rogue-back-strike2" : {
+      "ax" : 93,
+      "ay" : 49,
+      "h" : 213,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 222,
+      "x" : 256,
+      "y" : 938
+    },
+    "rogue-back-strike3" : {
+      "ax" : 91,
+      "ay" : 49,
+      "h" : 219,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 188,
+      "x" : 1161,
+      "y" : 491
+    },
+    "rogue-back-strike4" : {
+      "ax" : 87,
+      "ay" : 48,
+      "h" : 215,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 209,
+      "x" : 1310,
+      "y" : 717
+    },
+    "rogue-back-walk0" : {
+      "ax" : 93,
+      "ay" : 56,
+      "h" : 222,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 209,
+      "x" : 275,
+      "y" : 491
+    },
+    "rogue-back-walk1" : {
+      "ax" : 87,
+      "ay" : 51,
+      "h" : 219,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 205,
+      "x" : 1351,
+      "y" : 491
+    },
+    "rogue-back-walk2" : {
+      "ax" : 82,
+      "ay" : 50,
+      "h" : 220,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 204,
+      "x" : 747,
+      "y" : 491
+    },
+    "rogue-back-walk3" : {
+      "ax" : 88,
+      "ay" : 52,
+      "h" : 219,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 215,
+      "x" : 1558,
+      "y" : 491
+    },
+    "rogue-back-walk4" : {
+      "ax" : 92,
+      "ay" : 55,
+      "h" : 219,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 219,
+      "x" : 1775,
+      "y" : 491
+    },
+    "rogue-back-walk5" : {
+      "ax" : 87,
+      "ay" : 51,
+      "h" : 218,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 214,
+      "x" : 207,
+      "y" : 717
+    },
+    "rogue-back-walk6" : {
+      "ax" : 84,
+      "ay" : 50,
+      "h" : 220,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 206,
+      "x" : 953,
+      "y" : 491
+    },
+    "rogue-back-walk7" : {
+      "ax" : 87,
+      "ay" : 51,
+      "h" : 219,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 205,
+      "x" : 0,
+      "y" : 717
+    },
+    "rogue-front-fallen" : {
+      "ax" : 115,
+      "ay" : 57,
+      "h" : 145,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 289,
+      "x" : 1601,
+      "y" : 0
+    },
+    "rogue-front-stand" : {
+      "ax" : 88,
+      "ay" : 60,
+      "h" : 208,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 202,
+      "x" : 231,
+      "y" : 1154
+    },
+    "rogue-front-strike0" : {
+      "ax" : 90,
+      "ay" : 61,
+      "h" : 200,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 188,
+      "x" : 813,
+      "y" : 1366
+    },
+    "rogue-front-strike1" : {
+      "ax" : 87,
+      "ay" : 56,
+      "h" : 247,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 168,
+      "x" : 1725,
+      "y" : 1618
+    },
+    "rogue-front-strike2" : {
+      "ax" : 115,
+      "ay" : 80,
+      "h" : 211,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 202,
+      "x" : 1369,
+      "y" : 938
+    },
+    "rogue-front-strike3" : {
+      "ax" : 87,
+      "ay" : 68,
+      "h" : 193,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 218,
+      "x" : 1421,
+      "y" : 1366
+    },
+    "rogue-front-strike4" : {
+      "ax" : 87,
+      "ay" : 63,
+      "h" : 204,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 201,
+      "x" : 1691,
+      "y" : 1154
+    },
+    "rogue-front-walk0" : {
+      "ax" : 92,
+      "ay" : 57,
+      "h" : 195,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 209,
+      "x" : 1210,
+      "y" : 1366
+    },
+    "rogue-front-walk1" : {
+      "ax" : 88,
+      "ay" : 60,
+      "h" : 201,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 203,
+      "x" : 0,
+      "y" : 1366
+    },
+    "rogue-front-walk2" : {
+      "ax" : 88,
+      "ay" : 61,
+      "h" : 205,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 202,
+      "x" : 944,
+      "y" : 1154
+    },
+    "rogue-front-walk3" : {
+      "ax" : 90,
+      "ay" : 62,
+      "h" : 201,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 200,
+      "x" : 205,
+      "y" : 1366
+    },
+    "rogue-front-walk4" : {
+      "ax" : 95,
+      "ay" : 62,
+      "h" : 197,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 205,
+      "x" : 1003,
+      "y" : 1366
+    },
+    "rogue-front-walk5" : {
+      "ax" : 89,
+      "ay" : 62,
+      "h" : 201,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 407,
+      "y" : 1366
+    },
+    "rogue-front-walk6" : {
+      "ax" : 88,
+      "ay" : 61,
+      "h" : 205,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 202,
+      "x" : 1148,
+      "y" : 1154
+    },
+    "rogue-front-walk7" : {
+      "ax" : 88,
+      "ay" : 60,
+      "h" : 201,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 203,
+      "x" : 608,
+      "y" : 1366
+    },
+    "rogue-portrait" : {
+      "ax" : 150,
+      "ay" : -132,
+      "h" : 289,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 395,
+      "x" : 1428,
+      "y" : 1451
+    },
+    "smith-back-fallen" : {
+      "ax" : 102,
+      "ay" : 80,
+      "h" : 174,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 281,
+      "x" : 0,
+      "y" : 0
+    },
+    "smith-back-stand" : {
+      "ax" : 107,
+      "ay" : 48,
+      "h" : 210,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 230,
+      "x" : 1800,
+      "y" : 938
+    },
+    "smith-back-strike0" : {
+      "ax" : 135,
+      "ay" : 47,
+      "h" : 221,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 259,
+      "x" : 486,
+      "y" : 491
+    },
+    "smith-back-strike1" : {
+      "ax" : 149,
+      "ay" : 47,
+      "h" : 224,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 273,
+      "x" : 0,
+      "y" : 491
+    },
+    "smith-back-strike2" : {
+      "ax" : 102,
+      "ay" : 48,
+      "h" : 230,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 275,
+      "x" : 1509,
+      "y" : 248
+    },
+    "smith-back-strike3" : {
+      "ax" : 107,
+      "ay" : 49,
+      "h" : 206,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 276,
+      "x" : 666,
+      "y" : 1154
+    },
+    "smith-back-strike4" : {
+      "ax" : 107,
+      "ay" : 48,
+      "h" : 216,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 226,
+      "x" : 677,
+      "y" : 717
+    },
+    "smith-back-walk0" : {
+      "ax" : 110,
+      "ay" : 47,
+      "h" : 208,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 229,
+      "x" : 435,
+      "y" : 1154
+    },
+    "smith-back-walk1" : {
+      "ax" : 107,
+      "ay" : 48,
+      "h" : 212,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 230,
+      "x" : 682,
+      "y" : 938
+    },
+    "smith-back-walk2" : {
+      "ax" : 102,
+      "ay" : 48,
+      "h" : 215,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 225,
+      "x" : 1521,
+      "y" : 717
+    },
+    "smith-back-walk3" : {
+      "ax" : 102,
+      "ay" : 49,
+      "h" : 211,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 225,
+      "x" : 1573,
+      "y" : 938
+    },
+    "smith-back-walk4" : {
+      "ax" : 102,
+      "ay" : 52,
+      "h" : 210,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 229,
+      "x" : 0,
+      "y" : 1154
+    },
+    "smith-back-walk5" : {
+      "ax" : 102,
+      "ay" : 50,
+      "h" : 212,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 225,
+      "x" : 914,
+      "y" : 938
+    },
+    "smith-back-walk6" : {
+      "ax" : 102,
+      "ay" : 47,
+      "h" : 214,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 223,
+      "x" : 1748,
+      "y" : 717
+    },
+    "smith-back-walk7" : {
+      "ax" : 107,
+      "ay" : 48,
+      "h" : 212,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 226,
+      "x" : 1141,
+      "y" : 938
+    },
+    "smith-front-fallen" : {
+      "ax" : 92,
+      "ay" : 65,
+      "h" : 184,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 273,
+      "x" : 1449,
+      "y" : 1569
+    },
+    "smith-front-stand" : {
+      "ax" : 111,
+      "ay" : 54,
+      "h" : 189,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 260,
+      "x" : 1641,
+      "y" : 1366
+    },
+    "smith-front-strike0" : {
+      "ax" : 103,
+      "ay" : 59,
+      "h" : 239,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 228,
+      "x" : 1079,
+      "y" : 248
+    },
+    "smith-front-strike1" : {
+      "ax" : 100,
+      "ay" : 59,
+      "h" : 283,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 195,
+      "x" : 0,
+      "y" : 0
+    },
+    "smith-front-strike2" : {
+      "ax" : 107,
+      "ay" : 107,
+      "h" : 217,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 252,
+      "x" : 423,
+      "y" : 717
+    },
+    "smith-front-strike3" : {
+      "ax" : 109,
+      "ay" : 108,
+      "h" : 214,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 254,
+      "x" : 0,
+      "y" : 938
+    },
+    "smith-front-strike4" : {
+      "ax" : 110,
+      "ay" : 57,
+      "h" : 185,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 256,
+      "x" : 1191,
+      "y" : 1569
+    },
+    "smith-front-walk0" : {
+      "ax" : 106,
+      "ay" : 55,
+      "h" : 182,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 262,
+      "x" : 523,
+      "y" : 1758
+    },
+    "smith-front-walk1" : {
+      "ax" : 106,
+      "ay" : 55,
+      "h" : 184,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 260,
+      "x" : 1724,
+      "y" : 1569
+    },
+    "smith-front-walk2" : {
+      "ax" : 105,
+      "ay" : 55,
+      "h" : 187,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 259,
+      "x" : 669,
+      "y" : 1569
+    },
+    "smith-front-walk3" : {
+      "ax" : 111,
+      "ay" : 56,
+      "h" : 184,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 259,
+      "x" : 0,
+      "y" : 1758
+    },
+    "smith-front-walk4" : {
+      "ax" : 112,
+      "ay" : 54,
+      "h" : 178,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 257,
+      "x" : 1046,
+      "y" : 1758
+    },
+    "smith-front-walk5" : {
+      "ax" : 109,
+      "ay" : 54,
+      "h" : 182,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 257,
+      "x" : 787,
+      "y" : 1758
+    },
+    "smith-front-walk6" : {
+      "ax" : 105,
+      "ay" : 55,
+      "h" : 187,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 259,
+      "x" : 930,
+      "y" : 1569
+    },
+    "smith-front-walk7" : {
+      "ax" : 106,
+      "ay" : 55,
+      "h" : 184,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 260,
+      "x" : 261,
+      "y" : 1758
+    },
+    "smith-portrait" : {
+      "ax" : 218,
+      "ay" : -24,
+      "h" : 353,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 566,
+      "x" : 0,
+      "y" : 489
+    }
+  }
+}

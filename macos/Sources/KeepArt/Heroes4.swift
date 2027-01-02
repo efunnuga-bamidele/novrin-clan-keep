@@ -105,14 +105,14 @@ enum Bard {
             for s in [Float(1), -1] { m.ring(V(0.05, s * 0.19, -0.11), 0.026, 0.009, gold) }
             m.put(V(-0.04, 0, 0.14), y: -12, x: 10) { m.melt(0.03) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.2, 0), SIMD2(0.225, 0.045), SIMD2(0.15, 0.1), SIMD2(0, 0.11)], blue); m.ball(V(-0.05, -0.09, 0.07), V(0.15, 0.14, 0.07), blue) }; m.ring(V(0, 0, 0.005), 0.198, 0.027, orange); m.ball(V(0.13, 0.155, 0.02), 0.034, gold)
                 // The feather sweeps back
-                m.melt(0.02) { for k in 0..<7 { let t = Float(k) / 6; m.ball(V(0.11 - 0.34 * t - p.sway * t, 0.17 + 0.05 * t, 0.06 + 0.27 * sin(t * 2.2)), V(0.05, 0.02, 0.062) * (1.15 - abs(t - 0.45)), k > 4 ? gold : f.clan) } } }
+                m.melt(0.02) { for k in 0..<13 { let t = Float(k) / 12; m.ball(V(0.12 - 0.44 * t - p.sway * t, 0.17 + 0.05 * t, 0.06 + 0.25 * sin(t * 2.3)), V(0.085, 0.026, 0.085) * (1.1 - 1.1 * abs(t - 0.45)), k > 9 ? gold : f.clan) } } }
         }
     }
 }
 
 /// A dwarf as broad as he is high: two braids in his beard, goggles, and a hammer straight from the fire.
 enum Smith {
-    static let hero = Hero(folk: Folk(name: "smith", box: CGRect(x: -80, y: -52, width: 190, height: 160), build: build, pose: pose, dress: dress), hasFoe: false, card: CGRect(x: -100, y: 8, width: 208, height: 191))
+    static let hero = Hero(folk: Folk(name: "smith", box: CGRect(x: -80, y: -52, width: 190, height: 160), build: build, pose: pose, dress: dress), hasFoe: false, card: CGRect(x: -104, y: 8, width: 232, height: 213))
     static let build = Build(hip: 0.27, legs: 0.12, thigh: 0.13, shin: 0.12, thick: 0.085, shoe: V(0.15, 0.1, 0.066), shoulder: V(0, 0.25, 0.26), upper: 0.18, lower: 0.18, head: V(0.07, 0, 0.42), skull: 1.14, size: 1.24)
     static func pose(_ f: Frame) -> Pose {
         var p = Heroes.going(f, V(0.13, 0.37, 0.05), V(0.17, -0.39, 0.1), V(0.3, -0.25, 1), stride: 0.12, wide: 0.13)
