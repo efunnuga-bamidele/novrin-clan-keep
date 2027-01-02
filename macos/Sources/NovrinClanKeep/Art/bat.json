@@ -1,0 +1,581 @@
+{
+  "glows" : {
+    "bat-back-stand" : {
+      "ax" : -13,
+      "ay" : -23,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 221,
+      "y" : 0
+    },
+    "bat-back-strike0" : {
+      "ax" : -11,
+      "ay" : -27,
+      "h" : 2,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 243,
+      "y" : 0
+    },
+    "bat-back-strike2" : {
+      "ax" : -18,
+      "ay" : -20,
+      "h" : 1,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 259,
+      "y" : 0
+    },
+    "bat-back-strike3" : {
+      "ax" : -16,
+      "ay" : -20,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 224,
+      "y" : 0
+    },
+    "bat-back-strike4" : {
+      "ax" : -13,
+      "ay" : -22,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 228,
+      "y" : 0
+    },
+    "bat-back-walk0" : {
+      "ax" : -14,
+      "ay" : -22,
+      "h" : 2,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 247,
+      "y" : 0
+    },
+    "bat-back-walk1" : {
+      "ax" : -14,
+      "ay" : -22,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 231,
+      "y" : 0
+    },
+    "bat-back-walk2" : {
+      "ax" : -14,
+      "ay" : -24,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 234,
+      "y" : 0
+    },
+    "bat-back-walk3" : {
+      "ax" : -14,
+      "ay" : -26,
+      "h" : 2,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 250,
+      "y" : 0
+    },
+    "bat-back-walk4" : {
+      "ax" : -14,
+      "ay" : -25,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 237,
+      "y" : 0
+    },
+    "bat-back-walk5" : {
+      "ax" : -14,
+      "ay" : -24,
+      "h" : 2,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 253,
+      "y" : 0
+    },
+    "bat-back-walk6" : {
+      "ax" : -14,
+      "ay" : -22,
+      "h" : 2,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 256,
+      "y" : 0
+    },
+    "bat-back-walk7" : {
+      "ax" : -14,
+      "ay" : -20,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 1,
+      "x" : 240,
+      "y" : 0
+    },
+    "bat-front-stand" : {
+      "ax" : 1,
+      "ay" : -12,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 0,
+      "y" : 0
+    },
+    "bat-front-strike0" : {
+      "ax" : 2,
+      "ay" : -17,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 16,
+      "y" : 0
+    },
+    "bat-front-strike1" : {
+      "ax" : 4,
+      "ay" : -22,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 13,
+      "x" : 32,
+      "y" : 0
+    },
+    "bat-front-strike2" : {
+      "ax" : -4,
+      "ay" : 2,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 47,
+      "y" : 0
+    },
+    "bat-front-strike3" : {
+      "ax" : -3,
+      "ay" : -3,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 13,
+      "x" : 63,
+      "y" : 0
+    },
+    "bat-front-strike4" : {
+      "ax" : 0,
+      "ay" : -10,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 13,
+      "x" : 78,
+      "y" : 0
+    },
+    "bat-front-walk0" : {
+      "ax" : 0,
+      "ay" : -8,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 93,
+      "y" : 0
+    },
+    "bat-front-walk1" : {
+      "ax" : 0,
+      "ay" : -9,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 109,
+      "y" : 0
+    },
+    "bat-front-walk2" : {
+      "ax" : 0,
+      "ay" : -11,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 125,
+      "y" : 0
+    },
+    "bat-front-walk3" : {
+      "ax" : 0,
+      "ay" : -13,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 141,
+      "y" : 0
+    },
+    "bat-front-walk4" : {
+      "ax" : 0,
+      "ay" : -12,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 157,
+      "y" : 0
+    },
+    "bat-front-walk5" : {
+      "ax" : 0,
+      "ay" : -11,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 173,
+      "y" : 0
+    },
+    "bat-front-walk6" : {
+      "ax" : 0,
+      "ay" : -9,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 189,
+      "y" : 0
+    },
+    "bat-front-walk7" : {
+      "ax" : 0,
+      "ay" : -8,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 205,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "bat0.heic",
+    "bat-glow0.heic"
+  ],
+  "sprites" : {
+    "bat-back-fallen" : {
+      "ax" : 93,
+      "ay" : 116,
+      "h" : 181,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 186,
+      "x" : 1033,
+      "y" : 804
+    },
+    "bat-back-stand" : {
+      "ax" : 138,
+      "ay" : 125,
+      "h" : 264,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 268,
+      "x" : 1536,
+      "y" : 0
+    },
+    "bat-back-strike0" : {
+      "ax" : 124,
+      "ay" : 125,
+      "h" : 276,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 226,
+      "x" : 182,
+      "y" : 0
+    },
+    "bat-back-strike1" : {
+      "ax" : 116,
+      "ay" : 127,
+      "h" : 271,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 183,
+      "x" : 641,
+      "y" : 0
+    },
+    "bat-back-strike2" : {
+      "ax" : 79,
+      "ay" : 96,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 222,
+      "x" : 1194,
+      "y" : 290
+    },
+    "bat-back-strike3" : {
+      "ax" : 126,
+      "ay" : 119,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 246,
+      "x" : 1418,
+      "y" : 290
+    },
+    "bat-back-strike4" : {
+      "ax" : 118,
+      "ay" : 121,
+      "h" : 256,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 218,
+      "x" : 731,
+      "y" : 290
+    },
+    "bat-back-walk0" : {
+      "ax" : 104,
+      "ay" : 112,
+      "h" : 261,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 231,
+      "x" : 0,
+      "y" : 290
+    },
+    "bat-back-walk1" : {
+      "ax" : 103,
+      "ay" : 112,
+      "h" : 268,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 224,
+      "x" : 826,
+      "y" : 0
+    },
+    "bat-back-walk2" : {
+      "ax" : 124,
+      "ay" : 121,
+      "h" : 260,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 260,
+      "x" : 233,
+      "y" : 290
+    },
+    "bat-back-walk3" : {
+      "ax" : 138,
+      "ay" : 125,
+      "h" : 268,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 261,
+      "x" : 1052,
+      "y" : 0
+    },
+    "bat-back-walk4" : {
+      "ax" : 123,
+      "ay" : 123,
+      "h" : 266,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 219,
+      "x" : 1315,
+      "y" : 0
+    },
+    "bat-back-walk5" : {
+      "ax" : 117,
+      "ay" : 122,
+      "h" : 262,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 210,
+      "x" : 1806,
+      "y" : 0
+    },
+    "bat-back-walk6" : {
+      "ax" : 131,
+      "ay" : 122,
+      "h" : 256,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 241,
+      "x" : 951,
+      "y" : 290
+    },
+    "bat-back-walk7" : {
+      "ax" : 127,
+      "ay" : 119,
+      "h" : 249,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 261,
+      "x" : 0,
+      "y" : 553
+    },
+    "bat-front-fallen" : {
+      "ax" : 92,
+      "ay" : 118,
+      "h" : 181,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 188,
+      "x" : 1221,
+      "y" : 804
+    },
+    "bat-front-stand" : {
+      "ax" : 146,
+      "ay" : 113,
+      "h" : 243,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 285,
+      "x" : 536,
+      "y" : 553
+    },
+    "bat-front-strike0" : {
+      "ax" : 121,
+      "ay" : 106,
+      "h" : 273,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 229,
+      "x" : 410,
+      "y" : 0
+    },
+    "bat-front-strike1" : {
+      "ax" : 113,
+      "ay" : 98,
+      "h" : 288,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 180,
+      "x" : 0,
+      "y" : 0
+    },
+    "bat-front-strike2" : {
+      "ax" : 86,
+      "ay" : 133,
+      "h" : 237,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 228,
+      "x" : 1337,
+      "y" : 553
+    },
+    "bat-front-strike3" : {
+      "ax" : 134,
+      "ay" : 113,
+      "h" : 219,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 262,
+      "x" : 769,
+      "y" : 804
+    },
+    "bat-front-strike4" : {
+      "ax" : 124,
+      "ay" : 106,
+      "h" : 230,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 229,
+      "x" : 279,
+      "y" : 804
+    },
+    "bat-front-walk0" : {
+      "ax" : 111,
+      "ay" : 118,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 240,
+      "x" : 1666,
+      "y" : 290
+    },
+    "bat-front-walk1" : {
+      "ax" : 108,
+      "ay" : 119,
+      "h" : 257,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 234,
+      "x" : 495,
+      "y" : 290
+    },
+    "bat-front-walk2" : {
+      "ax" : 132,
+      "ay" : 118,
+      "h" : 248,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 271,
+      "x" : 263,
+      "y" : 553
+    },
+    "bat-front-walk3" : {
+      "ax" : 146,
+      "ay" : 109,
+      "h" : 242,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 281,
+      "x" : 823,
+      "y" : 553
+    },
+    "bat-front-walk4" : {
+      "ax" : 126,
+      "ay" : 108,
+      "h" : 240,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 229,
+      "x" : 1106,
+      "y" : 553
+    },
+    "bat-front-walk5" : {
+      "ax" : 119,
+      "ay" : 107,
+      "h" : 234,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 215,
+      "x" : 1567,
+      "y" : 553
+    },
+    "bat-front-walk6" : {
+      "ax" : 137,
+      "ay" : 109,
+      "h" : 229,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 257,
+      "x" : 510,
+      "y" : 804
+    },
+    "bat-front-walk7" : {
+      "ax" : 135,
+      "ay" : 116,
+      "h" : 233,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 277,
+      "x" : 0,
+      "y" : 804
+    }
+  }
+}
