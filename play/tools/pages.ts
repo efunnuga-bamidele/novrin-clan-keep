@@ -19,7 +19,7 @@ app.whenReady().then(async () => {
     const s = http.createServer((q, r) => fs.readFile(path.join(root, path.normalize(q.url)), (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': kinds[path.extname(q.url)] ?? 'text/plain', 'Content-Security-Policy': "default-src 'self'; style-src 'self'; img-src 'self' data: blob:" }); r.end(d) }))
     await new Promise(go => s.listen(0, '127.0.0.1', go))
     let faults = 0
-    for (const [w, h] of sizes) for (const name of ${JSON.stringify(only ?? ['festivals', 'battles', 'nothing', 'learn', 'settings'])}) {
+    for (const [w, h] of sizes) for (const name of ${JSON.stringify(only ?? ['festivals', 'battles', 'nothing', 'learn', 'settings', 'trade', 'life'])}) {
         const hash = '#' + name + (w < 900 ? '-touch' : '')
         const win = new BrowserWindow({ show: false, width: w, height: h, useContentSize: true, webPreferences: { backgroundThrottling: false, offscreen: true } })
         win.webContents.on('console-message', e => { faults++; console.log(e.message) })
