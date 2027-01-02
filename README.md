@@ -49,11 +49,12 @@ All rules are in [docs/design.md](docs/design.md).
 | ⌘Z and ⇧⌘Z | undo and redo in a plan |
 | ⌘+, ⌘-, ⌘0 | larger, smaller, show everything |
 | ⌘1 to ⌘7, and ⌘, | Village, Trade, Country, Raids, Battles, How to Play, Festival, Settings |
+| , and . | turn the view left, right |
 | ⌃⌘F | full screen |
 
 To reach the buttons and settings on the other pages with Tab, switch on Keyboard navigation in System Settings, Keyboard.
 
-Two fingers move the field, a pinch makes it larger. Hold the mouse button to land one troop after another. Hold ⇧ while you build to place several of the same.
+Two fingers move the field, a pinch makes it larger. When something stands behind a building, turn the view: with the two round arrows, the keys `,` and `.`, or two fingers. Hold the mouse button to land one troop after another. Hold ⇧ while you build to place several of the same.
 
 ## Limits
 

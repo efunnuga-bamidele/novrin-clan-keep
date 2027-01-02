@@ -146,6 +146,9 @@ import KeepCore
             hide(w, size: e["NOVRIN_SIZE"])
             m.start = { 20 }
             m.now = { 1_798_545_600 }
+            // `NOVRIN_PATIENT=1`: as the real window draws, with pictures that come later
+            let isPatient = e["NOVRIN_PATIENT"] != nil
+            m.field.field.isPatient = isPatient; Thumbs.store.isPatient = isPatient
             for asked in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
                 // `city@1` is the city with the view turned once
                 let bits = asked.split(separator: "@").map(String.init), one = bits[0]
@@ -170,6 +173,7 @@ import KeepCore
                 // Hidden windows pause a raid; these scenes show it without the card
                 if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 for _ in 0..<100 where m.field.field.isCovered { try? await Task.sleep(for: .milliseconds(30)) }
+                if isPatient { for _ in 0..<300 where !m.field.field.isFinished { try? await Task.sleep(for: .milliseconds(30)) }; try? await Task.sleep(for: .seconds(0.5)) }
                 if m.field.field.isCovered { print("\(asked) is still covered by the old turn") }
                 m.field.display()
                 write(w, m, to: path + "/" + asked.replacingOccurrences(of: ":", with: "-") + ".png")

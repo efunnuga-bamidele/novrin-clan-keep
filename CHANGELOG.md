@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- **The game no longer freezes** for a moment or for seconds: when you open Battles, Troops, Raids or How to Play, when a battle begins or ends, when a sound plays for the first time, and after a quiet minute. Pictures, sounds and saving are now done on the side.
+- **Turn the view** to see what stands behind a building: with the two round arrows beside + and −, the keys , and . or two fingers on the trackpad. “Face North” in the View menu brings it back. The field map turns too and shows where north is.
+
 ## 1.0.0
 
 Clan Keep becomes a world-building game. The fights stay; they are now one part of a larger life.

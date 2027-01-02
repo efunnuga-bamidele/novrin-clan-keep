@@ -229,6 +229,14 @@ Saving writes a new file beside the old one, brings it to the disk, and swaps it
 - Many troops can stand on the same spot in the rules. They are drawn a little apart, so that each can be seen.
 - Sounds are worked out in code, quiet, with a volume and an off switch.
 
+## Turning the view
+
+The view turns in quarters (`Turn` in KeepView), so that nothing stays hidden behind a building. Rules and saved villages never know of it: only the way from the squares to the picture turns. The pictures of buildings exist from one side only, so they keep facing the player, while ground, shores, roads, rails, bridges and walls are drawn or chosen anew. The ground of the cliffs stays as it is, because its wall is painted from the front; what stands on it turns. The setting is kept on this Mac.
+
+## Nothing waits
+
+In the window no picture, sound or file is made on the main thread: they are made beside it, and until a picture is ready the old one or a plain place stands for it. `NOVRIN_SCENE=stalls` plays through everything and names each step over 30 ms; the times are in `stalls.md`.
+
 ## For everybody
 
 Mouse, trackpad (two fingers move, pinch makes larger) and keyboard: arrows move a place over the field, Return picks or lands, Tab goes to the next building, 1 to 9, 0 and - choose the first eleven troops in the bar from left to right (the twelfth is for the mouse), D, F and G choose Balm, Ward and Roots, Space pauses. In the lists for building, troops and Smithy the arrows choose a card, Return does it and Delete sends a troop home; R raises and M moves the chosen building. While a battle is paused, a click only lets it go on. VoiceOver: buildings are buttons with name, level and place; in battle there are eight landing places round the village and a spoken summary.

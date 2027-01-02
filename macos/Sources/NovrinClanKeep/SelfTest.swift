@@ -144,6 +144,16 @@ import OSLog
             say("a click on the small map goes there", f.field.middle.x < old.x - 200)
             f.fit()
         } else { say("the small map is there", false) }
+        // The view turned
+        key(53, "\u{1b}", in: w)
+        let straight = f.viewPoint(7, 7)
+        key(47, ".", in: w)
+        await expect("the key turns the view") { f.field.look.turn.n == 1 && hypot(f.viewPoint(7, 7).x - straight.x, f.viewPoint(7, 7).y - straight.y) > 100 }
+        click(7, 7)
+        say("a click finds the same building there", m.picked == .building(nest!.id))
+        key(53, "\u{1b}", in: w)
+        _ = await Controls.press("Turn left")
+        await expect("the button turns it back") { f.field.look.turn.n == 0 && f.viewPoint(7, 7) == straight }
         key(9, "v", in: w)
         say("V shows life in the village", m.panel == .life)
         key(9, "v", in: w)
