@@ -345,7 +345,7 @@ typealias Settings = KeepCore.Settings
             if f.isRunning { f.isPaused = true }
             noteRaid()
             // Nothing is lost with these
-            if !isRaidOn { fight = nil }
+            if !isRaidOn { fight = nil; told = nil }
             save()
         }
         refresh()
@@ -577,6 +577,8 @@ typealias Settings = KeepCore.Settings
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
     func open(_ f: Fight) {
         fight = f; isGuardOut = false
+        // A tale ends after its own fight, or after that was watched again, and not after any other
+        if f.isLive { told = nil }
         closeNotice()
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; areBeastsNear = false; areBeastsAwaited = false; question = nil
         page = f.page
