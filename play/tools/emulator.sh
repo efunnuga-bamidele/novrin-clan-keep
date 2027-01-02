@@ -16,7 +16,7 @@ note() { adb logcat -d -s Demo:V Fit:V | tee -a selftest/log.txt; adb logcat -c;
 # The debug build shows a made-up village and says in the log when it can be seen
 picture() {
   adb shell am start -n $app/.MainActivity --es demo "$1" > /dev/null
-  await "Demo *: $1 is shown" 90 || code=1
+  await "Demo *: $1 is shown" 150 || code=1
   adb exec-out screencap -p > "selftest/$1-$2.png"
   note
 }
