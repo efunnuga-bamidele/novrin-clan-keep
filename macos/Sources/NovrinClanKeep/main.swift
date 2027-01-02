@@ -64,7 +64,10 @@ import SwiftUI
     private static func command(_ h: Help) -> Command { switch h { case .balm: .balm; case .ward: .ward; case .roots: .roots } }
     private static func help(_ c: Command?) -> Help? { Help.allCases.first { command($0) == c } }
 
-    enum Command: Int { case build, army, land, hire, sell, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message, balm, ward, roots, life, turnLeft, turnRight, north }
+    enum Command: Int { case build, army, land, hire, sell, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message, balm, ward, roots, life, turnLeft, turnRight, north, hero1, hero2, hero3 }
+    /// The heroes who came along, from left to right in the bar.
+    private static let heroes: [Command] = [.hero1, .hero2, .hero3]
+    private func hero(_ c: Command?) -> Troop? { guard let n = c.flatMap(Self.heroes.firstIndex), let all = model.shownBattle?.battle.setup.heroes, all.indices.contains(n) else { return nil }; return all[n].troop }
     func menu() -> NSMenu {
         func item(_ c: Command, _ title: String, _ key: String, _ flags: NSEvent.ModifierFlags = []) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: #selector(command(_:)), keyEquivalent: key)
@@ -74,7 +77,7 @@ import SwiftUI
         let game = NSMenu(title: "Village"), fight = NSMenu(title: "Battle"), go = NSMenu(title: "Go"), view = NSMenu(title: "View")
         for i in [item(.build, "Build", "b"), item(.army, "Troops", "t"), item(.again, "Same Army as Last Time", "a"), item(.smithy, "Smithy", "s"), item(.life, "Village Life", "v"), .separator(), item(.raise, "Raise What Is Chosen", "r"), item(.move, "Move What Is Chosen", "m"), item(.sell, "Sell What Is Chosen…", ""), .separator(), item(.land, "More Land…", "n"), item(.hire, "Hire a Building Crew…", ""),
                   item(.plan, "Plan the Layout", "l"), item(.walls, "Plan: Buildings or Walls", "w"), item(.takeWalls, "Plan: Take Up All Walls", "k"), item(.use, "Plan: Use It", "u"), .separator(), item(.practise, "Practice with Your Own Troops", ""), item(.raiders, "Call Raiders Now", "")] { game.addItem(i) }
-        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator()] + Help.allCases.map({ item(Self.command($0), "Choose \($0.name)", $0.key.lowercased()) }) + [.separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", ""), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
+        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator()] + zip(Self.heroes, BattleBar.heroKeys).enumerated().map({ item($1.0, "\(["First", "Second", "Third"][$0]) Hero or Power", $1.1.lowercased()) }) + Help.allCases.map({ item(Self.command($0), "Choose \($0.name)", $0.key.lowercased()) }) + [.separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", ""), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
         for (title, page, key) in AppModel.Page.menu {
             let i = NSMenuItem(title: title, action: #selector(goTo(_:)), keyEquivalent: key); i.representedObject = page.rawValue; i.target = self; go.addItem(i)
         }
@@ -124,6 +127,7 @@ import SwiftUI
         case .takeWalls: model.planTakeAllWalls()
         case .advice: model.followAdvice()
         case .message: model.closeTrouble()
+        case .hero1, .hero2, .hero3: if let t = hero(c) { model.choose(.hero(t)) }
         case .balm, .ward, .roots: if let h = Self.help(c) { model.choose(.help(h)) }
         }
     }
@@ -148,6 +152,7 @@ import SwiftUI
             case .takeWalls: return model.page == .village && f == nil && model.plan?.base.walls.isEmpty == false && model.question == nil
             case .advice: return isHome && (model.advisesRoads || model.realm.advice.what != .wait)
             case .message: return !model.troubles.isEmpty
+            case .hero1, .hero2, .hero3: return f?.isLive == true && f?.isDone == false && model.question == nil && hero(Command(rawValue: item.tag)) != nil
             case .balm, .ward, .roots: return f?.isLive == true && f?.isDone == false && model.question == nil && Self.help(Command(rawValue: item.tag)).map { f!.battle.setup.army[$0] > 0 } == true
             case .next, .previous: return !(window.firstResponder is NSText) && model.page == .raids && f == nil
             case .newest: return !model.chronicle.entries.isEmpty && !model.isRaidOn && model.plan == nil && f == nil && !model.isWarned

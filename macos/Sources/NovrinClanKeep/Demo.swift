@@ -28,6 +28,11 @@ import KeepCore
         r.grant(coins: 5000, stone: 90_000, honey: 90_000)
         return r
     }
+    /// The same with heroes at home, and three of them chosen for raids. One of the three has no pictures of its own yet.
+    static func heroes(_ m: AppModel) {
+        m.set(guild(8)); for t in [Troop.knight, .mage, .witch, .frost, .hunter, .tamer, .paladin] { m.teach(t) }; m.closeNotice()
+        m.settings.raidHeroes = [.knight, .mage, .paladin]
+    }
     /// A village as it may look at a Keep level, built by the game's own steps.
     static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true, hasWorks: Bool = false) -> Realm {
         var r = Realm(), t = 0.0
@@ -429,6 +434,16 @@ import KeepCore
         case "army2": m.set(Demo.realm(2, army: 0)); m.panel = .army; for _ in 0..<10 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "army8": m.set(Demo.realm(8, army: 1)); m.panel = .army; _ = m.field.onKey?(.arrow(1, 0))
         case "smithy8": m.set(Demo.realm(8)); m.panel = .smithy
+        case "heroraid":
+            Demo.heroes(m); m.scout(.village(16)); Demo.lead(m, side: 2, seconds: 2)
+            if let f = m.fight, let p = Captain.spot(f.battle.setup.base, 2) {
+                for t in [Troop.knight, .mage] where f.status.heroes[t] == .waiting { m.choose(.hero(t)); m.order(Double(p.0) / 1000, Double(p.1) / 1000) }
+                Demo.run(m, seconds: 7)
+                if f.status.heroes[.knight] != .waiting { m.choose(.hero(.knight)) }
+                Demo.run(m, seconds: 1); m.closeNotice()
+            }
+        case "heroparty": Demo.heroes(m); m.page = .raids
+        case "herohome": Demo.heroes(m); m.meetRaiders(); Demo.meet(m)
         case "guildhall":
             m.set(Demo.guild(5)); for t in [Troop.knight, .mage, .hunter, .tamer, .witch] { m.teach(t) }; m.teach(.knight); m.teach(.mage); m.closeNotice()
             m.panel = .guild; _ = m.field.onKey?(.arrow(1, 0))

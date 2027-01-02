@@ -573,8 +573,21 @@ typealias Settings = KeepCore.Settings
         field.fit()
         takeKeys()
     }
+    /// Who goes along on the next raid: the chosen ones who are not resting.
+    var raidHeroes: [Troop] { settings.raidHeroes.filter { t in realm.freshHeroes.contains { $0.troop == t } } }
+    /// Chooses a hero for raids, or leaves it at home. The choice stays for the next raids.
+    func takeAlong(_ t: Troop) {
+        guard let h = realm.hero(t) else { return }
+        if let n = settings.raidHeroes.firstIndex(of: t) { settings.raidHeroes.remove(at: n); sound(.tap); return }
+        if h.rests != nil { say("\(h.troop.ownName) is still resting.", .no); return }
+        guard raidHeroes.count < Rules.mostCalled else { say("No more than three heroes go along. Leave one at home first.", .no); return }
+        // One who rests gives its place to one who can go
+        if settings.raidHeroes.count >= Rules.mostCalled, let n = settings.raidHeroes.firstIndex(where: { !raidHeroes.contains($0) }) { settings.raidHeroes.remove(at: n) }
+        settings.raidHeroes.append(t)
+        sound(.tap)
+    }
     func scout(_ t: Realm.Target) {
-        guard isFree(), let s = realm.setup(t) else { return }
+        guard isFree(), let s = realm.setup(t, heroes: realm.army.isEmpty ? [] : raidHeroes) else { return }
         open(Fight(.raid(t), page: .raids, title: Self.title(t), battle: Battle(s)))
         sound(.tap)
         if !s.army.canFight { say("You have no troops yet. You can look round; train some in your village first.") }
@@ -703,7 +716,7 @@ typealias Settings = KeepCore.Settings
         let px = Int(x * 1000), py = Int(y * 1000), isFirst = !f.isBegun
         // Helps make sense only once somebody is there
         if isFirst, case .help = c { say("Land some troops first.", .no); return }
-        let r: Battle.Refusal? = switch c { case .troop(let t): f.give(.land(t), x: px, y: py); case .help(let h): f.give(.help(h), x: px, y: py) }
+        let r: Battle.Refusal? = switch c { case .troop(let t): f.give(.land(t), x: px, y: py); case .help(let h): f.give(.help(h), x: px, y: py); case .hero(let t): f.give(.land(t), x: px, y: py) }
         switch r {
         case nil:
             if case .raid(let t) = f.kind {
@@ -711,6 +724,7 @@ typealias Settings = KeepCore.Settings
             }
             switch c {
             case .troop(let t): sound(.land); if f.battle.left[t] == 0 { nextChoice(f) }
+            case .hero(let t): sound(.land); announce("\(t.ownName) is on the field. The same card starts \(t.power.name)."); nextChoice(f)
             case .help(let h): sound(.help); happen(f.battle.events.filter { if case .fell = $0 { true } else { false } }, f.battle); if f.battle.left[h] == 0 { nextChoice(f) }
             }
         case .place?: say(isHelp(c) ? "Outside the field." : "Too near to the village. Land outside the white line.", .no); isHolding = false
@@ -722,15 +736,33 @@ typealias Settings = KeepCore.Settings
     private func isHelp(_ c: Fight.Choice) -> Bool { if case .help = c { true } else { false } }
     private func nextChoice(_ f: Fight) {
         isHolding = false
-        f.choice = Troop.allCases.first { f.battle.left[$0] > 0 }.map { .troop($0) } ?? Help.allCases.first { f.battle.left[$0] > 0 }.map { .help($0) }
+        f.choice = Fight.next(f.battle)
         refresh()
     }
     func choose(_ c: Fight.Choice) {
         guard let f = shownBattle, f.isLive else { return }
-        let n = switch c { case .troop(let t): f.battle.left[t]; case .help(let h): f.battle.left[h] }
+        if case .hero(let t) = c, f.status.heroes[t] != .waiting { power(t, f); return }
+        let n = switch c { case .troop(let t): f.battle.left[t]; case .help(let h): f.battle.left[h]; case .hero: 1 }
         guard n > 0 else { say("None of these are left.", .no); return }
         f.choice = c
         sound(.tap)
+        refresh()
+        takeKeys()
+    }
+    /// Starts what a hero on the field can do.
+    private func power(_ t: Troop, _ f: Fight) {
+        guard !f.isDone, question == nil else { return }
+        // As with a click on the field: it only goes on
+        if f.isPaused { pause(); return }
+        guard f.status.heroes[t] != .beaten else { say("\(t.ownName) is beaten.", .no); return }
+        guard f.battle.ready(t) != nil else { say("\(t.power.name) is used up.", .no); return }
+        guard !f.battle.spells.contains(where: { $0.troop == t && !$0.isGuard }) else { say("\(t.power.name) is still at work.", .no); return }
+        let old = f.battle.events.count
+        guard f.give(.power(t)) == nil else { return }
+        if case .raid = f.kind { realm.note(f.battle); saveSoon() }
+        sound(.help)
+        happen(Array(f.battle.events.dropFirst(old)), f.battle)
+        announce("\(t.ownName): \(t.power.name)")
         refresh()
         takeKeys()
     }
@@ -1056,7 +1088,7 @@ typealias Settings = KeepCore.Settings
                 guard let m = crowd(f.battle) else { return [] }
                 return [FieldPlace(id: "help", words: "Use \(h.name) on the largest group, \(side(m.0, m.1))", x: m.0, y: m.1, size: 2)]
             }
-            guard case .troop(let t) = c else { return [] }
+            let t: Troop = switch c { case .troop(let t), .hero(let t): t; case .help: .spear }
             return stride(from: 0, to: 16, by: 2).compactMap { d in Captain.spot(f.battle.setup.base, d).map { let x = Double($0.0) / 1000, y = Double($0.1) / 1000; return FieldPlace(id: "land \(d)", words: "Land \(t.name), \(side(x, y))", x: x, y: y, size: 1.5) } }
         }
         let base = plan?.base ?? realm.base

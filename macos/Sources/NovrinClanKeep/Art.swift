@@ -104,7 +104,7 @@ enum Art {
     static let troops = Swift.Set((Troop.allCases + [.car]).filter { troop($0, "stand", isAway: false, isFoe: false) != nil })
     /// Beasts whose sheets are there.
     static let beasts = Swift.Set(Troop.beasts.filter { troop($0, "stand", isAway: false, isFoe: false) != nil })
-    static func isRendered(_ t: Troop) -> Bool { troops.contains(t) || beasts.contains(t) }
+    static func isRendered(_ t: Troop) -> Bool { troops.contains(t) || beasts.contains(t) || HeroArt.onField.contains(t) }
     /// Until the newest troops have pictures of their own, they borrow the nearest ones.
     static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(t.rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe && !t.isBeast ? "-foe" : "")"; return home[n] == nil ? nil : n }
     private static func named(_ n: String, _ isFoe: Bool) -> String? { (isFoe ? [n + ".foe", n] : [n]).first(where: has) }

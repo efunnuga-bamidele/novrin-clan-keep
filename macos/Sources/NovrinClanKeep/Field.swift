@@ -675,7 +675,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         fight!.walls = Set(b.pieces.filter { $0.kind == .wall && $0.isUp }.map(\.at))
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
-        Art.prepare(["troops", "machines", "riders", "crowd", "weapons", "effects"] + Troop.beasts.filter { t in b.fighters.contains { $0.troop == t } }.map(\.rawValue), isNight: isNight)
+        Art.prepare(["troops", "machines", "riders", "crowd", "weapons", "effects"] + (HeroArt.cast(b).isEmpty ? [] : ["heroes1", "heroes2"]) + Troop.beasts.filter { t in b.fighters.contains { $0.troop == t } || HeroArt.cast(b).contains { $0.troop == t } }.map(\.rawValue), isNight: isNight)
         build()
         crowd.hide(true)
         dressFight()
@@ -687,7 +687,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         guard isPatient, let f = fight else { return }
         let s = sharpness, night = isNight
         func want(_ key: String, _ make: @escaping @Sendable () -> Picture) { if textures[key] == nil { ask(key, make) } }
-        let sides = (Troop.allCases + Troop.beasts).filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + (Troop.allCases + [.car]).filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) }
+        let sides = (Troop.allCases + Troop.beasts).filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + (Troop.allCases + [.car]).filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) } + HeroArt.cast(b).map { ($0.troop, f.isFoe != $0.isGuard) }
         for (t, foe) in sides {
             let isRendered = Art.isRendered(t), blows = isRendered ? Set((0..<max(1, TroopArt.beat(t) + 8)).compactMap { TroopArt.strikeFrame(since: $0, beat: TroopArt.beat(t)) } + [2]).sorted() : [0]
             for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, foe); want(p.key, p.make) } } }
@@ -695,6 +695,20 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         for size in Set(f.pieces.map(\.kind.size)).sorted() { want("rubble \(size)") { BuildingArt.rubble(size, scale: s, isNight: night) } }
         for k in [Battle.Shot.Kind.arrow, .boulder, .lance, .stone, .storm, .bullet, .rocket, .spark, .shell, .flak, .missile, .bomb, .ray, .mine] { want("shot \(k)") { Self.shot(k, scale: s, isNight: night) } }
         for name in ["fx.puff0", "fx.puff1", "fx.block", "fx.coin", "fx.flash", "fx.muzzle", "fx.ring", "fx.spark", "fx.stone", "shot.spark"] where Art.has(name) { want(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
+    }
+    /// A ring at the feet and a crown over the head, so that a hero is found at once in a crowd.
+    private static func crown(_ node: SKSpriteNode, isFoe: Bool) {
+        let gold = isFoe ? NSColor(srgbRed: 1, green: 0.42, blue: 0.32, alpha: 1) : NSColor(srgbRed: 1, green: 0.82, blue: 0.3, alpha: 1), ink = NSColor(white: 0.08, alpha: 0.9)
+        for (w, c, line) in [(44.0, ink, 5.0), (44, gold, 2.5)] {
+            let ring = SKShapeNode(ellipseOf: CGSize(width: w, height: w / 2))
+            ring.strokeColor = c; ring.fillColor = line < 3 ? gold.withAlphaComponent(0.22) : .clear; ring.lineWidth = line; ring.zPosition = line < 3 ? -0.5 : -0.6
+            node.addChild(ring)
+        }
+        let p = CGMutablePath()
+        p.addLines(between: [(-8, 0), (-9, 9), (-4, 5), (0, 11), (4, 5), (9, 9), (8, 0)].map { CGPoint(x: $0.0, y: $0.1) }); p.closeSubpath()
+        let top = SKShapeNode(path: p)
+        top.fillColor = gold; top.strokeColor = ink; top.lineWidth = 1.5; top.lineJoin = .round; top.position = CGPoint(x: 0, y: 80); top.zPosition = 1
+        node.addChild(top)
     }
     private func resting(_ name: String) -> (key: String, make: @Sendable () -> Picture) {
         let s = sharpness, night = isNight
@@ -777,10 +791,11 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
                 let node = SKSpriteNode(), back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.85), size: CGSize(width: 24, height: 5)), bar = SKSpriteNode(color: foe ? NSColor(srgbRed: 1, green: 0.45, blue: 0.36, alpha: 1) : NSColor(srgbRed: 0.5, green: 0.95, blue: 0.6, alpha: 1), size: CGSize(width: 22, height: 3))
                 bar.anchorPoint = CGPoint(x: 0, y: 0.5); bar.position = CGPoint(x: -11, y: 0); bar.zPosition = 1; back.addChild(bar); back.isHidden = true
                 back.setScale(1); back.xScale = TroopArt.bar(f.troop).wide
+                if f.troop.isHero { Self.crown(node, isFoe: foe) }
                 action.addChild(node); action.addChild(back)
                 fight!.fighters.append(Fighter(node: node, bar: bar, back: back))
             }
-            guard f.isUp || TroopArt.rest(f, in: b, isAway: fight!.fighters[n].isAway) != nil else { if !fight!.fighters[n].isGone { fight!.fighters[n].isGone = true; fight!.fighters[n].node.removeFromParent(); fight!.fighters[n].back.removeFromParent() }; continue }
+            guard f.isUp || TroopArt.rest(f, in: b, isAway: fight!.fighters[n].isAway, isFoe: foe) != nil else { if !fight!.fighters[n].isGone { fight!.fighters[n].isGone = true; fight!.fighters[n].node.removeFromParent(); fight!.fighters[n].back.removeFromParent() }; continue }
             var d = fight!.fighters[n]
             if d.isGone { continue }
             let now = CGPoint(x: Double(f.x) / 1000, y: Double(f.y) / 1000), old = n < before.count ? before[n] : now
@@ -795,8 +810,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             let since = b.step - f.struck, blow = isRendered ? TroopArt.strikeFrame(since: since, beat: TroopArt.beat(f.troop)) : nil
             let pose: TroopArt.Pose = isStill ? .stand : since < 6 ? .strike : isStep ? .step : blow != nil ? .strike : .stand
             // Two steps of the feet for 0.72 squares, so that they do not slide
-            let frame = !isRendered || pose == .stand ? 0 : pose == .strike ? blow ?? 2 : (Int(d.walked / 0.72 * 8) + n) % 8, isAway = d.isAway, rest = TroopArt.rest(f, in: b, isAway: isAway), key = rest == nil ? (pose.rawValue * 8 + frame) * 2 + (isAway ? 1 : 0) : (f.isUp ? 900 : 902) + (isAway ? 1 : 0)
+            let frame = !isRendered || pose == .stand ? 0 : pose == .strike ? blow ?? 2 : (Int(d.walked / 0.72 * 8) + n) % 8, isAway = d.isAway, rest = TroopArt.rest(f, in: b, isAway: isAway, isFoe: foe), key = rest == nil ? (pose.rawValue * 8 + frame) * 2 + (isAway ? 1 : 0) : (f.isUp ? 900 : 902) + (isAway ? 1 : 0)
             if d.pose != key { let p = rest.map(resting) ?? posture(f.troop, pose, frame, isAway, foe); if isReady(p.key, p.make) { dress(d.node, p.key, p.make); d.pose = key } }
+            if f.troop.isHero, !f.isUp { d.node.removeAllChildren() }
             d.node.position = at
             d.node.zPosition = (f.troop.flies && f.isUp ? 4000 : f.isUp ? 5 : 1) + (seenX + seenY) * 10 - sin(around) * wide / 32 * 10
             // Stone has no knees: it rocks from one foot to the other

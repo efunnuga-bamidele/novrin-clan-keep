@@ -6,7 +6,18 @@ import SwiftUI
 enum HeroArt {
     /// Who is shown while a hero has no pictures of its own.
     static func standIn(_ t: Troop) -> Troop {
-        switch t { case .paladin, .smith: .knight; case .druid: .frost; case .necromancer: .witch; case .bard: .tamer; case .rogue: .hunter; default: t }
+        switch t { case .paladin, .smith: .knight; case .druid: .frost; case .necromancer: .witch; case .bard: .tamer; case .rogue: .hunter; case .shade: .spear; default: t }
+    }
+    /// A hero on the field, or the one who stands in. Only some have pictures for both sides; the others look the same on each.
+    static func field(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? {
+        for who in [t, standIn(t)] { for foe in isFoe ? [true, false] : [false] { if let n = Art.troop(who, frame, isAway: isAway, isFoe: foe) { return n } } }
+        return nil
+    }
+    static let onField = Set((Troop.heroes + [.shade]).filter { field($0, "stand", isAway: false, isFoe: false) != nil })
+    /// Heroes of a battle, and whom they may call. `isGuard`: at home.
+    static func cast(_ b: Battle) -> [(troop: Troop, isGuard: Bool)] {
+        let all = (b.setup.heroes ?? []).map { (troop: $0.troop, isGuard: false) } + Troop.heroes.filter { t in b.guards.contains { $0.troop == t } }.map { (troop: $0, isGuard: true) }
+        return all + all.compactMap { h in h.troop == .tamer ? (.wolf, h.isGuard) : h.troop == .necromancer ? (.shade, h.isGuard) : nil }
     }
     static func portrait(_ t: Troop) -> String? { let n = "\(t.rawValue)-portrait"; return Art.has(n) ? n : Art.troop(t, "stand", isAway: false, isFoe: false) ?? Art.troop(standIn(t), "stand", isAway: false, isFoe: false) }
 }
