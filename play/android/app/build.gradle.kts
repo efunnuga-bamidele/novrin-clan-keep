@@ -23,9 +23,21 @@ android {
         versionName = appVersion
         versionCode = appVersion.split(".").map(String::toInt).let { (a, b, c) -> a * 10000 + b * 100 + c }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["label"] = "Clan Keep"
     }
     // A release comes out unsigned. The workflow signs it in a job of its own, so that no build script ever sees the key.
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        release { isMinifyEnabled = false }
+        // To be tried on a phone before a release: the same app beside the real one, under a name of its own. It is signed with this computer's test key.
+        create("trial") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".trial"
+            versionNameSuffix = "-test"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            manifestPlaceholders["label"] = "Clan Keep Test"
+        }
+    }
     // This one check, brought along by androidx.lifecycle, crashes in this version of the build tools. It looks at LiveData, which the app does not use.
     lint { disable += "NullSafeMutableLiveData" }
     sourceSets["main"].assets.srcDir(web)

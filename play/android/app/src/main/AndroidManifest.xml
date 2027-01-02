@@ -6,7 +6,7 @@
     <uses-permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <application
-        android:label="Clan Keep"
+        android:label="${label}"
         android:icon="@mipmap/icon"
         android:theme="@style/Keep"
         android:allowBackup="true"
