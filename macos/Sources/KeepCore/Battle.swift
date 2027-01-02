@@ -154,6 +154,8 @@ public struct Battle: Sendable {
             let rank = setup.ranks[t.number], health = max(1, t.health(rank) * setup.might / 100), n = fighters.count
             // Everybody walks a little beside the others
             fighters.append(Fighter(troop: t, rank: rank, most: health, x: x, y: y, health: health, lookX: 16_000, lookY: 16_000, offX: (n * 211) % 520 - 260, offY: (n * 347) % 520 - 260))
+            // So fast that it may be there at once
+            if t == .jet { fighters[n].wait = 0 }
             events.append(.landed(n))
         case .help(let h):
             guard left[h] > 0 else { return Refusal.none }
@@ -189,7 +191,7 @@ public struct Battle: Sendable {
     }
     private mutating func look() {
         var canFight = false, isWaiting = false
-        for f in fighters where f.isUp && f.troop != .herb { canFight = true; break }
+        for f in fighters where f.isUp && !f.troop.heals { canFight = true; break }
         if !canFight { isWaiting = left.canFight || shots.contains { $0.isAttack } }
         if outcome.all || step >= Rules.longest || (!canFight && !isWaiting) { finish() }
     }
@@ -292,7 +294,7 @@ public struct Battle: Sendable {
         guard !walkers(a.reach).isEmpty else { return }
         pieces[n].health = 0
         events.append(.burst(.mine, x: p.midX, y: p.midY))
-        for f in walkers(a.splash) { hurt(fighter: f, Rules.grown(a.harm, p.level)) }
+        for f in walkers(a.splash) where fighters[f].troop != .engineer { hurt(fighter: f, Rules.grown(a.harm, p.level)) }
     }
     /// The ray of the Laser Tower: from the tower through its target as far as it reaches. Everybody near the line is hit.
     private mutating func burn(_ n: Int, _ t: Int, _ a: Kind.Arms, _ harm: Int) {
@@ -390,22 +392,45 @@ public struct Battle: Sendable {
         }
         switch f.troop {
         case .magpie: let t = nearest(\.isStore); return t >= 0 ? t : nearest { _ in true }
-        case .bull, .robot: let t = nearest(\.isDefence); return t >= 0 ? t : nearest { _ in true }
+        case .engineer:
+            var best = Int.max, found = -1
+            for i in buildingCount..<pieces.count - mines.count where pieces[i].isUp { let d = far(f.x, f.y, i); if d < best { best = d; found = i } }
+            return found >= 0 ? found : nearest { _ in true }
+        case .jet:
+            let t = nearest { $0.arms?.air == true }
+            if t >= 0 { return t }
+            fallthrough
+        case .bull, .robot, .copter: let t = nearest(\.isDefence); return t >= 0 ? t : nearest { _ in true }
         default: return nearest { _ in true }
         }
     }
     private mutating func act(_ n: Int) {
         if fighters[n].wait > 0 { fighters[n].wait -= 1 }
         fighters[n].isMoving = false
-        if fighters[n].troop == .herb { tend(n); return }
+        if fighters[n].troop.heals { tend(n); return }
         if fighters[n].target < 0 || !pieces[fighters[n].target].isUp {
             fighters[n].target = choose(n)
             guard fighters[n].target >= 0 else { return }
         }
         let t = fighters[n].target, a = fighters[n].troop.arms
+        if fighters[n].troop == .jet { pass(n, t, a); return }
         if far(fighters[n].x, fighters[n].y, t) <= a.reach * a.reach { attack(n, t); return }
         if a.reach > 0, fighters[n].troop.flies { fly(n, t); return }
         if let block = walk(n, to: t) { attack(n, block) }
+    }
+    /// The Fighter Jet never stands: over its target, straight on, and back from there.
+    private mutating func pass(_ n: Int, _ t: Int, _ a: Troop.Arms) {
+        if !fighters[n].isBound, far(fighters[n].x, fighters[n].y, t) <= a.reach * a.reach {
+            let p = pieces[t], most = grid.side * 1000 - 1
+            var dx = p.midX - fighters[n].x, dy = p.midY - fighters[n].y
+            if dx == 0, dy == 0 { dx = 1; dy = 0 }
+            let d = max(1, Int(Double(Self.square(dx, dy)).squareRoot()))
+            attack(n, t)
+            fighters[n].goalX = min(max(0, p.midX + dx * Rules.pass / d), most)
+            fighters[n].goalY = min(max(0, p.midY + dy * Rules.pass / d), most)
+            fighters[n].isBound = true
+        }
+        if !fighters[n].isBound { fly(n, t) } else if go(n, fighters[n].goalX, fighters[n].goalY) { fighters[n].isBound = false }
     }
     private mutating func attack(_ n: Int, _ t: Int) {
         let f = fighters[n], a = f.troop.arms, p = pieces[t]
@@ -417,8 +442,8 @@ public struct Battle: Sendable {
         fighters[n].struck = step
         var harm = Rules.grown(a.harm, f.rank) * setup.might / 100
         events.append(.blow(n))
-        // Whoever strikes an electric fence from close by gets a stroke back. The Ram Crew is gone with its blow
-        if p.isLive, !f.troop.flies, a.flight == 0, a.reach <= Rules.fenceReach, f.troop != .ram {
+        // Whoever strikes an electric fence from close by gets a stroke back. The Ram Crew is gone with its blow, and an Engineer knows how
+        if p.isLive, !f.troop.flies, a.flight == 0, a.reach <= Rules.fenceReach, f.troop != .ram, f.troop != .engineer {
             events.append(.hit(.spark, x: f.x, y: f.y, flies: false))
             hurt(fighter: n, Rules.grown(Rules.fenceHarm, p.level))
         }
@@ -433,12 +458,14 @@ public struct Battle: Sendable {
         case .magpie:
             if p.kind.isStore { harm *= 3 }
             hurt(piece: t, harm)
+        case .engineer: hurt(piece: t, p.kind == .wall ? harm * Rules.tools : harm)
         case .owl:
             strike(x: f.x, y: f.y, a.splash, harm, but: t)
             hurt(piece: t, harm)
         default:
             if a.flight > 0 {
-                shots.append(Shot(kind: f.troop == .storm ? .storm : f.troop == .tank ? .shell : f.troop == .slinger ? .stone : .bullet, fromX: f.x, fromY: f.y, start: step, end: step + a.flight, toX: p.midX, toY: p.midY, target: t, harm: harm, splash: a.splash, isAttack: true))
+                // The shots of a burst come one after another
+                for k in 0..<a.salvo { shots.append(Shot(kind: f.troop == .storm ? .storm : f.troop == .tank ? .shell : f.troop == .slinger ? .stone : f.troop == .jet ? .missile : .bullet, fromX: f.x, fromY: f.y, start: step, end: step + a.flight + k * 3, toX: p.midX, toY: p.midY, target: t, harm: harm, splash: a.splash, isAttack: true)) }
             } else { hurt(piece: t, harm) }
         }
     }
@@ -463,7 +490,9 @@ public struct Battle: Sendable {
     /// One step on the way to a piece. Gives back what stands in the way.
     private mutating func walk(_ n: Int, to t: Int) -> Int? {
         if !fighters[n].isBound {
-            let isRam = fighters[n].troop == .ram, key = isRam ? t + 100_000 : t
+            let isRam = fighters[n].troop == .ram, isToWalls = pieces[t].kind == .wall, key = isToWalls ? -1 : isRam ? t + 100_000 : t
+            // One way for all Engineers: to whatever wall is nearest on foot
+            if isToWalls, ways[key] == nil { ways[key] = Way(to: pieces.filter { $0.kind == .wall && $0.isUp }.map(\.at), grid, solid: solid, wet: wet, target: -1, wall: Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
             if ways[key] == nil { ways[key] = Way(to: Building.spots(pieces[t].kind, pieces[t].at), grid, solid: solid, wet: wet, target: t, wall: isRam ? 0 : Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
             let next = ways[key]!.next[grid.index(x: fighters[n].x, y: fighters[n].y)]
             guard next >= 0 else { return nil }
@@ -478,12 +507,12 @@ public struct Battle: Sendable {
         return nil
     }
 
-    /// The Herbalist stays near a friend and heals everybody around.
+    /// The Herbalist and the Ambulance: each stays near a friend and heals everybody around.
     private mutating func tend(_ n: Int) {
         let me = fighters[n], a = me.troop.arms
         if me.friend < 0 || !fighters[me.friend].isUp {
             var best = Int.max, found = -1
-            for i in fighters.indices where fighters[i].isUp && fighters[i].troop != .herb && fighters[i].troop != .ram {
+            for i in fighters.indices where fighters[i].isUp && !fighters[i].troop.heals && fighters[i].troop != .ram {
                 let d = Self.square(fighters[i].x - me.x, fighters[i].y - me.y)
                 if d < best { best = d; found = i }
             }
@@ -512,7 +541,10 @@ public struct Battle: Sendable {
         for f in fighters { add(f.x); add(f.y); add(f.health); add(f.target); add(f.wait) }
         for s in shots { add(s.end); add(s.target); add(s.toX) }
         for c in circles { add(c.x); add(c.end) }
-        for n in left.troops + left.helps { add(n) }
+        // Only where there are some of the later troops, so that battles without them keep their fingerprint
+        let old = Troop.copter.number
+        for n in left.troops.prefix(old) + left.helps { add(n) }
+        if setup.army.troops.dropFirst(old).contains(where: { $0 > 0 }) { for n in left.troops.dropFirst(old) { add(n) } }
         return h
     }
     /// What goes home: all that did not land or still stand. Helps that were not used, too.

@@ -43,7 +43,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
             if r.level < Rules.top { try r.raise(r.base.buildings.first { $0.kind == .keep }!.id); r.rest(&clock); isMoving = true; steps += 1 }
             #expect(r.isSound)
         }
-        #expect(r.level == 8 && r.ranks.allSatisfy { $0 == 8 } && r.level(.drill) == 7 && r.base.wallLevel == 8)
+        #expect(r.level == 8 && Troop.allCases.allSatisfy { r.ranks[$0.number] == 8 || !Kind.fortress.contains($0.school) } && r.level(.drill) == 7 && r.base.wallLevel == 8)
         #expect(Kind.buildings.allSatisfy { r.base.count($0) == $0.count(keep: 8) })
         // There is still room for all the walls
         var walls = 0

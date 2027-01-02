@@ -10,7 +10,8 @@ public struct Force: Sendable {
         helpLevel = Kind.hut.top(keep: level)
         helps = level >= Kind.hut.first ? Kind.helpRoom(helpLevel) : 0
     }
-    public func knows(_ t: Troop) -> Bool { t.yard <= (t.school == .works ? works : yard) }
+    /// The Keep has no say in an Air Base, a Hospital and a Toolmaker, so what they bring is not counted on.
+    public func knows(_ t: Troop) -> Bool { switch t.school { case .drill: t.yard <= yard; case .works: t.yard <= works; default: false } }
     public var ranks: [Int] { Troop.allCases.map { _ in rank } }
 
     /// Shares of the room, in hundredths. Troops that are not there yet are replaced by simpler ones.
@@ -77,6 +78,11 @@ public struct Captain: Sendable {
         row(.storm, army[.storm], from: 90, every: 6, width: w)
         row(.owl, army[.owl], from: army[.bull] > 0 ? 160 : 0, every: 3, width: w)
         row(.drone, army[.drone], from: army[.robot] + army[.bull] > 0 ? 160 : 0, every: 2, width: w)
+        let isBehind = army[.robot] + army[.bull] + army[.tank] > 0
+        row(.jet, army[.jet], from: isBehind ? 140 : 0, every: 4, width: w)
+        row(.copter, army[.copter], from: isBehind ? 160 : 0, every: 3, width: w)
+        row(.engineer, army[.engineer], from: 30, every: 5, width: max(1, w / 2))
+        row(.medic, army[.medic], from: 50, every: 6, width: max(1, w / 2))
         row(.ram, army[.ram] / 2, from: 150, every: 14, width: max(1, w / 2))
         row(.magpie, army[.magpie], from: 260, every: 2, side: (plan.side + 8) % 16, width: w)
         waiting.sort { ($0.step, $0.troop.number) < ($1.step, $1.troop.number) }
@@ -145,7 +151,7 @@ public extension Captain {
             var s = Campaign.setup(v, f, mix: m)
             if m >= Force.mixes.count {
                 let t = Troop.allCases[m - Force.mixes.count]
-                if !f.knows(t) || t == .herb || t == .ram { continue }
+                if !f.knows(t) || t.heals || t == .ram { continue }
                 s.army = Army([t: f.room / t.room])
             }
             for d in 0..<16 {
