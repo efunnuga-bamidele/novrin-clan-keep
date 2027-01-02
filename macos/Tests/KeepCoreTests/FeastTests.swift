@@ -112,6 +112,34 @@ func changed(_ r: Realm, _ change: (inout [String: Any]) throws -> Void) throws 
         try train(1)
         #expect(r.feast?.done[1] == 1)
     }
+    @Test func whoeverCameAboveTheGoalGoesHomeFirst() throws {
+        var r = try feastVillage(keep: 1)
+        func train(_ n: Int) throws { for _ in 0..<n { r.grant(honey: 500); try r.train(.spear) } }
+        func home(_ n: Int) { for _ in 0..<n { r.dismiss(.spear) } }
+        func summer() throws { r = try changed(r) { $0["sky"] = ["clock": Sky.season + 5, "number": 7] }; r.syncFeast() }
+        r.syncFeast()
+        let start = r
+        #expect(r.feast?.goals[1] == 4)
+        try train(12); home(8)
+        #expect(r.feast?.done[1] == 4 && r.isSound)
+        home(1)
+        #expect(r.feast?.done[1] == 3)
+        // All of them: nothing was given, so nothing is owed, now or in the next feast
+        home(3)
+        #expect(r.feast == start.feast && r.isSound)
+        try summer(); try train(1)
+        #expect(r.feast?.done[1] == 1)
+        // Once the gift was given the same troops bring no other one, whether it was taken or came by itself
+        for isTaken in [true, false] {
+            r = start
+            try train(12)
+            if isTaken { let isPaid = r.claimFeast(1); #expect(isPaid); home(12); try train(12); let again = r.claimFeast(1); #expect(!again) }
+            try summer()
+            home(12); try train(12)
+            #expect(r.feast?.done[1] == 0 && r.isSound, "\(isTaken)")
+        }
+        #expect(try !changed(start) { var f = $0["feast"] as! [String: Any]; f["extra"] = 0; $0["feast"] = f }.isSound)
+    }
     @Test func anOldFileOpensUnchangedAndADamagedOneIsRefused() throws {
         var r = try feastVillage(keep: 5)
         #expect(try !String(decoding: JSONEncoder().encode(r), as: UTF8.self).contains("feast"))

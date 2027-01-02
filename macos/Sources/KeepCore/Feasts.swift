@@ -70,13 +70,15 @@ extension Realm {
         public internal(set) var done = [0, 0, 0], claimed = [false, false, false]
         /// Troops who were sent home and counted for nothing any more: so many must be trained before new ones count, also in the feasts that follow. Nil: none.
         var owed: Int?
+        /// Troops who were trained above the goal while the gift waits. They go home first, and nothing is owed for them. Nil: none.
+        var extra: Int?
         init(number: Int, keep: Int) { self.number = number; self.keep = keep }
         public var season: Season { Season.allCases[number % 4] }
         public var tasks: [Task] { season.tasks }
         public var goals: [Int] { tasks.map { $0.goal(keep) } }
         public var gifts: [Gift] { tasks.map { $0.gift(keep) } }
         func isSound(level: Int, sky: Sky?) -> Bool {
-            guard let sky, (0...sky.seasons).contains(number), (1...level).contains(keep), done.count == 3, claimed.count == 3, (1...Realm.mostTroops).contains(owed ?? 1) else { return false }
+            guard let sky, (0...sky.seasons).contains(number), (1...level).contains(keep), done.count == 3, claimed.count == 3, (1...Realm.mostTroops).contains(owed ?? 1), (1...Realm.mostTroops).contains(extra ?? 1) else { return false }
             return zip(done, goals).allSatisfy { (0...$1).contains($0) } && zip(claimed, zip(done, goals)).allSatisfy { !$0 || $1.0 == $1.1 }
         }
     }
@@ -105,7 +107,10 @@ extension Realm {
     @discardableResult public mutating func claimFeast(_ n: Int) -> Bool {
         guard var f = feast, f.tasks.indices.contains(n), !f.claimed[n], f.done[n] == f.goals[n] else { return false }
         give(f.gifts[n])
-        f.claimed[n] = true; feast = f
+        f.claimed[n] = true
+        // From here on whoever goes home is owed, or the same troops would bring the next gift
+        if f.tasks[n].deed == .train { f.extra = nil }
+        feast = f
         return true
     }
     mutating func give(_ g: Gift) { grant(coins: g.coins, stone: g.stone, honey: g.honey) }
@@ -118,6 +123,11 @@ extension Realm {
     /// One more, or one less. Whoever is sent home again was not trained for the feast, and who comes in the place of an old one is not new.
     mutating func celebrate(trained n: Int) {
         guard let f = feast else { return }
+        if let t = f.tasks.firstIndex(where: { $0.deed == .train }), !f.claimed[t], f.done[t] == f.goals[t], n > 0 || f.extra != nil {
+            let extra = min(Self.mostTroops, (f.extra ?? 0) + n)
+            feast!.extra = extra > 0 ? extra : nil
+            return
+        }
         let owed = f.owed ?? 0, counts = f.tasks.indices.contains { f.tasks[$0].deed == .train && !f.claimed[$0] && f.done[$0] > 0 }
         if n > 0 ? owed > 0 : !counts { feast!.owed = owed == n ? nil : owed - n } else { celebrate(.train) { $0 + n } }
     }
