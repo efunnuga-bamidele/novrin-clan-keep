@@ -85,7 +85,7 @@ export function ResourceBar({ token, have, room, colors, flow = 0, label = token
 /** An emblem on a gold-rimmed disc, as large as its place, or `size` points. */
 export function Coin({ token, size }: { token: Token; size?: number }) {
     const id = useId()
-    return <svg class="coin" viewBox="0 0 100 100" aria-hidden="true" style={size === undefined ? undefined : { width: size, height: size }}>
+    return <svg class="coin" viewBox="0 0 100 100" aria-hidden="true" style={size === undefined ? undefined : { width: `${size}px`, height: `${size}px` }}>
         <defs><Fade id={`${id}g`} of={['#ffe9a6', '#edb23c', '#a9690f']} /><Fade id={`${id}t`} of={['#1e9c90', '#084f4c']} /></defs>
         <circle cx="50" cy="50" r="50" fill={Craft.ink} /><circle cx="50" cy="50" r="46.5" fill={`url(#${id}g)`} /><circle cx="50" cy="50" r="39" fill={`url(#${id}t)`} />
         <svg x="15" y="15" width="70" height="70" viewBox="0 0 100 100" overflow="visible"><Marks token={token} line={6.5} /></svg>
@@ -170,5 +170,5 @@ function Marks({ token, line }: { token: Token; line: number }) {
 }
 /** Own drawings for goods and actions, as large as their place, or `size` points. */
 export function TokenArt({ token, size }: { token: Token; size?: number }) {
-    return <svg class="token" viewBox="0 0 100 100" aria-hidden="true" style={size === undefined ? undefined : { width: size, height: size }}><Marks token={token} line={size !== undefined && size < 24 ? 5 : 6.5} /></svg>
+    return <svg class="token" viewBox="0 0 100 100" aria-hidden="true" style={size === undefined ? undefined : { width: `${size}px`, height: `${size}px` }}><Marks token={token} line={size !== undefined && size < 24 ? 5 : 6.5} /></svg>
 }
