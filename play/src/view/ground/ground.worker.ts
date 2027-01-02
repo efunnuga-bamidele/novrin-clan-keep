@@ -20,6 +20,6 @@ async function next(): Promise<void> {
     const now = first(waiting)
     if (!now || !painter) { isBusy = false; return }
     waiting = waiting.filter(w => w !== now)
-    try { const w = now.wish; answer(now.n, w.lane === 'ground' ? await painter.ground(...w.of) : w.lane === 'paths' ? painter.paths(...w.of) : painter.water(...w.of)) } catch (e) { answer(now.n, null, String(e)) }
+    try { const w = now.wish; answer(now.n, w.lane === 'ground' ? await painter.ground(...w.of) : w.lane === 'coarse' ? await painter.coarse(...w.of) : w.lane === 'paths' ? painter.paths(...w.of) : painter.water(...w.of)) } catch (e) { answer(now.n, null, String(e)) }
     gate.port2.postMessage(0)
 }
