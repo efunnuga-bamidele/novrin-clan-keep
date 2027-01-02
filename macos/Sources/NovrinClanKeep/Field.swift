@@ -707,7 +707,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         let p = CGMutablePath()
         p.addLines(between: [(-8, 0), (-9, 9), (-4, 5), (0, 11), (4, 5), (9, 9), (8, 0)].map { CGPoint(x: $0.0, y: $0.1) }); p.closeSubpath()
         let top = SKShapeNode(path: p)
-        top.fillColor = gold; top.strokeColor = ink; top.lineWidth = 1.5; top.lineJoin = .round; top.position = CGPoint(x: 0, y: 80); top.zPosition = 1
+        top.fillColor = gold; top.strokeColor = ink; top.lineWidth = 1.5; top.lineJoin = .round; top.position = CGPoint(x: 0, y: 82); top.setScale(1.5)
+        // Seen over walls and houses, as the bars are
+        top.zPosition = 5400
         node.addChild(top)
     }
     private func resting(_ name: String) -> (key: String, make: @Sendable () -> Picture) {
