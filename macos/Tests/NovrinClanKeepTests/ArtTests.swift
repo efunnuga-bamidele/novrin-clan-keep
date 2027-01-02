@@ -217,6 +217,24 @@ struct TroopArtTests {
             } }
         } }
     }
+    /// The heroes: every moment and the card are there, each stands on its ground point, and none looks like another.
+    @Test func heroesAreWholeAndDiffer() throws {
+        let all = Heroes.first, moments = Frame.all.map(\.name) + ["fallen"]
+        #expect(all.map(\.folk.name) == ["knight", "mage", "frost", "witch", "hunter", "tamer"] && all.filter(\.hasFoe).map(\.folk.name) == ["knight", "mage", "witch"])
+        let names = all.flatMap { h in (h.hasFoe ? ["", "-foe"] : [""]).flatMap { foe in ["\(h.folk.name)-portrait\(foe)"] + Side.allCases.flatMap { side in moments.map { "\(h.folk.name)-\(side.rawValue)-\($0)\(foe)" } } } }
+        #expect(Set(try #require(Art.indexes["heroes1"]).sprites.keys) == Set(names))
+        for side in Side.allCases { for moment in moments {
+            let shapes = try all.map { try solid("\($0.folk.name)-\(side.rawValue)-\(moment)") }
+            for a in all.indices { for b in all.indices where a < b {
+                let same = Double(shapes[a].intersection(shapes[b]).count) / Double(shapes[a].union(shapes[b]).count)
+                #expect(same < (moment == "fallen" ? 0.7 : 0.6), "\(all[a].folk.name) and \(all[b].folk.name), \(side) \(moment): \(same)")
+            } }
+        } }
+        for h in all { for side in Side.allCases { for frame in Frame.all {
+            let feet = Troops.feet(h.folk, side, frame).map(\.at)
+            #expect(hypot(feet[0].x + feet[1].x, feet[0].y + feet[1].y) <= 2, "\(h.folk.name) \(side) \(frame.name): its feet are not round the ground point")
+        } } }
+    }
 }
 
 /// In the evening only light is added: where there is neither building nor light, the field shows through.

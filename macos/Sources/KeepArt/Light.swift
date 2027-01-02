@@ -10,6 +10,11 @@ enum Light {
     static let right = V(0.70710678, -0.70710678, 0), up = V(-0.35355339, -0.35355339, 0.8660254), toEye = V(0.61237244, 0.61237244, 0.5)
     static let sun = simd_normalize(V(-0.3, 0.52, 0.86)), sunColor = V(2.5, 2.1, 1.5), rim = simd_normalize(V(0.5, -0.75, 0.55))
     static let scale = 3
+    /// Every row, on half of the processor's cores: the Mac has other work too.
+    static func rows(_ h: Int, _ work: (Int) -> Void) {
+        let n = max(1, ProcessInfo.processInfo.activeProcessorCount / 2)
+        DispatchQueue.concurrentPerform(iterations: n) { k in for y in stride(from: k, to: h, by: n) { work(y) } }
+    }
 
     static func lit(_ c: V) -> V { V(pow(c.x, 2.2), pow(c.y, 2.2), pow(c.z, 2.2)) }
     static func sky(_ d: V) -> V { let u = max(0, d.z); return simd_mix(V(0.72, 0.66, 0.62), V(0.42, 0.58, 1.0), V(repeating: u.squareRoot())) * 0.72 }
@@ -87,7 +92,7 @@ enum Light {
         var color = [UInt8](repeating: 0, count: w * h * 4)
         color.withUnsafeMutableBufferPointer { cb in
             nonisolated(unsafe) let cp = cb.baseAddress!
-            DispatchQueue.concurrentPerform(iterations: h) { y in
+            rows(h) { y in
                 for x in 0..<w {
                     let turn = SIMD4<Float>(hash(Int32(x), Int32(y), 1), hash(Int32(x), Int32(y), 2), hash(Int32(x), Int32(y), 3), hash(Int32(x), Int32(y), 4))
                     var c = V.zero
@@ -121,7 +126,7 @@ enum Light {
         var color = [UInt8](repeating: 0, count: w * h * 4), glow = color
         color.withUnsafeMutableBufferPointer { cb in glow.withUnsafeMutableBufferPointer { gb in
             nonisolated(unsafe) let cp = cb.baseAddress!, gp = gb.baseAddress!
-            DispatchQueue.concurrentPerform(iterations: h) { y in
+            rows(h) { y in
                 for x in 0..<w {
                     var day = V.zero, night = V.zero, solid: Float = 0, dark: Float = 0, lamp = V.zero
                     let n = grid * grid, turn = SIMD4<Float>(hash(Int32(x), Int32(y), 1), hash(Int32(x), Int32(y), 2), hash(Int32(x), Int32(y), 3), hash(Int32(x), Int32(y), 4))
