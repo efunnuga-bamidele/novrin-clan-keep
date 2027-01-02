@@ -54,7 +54,7 @@ app.whenReady().then(async () => {
         const size = 'model.realm.base.buildings.length'
         await press('Build'); await press('Defence'); await press(await js('(() => { const b = [...document.querySelectorAll(".cell .card")].find(b => b.querySelector(".gilded")); return b.ariaLabel.slice(0, 12) })()'))
         check('a building is in the hand and the list is gone', await js('model.hand?.is === "placing" && model.panel === undefined && !!document.querySelector(".hand-bar")'), await js('JSON.stringify([model.hand, model.panel, model.notice])'))
-        if (isHand) { const n = await js(size); await press('Put here'); check('"Put here" builds it', await js(size) === n + 1) } else await press(await js('document.querySelector(".hand-bar .choices .game-button:last-child").textContent'))
+        if (isHand) { const n = await js(size); await press('Put here'); check('"Put here" builds it', await js(size) === n + 1) } else await press(await js('document.querySelector(".hand-bar .choices > .game-button:last-child").textContent'))
         await js('model.letGo(); model.picked = undefined; 0')
         const army = await js('model.realm.army.room')
         await press('Troops'); await press('Train Spear'); await js('0')
