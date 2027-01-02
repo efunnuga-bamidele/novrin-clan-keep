@@ -459,7 +459,7 @@ public struct Realm: Codable, Equatable, Sendable {
     @discardableResult public mutating func begin(_ target: Target, _ battle: Battle) -> Bool {
         // A rank may have risen while the player was looking round, but the army must be the one that is here
         guard raid == nil, target != .home, !army.isEmpty, battle.setup.army == army, battle.setup.might == 100, battle.setup.base == base(of: target) else { return false }
-        battles += 1
+        battles = min(Self.most, battles + 1)
         last = army
         army = Army()
         raid = Raid(id: battles, target: target, replay: Replay(battle))
@@ -530,7 +530,7 @@ public struct Realm: Codable, Equatable, Sendable {
         let b = Self.attack(on: base, stone: stone, honey: honey, heat: heat, start)
         var d = Dice(start &+ 1)
         planAttack(&d)
-        battles += 1
+        battles = min(Self.most, battles + 1)
         var whole = Replay(b)
         whole.step = 0
         // Orders of the whole attack; the step only says how far it was watched
@@ -548,14 +548,14 @@ public struct Realm: Codable, Equatable, Sendable {
         let o = whole.battle(at: Rules.longest).outcome
         var report = Report(id: r.id, target: .home, outcome: o)
         if o.keep {
-            fell += 1
+            fell = min(Self.most, fell + 1)
             heat = max(25, heat - 12)
             let saved = 100 - 8 * level(.firehouse)
             report.lost = Purse(stone: min(stone, o.loot.stone * saved / 100), honey: min(honey, o.loot.honey * saved / 100))
             stone -= report.lost.stone
             honey -= report.lost.honey
         } else {
-            held += 1
+            held = min(Self.most, held + 1)
             heat = min(Self.mostHeat, heat + 6)
             let l = Village.loot(level)
             report.gift = Purse(stone: l.stone / 4, honey: l.honey / 4)
