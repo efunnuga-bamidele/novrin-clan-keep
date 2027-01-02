@@ -7,9 +7,11 @@ enum Drake {
     static func along(_ m: Model, _ q: [V], _ r0: Float, _ r1: Float, _ n: Int, _ mat: Mat) {
         for i in 0..<n { let t = Float(i) / Float(n), u = Float(i + 1) / Float(n); m.rod(curve(q, t), curve(q, u), mix(r0, r1, t), mix(r0, r1, u), mat) }
     }
-    /// From behind the hips down to the ground and along it; `sway` turns its end to the left.
+    /// From behind the hips down to the ground and along it, or through the air; `sway` turns its end to the left.
     static func tail(_ c: Creature, _ from: V, _ long: Float, rise: Float = 0) -> [V] {
         let a = c.place(from), e = c.p.sway * .pi / 180, d = V(-cos(e), sin(e), 0), side = V(-d.y, d.x, 0)
+        // In the air it trails behind in a wave
+        if c.p.isAloft { let u = sin(c.p.tail * .pi / 180) * long; return [a, a + V(-long * 0.35, 0, -0.06 - u * 0.25), a + d * long * 0.7 - side * long * 0.16 + V(0, 0, -0.1 + u * 0.2), a + d * long + V(0, 0, u)] }
         return [a, V(a.x - long * 0.3, a.y, max(0.1, a.z - 0.12)), V(a.x, a.y, 0.03) + d * long * 0.6 - side * long * 0.24, V(a.x, a.y, 0.07 + rise) + d * long + side * long * 0.06]
     }
     /// The bat's wing, larger and swept back: skin between an arm and four fingers. `edge` is laid along its hem.
@@ -39,30 +41,45 @@ enum Drake {
         } }
         for i in 0..<12 { let a = Float(i) * 2.4, t = 0.35 + 0.065 * Float(i); extra(t, V(t * long, cos(a) * 0.24 * t, sin(a) * 0.24 * t)) }
     }
-    static func four(_ x: Float, _ y: Float = 0) -> [Foot] { [Foot(x: x, y: y), Foot(x: -x, y: -y), Foot(x: -x, y: y), Foot(x: x, y: -y)] }
+    /// As high over its shadow as the owl; `dress` works in the beast's own measure, hence `size`.
+    static let aloft: Float = 0.7
+    static func high(_ size: Float) -> Float { aloft * 32 / (Light.point * Light.up.z * size) }
+    /// Lifts a stance into the air, its legs drawn in under the body, wherever that leans.
+    static func fly(_ p: inout Stance, _ b: Bones) {
+        p.isAloft = true; p.body.z += high(b.size)
+        let c = Creature(Model(), p, b), long = b.upper + b.lower
+        for i in 0..<4 {
+            let s: Float = i % 2 == 0 ? 1 : -1, isFore = i < 2, to = c.place(V(isFore ? 2 * b.long : 0, s * b.wide, 0) + (isFore ? V(-0.34, s * 0.06, -0.52) : V(-0.72, s * 0.08, -0.42)) * long)
+            p.feet[i] = Foot(x: to.x - (isFore ? b.long : -b.long), y: to.y - s * b.wide * 1.1, z: to.z, tip: isFore ? 42 : 62)
+        }
+    }
+    /// A beat of the wings, `n` of 8: the ends follow the arms, and the body rises as they come down.
+    static func beat(_ p: inout Stance, _ n: Int) {
+        let a = Float(n) / 8 * 2 * .pi
+        p.wing = 20 + 33 * cos(a); p.tip = -8 + 30 * sin(a); p.body.z -= 0.05 * cos(a + 0.5); p.sway = 15 * sin(a); p.tail = 4 - 12 * cos(a)
+    }
 }
 
-/// Long and slender, low over the ground on short legs: ice all along its back, a crown of it on its head, and rime on the hems of its wings.
+/// Long and slender, flying with its short legs drawn in: ice all along its back, a crown of it on its head, and rime on the hems of its wings.
 enum FrostWyrm {
-    static let beast = Beast(name: "wyrm", box: CGRect(x: -140, y: -96, width: 290, height: 250), bones: bones, stance: stance, dress: dress, aloft: 0.08, turned: 24)
+    static let beast = Beast(name: "wyrm", box: CGRect(x: -165, y: -135, width: 330, height: 290), bones: bones, stance: stance, dress: dress, aloft: Drake.aloft + 0.08, turned: 24)
     static let bones = Bones(long: 0.36, high: 0.36, wide: 0.13, upper: 0.2, lower: 0.19, thick: 0.05, paw: V(0.085, 0.07, 0.036), neck: V(1.08, 0, 0.5), skull: 1.05, size: 1.42)
     static func stance(_ f: Moment) -> Stance {
-        var p = Stance(); p.wing = 74; p.tip = -16; p.sweep = 40; p.sway = 14; p.nod = 6
+        var p = Stance(); p.wing = 26; p.tip = -18; p.sweep = 12; p.sway = 10; p.nod = 8; p.pitch = -4
         switch f {
-        case .stand: p.feet = Drake.four(0.03); p.look = 8
-        case .walk(let n):
-            let s = Moves.swing(n), up = Moves.bob(n), a = Float(n) / 8 * 2 * .pi
-            p.step(n, 0.16, 0.1); p.body.z = 0.02 * up; p.turn = 7 * s; p.roll = 3 * s; p.head = V(0.03 * up, -0.08 * s, -0.05); p.wing = 74 + 9 * cos(a); p.tip = -16 + 14 * sin(a); p.sway = 6 - 20 * s
+        case .stand: p.look = 6
+        case .walk(let n): Drake.beat(&p, n); p.pitch = 4; p.head = V(0.05, -0.04 * sin(Float(n) / 4 * .pi), -0.08)
         case .strike(let n):
             switch n {
-            case 0: p.body.x = -0.05; p.pitch = -5; p.head = V(-0.14, 0, 0.06); p.nod = -2; p.wing = 80; p.tip = -8
-            case 1: p.body = V(-0.08, 0, -0.03); p.pitch = -10; p.head = V(-0.34, 0, 0.08); p.nod = -14; p.jaw = 0.5; p.wing = 88; p.tip = 2; p.sway = 30
-            case 2: p.body = V(0.08, 0, -0.03); p.pitch = 4; p.head = V(0.02, 0, -0.12); p.nod = 20; p.jaw = 1; p.wing = 66; p.tip = 10; p.sweep = 30; p.sway = -8; p.breath = 0.95; p.feet[0].x = 0.08
-            case 3: p.body = V(0.06, 0, -0.03); p.pitch = 4; p.head = V(0.0, 0, -0.14); p.nod = 22; p.jaw = 0.8; p.wing = 62; p.tip = -4; p.sweep = 34; p.sway = 0; p.breath = 0.55; p.feet[0].x = 0.08
-            default: p.head.z = -0.04; p.nod = 8; p.jaw = 0.2; p.wing = 68; p.tip = -20
+            case 0: p.body = V(-0.05, 0, 0.04); p.pitch = -10; p.head = V(-0.14, 0, 0.06); p.nod = -2; p.wing = 44; p.tip = 4
+            case 1: p.body = V(-0.1, 0, 0.08); p.pitch = -18; p.head = V(-0.34, 0, 0.08); p.nod = -12; p.jaw = 0.5; p.wing = 60; p.tip = 14; p.sway = 24; p.tail = -14
+            case 2: p.body = V(0.1, 0, -0.02); p.pitch = 6; p.head = V(0.02, 0, -0.12); p.nod = 26; p.jaw = 1; p.wing = 30; p.tip = 22; p.sway = -10; p.tail = 14; p.breath = 0.95
+            case 3: p.body = V(0.08, 0, -0.02); p.pitch = 5; p.head = V(0, 0, -0.14); p.nod = 27; p.jaw = 0.8; p.wing = 2; p.tip = -14; p.sway = -4; p.tail = 8; p.breath = 0.55
+            default: p.head.z = -0.04; p.pitch = 0; p.nod = 10; p.jaw = 0.2; p.wing = -12; p.tip = -22
             }
-        case .fallen: p.isAsleep = true; p.body.z = -0.235; p.head = V(-0.12, 0.2, -0.5); p.nod = 4; p.look = 22; p.sweep = 66; p.wing = -12; p.tip = -12; p.sway = 62; p.feet = [Foot(x: 0.1, y: 0.06), Foot(x: 0.08, y: -0.06), Foot(x: 0.06, y: 0.1), Foot(x: 0.02, y: -0.1)]
+        case .fallen: p.isAsleep = true; p.body.z = -0.235; p.head = V(-0.12, 0.2, -0.5); p.nod = 4; p.look = 22; p.sweep = 66; p.wing = -12; p.tip = -12; p.sway = 62; p.pitch = 0; p.feet = [Foot(x: 0.1, y: 0.06), Foot(x: 0.08, y: -0.06), Foot(x: 0.06, y: 0.1), Foot(x: 0.02, y: -0.1)]
         }
+        if f != .fallen { Drake.fly(&p, bones) }
         return p
     }
     static func dress(_ c: Creature) {
@@ -83,7 +100,7 @@ enum FrostWyrm {
             // The ridge of crystals, highest over the shoulders
             for i in 0..<8 { let x = -0.06 + Float(i) * 0.105, l = 0.2 + 0.12 * sin(Float(i) / 7 * .pi); shard(V(x, 0, 0.16), simd_normalize(V(-0.45, 0, 1)), l, 0.052, i % 2 == 0 ? glass : rime); for s in [Float(1), -1] where i % 2 == 1 { shard(V(x, s * 0.08, 0.13), simd_normalize(V(-0.4, s * 0.8, 1)), l * 0.55, 0.036, glass) } }
             for i in 1..<9 { let t = Float(i) / 9, a = Drake.curve(neck, t), d = simd_normalize(Drake.curve(neck, t + 0.05) - a), up = V(-d.z, 0, d.x); shard(a + up * mix(0.12, 0.07, t), simd_normalize(up - d * 0.6), 0.2 - 0.07 * t, 0.042, i % 2 == 0 ? rime : glass) }
-            for s in [Float(1), -1] { Drake.wing(m, p, s, V(0.66, 0.1, 0.13), 1.02, skin, deep) { a, z in
+            for s in [Float(1), -1] { Drake.wing(m, p, s, V(0.66, 0.1, 0.13), p.isAloft ? 1.4 : 1.02, skin, deep) { a, z in
                 m.melt(0.015, rough: 0.01) { m.rod(a, z, 0.026, 0.026, rime) }
                 for k in 0..<3 { let q = a + (z - a) * (Float(k) + 0.5) / 3; m.rod(q, q + V(-0.07 - 0.03 * Float(k % 2), 0.012 * s, 0), 0.02, 0.003, glass) }
             } }
@@ -104,25 +121,24 @@ enum FrostWyrm {
 
 /// Heavy and broad, red with gold on it; the fire inside shines through the plates of its throat and belly.
 enum EmberDragon {
-    static let beast = Beast(name: "dragon", box: CGRect(x: -140, y: -100, width: 290, height: 290), bones: bones, stance: stance, dress: dress, aloft: 0.04, turned: 24)
+    static let beast = Beast(name: "dragon", box: CGRect(x: -165, y: -135, width: 330, height: 300), bones: bones, stance: stance, dress: dress, aloft: Drake.aloft + 0.04, turned: 24)
     static let bones = Bones(long: 0.3, high: 0.45, wide: 0.21, upper: 0.24, lower: 0.23, thick: 0.095, paw: V(0.13, 0.11, 0.055), neck: V(0.96, 0, 0.5), skull: 1.3, size: 1.5)
     static func stance(_ f: Moment) -> Stance {
-        var p = Stance(); p.wing = 80; p.tip = -22; p.sweep = 16; p.sway = 16; p.nod = 10
+        var p = Stance(); p.wing = 28; p.tip = -20; p.sweep = 6; p.sway = 12; p.nod = 12; p.pitch = -8
         switch f {
-        case .stand: p.feet = Drake.four(0.03); p.look = 8
-        case .walk(let n):
-            let s = Moves.swing(n), up = Moves.bob(n), a = Float(n) / 8 * 2 * .pi
-            p.step(n, 0.16, 0.11, Stance.amble); p.body.z = 0.02 * up; p.roll = -5 * s; p.turn = 4 * s; p.head = V(0, 0, -0.06 + 0.02 * up); p.nod = 12 + 3 * up; p.look = -4 * s; p.wing = 79 + 8 * cos(a); p.tip = -22 + 14 * sin(a); p.sway = 10 + 14 * s
+        case .stand: p.look = 6
+        case .walk(let n): Drake.beat(&p, n); p.pitch = 2; p.head = V(0.02, 0, -0.06); p.nod = 14
         case .strike(let n):
             switch n {
-            case 0: p.body.x = -0.04; p.pitch = -8; p.head = V(-0.08, 0, 0.06); p.nod = 2; p.wing = 86; p.tip = -12
-            case 1: p.body = V(-0.02, 0, -0.04); p.pitch = -24; p.head = V(-0.16, 0, 0.06); p.nod = -12; p.jaw = 0.5; p.wing = 94; p.tip = -4; p.sway = 28; p.feet[0] = Foot(x: 0.06, z: 0.3, tip: -20); p.feet[1] = Foot(x: 0.03, z: 0.2, tip: -20)
-            case 2: p.body = V(0.1, 0, -0.06); p.pitch = 6; p.head = V(0.04, 0, -0.12); p.nod = 24; p.jaw = 1; p.wing = 70; p.tip = 4; p.sweep = 8; p.sway = -6; p.breath = 0.95; p.feet[0].x = 0.13; p.feet[1].x = 0.08
-            case 3: p.body = V(0.08, 0, -0.05); p.pitch = 5; p.head = V(0.02, 0, -0.14); p.nod = 26; p.jaw = 0.8; p.wing = 66; p.tip = -10; p.sweep = 12; p.sway = 2; p.breath = 0.55; p.feet[0].x = 0.13; p.feet[1].x = 0.08
-            default: p.body.x = 0.03; p.pitch = 2; p.nod = 12; p.jaw = 0.25; p.wing = 73; p.tip = -24; p.feet[0].x = 0.06
+            case 0: p.body = V(-0.04, 0, 0.04); p.pitch = -16; p.head = V(-0.08, 0, 0.06); p.nod = 2; p.wing = 46; p.tip = 2
+            case 1: p.body = V(-0.06, 0, 0.08); p.pitch = -28; p.head = V(-0.16, 0, 0.06); p.nod = -10; p.jaw = 0.5; p.wing = 62; p.tip = 12; p.sway = 24; p.tail = -12
+            case 2: p.body = V(0.1, 0, -0.02); p.pitch = 4; p.head = V(0.04, 0, -0.12); p.nod = 28; p.jaw = 1; p.wing = 32; p.tip = 20; p.sway = -8; p.tail = 14; p.breath = 0.95
+            case 3: p.body = V(0.08, 0, -0.01); p.pitch = 3; p.head = V(0.02, 0, -0.14); p.nod = 29; p.jaw = 0.8; p.wing = 2; p.tip = -14; p.sway = -2; p.tail = 8; p.breath = 0.55
+            default: p.body.x = 0.03; p.pitch = -4; p.nod = 14; p.jaw = 0.25; p.wing = -12; p.tip = -24
             }
-        case .fallen: p.isAsleep = true; p.body.z = -0.24; p.head = V(-0.04, 0.12, -0.55); p.nod = 4; p.look = 18; p.sweep = 62; p.wing = -4; p.tip = -22; p.sway = 64; p.feet = [Foot(x: 0.16, y: 0.06), Foot(x: 0.13, y: -0.06), Foot(x: 0.04, y: 0.14), Foot(x: 0, y: -0.14)]
+        case .fallen: p.isAsleep = true; p.body.z = -0.24; p.head = V(-0.04, 0.12, -0.55); p.nod = 4; p.look = 18; p.sweep = 62; p.wing = -4; p.tip = -22; p.sway = 64; p.pitch = 0; p.feet = [Foot(x: 0.16, y: 0.06), Foot(x: 0.13, y: -0.06), Foot(x: 0.04, y: 0.14), Foot(x: 0, y: -0.14)]
         }
+        if f != .fallen { Drake.fly(&p, bones) }
         return p
     }
     static func dress(_ c: Creature) {
@@ -144,7 +160,7 @@ enum EmberDragon {
             for i in 0..<8 { let x = -0.14 + Float(i) * 0.11, z = 0.2 + 0.07 * sin(Float(i) / 7 * .pi); m.rod(V(x, 0, z), V(x - 0.11, 0, z + 0.19), 0.066, 0.006, gold) }
             for i in 1..<7 { let t = Float(i) / 7, a = Drake.curve(neck, t), d = simd_normalize(Drake.curve(neck, t + 0.05) - a), up = V(-d.z, 0, d.x), at = a + up * mix(0.19, 0.11, t); m.rod(at, at + (up - d * 0.7) * 0.14, 0.055, 0.006, gold) }
             for s in [Float(1), -1] { for i in 0..<11 { let x = -0.12 + Float(i % 6) * 0.13 + (i > 5 ? 0.065 : 0), z: Float = i > 5 ? 0.13 : 0.04, k = (x - 0.26) / 0.44, y = 0.285 * max(0.2, 1 - k * k - z * z / 0.09).squareRoot(); m.ball(V(x, s * y, z), V(0.045, 0.016, 0.034), i > 5 ? gold : Kit.tone(red, 0.72)) } }
-            for s in [Float(1), -1] { Drake.wing(m, p, s, V(0.5, 0.15, 0.2), 1.14, skin, deep) { a, z in m.rod(a, z, 0.017, 0.017, deep) } }
+            for s in [Float(1), -1] { Drake.wing(m, p, s, V(0.5, 0.15, 0.2), p.isAloft ? 1.5 : 1.14, skin, deep) { a, z in m.rod(a, z, 0.017, 0.017, deep) } }
         }
         c.head {
             m.melt(0.05) { m.ball(.zero, V(0.15, 0.14, 0.125), red); m.rod(V(0.08, 0, -0.01), V(0.25, 0, -0.045), 0.1, 0.075, red); for s in [Float(1), -1] { m.ball(V(0.29, s * 0.04, 0.01), V(0.035, 0.03, 0.028), red) } }
