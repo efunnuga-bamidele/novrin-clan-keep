@@ -17,7 +17,7 @@ struct Trait: Sendable {
 
 extension Kind {
     /// What came with the world, in the order of the lists.
-    public static let world: [Kind] = [.flak, .missiles, .radar, .searchlight, .mine, .mortar, .laser, .fence, .hangar, .motorpool, .house, .well, .park, .school, .hospital, .firehouse, .townhall, .monument, .farm, .orchard, .henhouse, .sheepfold, .cowshed, .pigsty, .stable, .fishery, .mill, .bakery, .woodcutter, .claypit, .ironmine, .coalmine, .brickworks, .foundry, .toolsmith, .weaver, .warehouse, .turbine, .solar, .powerhouse, .market, .depot, .harbour, .station, .airfield]
+    public static let world: [Kind] = [.flak, .missiles, .radar, .searchlight, .mine, .mortar, .laser, .fence, .hangar, .motorpool, .guildhall, .house, .well, .park, .school, .hospital, .firehouse, .townhall, .monument, .farm, .orchard, .henhouse, .sheepfold, .cowshed, .pigsty, .stable, .fishery, .mill, .bakery, .woodcutter, .claypit, .ironmine, .coalmine, .brickworks, .foundry, .toolsmith, .weaver, .warehouse, .turbine, .solar, .powerhouse, .market, .depot, .harbour, .station, .airfield]
     /// Nil for the kinds of the fortress.
     var trait: Trait? { Self.traits[self] }
     public var isWorld: Bool { Self.traits[self] != nil }
@@ -40,6 +40,7 @@ extension Kind {
         .fence: Trait("Electric Fence", .defence, 1, 0, [0, 0, 0, 0, 0, 0], 0, false, "A wall under power. Whoever strikes it gets a stroke back. Set it on a free square, or on a wall that stands."),
         .hangar: Trait("Air Base", .army, 3, 380, [9, 7, 0, 0, 0, 0], 1, true, "Each level brings something new for the air: Helicopter, then Fighter Jet. When raiders come it sends its own against them."),
         .motorpool: Trait("Motor Pool", .army, 3, 380, [9, 5, 0, 0, 3, 0], 1, false, "Sends Armed Cars against raiders, more as it is raised, and Tanks from level 5. Cars drive faster on roads."),
+        .guildhall: Trait("Guild Hall", .army, 3, 420, [10, 8, 4, 0, 0, 0], 1, true, "Heroes live here. Each level brings another one, and lets all of them rise further."),
         .house: Trait("House", .people, 2, 240, [6, 0, 0, 0, 0, 0], 12, false, "People live here. From a cottage of clay to a tower of glass, as it is raised."),
         .well: Trait("Well", .people, 1, 200, [4, 0, 0, 0, 0, 0], 3, false, "Water for everybody near. Healthy people work better."),
         .park: Trait("Park", .people, 2, 160, [4, 2, 0, 0, 0, 0], 4, false, "Trees, benches and a pond. People like to live near it."),

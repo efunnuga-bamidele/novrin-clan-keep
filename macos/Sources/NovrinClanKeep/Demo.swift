@@ -160,7 +160,7 @@ import KeepCore
             let n = probe.orders.count
             c.lead(&probe)
             for o in probe.orders.dropFirst(n) {
-                switch o.what { case .land(let t): m.choose(.troop(t)); case .help(let h): m.choose(.help(h)); case .home: break }
+                switch o.what { case .land(let t): m.choose(.troop(t)); case .help(let h): m.choose(.help(h)); case .home, .power: break }
                 m.order(Double(o.x) / 1000, Double(o.y) / 1000)
             }
             m.frame(1.0 / 20)

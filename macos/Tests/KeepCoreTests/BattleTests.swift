@@ -66,7 +66,7 @@ private extension Spot { var index: Int { Grid().index(self) } }
             let b = wild(s, n)
             if !b.isOver || b.step > Rules.longest { return "\(n): no end" }
             var landed = Army()
-            for o in b.orders { switch o.what { case .land(let t): landed[t] += 1; case .help(let h): landed[h] += 1; case .home: break } }
+            for o in b.orders { switch o.what { case .land(let t): landed[t] += 1; case .help(let h): landed[h] += 1; case .home, .power: break } }
             if landed + b.left != s.army { return "\(n): troops" }
             for t in Troop.allCases where b.home[t] > s.army[t] { return "\(n): more \(t) came home" }
             if b.outcome.loot.stone > s.loot.stone || b.outcome.loot.honey > s.loot.honey { return "\(n): loot" }

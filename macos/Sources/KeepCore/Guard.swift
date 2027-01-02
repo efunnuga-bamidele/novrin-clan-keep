@@ -9,7 +9,7 @@ public struct Post: Codable, Equatable, Sendable {
     /// The number of a building. One that is not there stands for the Keep.
     public var from: Int
     public init(_ troop: Troop, rank: Int, count: Int, from: Int) { self.troop = troop; self.rank = rank; self.count = count; self.from = from }
-    var isSound: Bool { !troop.isBeast && (1...Rules.top).contains(rank) && (1...Rules.mostGuards).contains(count) }
+    var isSound: Bool { troop.mayGuard(count) && (1...Rules.top).contains(rank) && (1...Rules.mostGuards).contains(count) }
 }
 
 extension Rules {
@@ -76,12 +76,13 @@ extension Battle {
     }
     /// Everybody goes out to meet the raiders, wherever they are on the land. Nobody leaves the land, as no raider does.
     mutating func watch(_ n: Int) {
-        if guards[n].wait > 0, !isFrozen(guards[n].x, guards[n].y) { guards[n].wait -= 1 }
+        if guards[n].wait > 0, !isFrozen(guards[n].x, guards[n].y) { guards[n].wait = max(0, guards[n].wait - tempo(guards[n].x, guards[n].y, isGuard: true)) }
         guards[n].isMoving = false
         let g = guards[n], a = g.troop.arms
         if g.troop.heals { nurse(n); return }
         // A jet flies on past what it struck, and back from there
         if g.troop == .jet, g.isBound { if guards[n].go(g.goalX, g.goalY, a.pace) { guards[n].isBound = false }; return }
+        if g.troop.isHero { consider(n) }
         func away(_ t: Int) -> Int { Self.square(fighters[t].x - g.x, fighters[t].y - g.y) }
         func isPrey(_ t: Int) -> Bool { fighters[t].isUp && g.troop.reaches(fighters[t].troop) }
         var t = g.target
@@ -113,6 +114,8 @@ extension Battle {
             if !wet.isEmpty, wet[here] { pace = pace * Rules.wading / 100 }
             if g.troop == .car, !roads.isEmpty, roads[here] { pace = pace * Rules.driving / 100 }
         }
+        pace = paced(pace, g, isGuard: true)
+        guard pace > 0 else { return }
         if g.troop.flies { _ = guards[n].go(x, y, pace); return }
         if !g.isBound {
             if here == there { _ = guards[n].go(x, y, pace); return }
@@ -172,7 +175,7 @@ extension Battle {
         guards[n].wait = a.every
         guards[n].struck = step
         events.append(.guardBlow(n))
-        let harm = Rules.grown(a.harm, g.rank)
+        let harm = weakened(Rules.grown(a.harm, g.rank) * (g.troop == .hunter && r.troop.isBeast ? Rules.hunting : 100) / 100, g.x, g.y, isGuard: true)
         if g.troop == .ram {
             // Its one blow, as in a raid: a tenth for what is no wall
             guards[n].health = 0
@@ -213,7 +216,7 @@ extension Battle {
         fighters[n].wait = a.every
         fighters[n].struck = step
         events.append(.blow(n))
-        let harm = Rules.grown(a.harm, f.rank) * setup.might / 100
+        let harm = weakened(Rules.grown(a.harm, f.rank) * setup.might / 100, f.x, f.y, isGuard: false)
         if a.flight > 0 { volley(f, g, t, harm, isAttack: true) } else {
             if a.splash > 0 { sweep(guards: g.x, g.y, a.splash, harm / 2, flies: g.troop.flies, but: t) }
             hurt(guard: t, harm)
@@ -237,9 +240,9 @@ extension Battle {
     private mutating func sweep(raiders x: Int, _ y: Int, _ reach: Int, _ harm: Int, flies: Bool, but: Int) {
         for i in fighters.indices where i != but && fighters[i].isUp && fighters[i].troop.flies == flies && Self.square(fighters[i].x - x, fighters[i].y - y) <= reach * reach { hurt(fighter: i, harm) }
     }
-    private mutating func hurt(guard n: Int, _ harm: Int) {
+    mutating func hurt(guard n: Int, _ harm: Int) {
         guard guards[n].isUp else { return }
-        guards[n].health = max(0, guards[n].health - harm)
+        guards[n].health = max(0, guards[n].health - eased(harm, n, isGuard: true))
         if !guards[n].isUp { events.append(.guardBeaten(n)) }
     }
 }
@@ -286,5 +289,5 @@ extension Realm {
         return min(1000, heat * (100 + share * part * part / 10_000) / 100)
     }
     /// Everybody who would come out against raiders now.
-    public var guards: [Post] { (doesArmyDefend ? base.posts(army, ranks: ranks) : []) + base.machines }
+    public var guards: [Post] { (doesArmyDefend ? base.posts(army, ranks: ranks) : []) + base.machines + heroPosts }
 }

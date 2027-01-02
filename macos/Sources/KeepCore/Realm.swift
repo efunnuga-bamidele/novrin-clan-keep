@@ -30,6 +30,8 @@ public struct Realm: Codable, Equatable, Sendable {
     public internal(set) var battles = 0
     /// See Beasts.swift.
     public internal(set) var wild: Wild?
+    /// See Heroes.swift. Nil until the first one is called.
+    public internal(set) var heroes: [Hero]?
     /// Optional so villages saved before festivals remain readable.
     public private(set) var festival: Festival?
     /// Seconds since 1970, when time was last added up.
@@ -147,7 +149,7 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), build(Kind, Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore, coins(Int), market, laws, routes, way(Lane), town
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), build(Kind, Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore, coins(Int), market, laws, routes, way(Lane), town, heroes
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
@@ -186,6 +188,7 @@ public struct Realm: Codable, Equatable, Sendable {
             case .land: "All the land is yours already."
             case .army: "An army cannot be larger than this."
             case .school: "Some of your army comes from here. Send those troops home first."
+            case .heroes: "Heroes live here. The Guild Hall stays."
             case .forging: "The Smithy is at work. Wait until that is done."
             }
         }
@@ -218,6 +221,7 @@ public struct Realm: Codable, Equatable, Sendable {
 
     public func whyNotBuild(_ k: Kind) -> Refusal? {
         if k.isSingle, base.count(k) > 0 { return .count }
+        if k == .guildhall, level < 5 { return .keep(5) }
         if k.isWall ? base.walls.count >= Base.mostWalls : base.buildings.count >= Base.mostBuildings { return .full }
         if (k == .green && troopRoom == Self.mostTroops) || (k == .hut && helpRoom == Self.mostHelps) { return .army }
         if k.needsWater, !base.ground.values.contains(where: \.isWater) { return .shore }
@@ -266,6 +270,7 @@ public struct Realm: Codable, Equatable, Sendable {
         guard job(id) == nil else { return .work }
         switch b.kind {
         case .green where army.room > allRoom(.green, without: id), .hut where army.helpRoom > allRoom(.hut, without: id): return .home
+        case .guildhall where heroes != nil: return .heroes
         case .smithy:
             if troopJob != nil { return .forging }
             if ranks.contains(where: { $0 > 1 }) { return .ranks }
@@ -473,7 +478,7 @@ public struct Realm: Codable, Equatable, Sendable {
     /// The first troop has landed: now the army is away. From here on the raid is saved.
     @discardableResult public mutating func begin(_ target: Target, _ battle: Battle) -> Bool {
         // A rank may have risen while the player was looking round, but the army must be the one that is here
-        guard raid == nil, target != .home, !army.isEmpty, battle.setup.army == army, battle.setup.might == 100, battle.setup.base == base(of: target) else { return false }
+        guard raid == nil, target != .home, !army.isEmpty, battle.setup.army == army, battle.setup.might == 100, battle.setup.base == base(of: target), areHere(battle.setup.heroes) else { return false }
         battles = min(Self.most, battles + 1)
         last = army
         army = Army()
@@ -504,6 +509,7 @@ public struct Realm: Codable, Equatable, Sendable {
         var report = Report(id: r.id, target: r.target, outcome: o)
         report.home = battle.home
         army = army + battle.home
+        rest(battle.fighters)
         report.won = store(o.loot)
         report.left = Purse(stone: o.loot.stone - report.won.stone, honey: o.loot.honey - report.won.honey)
         if case .village(let n) = r.target, Campaign.villages.indices.contains(n - 1) {
@@ -529,6 +535,7 @@ public struct Realm: Codable, Equatable, Sendable {
 
     /// Time in which the player really plays. True when raiders should come now.
     public mutating func play(_ seconds: Double) -> Bool {
+        recover(seconds)
         guard seconds.isFinite, seconds > 0, level >= 2 else { return false }
         untilAttack = max(0, untilAttack - min(seconds, 60))
         return untilAttack == 0
@@ -584,6 +591,7 @@ public struct Realm: Codable, Equatable, Sendable {
         let end = known ?? whole.battle(at: Rules.longest), o = end.outcome
         let saved = 100 - 8 * min(8, level(.firehouse)) - 2 * max(0, level(.firehouse) - 8)
         var report = Report(id: r.id, target: .home, outcome: o)
+        rest(end.guards)
         if let b = whole.setup.beasts { settle(b, end, &report, saved: saved); return report }
         if o.keep {
             fell = min(Self.most, fell + 1)
@@ -627,11 +635,11 @@ public struct Realm: Codable, Equatable, Sendable {
             }
         }
         guard (0...Self.mostCrews - 2).contains(hands?.hired ?? 0), (0...Self.most).contains(worksDone), busy.count <= crews, troops <= 1 else { return false }
-        guard isLifeSound else { return false }
+        guard isLifeSound, areHeroesSound else { return false }
         if let r = raid {
             var whole = r.replay
             if r.target == .home { whole.step = Rules.longest }
-            guard r.target.isSound, whole.isSound, r.target == .home || whole.setup.beasts == nil, (0...Rules.longest).contains(r.replay.step) else { return false }
+            guard r.target.isSound, whole.isSound, r.target == .home ? whole.setup.heroes == nil : whole.setup.beasts == nil, (0...Rules.longest).contains(r.replay.step) else { return false }
             guard r.target == .home || (r.replay.setup.army.room + army.room <= troopRoom && r.replay.setup.army.helpRoom + army.helpRoom <= helpRoom && base(of: r.target) != nil) else { return false }
         }
         return true
