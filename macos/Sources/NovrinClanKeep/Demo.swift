@@ -524,7 +524,7 @@ import KeepCore
         let start = m.now(), began = CACurrentMediaTime()
         var from = began, quick = 0.0
         m.now = { start }
-        m.set(Demo.city(at: .noon, 300, now: start))
+        m.set(Demo.city(at: ProcessInfo.processInfo.environment["NOVRIN_FROM"] == "evening" ? .evening : .noon, 300, now: start))
         print("\(m.realm.base.buildings.count) buildings")
         try? await Task.sleep(for: .seconds(5))
         func own() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e9 }
@@ -536,10 +536,12 @@ import KeepCore
             from = CACurrentMediaTime(); quick = way / seconds
             m.now = { start + gone + (CACurrentMediaTime() - from) * quick }
             var gaps: [Double] = [], last = from, work = 0.0
-            m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); work += CACurrentMediaTime() - a; gaps.append(a - last); last = a }
+            m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); work += CACurrentMediaTime() - a; gaps.append(a - last); last = a; m.field.wake() }
+            m.field.wake()
             let before = used(), mine = own(), pictures = m.field.field.drawn
             for _ in 0..<Int(seconds) { m.tick(); try? await Task.sleep(for: .seconds(1)) }
             let n = Double(max(1, gaps.count)), cost = (used() - before) / n * 1000, main = (own() - mine) / n * 1000
+            guard !gaps.isEmpty else { print(name, "no frames"); continue }
             gaps.sort()
             print(String(format: "%@: %d frames, %.2f ms of processor a frame, %.2f of them on the main thread, own work %.3f ms, middle gap %.1f ms, 99th %.1f ms, longest %.1f ms, %d pictures beside and %d on the main thread, %@", name, gaps.count, cost, main, work / n * 1000, gaps[gaps.count / 2] * 1000, gaps[gaps.count * 99 / 100] * 1000, gaps.last! * 1000, m.field.field.drawn.beside - pictures.beside, m.field.field.drawn.here - pictures.here, m.field.field.isFinished ? "all there" : "some to come"))
         }
