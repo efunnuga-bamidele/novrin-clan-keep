@@ -22,7 +22,7 @@
 .shell:not([data-layout="wide"], [data-rail]) .shell-places { border-top: 2px solid #c98d2b; margin: 0 calc(-1 * var(--in-right)) calc(-1 * var(--in-bottom)) calc(-1 * var(--in-left)); padding-bottom: calc(7px + var(--in-bottom)); }
 .shell:not([data-layout="wide"])[data-rail] .shell-places { border-right: 2px solid #c98d2b; gap: 6px; padding: 6px 7px; margin: calc(-1 * var(--in-top)) 0 calc(-1 * var(--in-bottom)) calc(-1 * var(--in-left)); padding-left: calc(7px + var(--in-left)); padding-block: calc(6px + var(--in-top)) calc(6px + var(--in-bottom)); }
 .shell-veil { position: absolute; inset: 0; z-index: 5; background: rgb(8 20 22 / .35); }
-.shell-more { z-index: 6; grid-area: 4 / 1 / 5 / 4; align-self: end; justify-self: end; margin: 0 8px 10px; --side: 72px; }
+.shell-more { z-index: 6; position: absolute; grid-area: 2 / 1 / 5 / 4; align-self: end; justify-self: end; margin: 0 8px 10px; --side: 72px; }
 .shell[data-rail] .shell-more { grid-area: 1 / 2 / 5 / 3; align-self: end; justify-self: start; }
 .shell-more .board { display: grid; grid-template-columns: repeat(4, auto); gap: 12px; }
 
@@ -36,7 +36,7 @@
 .compass { display: none; } @container field (min-width: 900px) and (min-height: 480px) { .compass { display: block; } }
 .compass .carved { display: grid; justify-items: center; gap: 3px; padding: 9px 12px 12px; } .compass span { font-size: 9.5px; font-weight: 800; letter-spacing: 1.4px; color: var(--pale); } .compass canvas { width: 132px; height: 75px; touch-action: none; cursor: pointer; }
 .shell-top { grid-area: 1 / 2 / 2 / 3; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 72px; min-width: 0; padding: 4px 20px 4px 0; }
-.shell-top > * { flex: 0 1 172px; min-width: 0; }
+.shell-top > * { flex: 0 1 172px; min-width: 0; } .shell .shell-top > .resource:not(.long) { flex: 0 0 92px; }
 .shell-actions { grid-area: 1 / 2 / 2 / 3; z-index: 2; justify-self: end; align-self: center; display: flex; gap: 7px; margin-right: 20px; }
 .shell-low { grid-area: 3 / 2 / 4 / 3; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .shell-low > :not(:empty) { max-width: calc(100% - 24px); box-sizing: border-box; margin-bottom: 10px; } .shell-low .trouble, .shell-foot { pointer-events: auto; }
@@ -69,12 +69,14 @@
 
 /* Phones: small stores, and no buttons for what two fingers do, except for the keyboard */
 .shell:is([data-layout="narrow"], [data-layout="lying"]) { --edge: 8px; }
-.shell:is([data-layout="narrow"], [data-layout="lying"]) .corner.lower-left { bottom: calc(var(--low, 0px) + 8px); }
+.shell:not([data-layout="wide"]) .corner.lower-left { bottom: calc(var(--low, 0px) + 8px); }
 .shell:is([data-layout="narrow"], [data-layout="lying"]) .by-fingers:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .shell:is([data-layout="narrow"], [data-layout="lying"]) .zoom .gap { display: none; }
 .shell:is([data-layout="narrow"], [data-layout="lying"]) .plaque { transform: scale(.82); transform-origin: 0 0; }
 .shell:is([data-layout="narrow"], [data-layout="lying"]) .resource { min-width: 0; } .shell:is([data-layout="narrow"], [data-layout="lying"]) .resource .tube { inset: 8px 0 8px 14px; }
 .shell:is([data-layout="narrow"], [data-layout="lying"]) .coin-place { width: 36px; height: 36px; top: 4px; } .shell:is([data-layout="narrow"], [data-layout="lying"]) .resource .numbers { inset: 0 8px 0 38px; }
+/* The bar shows how full a store is; its room would make the number too small to read */
+.shell:is([data-layout="narrow"], [data-layout="lying"]) .long small { display: none; } .shell:is([data-layout="narrow"], [data-layout="lying"]) .long .numbers > span { font-size: min(16px * var(--letters), 100cqw / var(--alone)) !important; }
 
 /* Scrolling */
 .scroll { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }

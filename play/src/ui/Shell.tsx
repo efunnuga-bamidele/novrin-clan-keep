@@ -41,20 +41,22 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
     const on = places.find(p => p.page === model.page) ?? places[0]!, shown = places.slice(0, bar.shown), rest = places.slice(bar.shown)
     useLetters()
     useLayoutEffect(() => {
-        const see = new ResizeObserver(() => {
+        // In the next frame, since this changes sizes again
+        let frame = 0
+        const look = () => {
             const r = safe.current!.getBoundingClientRect()
             held.current = document.activeElement?.closest<HTMLElement>('[data-place]')?.dataset['place']
             setSize(s => s.width === r.width && s.height === r.height ? s : { width: r.width, height: r.height })
             root.current!.style.setProperty('--low', `${low.current!.offsetHeight}px`)
-        })
-        see.observe(safe.current!); see.observe(low.current!)
-        return () => see.disconnect()
+        }, see = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(look) })
+        look(); see.observe(safe.current!); see.observe(low.current!)
+        return () => { cancelAnimationFrame(frame); see.disconnect() }
     }, [])
     // A place that had the focus may stand elsewhere now
     useLayoutEffect(() => {
         const was = held.current, now = document.activeElement
         held.current = undefined
-        if (was && (!now || now === document.body)) (root.current!.querySelector<HTMLElement>(`[data-place="${was}"]`) ?? root.current!.querySelector<HTMLElement>('[data-place="more"]'))?.focus({ preventScroll: true })
+        if (was && (!now || now === document.body)) (root.current!.querySelector<HTMLElement>(`[data-place="${was}"] button`) ?? root.current!.querySelector<HTMLElement>('[data-place="more"] button'))?.focus({ preventScroll: true })
     }, [size])
     // Another page: those who listen hear its title. The field is its own title.
     const last = useRef(model.page)
@@ -75,9 +77,9 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
     const showsMore = model.showsMore && rest.length > 0, more = useRef<HTMLDivElement>(null)
     useLayoutEffect(() => {
         if (!showsMore) return
-        const button = root.current!.querySelector<HTMLElement>('[data-place="more"]')
+        const button = root.current!.querySelector<HTMLElement>('[data-place="more"] button')
         more.current!.querySelector<HTMLElement>('button')!.focus()
-        return () => { if (!document.activeElement || document.activeElement === document.body) button?.focus() }
+        return () => { const now = document.activeElement; if (!now || now === document.body || now.closest('.shell-more')) button?.focus() }
     }, [showsMore])
     const go = (p: Page) => { model.showsMore = false; model.page = p }
     const entry = (p: typeof places[number]) => <span key={p.page} class={p.atBottom ? 'at-bottom' : undefined} data-place={p.page}>
@@ -103,7 +105,7 @@ function useLetters(): void {
         const probe = (size: string) => { const e = document.createElement('span'); e.className = 'probe'; e.style.fontSize = size; document.body.append(e); return e }
         const rem = probe('1rem'), fixed = probe('16px')
         const look = () => { const zoom = fixed.offsetHeight / 160 || 1; document.documentElement.style.setProperty('--letters', String(Math.round(lettersOf(rem.offsetHeight / 160) / zoom * 100) / 100)) }
-        const see = new ResizeObserver(look)
+        const see = new ResizeObserver(() => requestAnimationFrame(look))
         see.observe(rem); see.observe(fixed); look()
         return () => { see.disconnect(); rem.remove(); fixed.remove() }
     }, [])
@@ -129,7 +131,7 @@ export function SteadyScroll({ name, class: more, children }: { /** For those wh
     const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null)
     useLayoutEffect(() => {
         const b = box.current!, i = inner.current!
-        let anchor: { e: Element; part: number } | undefined, width = b.clientWidth
+        let anchor: { e: Element; part: number } | undefined, width = b.clientWidth, placed = -1
         const mark = () => {
             const most = b.scrollHeight - b.clientHeight, frame = b.parentElement!
             frame.toggleAttribute('data-above', b.scrollTop > 2); frame.toggleAttribute('data-below', b.scrollTop < most - 2)
@@ -137,7 +139,9 @@ export function SteadyScroll({ name, class: more, children }: { /** For those wh
         }
         const keep = () => {
             mark()
-            if (b.clientWidth !== width) return
+            // Not the user's doing: a new width moved it
+            if (b.clientWidth !== width || b.scrollTop === placed) return
+            placed = -1
             const y = b.getBoundingClientRect().top
             anchor = undefined
             if (b.scrollTop <= 2) return
@@ -151,6 +155,7 @@ export function SteadyScroll({ name, class: more, children }: { /** For those wh
             if (b.clientWidth !== width) {
                 width = b.clientWidth
                 if (anchor?.e.isConnected) { const r = anchor.e.getBoundingClientRect(); b.scrollTop += r.top + r.height * anchor.part - b.getBoundingClientRect().top }
+                placed = b.scrollTop
             }
             mark()
         })

@@ -76,9 +76,9 @@ export function ResourceBar({ token, have, room, colors, flow = 0, label = token
         if (isWorthAPulse(old.current, have, flow) && !matchMedia('(prefers-reduced-motion: reduce)').matches) coin.current?.animate([{ transform: 'none' }, { transform: 'scale(1.18)', offset: 0.28 }, { transform: 'scale(.96)', offset: 0.62 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' })
         old.current = have
     }, [have])
-    return <div class="resource" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={room} aria-valuenow={have} aria-valuetext={`${a} of ${room.toLocaleString('en')}`} style={{ '--part': Math.min(1, have / Math.max(1, room)), '--c0': colors[0], '--c1': colors[1] } as Style}>
+    return <div class={classes('resource', room >= 1000 && 'long')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={room} aria-valuenow={have} aria-valuetext={`${a} of ${room.toLocaleString('en')}`} style={{ '--part': Math.min(1, have / Math.max(1, room)), '--c0': colors[0], '--c1': colors[1] } as Style}>
         <span class="tube"><span class="fill" /></span>
-        <span class="numbers"><span class="inked" style={{ fontSize: `min(16px * var(--letters), 100cqw / ${(ems(a) + ems(b) * 0.656).toFixed(2)})` }}>{a}<small>{b}</small></span></span>
+        <span class="numbers"><span class="inked" style={{ '--alone': ems(a).toFixed(2), fontSize: `min(16px * var(--letters), 100cqw / ${(ems(a) + ems(b) * 0.656).toFixed(2)})` } as Style}>{a}<small>{b}</small></span></span>
         <span class="coin-place" ref={coin}><Coin token={token} /></span>
     </div>
 }

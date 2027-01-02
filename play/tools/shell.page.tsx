@@ -51,5 +51,8 @@ Object.assign(window, { stand, log, faults: () => {
         if (top && !b.contains(top) && !top.closest('.shell-panel, .shell-veil, .shell-more')) out.push(`covered ${n} by ${top.className}`)
     }
     for (const e of document.querySelectorAll<HTMLElement>('.shell h2, .shell .numbers, .shell .board, .shell .words')) if (seen(e) && e.scrollWidth > e.clientWidth + 1) out.push(`cut ${e.textContent}`)
+    // The foot and the corner must not touch
+    const a = document.querySelector('.shell-foot')?.getBoundingClientRect(), z = [...document.querySelectorAll('.zoom button')].filter(seen).map(b => b.getBoundingClientRect())
+    if (a && z.some(r => r.right > a.left && r.left < a.right && r.bottom > a.top && r.top < a.bottom)) out.push('the foot lies on the zoom buttons')
     return out
 } })

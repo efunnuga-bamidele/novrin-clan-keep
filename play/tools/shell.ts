@@ -26,7 +26,7 @@ app.whenReady().then(async () => {
         await c.loadURL('http://127.0.0.1:' + s.address().port + '/tools/shell.html')
         const send = (m, p) => c.debugger.sendCommand(m, p), js = t => c.executeJavaScript(t)
         await send('Emulation.setFocusEmulationEnabled', { enabled: true }); await wait(200)
-        const key = async (k, modifiers = []) => { for (const type of ['keyDown', 'keyUp']) c.sendInputEvent({ type, keyCode: k, modifiers }); await wait(120) }
+        const key = async (k, modifiers = []) => { c.sendInputEvent({ type: 'keyDown', keyCode: k, modifiers }); if (k === 'Enter') c.sendInputEvent({ type: 'char', keyCode: k }); c.sendInputEvent({ type: 'keyUp', keyCode: k, modifiers }); await wait(120) }
         const touch = async (x, y, x2 = x, y2 = y) => { const at = (type, a, b) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: a, y: b }] }); await at('touchStart', x, y); for (let n = 1; n <= 8 && (x !== x2 || y !== y2); n++) { await at('touchMove', x + (x2 - x) * n / 8, y + (y2 - y) * n / 8); await wait(16) } await at('touchEnd'); await wait(200) }
         const tap = async q => { const r = await js('(() => { const r = document.querySelector(' + JSON.stringify(q) + ').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()'); await touch(...r) }
         return { win, js, send, key, touch, tap }
@@ -71,6 +71,8 @@ app.whenReady().then(async () => {
         await key('Escape'); check('Escape closes the panel', await js('stand.panel === undefined'))
         await tap('[data-place="more"]'); check('More opens with the focus in it', await js('!!document.activeElement.closest(".shell-more")'))
         await key('Escape'); check('Escape closes More and gives the focus back', await js('!stand.showsMore') && await js(on) === 'More', await js(on))
+        win.setContentSize(840, 932); await wait(300); await js('document.querySelector("[data-place=learn] button").focus()'); win.setContentSize(360, 780); await wait(300)
+        check('a place that folds away leaves the focus on More', await js(on) === 'More', await js(on))
         await tap('[data-place="trade"]'); check('a finger changes the page, its title has the focus', await js('stand.page === "trade" && document.activeElement.matches(".shell-page h2")'), await js(on))
         check('back goes home', await js('stand.shell.on.back()') && await js('stand.page') === 'village' && !await js('stand.shell.on.back()'))
         await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await js('stand.panel = "build"'); await wait(60)
