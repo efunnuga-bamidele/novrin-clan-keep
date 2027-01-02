@@ -273,7 +273,7 @@ import Testing
         w.contentView?.addSubview(v)
         v.isPaused = true
         let ready = Date().addingTimeInterval(30)
-        while !v.field.isGrounded, Date() < ready { try? await Task.sleep(for: .milliseconds(10)) }
+        while v.field.laid == nil, Date() < ready { try? await Task.sleep(for: .milliseconds(10)) }
         #expect(!w.isVisible && v.field.laid != nil)
         let old = try #require(Self.bytes(v.texture(from: v.field)))
         var l = look; l.turn = Turn(1); v.show(l)
@@ -283,6 +283,10 @@ import Testing
         while v.field.isCovered, Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
         #expect(!v.field.isCovered)
         #expect(Self.bytes(v.texture(from: v.field)) != old)
+        // The ground of the new turn must lie there, or there is nothing that could fade
+        let laid = Date().addingTimeInterval(30)
+        while v.field.laid == nil, Date() < laid { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(v.field.laid != nil)
         v.field.isCalm = { true }
         l.turn = Turn(2); v.show(l)
         #expect(v.field.look.turn == Turn(2) && !v.field.isCovered && v.field.old === cover)
