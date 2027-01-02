@@ -8,6 +8,7 @@ import { Ground } from '../core/Traits.ts'
 import { Turn } from '../view/View.ts'
 import { ActionStyle, Board, Carved, GameButton, Glyph, RoundButton, type GlyphKind } from './GameUI.tsx'
 import { barOf, hasRail, layoutOf, lettersOf, type Layout } from './Layout.ts'
+import { menuKey } from './Keys.ts'
 import { useModel } from './observe.ts'
 import type { FieldView, Page, Sight } from './Ports.ts'
 import './shell.css'
@@ -68,7 +69,7 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
         title.focus({ preventScroll: true })
     }, [model.page])
     useEffect(() => {
-        const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); model.letGo() } }
+        const key = (e: KeyboardEvent) => { if (menuKey(model, e)) e.preventDefault(); else if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); model.letGo() } }
         addEventListener('keydown', key)
         model.shell.on.back = () => model.back()
         return () => { removeEventListener('keydown', key); delete model.shell.on.back }

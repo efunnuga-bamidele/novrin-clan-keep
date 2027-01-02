@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, test } from 'node:test'
+import { build } from 'esbuild'
+
+// The village, the raids and the battles by their buttons and keys. As in `pages.test.ts`: bundled, and drawn into the few things of a document that Preact and the pages ask for.
+const root = join(import.meta.dirname, '..'), out = join(root, '.build/village-test')
+class Piece extends EventTarget {
+    childNodes: Piece[] = []; parentNode: Piece | null = null; style = { setProperty() {} }; attributes: Record<string, unknown> = {}; dataset = {}; data = ''; offsetHeight = 160; scrollTop = 0
+    readonly nodeType: number; readonly localName: string; readonly ownerDocument: unknown
+    constructor(type: number, name: string) { super(); this.nodeType = type; this.localName = name; this.ownerDocument = page }
+    get parentElement() { return this.parentNode }
+    get firstChild() { return this.childNodes[0] ?? null }
+    get nextSibling(): Piece | null { const all = this.parentNode?.childNodes ?? []; return all[all.indexOf(this) + 1] ?? null }
+    insertBefore(c: Piece, before: Piece | null) { c.remove(); const n = before ? this.childNodes.indexOf(before) : -1; this.childNodes.splice(n < 0 ? this.childNodes.length : n, 0, c); c.parentNode = this; return c }
+    appendChild(c: Piece) { return this.insertBefore(c, null) }
+    append(c: Piece) { this.insertBefore(c, null) }
+    removeChild(c: Piece) { this.childNodes = this.childNodes.filter(x => x !== c); c.parentNode = null; return c }
+    remove() { this.parentNode?.removeChild(this) }
+    setAttribute(k: string, v: unknown) { this.attributes[k] = v }
+    removeAttribute(k: string) { delete this.attributes[k] }
+    hasAttribute(k: string) { return k in this.attributes }
+    toggleAttribute() {}
+    getContext() { return { fillRect() {}, drawImage() {} } }
+    getBoundingClientRect() { return { left: 0, top: 0, right: 1280, bottom: 800, width: 1280, height: 800 } }
+    closest(): null { return null }
+    contains() { return false }
+    querySelector(): Piece { return this }
+    querySelectorAll(): Piece[] { return [] }
+    focus() {} blur() {} scrollIntoView() {} showModal() {} close() {} animate() {}
+    get text(): string { return this.nodeType === 3 ? this.data : this.childNodes.map(c => c.text).join('') }
+    all(): Piece[] { return [this, ...this.childNodes.flatMap(c => c.all())] }
+}
+const page = { createElementNS: (_: string, n: string) => new Piece(1, n), createElement: (n: string) => new Piece(1, n), createTextNode: (t: string) => Object.assign(new Piece(3, '#text'), { data: t }), activeElement: null }
+Object.assign(page, { documentElement: new Piece(1, 'html'), body: new Piece(1, 'body') })
+const view = new EventTarget()
+class Unseen { observe() {} disconnect() {} }
+Object.assign(globalThis, { HTMLElement: Piece, addEventListener: view.addEventListener.bind(view), removeEventListener: view.removeEventListener.bind(view), document: page, ResizeObserver: Unseen, innerWidth: 1280, innerHeight: 800, location: { href: 'http://x/' }, devicePixelRatio: 2, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
+Object.assign(globalThis, { requestAnimationFrame: (w: () => void) => setTimeout(w, 1), cancelAnimationFrame: clearTimeout })
+
+mkdirSync(out, { recursive: true })
+await build({ stdin: { resolveDir: root, loader: 'tsx', contents: `import { render } from 'preact'; import './src/core/Base.ts'; import { ModelContext, useModel } from './src/ui/observe.ts'; import { fightSlots } from './src/ui/FightPage.tsx'; import { RaidsPage } from './src/ui/RaidsPage.tsx'; import { villageSlots } from './src/ui/VillagePage.tsx'; import * as Frame from './src/ui/Shell.tsx'
+    export { AppModel } from './src/ui/AppModel.ts'; export { Fight } from './src/ui/Fight.ts'; export { Realm } from './src/core/Realm.ts'; export { Campaign } from './src/core/Campaign.ts'; export { Thumbs } from './src/ui/Thumbs.tsx'; export { ArtNames, artSets } from './src/view/Art.ts'
+    function Window() { const m = useModel(), f = m.shownBattle, v = villageSlots(m, Frame); return <Frame.GameShell {...(f ? fightSlots(m, f, null) : m.page === 'raids' ? { page: <RaidsPage /> } : v)} /> }
+    export const close = into => render(null, into)
+    export const draw = (model, into) => render(<ModelContext.Provider value={model}><Window /></ModelContext.Provider>, into)` }, outfile: join(out, 'pages.mjs'), bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'error', loader: { '.css': 'empty' } })
+type Model = import('../src/ui/AppModel.ts').AppModel
+const ui = await import(join(out, 'pages.mjs')) as typeof import('../src/ui/AppModel.ts') & typeof import('../src/ui/Fight.ts') & typeof import('../src/core/Realm.ts') & typeof import('../src/core/Campaign.ts') & typeof import('../src/ui/Thumbs.tsx') & typeof import('../src/view/Art.ts') & { draw(model: unknown, into: Piece): void; close(into: Piece): void }
+ui.Thumbs.begin(new ui.ArtNames(Object.fromEntries(ui.artSets.map(s => [s, JSON.parse(readFileSync(join(root, `assets/art/${s}.json`), 'utf8'))])) as never), { postMessage() {} } as unknown as Worker, 'assets/art/')
+
+const drawn = () => new Promise(go => setTimeout(go, 40)), no = () => {}
+/** Its clock runs and it hears keys until it is closed. */
+let end = no
+afterEach(() => end())
+/** A grown village with full stores, in its window. */
+async function open() {
+    let time = 1_800_000_000
+    const files = new Map<string, string>()
+    const shell = { kind: 'desktop', version: '1', insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: true, on: {}, read: async (n: string) => files.get(n) ?? null, write: async (n: string, t: string) => { files.set(n, t) }, list: async () => [...files.keys()], setAside: async () => null }
+    const field = { field: { isFighting: false, begin: no, end: no, draw: no, happen: no, showBorder: no, isCalm: () => true }, show: no, fit: no, zoom: no, look: no, reveal: no, viewPoint: (x: number, y: number) => ({ x, y }), drawAhead: no, check: no, rest: no, takeKeys: no, takesRows: () => false, places: () => [] }
+    const m: Model = await ui.AppModel.open({ shell, field, fights: { live: ui.Fight.live, replayed: ui.Fight.again }, player: { touched: no, front: no, prepare: async () => {}, play: no }, now: () => time++, beat: () => performance.now(), start: () => 7n } as never)
+    const r = new ui.Realm(); r.base = ui.Campaign.villages[17]!.base.copy(); r.battles = 1
+    for (const k of ['smithy', 'hut', 'green', 'drill'] as const) { const s = r.base.places(k)[0]; if (s && r.base.count(k) === 0) { r.stone = 1e6; r.honey = 1e6; if (!r.whyNotBuild(k)) r.build(k, s) } }
+    for (const b of r.base.buildings) if (b.kind !== 'keep') b.level = Math.max(b.level, 3)
+    r.stone = r.stoneRoom; r.honey = r.honeyRoom
+    for (let n = 0; n < 4; n++) r.train('spear')
+    m.setRealm(r); m.hidesWelcome = true; m.closeNotice()
+    const body = new Piece(1, 'body'), name = (e: Piece) => String(e.attributes['aria-label'] ?? e.text)
+    ui.draw(m, body); await drawn()
+    end = () => { ui.close(body); m.isWatched = false }
+    const press = async (q: string) => { const b = body.all().find(e => e.localName === 'button' && name(e).startsWith(q)); assert.ok(b, `no button ${q} in ${body.all().filter(e => e.localName === 'button').map(name).join(' | ').slice(0, 900)}`); b.dispatchEvent(new Event('click')); await drawn() }
+    const key = async (k: string, more = {}) => { const e = Object.assign(new Event('keydown', { cancelable: true }), { key: k, ...more }); view.dispatchEvent(e); await drawn(); return e.defaultPrevented }
+    return { m, r, body, press, key }
+}
+
+test('a building is chosen and put down', async () => {
+    const { m, r, press } = await open(), had = r.base.buildings.length, card = 'Arrow Nest'
+    await press('Build'); assert.equal(m.panel, 'build')
+    await press('Defence'); await press(card)
+    assert.equal(m.hand?.is, 'placing'); assert.equal(m.panel, undefined)
+    await press('Put here'); assert.equal(r.base.buildings.length, had + 1); assert.equal(r.base.buildings.at(-1)!.kind, 'nest'); assert.equal(m.hand, undefined)
+    await press('Build'); await press(card); await press('Put away'); assert.equal(m.hand, undefined); assert.equal(r.base.buildings.length, had + 1)
+})
+test('a building is raised, and sold only after the question', async () => {
+    const { m, r, press } = await open(), a = r.base.buildings.find(b => b.kind !== 'keep' && !r.whyNotRaise(b.id))!
+    m.pick({ is: 'building', id: a.id }); await drawn()
+    await press('Raise to level'); assert.ok(r.job(a.id))
+    const b = r.base.buildings.find(b => b.kind !== 'keep' && !r.whyNotSell(b.id))!
+    m.pick({ is: 'building', id: b.id }); await drawn()
+    await press('Sell'); assert.deepEqual(m.question, { is: 'sell', id: b.id }); await press('Keep it'); assert.ok(r.base.building(b.id)); assert.equal(m.question, undefined)
+    await press('Sell'); await press('Sell it'); assert.equal(r.base.building(b.id), undefined)
+})
+test('a troop is trained', async () => {
+    const { r, press } = await open(), had = r.army.get('spear')
+    await press('Troops'); await press('Train Spear')
+    assert.equal(r.army.get('spear'), had + 1)
+})
+test('a raid begins, waits, is called home after the question, and closes; its replay moves', async () => {
+    const { m, body, press } = await open()
+    m.page = 'raids'; await drawn(); await press('Go there')
+    const f = m.shownBattle!; assert.equal(f.kind.is, 'raid'); assert.equal(f.isBegun, false)
+    m.order(1, 1); for (let n = 0; n < 20; n++) m.frame(0.1); await drawn(); assert.ok(f.isBegun)
+    await press('Pause'); assert.ok(f.isPaused); await press('Go on'); assert.ok(!f.isPaused)
+    await press('Call home'); assert.deepEqual(m.question, { is: 'callHome' }); await press('Go on fighting'); assert.equal(m.question, undefined); assert.ok(!f.isPaused)
+    await press('Call home'); await press('End the raid'); assert.ok(f.isDone)
+    await press('Watch it again'); const p = m.shownBattle!; assert.equal(p.kind.is, 'replay')
+    const line = body.all().find(e => e.attributes['aria-label'] === 'Time in the battle')!
+    for (const to of [12, 3]) { Object.assign(line, { value: String(to) }); line.dispatchEvent(new Event('input')); await drawn(); assert.equal(p.battle.step, to) }
+    await press('Leave'); assert.equal(m.shownBattle, undefined)
+})
+test('the keys that the hints name do what the hints say', async () => {
+    const { m, r, body, key } = await open()
+    for (const [k, panel] of [['b', 'build'], ['t', 'army'], ...r.levelOf('smithy') > 0 ? [['s', 'smithy']] : []] as const) { assert.ok(await key(k)); assert.equal(m.panel, panel); await key(k); assert.equal(m.panel, undefined) }
+    assert.ok(await key('n')); assert.equal(m.question?.is, 'land'); assert.ok(!await key('b')); m.question = undefined
+    const b = r.base.buildings.find(b => b.kind !== 'keep' && !r.whyNotRaise(b.id))!
+    m.pick({ is: 'building', id: b.id }); await key('r'); assert.ok(r.job(b.id))
+    await key('m'); assert.deepEqual(m.hand, { is: 'moving', id: b.id }); m.letGo()
+    const c = r.base.buildings.find(b => b.kind !== 'keep' && !r.whyNotSell(b.id))!
+    m.pick({ is: 'building', id: c.id }); await key('Delete'); assert.deepEqual(m.question, { is: 'sell', id: c.id }); m.question = undefined; m.picked = undefined
+    const typing = Object.assign(new Event('keydown', { cancelable: true }), { key: 'b' }); Object.defineProperty(typing, 'target', { value: { closest: () => body } }); view.dispatchEvent(typing); assert.equal(m.panel, undefined)
+})
+test('Ctrl+Z and ⌘Z take a step of the plan back, with Shift forth again', async () => {
+    const { m, key } = await open()
+    assert.ok(!await key('z', { ctrlKey: true }))
+    await key('l'); const walls = m.plan!.base.walls.size; assert.ok(walls > 0)
+    await key('k'); assert.equal(m.plan!.base.walls.size, 0)
+    assert.ok(await key('z', { ctrlKey: true })); assert.equal(m.plan!.base.walls.size, walls)
+    assert.ok(await key('Z', { ctrlKey: true, shiftKey: true })); assert.equal(m.plan!.base.walls.size, 0)
+    assert.ok(await key('z', { metaKey: true })); assert.equal(m.plan!.base.walls.size, walls)
+    assert.ok(!await key('z', { ctrlKey: true }))
+})
