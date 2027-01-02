@@ -1,7 +1,8 @@
 import AppKit
 import Foundation
-import KeepCore
+@testable import KeepCore
 import KeepView
+import SpriteKit
 import Testing
 @testable import NovrinClanKeep
 
@@ -107,5 +108,183 @@ import Testing
         #expect(turns.isEmpty)
         v.twist(20, isNew: false); v.twist(60, isNew: false); v.twist(-30, isNew: true)
         #expect(turns == [-1, 1])
+    }
+
+    // MARK: Through the mouse
+
+    private final class Place {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-turn-\(UUID().uuidString)")
+        @MainActor func model(_ t: Turn? = nil) -> AppModel {
+            let m = AppModel(folder: folder, isReal: false) { 1_000_000 }
+            m.hidesWelcome = true
+            m.field.frame = NSRect(x: 0, y: 0, width: 1000, height: 640)
+            if let t { m.turnView(t.n) }
+            return m
+        }
+        deinit { try? FileManager.default.removeItem(at: folder) }
+    }
+    /// Where a place of the land is seen, reckoned here without the app's own way: a quarter brings (x, y) to (32 - y, x).
+    private func seen(_ v: FieldView, _ t: Turn, _ x: Double, _ y: Double) -> NSPoint {
+        let q = (0..<t.n).reduce((x, y)) { p, _ in (32 - p.1, p.0) }, s = Iso.point(q.0, q.1)
+        return NSPoint(x: v.bounds.midX + (s.x - v.field.middle.x) * v.field.zoom, y: v.bounds.midY + (s.y - v.field.middle.y) * v.field.zoom)
+    }
+    private func mouse(_ v: FieldView, _ type: NSEvent.EventType, _ p: NSPoint) {
+        let e = NSEvent.mouseEvent(with: type, location: v.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        switch type { case .leftMouseDown: v.mouseDown(with: e); case .leftMouseDragged: v.mouseDragged(with: e); default: v.mouseUp(with: e) }
+    }
+    private func click(_ v: FieldView, _ p: NSPoint) { mouse(v, .leftMouseDown, p); mouse(v, .leftMouseUp, p) }
+
+    @Test(arguments: all) func aWallLiesUnderThePointer(_ t: Turn) {
+        let p = Place(), m = p.model(t), v = m.field
+        m.set(Demo.realm(4, isFull: true))
+        let b = m.realm.base, row = b.land.first { y in (4..<9).allSatisfy { x in b.isLand(Spot(x, y)) && !b.walls.contains(Spot(x, y)) && b.ground[Spot(x, y)] == nil && b.building(at: Spot(x, y)) == nil } }!
+        m.choose(.wall)
+        mouse(v, .leftMouseDown, seen(v, t, 4.5, Double(row) + 0.5))
+        for i in 1...40 { mouse(v, .leftMouseDragged, seen(v, t, 4.5 + Double(i) / 10, Double(row) + 0.5)) }
+        mouse(v, .leftMouseUp, seen(v, t, 8.5, Double(row) + 0.5))
+        #expect(Set(m.realm.base.walls).subtracting(b.walls) == Set((4..<9).map { Spot($0, row) }))
+    }
+    @Test(arguments: all) func aClickPicksEachBuilding(_ t: Turn) {
+        let p = Place(), m = p.model(t), v = m.field
+        m.set(Demo.realm(2))
+        #expect(m.realm.base.buildings.count > 5)
+        for b in m.realm.base.buildings {
+            m.pick(nil)
+            click(v, seen(v, t, Double(b.at.x) + Double(b.kind.size) / 2, Double(b.at.y) + Double(b.kind.size) / 2))
+            #expect(m.picked == .building(b.id))
+        }
+    }
+    /// A little further from the village: the Captain's places are on the very line within which nobody may land.
+    private static func outward(_ n: Int) -> Double { let v = Double(n) / 1000; return v + (v - 16) * 0.03 }
+    @Test(arguments: all) func troopsLandWhereClicked(_ t: Turn) throws {
+        let p = Place(), m = p.model(t), v = m.field
+        m.set(Demo.realm(4, army: 1))
+        m.scout(.village(3))
+        #expect(v.field.look.turn == t && m.fight != nil)
+        for side in [0, 4, 8, 12] {
+            let fight = try #require(m.fight), c = try #require(Captain.spot(fight.battle.setup.base, side)), x = Self.outward(c.0), y = Self.outward(c.1), before = fight.battle.fighters.count
+            click(v, seen(v, t, x, y))
+            #expect(m.fight!.battle.fighters.count == before + 1)
+            let f = try #require(m.fight!.battle.fighters.last)
+            #expect(abs(Double(f.x) / 1000 - x) < 0.02 && abs(Double(f.y) / 1000 - y) < 0.02)
+        }
+    }
+    @Test func theTurnIsThereAfterARestart() throws {
+        let p = Place(), m = p.model()
+        m.settings.speed = 2
+        m.turnView(-1)
+        #expect(p.model().turn == Turn(3))
+        // As the file was before there were turns
+        let files = try FileManager.default.subpathsOfDirectory(atPath: p.folder.path).filter { $0.contains("settings") }.map { p.folder.appendingPathComponent($0) }
+        #expect(!files.isEmpty)
+        for f in files {
+            let old = try String(contentsOf: f, encoding: .utf8), new = old.replacingOccurrences(of: #""turn"\s*:\s*3\s*,|,\s*"turn"\s*:\s*3"#, with: "", options: .regularExpression)
+            try new.write(to: f, atomically: true, encoding: .utf8)
+        }
+        let again = p.model()
+        #expect(again.turn == Turn() && again.settings.speed == 2)
+    }
+    @Test(arguments: all) func tabFollowsTheScreen(_ t: Turn) {
+        let p = Place(), m = p.model(t), v = m.field
+        m.set(Demo.realm(4))
+        // The top corner of each building on the screen
+        func top(_ b: Building) -> NSPoint { let s = Double(b.kind.size), x = Double(b.at.x), y = Double(b.at.y); return [(x, y), (x + s, y), (x, y + s), (x + s, y + s)].map { seen(v, t, $0.0, $0.1) }.max { $0.y < $1.y }! }
+        var tops: [NSPoint] = [], ids = Set<Int>()
+        for _ in m.realm.base.buildings {
+            #expect(v.onKey?(.tab(1)) == true)
+            if let c = m.cursor, let b = m.realm.base.buildings.first(where: { $0.at == c }) { tops.append(top(b)); ids.insert(b.id) }
+        }
+        #expect(ids.count == m.realm.base.buildings.count)
+        for (a, b) in zip(tops, tops.dropFirst()) { #expect(a.y > b.y + 0.01 || abs(a.y - b.y) <= 0.01 && a.x < b.x) }
+    }
+
+    // MARK: Directions
+
+    /// How somebody looks who moves into a corner of the screen.
+    private struct Corner: Hashable { let isRight: Bool, isUp: Bool }
+    private struct Looks: Hashable { let isAway: Bool, isMirrored: Bool }
+    private static let usual = [Corner(isRight: true, isUp: false): Looks(isAway: false, isMirrored: false), Corner(isRight: false, isUp: false): Looks(isAway: false, isMirrored: true),
+                                Corner(isRight: true, isUp: true): Looks(isAway: true, isMirrored: false), Corner(isRight: false, isUp: true): Looks(isAway: true, isMirrored: true)]
+
+    @Test(arguments: all) func villagersAndVehiclesFaceTheirWay(_ t: Turn) {
+        var b = Base()
+        b.buildings = [Building(id: 1, .keep, 1, at: Spot(14, 14)), Building(id: 2, .depot, 3, at: Spot(20, 20)), Building(id: 3, .depot, 3, at: Spot(20, 4))]
+        for y in 23..<b.land.upperBound { b.ground[Spot(21, y)] = .road }
+        for x in 23..<b.land.upperBound { b.ground[Spot(x, 5)] = .road }
+        var names: [ObjectIdentifier: String] = [:], last: [ObjectIdentifier: CGPoint] = [:], folk: [Corner: Set<Looks>] = [:], carts: [Corner: Set<Looks>] = [:]
+        let c = Crowd(has: { _ in true }) { names[ObjectIdentifier($0)] = $1 }
+        c.turn = t
+        c.show(b, people: 40, busy: [2, 3], isNew: false)
+        #expect(c.count.rides == 2)
+        for _ in 0..<4000 {
+            c.move(1 / 20)
+            for case let n as SKSpriteNode in c.layer.children {
+                let id = ObjectIdentifier(n), old = last[id]
+                last[id] = n.isHidden ? nil : n.position
+                // Straight along one side of the squares; who goes round a corner in this moment does not count
+                guard !n.isHidden, let old, let name = names[id] else { continue }
+                let dx = n.position.x - old.x, dy = n.position.y - old.y
+                guard abs(dx) > 0.2, abs(dx) < 20, abs(abs(dx) - 2 * abs(dy)) < 0.01 * abs(dx) else { continue }
+                let corner = Corner(isRight: dx > 0, isUp: dy > 0), looks = Looks(isAway: name.contains("-back"), isMirrored: n.xScale < 0)
+                if name.hasPrefix("folk") { folk[corner, default: []].insert(looks) } else if name.hasPrefix("cart") || name.hasPrefix("wagon") || name.hasPrefix("lorry") { carts[corner, default: []].insert(looks) }
+            }
+        }
+        #expect(folk == Self.usual.mapValues { [$0] })
+        #expect(carts == Self.usual.mapValues { [$0] })
+    }
+    @Test func troopsFaceTheirWay() throws {
+        let p = Place(), m = p.model(), v = m.field
+        m.set(Demo.realm(4, army: 1))
+        m.practise()
+        let c = try #require(Captain.spot(m.fight!.battle.setup.base, 4))
+        m.choose(.troop(try #require(Troop.allCases.first { Art.troops.contains($0) && !$0.flies && m.fight!.battle.left[$0] > 0 })))
+        m.order(Double(c.0) / 1000, Double(c.1) / 1000)
+        var b = m.fight!.battle
+        #expect(b.fighters.count == 1)
+        // The screen direction of each way without a turn, then the same ways over the land at every turn
+        var usual: [Corner: (SKTexture, Bool)] = [:]
+        for t in Self.all {
+            m.turnView(t.n - m.turn.n)
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                b.fighters[0].x = 16_000; b.fighters[0].y = 16_000; b.fighters[0].lookX = 16_000 + dx * 1000; b.fighters[0].lookY = 16_000 + dy * 1000; b.fighters[0].isMoving = true
+                v.field.end(); v.field.begin(b, isFoe: false)
+                let old = Set(Self.sprites(v.field).map(ObjectIdentifier.init))
+                v.field.draw(b, before: [CGPoint(x: 16, y: 16)], part: 1)
+                let n = try #require(Self.sprites(v.field).first { !old.contains(ObjectIdentifier($0)) && $0.texture != nil })
+                let from = seen(v, t, 16, 16), to = seen(v, t, 16 + Double(dx), 16 + Double(dy)), corner = Corner(isRight: to.x > from.x, isUp: to.y > from.y), texture = try #require(n.texture)
+                if t == Turn() { usual[corner] = (texture, n.xScale < 0); #expect((n.xScale < 0) != corner.isRight) }
+                let u = try #require(usual[corner])
+                #expect(u.0 === texture && u.1 == (n.xScale < 0))
+            }
+        }
+        #expect(usual.count == 4)
+        #expect(Set(usual.filter(\.key.isUp).map { ObjectIdentifier($0.value.0) }).isDisjoint(with: usual.filter { !$0.key.isUp }.map { ObjectIdentifier($0.value.0) }))
+    }
+    private static func sprites(_ n: SKNode) -> [SKSpriteNode] { n.children.flatMap { ($0 as? SKSpriteNode).map { [$0] } ?? [] + sprites($0) } }
+
+    // MARK: The fade
+
+    private static func bytes(_ t: SKTexture?) -> Data? { t?.cgImage().dataProvider?.data as Data? }
+    /// The window is never shown, so there are no frames either.
+    @Test func theOldTurnFades() async throws {
+        let (v, look) = Self.view(Turn(), Demo.realm(2).base), w = NSWindow(contentRect: v.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+        w.isReleasedWhenClosed = false
+        v.field.isCalm = { false }
+        w.contentView?.addSubview(v)
+        v.isPaused = true
+        let ready = Date().addingTimeInterval(30)
+        while !v.field.isGrounded, Date() < ready { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(!w.isVisible && v.field.laid != nil)
+        let old = try #require(Self.bytes(v.texture(from: v.field)))
+        var l = look; l.turn = Turn(1); v.show(l)
+        let cover = try #require(v.field.old as? SKSpriteNode)
+        #expect(v.field.isCovered && v.field.look.turn == Turn(1) && Self.bytes(cover.texture) == old)
+        let end = Date().addingTimeInterval(5)
+        while v.field.isCovered, Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(!v.field.isCovered)
+        #expect(Self.bytes(v.texture(from: v.field)) != old)
+        v.field.isCalm = { true }
+        l.turn = Turn(2); v.show(l)
+        #expect(v.field.look.turn == Turn(2) && !v.field.isCovered && v.field.old === cover)
     }
 }

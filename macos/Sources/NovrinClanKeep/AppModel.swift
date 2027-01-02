@@ -73,7 +73,7 @@ typealias Settings = KeepCore.Settings
     @ObservationIgnored private var isUnsaved = false
     @ObservationIgnored private var isChronicleUnsaved = false
     @ObservationIgnored private var spot: Spot?
-    @ObservationIgnored private var cursor: Spot?
+    @ObservationIgnored private(set) var cursor: Spot?
     @ObservationIgnored private var isDragging = false
     @ObservationIgnored private var isLaying = false
     @ObservationIgnored private var isTaking = false
