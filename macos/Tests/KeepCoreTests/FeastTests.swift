@@ -85,6 +85,33 @@ func changed(_ r: Realm, _ change: (inout [String: Any]) throws -> Void) throws 
         try r.train(.spear); try r.train(.spear); r.dismiss(.spear)
         #expect(r.feast?.done == [0, 1, 0])
     }
+    @Test func theSameTroopsDoNotCountTwice() throws {
+        var r = try feastVillage(keep: 5)
+        func train(_ n: Int) throws { for _ in 0..<n { r.grant(honey: 500); try r.train(.spear) } }
+        try train(6)
+        r.syncFeast()
+        let goal = try #require(r.feast?.goals[1])
+        #expect(goal == 6)
+        // The old army goes home and comes again
+        for _ in 0..<6 { r.dismiss(.spear) }
+        try train(6)
+        #expect(r.feast?.done[1] == 0 && r.isSound)
+        for _ in 0..<2 { r.dismiss(.spear) }
+        try train(3)
+        #expect(r.feast?.done[1] == 1)
+        // Troops of a gift that was given do not bring the next one
+        r.dismiss(.spear); try train(7)
+        let isPaid = r.claimFeast(1)
+        #expect(isPaid)
+        for _ in 0..<6 { r.dismiss(.spear) }
+        #expect(r.isSound)
+        r = try changed(r) { $0["sky"] = ["clock": Sky.season + 5, "number": 7] }
+        r.syncFeast()
+        try train(6)
+        #expect(r.feast?.season == .summer && r.feast?.done[1] == 0 && r.isSound)
+        try train(1)
+        #expect(r.feast?.done[1] == 1)
+    }
     @Test func anOldFileOpensUnchangedAndADamagedOneIsRefused() throws {
         var r = try feastVillage(keep: 5)
         #expect(try !String(decoding: JSONEncoder().encode(r), as: UTF8.self).contains("feast"))
