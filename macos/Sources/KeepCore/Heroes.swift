@@ -21,6 +21,8 @@ extension Rules {
     static let sleight = 10
     /// What is left at home of the harm or the healing of a power, in hundredths: raiders come in crowds, and a guard is spread out.
     static func atHome(_ t: Troop) -> Int { switch t { case .mage: 40; case .druid, .paladin: 170; default: 100 } }
+    /// The harm of a hero's own arms at home, in hundredths, so that all are worth about as much there.
+    static func own(_ t: Troop) -> Int { switch t { case .mage: 45; case .frost: 70; case .hunter: 125; case .druid: 145; case .paladin: 200; case .smith: 190; case .tamer: 115; case .rogue: 115; default: 100 } }
     /// At home a power waits until this many raiders are near, or a great one.
     static let worthIt = 3
 }

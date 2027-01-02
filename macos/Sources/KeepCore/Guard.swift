@@ -175,7 +175,7 @@ extension Battle {
         guards[n].wait = a.every
         guards[n].struck = step
         events.append(.guardBlow(n))
-        let harm = weakened(Rules.grown(a.harm, g.rank) * (g.troop == .hunter && r.troop.isBeast ? Rules.hunting : 100) / 100, g.x, g.y, isGuard: true)
+        let harm = weakened(Rules.grown(a.harm, g.rank) * Rules.own(g.troop) / 100 * (g.troop == .hunter && r.troop.isBeast ? Rules.hunting : 100) / 100, g.x, g.y, isGuard: true)
         if g.troop == .ram {
             // Its one blow, as in a raid: a tenth for what is no wall
             guards[n].health = 0
