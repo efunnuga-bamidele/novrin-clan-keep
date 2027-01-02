@@ -1,0 +1,55 @@
+{
+  "name": "novrin-clan-keep",
+  "productName": "Novrin Clan Keep",
+  "version": "1.1.0",
+  "description": "Build a village, train a clan, hold the Keep",
+  "author": "Novrin",
+  "homepage": "https://github.com/efunnuga-bamidele/novrin-clan-keep",
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "dist:test": "electron-builder --win dir --x64 --publish never -c.extraMetadata.novrinSelfTest=true -c.directories.output=dist/test"
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true,
+    "electron-winstaller": false
+  },
+  "build": {
+    "appId": "org.novrin.clankeep",
+    "productName": "Novrin Clan Keep",
+    "artifactName": "NovrinClanKeep-${version}-win-${arch}.${ext}",
+    "files": [
+      "src/**",
+      "package.json",
+      { "from": "../dist/web", "to": "web" }
+    ],
+    "directories": { "output": "dist", "buildResources": "assets" },
+    "electronLanguages": ["en-US"],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Novrin Clan Keep"
+    },
+    "toolsets": { "nsis": "1.2.1" }
+  }
+}
