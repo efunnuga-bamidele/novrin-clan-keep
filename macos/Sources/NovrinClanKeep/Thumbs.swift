@@ -167,7 +167,7 @@ enum Thumbs {
                     put(Waterways.picture(.init(k, at, mask: m, land: land, tier: 0, isNight: !isLight), scale: s * 1.5), Double(at.x), Double(at.y))
                 }
                 let houses = b.buildings.filter { $0.kind != .mine }.map { h in (z: Double(h.at.x + h.at.y + h.kind.size), draw: { put(BuildingArt.picture(h.kind, level: h.level, isFoe: true, land: land, scale: s * 1.5, isNight: !isLight), Double(h.at.x), Double(h.at.y)) }) }
-                let walls = b.walls.map { w in (z: Double(w.x + w.y + 1), draw: { put(BuildingArt.wall(b.wallLevel, joined(w, b.walls), isLive: b.live.contains(w), scale: s * 1.5, isNight: !isLight), Double(w.x), Double(w.y)) }) }
+                let walls = b.walls.map { w in (z: Double(w.x + w.y + 1), draw: { put(BuildingArt.wall(b.wallLevel, joined(w, b.walls), isLive: b.live.contains(w), isFoe: true, scale: s * 1.5, isNight: !isLight), Double(w.x), Double(w.y)) }) }
                 for t in (things + houses + walls).sorted(by: { $0.z < $1.z }) { t.draw() }
             }.image
         }
@@ -202,16 +202,17 @@ struct GoodsLine: View {
     var stone: Int?, honey: Int?, time: Int?
     var isShort: (stone: Bool, honey: Bool) = (false, false)
     var size = 13.0
-    var body: some View {
+    /// Dear things have long prices: they get smaller before they leave their card.
+    var body: some View { ViewThatFits(in: .horizontal) { row(size); row(size * 0.84); row(size * 0.7) } }
+    private func row(_ size: Double) -> some View {
         HStack(spacing: size * 0.8) {
-            if let stone { one(.stone, stone, isShort.stone).accessibilityLabel("\(stone) stone") }
-            if let honey { one(.honey, honey, isShort.honey).accessibilityLabel("\(honey) honey") }
-            if let time, time > 0 { one(.time, Self.time(time), false).accessibilityLabel("\(time) seconds") }
+            if let stone { one(.stone, stone.formatted(), isShort.stone, size).accessibilityLabel("\(stone) stone") }
+            if let honey { one(.honey, honey.formatted(), isShort.honey, size).accessibilityLabel("\(honey) honey") }
+            if let time, time > 0 { one(.time, Self.time(time), false, size).accessibilityLabel("\(time) seconds") }
         }
     }
     static func time(_ s: Int) -> String { s < 60 ? "\(s) s" : s % 60 == 0 ? "\(s / 60) min" : "\(s / 60):\(String(format: "%02d", s % 60))" }
-    private func one(_ token: Token, _ n: Int, _ isShort: Bool) -> some View { one(token, n.formatted(), isShort) }
-    private func one(_ token: Token, _ text: String, _ isShort: Bool) -> some View {
+    private func one(_ token: Token, _ text: String, _ isShort: Bool, _ size: Double) -> some View {
         HStack(spacing: size * 0.3) {
             TokenArt(token: token).frame(width: size * 1.3, height: size * 1.3)
             Text(text).font(Craft.font(size)).monospacedDigit().foregroundStyle(isShort ? Tone.warning : .white).underline(isShort)

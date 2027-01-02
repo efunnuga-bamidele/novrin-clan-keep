@@ -97,7 +97,7 @@ enum Art {
     }
     static func has(_ name: String) -> Bool { home[dressed(name).plain] != nil }
     static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\(k.rawValue)\(BuildingArt.tier(level))", isFoe) }
-    static func wall(_ level: Int, _ mask: Int, isLive: Bool = false) -> String? { (isLive ? named("fence\(BuildingArt.tier(level)).\(mask)", false) : nil) ?? named("wall\(BuildingArt.tier(level)).\(mask)", false) }
+    static func wall(_ level: Int, _ mask: Int, isLive: Bool = false, isFoe: Bool = false) -> String? { (isLive ? named("fence\(BuildingArt.tier(level)).\(mask)", isFoe) : nil) ?? named("wall\(BuildingArt.tier(level)).\(mask)", isFoe) }
     /// `isAlong`: it runs along x.
     static func bridge(_ tier: Int, isRail: Bool, isAlong: Bool) -> String? { named("\(isRail ? "railbridge" : "bridge\(tier)").\(isAlong ? "x" : "y")", false) }
     /// Every moment of these is rendered.

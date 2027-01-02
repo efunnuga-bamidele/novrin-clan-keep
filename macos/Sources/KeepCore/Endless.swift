@@ -66,7 +66,7 @@ public enum Endless {
                 if !swap.isEmpty, dice.below(2) == 0 { let k = swap[dice.below(swap.count)]; set(n, k); if k == .radar { radar = true } }
             }
             for kind in [Kind.house, .house, .farm, .park].prefix(level - 3) { place(kind, from: edge, to: edge + 6) }
-            for _ in 0..<dice.below(level - 2) { place(.mine, from: 1, to: outer + 3) }
+            for _ in 0..<dice.below(min(level - 2, 8)) { place(.mine, from: 1, to: outer + 3) }
             // Power on the inner ring, or on all
             if level >= 6, dice.below(2) == 0 {
                 let isAll = dice.below(2) == 0

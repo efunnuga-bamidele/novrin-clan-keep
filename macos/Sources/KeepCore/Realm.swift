@@ -541,7 +541,7 @@ public struct Realm: Codable, Equatable, Sendable {
         public init(_ r: Realm, _ start: UInt64) { self.start = start; heat = r.heat; battle = Realm.attack(on: r.base, stone: r.stone, honey: r.honey, heat: r.heat, guards: r.guards, start) }
         /// The attack as it would be worked out now, or nil when the village is no longer the one it was made for.
         public func battle(for r: Realm) -> Battle? {
-            guard battle.setup.base == r.base, heat == r.heat, battle.setup.guards == r.guards else { return nil }
+            guard battle.setup.base == r.base, heat == r.heat, battle.setup.guards ?? [] == r.guards else { return nil }
             return battle.offering(Realm.loot(r.stone, r.honey))
         }
     }

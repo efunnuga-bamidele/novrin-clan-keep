@@ -10,7 +10,7 @@ enum BuildingArt {
     static func picture(_ kind: Kind, level: Int, isFoe: Bool = false, land: Land = .vale, scale: Double, isNight: Bool) -> Picture {
         Art.building(kind, level: level, isFoe: isFoe).flatMap { Art.picture($0, land: land, scale: scale, isNight: isNight) } ?? .missing
     }
-    static func wall(_ level: Int, _ mask: Int, isLive: Bool = false, scale: Double, isNight: Bool) -> Picture { Art.wall(level, mask, isLive: isLive).flatMap { Art.picture($0, scale: scale, isNight: isNight) } ?? .missing }
+    static func wall(_ level: Int, _ mask: Int, isLive: Bool = false, isFoe: Bool = false, scale: Double, isNight: Bool) -> Picture { Art.wall(level, mask, isLive: isLive, isFoe: isFoe).flatMap { Art.picture($0, scale: scale, isNight: isNight) } ?? .missing }
     /// What is left until everybody rebuilds it.
     static func rubble(_ size: Int, scale: Double, isNight: Bool) -> Picture { Art.picture("rubble\(size)", scale: scale, isNight: isNight) ?? .missing }
     /// Boards and poles round a building that is being raised.
@@ -31,7 +31,7 @@ struct Dress {
     static func of(_ name: String) -> (plain: String, dress: Dress?) {
         guard let at = name.firstIndex(of: "+"), let step = name[name.index(after: at)...].first?.wholeNumberValue else { return (name, nil) }
         var plain = name; plain.removeSubrange(at...name.index(after: at))
-        return (plain, Dress(step: step, isWall: name.hasPrefix("wall") || name.hasPrefix("fence"), isFoe: name.hasSuffix(".foe"), mask: name.split(separator: ".").last.flatMap { Int($0) } ?? 0))
+        return (plain, Dress(step: step, isWall: name.hasPrefix("wall") || name.hasPrefix("fence"), isFoe: name.hasSuffix(".foe"), mask: name.split(separator: ".").compactMap { Int($0) }.last ?? 0))
     }
     /// Room over the rendered picture, in points: by day for what stands on the roof, in the evening for the ray of light as well.
     func room(isNight: Bool) -> Double { isWall ? 20 : isNight && step == 3 ? 74 : 30 }

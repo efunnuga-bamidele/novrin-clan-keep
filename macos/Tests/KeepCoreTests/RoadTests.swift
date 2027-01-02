@@ -80,7 +80,7 @@ struct RoadTests {
         #expect(b.buildings.count == 600)
         let t = ContinuousClock().measure { #expect(b.plannedRoads.missed.isEmpty) }
         print("600 buildings: \(t)")
-        // Without optimisation, on a busy machine; the app plans beside the main thread
+        // Without optimisation, on a busy machine. Optimised it takes milliseconds
         #expect(t < .seconds(5))
     }
     @Test func onlyAVillageOfSomeSizeWantsRoads() {

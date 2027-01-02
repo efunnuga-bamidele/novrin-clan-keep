@@ -217,7 +217,7 @@ struct ResourceBar: View {
                 Text(have.formatted()).font(Craft.font(16))
                 Text("/\(room.formatted())").font(Craft.font(10.5, .bold))
             }
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).inked(1.1).padding(.leading, 28).padding(.trailing, 7).frame(maxWidth: .infinity)
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.45).inked(1.1).padding(.leading, 28).padding(.trailing, 7).frame(maxWidth: .infinity)
             Coin(token: token).frame(width: 44, height: 44).offset(x: -18).scaleEffect(isBig ? 1.18 : 1, anchor: UnitPoint(x: 0.03, y: 0.5))
         }
         .padding(.leading, 18).frame(height: 44)

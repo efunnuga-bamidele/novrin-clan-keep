@@ -23,15 +23,22 @@ private func run(_ b: inout Battle, _ steps: Int, _ each: (Battle) -> Void = { _
         #expect(!t.isSound)
     }
     /// A damaged file may name the Armed Car where only trained troops belong.
-    @Test func nobodyTrainsOrSendsTheArmedCar() {
-        let s = Setup(base: base(), army: Army([.spear: 3]), ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1)
-        #expect(Replay(setup: s, orders: [Order(step: 0, .land(.spear), x: 16_500, y: 8_500)], step: 5).isSound)
-        #expect(!Replay(setup: s, orders: [Order(step: 0, .land(.car), x: 16_500, y: 8_500)], step: 5).isSound)
+    @Test func nobodyTrainsOrSendsTheArmedCar() throws {
+        var b = battle(base(), Army([.spear: 3]), [])
+        b.give(.land(.spear), x: 16_500, y: 8_500)
+        b.advance()
+        var w = Replay(b)
+        #expect(w.isSound && !w.orders.isEmpty)
+        w.orders[0].what = .land(.car)
+        #expect(!w.isSound)
         var r = Realm()
-        r.base = base([(.motorpool, 1, 20, 20)])
+        r.base = base([(.motorpool, 1, 19, 19), (.smithy, 2, 7, 7), (.drill, 2, 7, 19), (.quarry, 1, 3, 3), (.hive, 1, 3, 7), (.green, 1, 3, 11)], level: 8)
+        r.giveBack(Kind.Price(stone: 100_000, honey: 100_000))
+        try r.raise(.spear)
         #expect(r.isSound)
-        r.jobs = [Job(.troop(.car), 60)]
-        #expect(!r.isSound)
+        let file = String(decoding: try JSONEncoder().encode(r), as: UTF8.self), bad = file.replacingOccurrences(of: #""troop":{"_0":"spear"}"#, with: #""troop":{"_0":"car"}"#)
+        #expect(bad != file)
+        #expect(try !JSONDecoder().decode(Realm.self, from: Data(bad.utf8)).isSound)
     }
     @Test func aGuardComesOutStrikesAndGoesHome() {
         var b = battle(base(), Army([.spear: 1]), [Post(.bull, rank: 3, count: 2, from: 1)]), seen = Set<String>()

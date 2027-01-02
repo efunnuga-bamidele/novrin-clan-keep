@@ -408,7 +408,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     /// Below whoever is on it.
     static func bridge(_ at: Spot) -> Double { Double(at.x + at.y) * 10 + 5 }
     private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)\(foe ? " foe" : "")", old: stride(from: level - 1, to: 0, by: -1).map { "\(k) \($0)\(foe ? " foe" : "")" } + ["scaffold \(k.size)"]) { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
-    private func wall(_ level: Int, _ mask: Int, isLive: Bool) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("\(isLive ? "fence" : "wall") \(level) \(mask)") { BuildingArt.wall(level, mask, isLive: isLive, scale: s, isNight: night) } }
+    private func wall(_ level: Int, _ mask: Int, isLive: Bool) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe; return sprite("\(isLive ? "fence" : "wall") \(level) \(mask)\(foe ? " foe" : "")") { BuildingArt.wall(level, mask, isLive: isLive, isFoe: foe, scale: s, isNight: night) } }
     /// Fields are sown, grow and are ripe, each in its own time. While nobody moves they are ripe.
     private func ripen() {
         guard fight == nil else { return }
@@ -472,7 +472,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             if g.isRoad { lay(.road, \.isRoad) } else if g.isRail { lay(.rail, \.isRail) }
         }
         for isRail in [false, true] { for isAlong in [false, true] { if let name = Art.bridge(l.roads, isRail: isRail, isAlong: isAlong), laid.values.contains(where: { $0.isWater && (isRail ? $0.isRail : $0.isRoad) }) { need(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } } } }
-        if fight == nil { let walls = l.base.walls; for w in walls { let m = turn.four(Self.mask(w, walls.contains)), isLive = l.base.live.contains(w); need("\(isLive ? "fence" : "wall") \(level) \(m)") { BuildingArt.wall(level, m, isLive: isLive, scale: s, isNight: night) } } }
+        if fight == nil { let walls = l.base.walls; for w in walls { let m = turn.four(Self.mask(w, walls.contains)), isLive = l.base.live.contains(w); need("\(isLive ? "fence" : "wall") \(level) \(m)\(l.isFoe ? " foe" : "")") { BuildingArt.wall(level, m, isLive: isLive, isFoe: l.isFoe, scale: s, isNight: night) } } }
         return all.map { ($0.key, $0.value) }
     }
     static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }

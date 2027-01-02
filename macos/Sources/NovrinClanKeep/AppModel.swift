@@ -572,7 +572,19 @@ typealias Settings = KeepCore.Settings
     func watch(_ e: Chronicle.Entry) {
         guard isFree() else { return }
         guard e.replay.isCurrent else { say("This battle was fought by older rules and cannot be shown any more.", .no); return }
-        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target), replay: e.replay)
+        watching?.cancel()
+        // How it ends is worked out first. For a large village that takes longer than a frame may
+        let r = e.replay
+        guard r.setup.base.buildings.count > 60 else { show(e, r.battle(at: Rules.longest)); return }
+        watching = Task { [weak self] in
+            let end = await Task.detached(priority: .userInitiated) { r.battle(at: Rules.longest) }.value
+            guard !Task.isCancelled, let self, fight == nil, page == .battles else { return }
+            show(e, end)
+        }
+    }
+    @ObservationIgnored private var watching: Task<Void, Never>?
+    private func show(_ e: Chronicle.Entry, _ end: Battle) {
+        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target), replay: e.replay, end: end)
         f.speed = settings.speed
         open(f)
     }
@@ -593,7 +605,7 @@ typealias Settings = KeepCore.Settings
     }
     /// The player lets them come: at once when their attack is ready, else as soon as it is worked out. The main thread never waits for it.
     func letRaidersCome() {
-        guard isFree(), plan == nil else { areRaidersAwaited = false; forgetRaid(); return }
+        guard isFree(), plan == nil else { areRaidersAwaited = false; forgetRaid(); if plan != nil { say("The raiders wait for another time, as you are planning.") }; return }
         passTime()
         if coming?.battle(for: realm) != nil { meetRaiders(); return }
         areRaidersAwaited = true; areRaidersNear = false
