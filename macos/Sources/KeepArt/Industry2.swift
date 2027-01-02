@@ -5,7 +5,7 @@ import simd
 extension Industry {
     static var second: [Look] {
         func four(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int) -> Model) -> [Look] { (0..<4).map { t in Look("\(kind)\(t)", squares: n, up: up) { work(t) } } }
-        return four("toolsmith", 2, up: 110, toolsmith) + four("weaver", 2, up: 110, weaver)
+        return four("toolsmith", 2, up: 110, toolsmith) + four("weaver", 2, up: 110, weaver) + four("warehouse", 3, up: 110, warehouse)
     }
 
     // MARK: Parts of the second row
@@ -177,6 +177,93 @@ extension Industry {
         basket(m, V(1.28, 1.56, 0.05), 0.21, 0.17, bk, br, [sun, azure, rose, mint]); if t > 0 { basket(m, V(1.69, 1.36, 0.05), 0.18, 0.15, bk, br, [violet, cream, sun, azure]) }
         yarn(m, V(1.6, 1.74, 0.13), 0.09, t == 0 ? cream : rose, turns: 5); m.rod(V(1.6, 1.8, 0.07), V(1.4, 1.84, 0.065), 0.014, nil, t == 0 ? cream : rose)
         if t > 1 { People.street(m, V(0.18, 1.84, 0.03), t) }
+        return m
+    }
+
+    // MARK: Warehouse
+
+    /// A barrel that stands on p.
+    static func barrel(_ m: Model, _ p: V, _ r: Float, _ h: Float, _ k: Mat = Kit.wood, _ band: Mat = Kit.iron) {
+        m.lathe(p, [SIMD2(0, 0), SIMD2(r * 0.8, 0), SIMD2(r * 0.94, h * 0.25), SIMD2(r, h * 0.5), SIMD2(r * 0.94, h * 0.75), SIMD2(r * 0.8, h), SIMD2(0, h)], k, r: 0.01)
+        for i in 0..<12 { let a = Float(i) * .pi / 6, d = V(cos(a), sin(a), 0) * (r + 0.006); m.rod(p + d * 0.84 + V(0, 0, h * 0.04), p + d + V(0, 0, h * 0.5), 0.007, nil, Kit.oak); m.rod(p + d + V(0, 0, h * 0.5), p + d * 0.84 + V(0, 0, h * 0.96), 0.007, nil, Kit.oak) }
+        for (f, w) in [(0.16, 0.9), (0.84, 0.9), (0.4, 1), (0.6, 1)] as [(Float, Float)] { m.ring(p + V(0, 0, h * f), r * w, 0.017, band) }
+        m.ring(p + V(0, 0, h), r * 0.77, 0.022, k); m.lathe(p + V(0, 0, h), [SIMD2(0, 0), SIMD2(r * 0.7, 0), SIMD2(r * 0.7, 0.014), SIMD2(0, 0.014)], Kit.pale, r: 0.004)
+    }
+    static let jute = Mat(color: rgb(0xD2A766), stuff: .cloth)
+    /// A full sack, upright or on its side.
+    static func sack(_ m: Model, _ p: V, turn: Float, _ s: Float = 1, lies: Bool = false) {
+        m.put(p, z: turn, scale: s) {
+            if lies { m.box(V(0, 0, 0.085), V(0.2, 0.125, 0.085), Kit.tone(jute, m.luck.any(0.9, 1.08)), r: 0.07, rough: 0.006); for e: Float in [-1, 1] { m.box(V(e * 0.19, 0, 0.085), V(0.02, 0.07, 0.03), Kit.tone(jute, 0.8), r: 0.012) } }
+            else { m.melt(0.03, rough: 0.005) { m.box(V(0, 0, 0.14), V(0.15, 0.12, 0.14), jute, r: 0.08, taper: -0.9); m.rod(V(0, 0, 0.25), V(0.01, 0, 0.35), 0.035, 0.075, jute) }; m.ring(V(0, 0, 0.29), 0.045, 0.014, People.red) }
+        }
+    }
+    /// A barn gate, its leaves pushed aside, light within.
+    static func barn(_ m: Model, _ p: V, _ w: Float, _ h: Float, _ leaf: Mat, _ bar: Mat) {
+        m.box(p + V(0, 0, h / 2), V(w, 0.04, h / 2), hole, r: 0.01); m.box(p + V(0, 0.012, h * 0.78), V(w * 0.9, 0.04, h * 0.17), Kit.lamp, r: 0.01); glow(m, p + V(0, 0.35, h * 0.7), 1.2)
+        for e: Float in [-1, 1] {
+            let q = p + V(e * (w + w * 0.46), 0.05, h / 2); m.box(q, V(w * 0.45, 0.025, h / 2), leaf, r: 0.012)
+            for z in [-h / 2 + 0.05, 0, h / 2 - 0.05] { m.box(q + V(0, 0.03, z), V(w * 0.45, 0.016, 0.032), bar, r: 0.008) }; for f: Float in [-1, 1] { m.rod(q + V(-w * 0.38 * e, 0.03, f > 0 ? 0.03 : -h / 2 + 0.06), q + V(w * 0.38 * e, 0.03, f > 0 ? h / 2 - 0.06 : -0.03), 0.022, nil, bar) }
+        }
+        m.box(p + V(0, 0.07, h + 0.045), V(w * 2.05, 0.05, 0.05), bar, r: 0.015)
+    }
+    /// A fork lift that looks along y.
+    static func forklift(_ m: Model, _ p: V, turn: Float, _ s: Float) {
+        m.put(p, z: turn, scale: s) {
+            People.wheels(m, 0.17, [-0.2, 0.17], 0.09, People.chrome); m.box(V(0, -0.02, 0.2), V(0.16, 0.3, 0.09), People.yellow, r: 0.04); m.box(V(0, -0.24, 0.32), V(0.155, 0.1, 0.11), People.yellow, r: 0.04); m.box(V(0, -0.345, 0.24), V(0.14, 0.02, 0.05), People.black)
+            m.box(V(0, -0.06, 0.32), V(0.09, 0.08, 0.035), People.black); m.box(V(0, -0.13, 0.42), V(0.09, 0.025, 0.1), People.black); m.rod(V(0, 0.16, 0.28), V(0, 0.07, 0.42), 0.015, nil, People.black); m.put(V(0, 0.07, 0.42), x: 30) { m.ring(.zero, 0.055, 0.014, People.black) }
+            for e: Float in [-1, 1] { m.rod(V(e * 0.14, 0.18, 0.27), V(e * 0.14, 0.1, 0.72), 0.018, nil, People.black); m.rod(V(e * 0.14, -0.27, 0.4), V(e * 0.14, -0.22, 0.72), 0.018, nil, People.black) }; m.box(V(0, -0.06, 0.73), V(0.17, 0.19, 0.022), People.teal); m.ball(V(0, -0.2, 0.78), 0.035, Kit.lamp)
+            for e: Float in [-0.1, 0.1] { m.box(V(e, 0.31, 0.46), V(0.022, 0.028, 0.4), People.black, r: 0.01); m.box(V(e, 0.48, 0.17), V(0.03, 0.17, 0.014), People.chrome, r: 0.008) }; for z: Float in [0.2, 0.5, 0.85] { m.box(V(0, 0.32, z), V(0.13, 0.024, 0.024), People.black, r: 0.008) }
+            crate(m, V(0, 0.52, 0.185), V(0.17, 0.15, 0.13), Kit.pale, Kit.wood)
+        }
+    }
+    /// Shelves full of bright boxes, seen from +y.
+    static func shelves(_ m: Model, _ w: Float, _ h: Float, rows: Int, _ k: Mat, _ bar: Mat) {
+        let ks = [People.red, People.yellow, People.sky, Kit.pale, People.teal, People.white], n = max(2, Int(w / 0.19))
+        for i in 0...2 { let x = -w + w * Float(i); for y: Float in [-0.13, 0.13] { m.box(V(x, y, h / 2), V(0.022, 0.022, h / 2), k, r: 0.008) } }
+        for r in 0..<rows { let z = 0.06 + Float(r) * h / Float(rows); m.box(V(0, 0, z), V(w, 0.15, 0.02), bar, r: 0.008)
+            for i in 0..<n where (i * 5 + r * 3) % 11 != 4 { let a = w / Float(n), g = m.luck.any(0.2, 0.34) * h / Float(rows), q = V(-w + a * Float(2 * i + 1), 0, z + 0.02); m.box(q + V(0, 0, g), V(a * 0.88, 0.13, g), ks[(i * 2 + r * 3) % 6], r: 0.015); m.box(q + V(0, 0.005, g), V(a * 0.16, 0.133, g + 0.003), Kit.tone(cream, 0.95), r: 0.006) }
+        }
+    }
+    static func warehouse(_ t: Int) -> Model {
+        let m = Model(); m.luck = Luck(540 + t); ground(m, 3, [Kit.tone(Kit.earth, 0.95), Kit.tone(Kit.stone, 0.82), Kit.tone(People.road, 1.1), Kit.tone(People.road, 1.3)][t])
+        let c = V(1.16, 1.14, 0), hx: Float = 0.86, hy: Float = 0.9, h: Float = [0.86, 0.95, 1.1, 1.3][t], rise: Float = [0.66, 0.68, 0.74, 0.54][t], bar = [Kit.oak, People.white, Defences.white, Kit.gold][t], leaf = [Kit.wood, Mat(color: rgb(0xB8442F), stuff: .wood), Kit.tone(pine, 1.1), People.teal][t]
+        if t == 0 {
+            m.box(c + V(0, 0, h / 2), V(hx, hy, h / 2), Kit.oak)
+            for s in 0..<2 { People.side(m, c, s) { let a = s == 0 ? hx : hy, b = s == 0 ? hy : hx; for i in 0..<12 { m.box(V(-a + a / 12 * Float(2 * i + 1), b, h / 2), V(a / 12 - 0.006, 0.03, h / 2), Kit.tone(Kit.pale, m.luck.any(0.8, 1.02)), r: 0.012) }; for e: Float in [-1, 1] { Defences.log(m, V(e * a, b, 0), V(e * a, b, h), 0.07, Kit.wood) }; m.rod(V(-a, b + 0.03, h), V(a, b + 0.03, h), 0.055, nil, Kit.oak) } }
+        } else { People.block(m, c, hx, hy, h, t) }
+        let wall = [Kit.pale, Kit.stone, People.brick, People.white][t], cover = [People.thatch, Defences.shingle, pine, Mat(color: rgb(0xE9F1F4), stuff: .gloss, shine: 0.5)][t]
+        People.roof(m, c + V(0, 0, h), hx, hy, rise, t, cover, wall, alongY: true)
+        if t == 3 { for y: Float in [-0.52, 0, 0.52] { m.put(c + V(0, y, h + rise + 0.06), y: atan2(rise, hx) * 180 / .pi) { m.box(V(0.52, 0, 0.06), V(0.3, 0.17, 0.04), Kit.gold, r: 0.02); m.box(V(0.52, 0, 0.075), V(0.27, 0.14, 0.04), People.glass, r: 0.01) } } }
+        People.side(m, c, 0) {
+            if t == 0 { for i in 0..<9 { let x = (Float(i) - 4) * 0.18, z = rise * (1 - abs(x) / hx); m.box(V(x, hy + 0.01, h + z / 2), V(0.08, 0.02, max(0.02, z / 2 - 0.03)), Kit.tone(Kit.pale, m.luck.any(0.8, 1)), r: 0.01) } }
+            if t < 3 {
+                barn(m, V(0, hy + 0.03, 0.04), 0.38, 0.72, leaf, bar)
+                // The loft and the hoist before it
+                let z = h + 0.1; m.box(V(0, hy + 0.02, z + 0.17), V(0.19, 0.04, 0.2), bar, r: 0.015); m.box(V(0, hy + 0.035, z + 0.17), V(0.15, 0.04, 0.16), t == 0 ? hole : Kit.lamp, r: 0.01)
+                let y = hy + 0.44; m.box(V(0, hy + 0.2, z + 0.44), V(0.045, 0.34, 0.045), t == 2 ? People.black : Kit.oak, r: 0.015); m.rod(V(0, hy + 0.04, z + 0.2), V(0, hy + 0.34, z + 0.41), 0.03, nil, t == 2 ? People.black : Kit.oak)
+                disc(m, V(0, y, z + 0.34), 0.075, 0.03, t == 2 ? People.yellow : Kit.iron); m.rod(V(0, y, z + 0.3), V(0, y, z), 0.016, nil, Kit.rope)
+                let q = V(0, y, z - 0.33); for e: Float in [-1, 1] { m.rod(V(0, y, z), q + V(e * 0.14, 0, 0.24), 0.013, nil, Kit.rope) }; crate(m, q, V(0.15, 0.13, 0.115), Kit.pale, t == 2 ? People.red : Kit.wood)
+            } else {
+                m.box(V(0, hy + 0.02, 0.48), V(0.7, 0.05, 0.48), Kit.gold, r: 0.02); m.box(V(0, hy + 0.035, 0.47), V(0.66, 0.05, 0.44), hole, r: 0.01); m.box(V(0, hy + 0.045, 0.82), V(0.64, 0.05, 0.07), Kit.lamp, r: 0.01); glow(m, V(0, hy + 0.4, 0.7), 1.6)
+                m.put(V(0, hy + 0.1, 0.02)) { shelves(m, 0.62, 0.74, rows: 3, People.sky, People.yellow) }
+                m.put(V(0, hy + 0.2, 1.05), x: -14) { m.box(.zero, V(0.76, 0.2, 0.025), People.teal); m.box(V(0, 0.2, 0), V(0.77, 0.02, 0.035), Kit.gold) }
+                People.disc(m, V(0, hy + 0.04, h + 0.16), 0.2, People.teal, Kit.gold); m.box(V(0, hy + 0.1, h + 0.16), V(0.1, 0.03, 0.09), Kit.pale); m.box(V(0, hy + 0.11, h + 0.16), V(0.025, 0.03, 0.093), cream, r: 0.008)
+            }
+        }
+        People.side(m, c, 1) {
+            if t < 3 { for x: Float in t == 0 ? [0.45] : [-0.45, 0.45] { People.window(m, V(x, hx + 0.02, 0.5), 0.14, 0.24, bar, isRound: t == 2, pane: Kit.lamp) } }
+            else { m.put(V(0, hx + 0.22, 0.05)) { shelves(m, 0.8, 0.9, rows: 3, People.sky, People.yellow) }; m.put(V(0, hx + 0.24, 1.04), x: -12) { m.box(.zero, V(0.88, 0.25, 0.02), People.glass); m.box(V(0, 0.24, 0), V(0.89, 0.02, 0.03), Kit.gold) } }
+        }
+        // Goods in the yard
+        let box = [Kit.pale, Kit.pale, Kit.pale, People.sky][t], edge = [Kit.wood, Kit.oak, People.red, People.white][t], hoop = t == 3 ? Kit.gold : Kit.iron, cask = t == 3 ? Kit.pale : Kit.wood
+        let z: Float = 0.055
+        crate(m, V(2.5, 2.36, z), turn: 6, V(0.21, 0.21, 0.19), box, edge); crate(m, V(2.5, 1.9, z), turn: -5, V(0.19, 0.2, 0.17), Kit.pale, Kit.wood); crate(m, V(2.51, 2.2, z + 0.37), turn: -14, V(0.17, 0.17, 0.15), t > 1 ? Kit.tone(People.yellow, 1) : Kit.pale, edge)
+        if t > 0 { crate(m, V(2.5, 2.1, z + 0.67), turn: 22, V(0.11, 0.11, 0.1), t > 1 ? People.teal : Kit.pale, t == 1 ? Kit.wood : People.white) }
+        if t < 3 { barrel(m, V(2.48, 1.42, z), 0.16, 0.38, cask, hoop); barrel(m, V(2.5, 1.06, z), 0.16, 0.38, cask, hoop); if t > 0 { barrel(m, V(2.49, 1.24, z + 0.39), 0.15, 0.35, cask, hoop) }; if t > 1 { barrel(m, V(2.5, 0.7, z), 0.16, 0.38, cask, hoop) } }
+        barrel(m, V(2.02, 2.66, z), 0.16, 0.38, cask, hoop); barrel(m, V(2.36, 2.72, z), 0.15, 0.35, cask, hoop)
+        if t < 3 { for (q, a) in [(V(0.36, 2.34, z), 84), (V(0.38, 2.74, z), 96), (V(0.72, 2.72, z), 88), (V(0.37, 2.54, z + 0.17), 90), (V(0.56, 2.73, z + 0.17), 8)].prefix(t == 0 ? 3 : 5) as ArraySlice<(V, Float)> { sack(m, q, turn: a, lies: true) }; sack(m, V(1.06, 2.72, z), turn: 20) }
+        if t == 3 { forklift(m, V(1.5, 2.42, z), turn: 62, 1.08); crate(m, V(0.42, 2.62, z), turn: 8, V(0.17, 0.17, 0.15), People.yellow, People.white) }
+        if t > 0 { People.street(m, V(0.2, 2.16, 0.03), t) }
         return m
     }
 }
