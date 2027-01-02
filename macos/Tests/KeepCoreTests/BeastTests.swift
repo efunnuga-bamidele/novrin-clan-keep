@@ -91,7 +91,9 @@ private let ring = (10...21).flatMap { n in [Spot(n, 10), Spot(n, 21), Spot(10, 
     @Test func aDamagedFileIsRefused() {
         let b = base(), ranks = Troop.allCases.map { _ in 1 }
         for t in Troop.beasts {
-            #expect(!Setup(base: b, army: Army(), ranks: ranks, helpLevel: 1, guards: [Post(t, rank: 1, count: 1, from: 1)]).isSound)
+            // A single one may be a companion, see CompanionTests
+            #expect(Setup(base: b, army: Army(), ranks: ranks, helpLevel: 1, guards: [Post(t, rank: 1, count: 1, from: 1)]).isSound == t.isTame)
+            #expect(!Post(t, rank: 1, count: 2, from: 1).isSound)
             #expect(!Order(step: 0, .land(t)).isSound && !t.isTrained && !Troop.allCases.contains(t))
         }
         #expect(setup(b, .wolf).isSound)

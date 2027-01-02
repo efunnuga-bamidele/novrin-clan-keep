@@ -67,7 +67,7 @@ extension Troop {
     public var power: (name: String, about: String, uses: Int) { (hero.power, hero.about, hero.uses) }
     var isMagic: Bool { isHero || self == .shade }
     /// Who may stand in a `Post`.
-    func mayGuard(_ count: Int) -> Bool { isTrained || self == .car || (isHero && count == 1) }
+    func mayGuard(_ count: Int) -> Bool { isTrained || self == .car || ((isHero || isTame) && count == 1) }
 }
 
 extension Battle {
@@ -263,6 +263,7 @@ extension Realm {
     mutating func recover(_ seconds: Double) {
         guard heroes != nil, seconds.isFinite, seconds > 0 else { return }
         for n in heroes!.indices { if let r = heroes![n].rests { heroes![n].rests = r > min(seconds, 60) ? r - min(seconds, 60) : nil } }
+        for n in (companions ?? []).indices { if let r = companions![n].rests { companions![n].rests = r > min(seconds, 60) ? r - min(seconds, 60) : nil } }
     }
     var areHeroesSound: Bool {
         guard let all = heroes else { return true }

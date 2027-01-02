@@ -32,6 +32,8 @@ public struct Realm: Codable, Equatable, Sendable {
     public internal(set) var wild: Wild?
     /// See Heroes.swift. Nil until the first one is called.
     public internal(set) var heroes: [Hero]?
+    /// See Companions.swift. Nil until the first one is tamed.
+    public internal(set) var companions: [Companion]?
     /// Optional so villages saved before festivals remain readable.
     public private(set) var festival: Festival?
     /// Seconds since 1970, when time was last added up.
@@ -149,7 +151,7 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), build(Kind, Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore, coins(Int), market, laws, routes, way(Lane), town, heroes
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), build(Kind, Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore, coins(Int), market, laws, routes, way(Lane), town, heroes, tamer, wild, yardFull, companions
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
@@ -189,6 +191,10 @@ public struct Realm: Codable, Equatable, Sendable {
             case .army: "An army cannot be larger than this."
             case .school: "Some of your army comes from here. Send those troops home first."
             case .heroes: "Heroes live here. The Guild Hall stays."
+            case .tamer: "Only the Tamer can do that. Call the Tamer in the Guild Hall."
+            case .wild: "None of these was beaten when beasts were last driven off."
+            case .yardFull: "The Beast Yard is full. Let a companion go first."
+            case .companions: "Companions live here. Let them go first."
             case .forging: "The Smithy is at work. Wait until that is done."
             }
         }
@@ -222,6 +228,7 @@ public struct Realm: Codable, Equatable, Sendable {
     public func whyNotBuild(_ k: Kind) -> Refusal? {
         if k.isSingle, base.count(k) > 0 { return .count }
         if k == .guildhall, level < 5 { return .keep(5) }
+        if k == .beastyard, level < Rules.yardKeep { return .keep(Rules.yardKeep) }
         if k.isWall ? base.walls.count >= Base.mostWalls : base.buildings.count >= Base.mostBuildings { return .full }
         if (k == .green && troopRoom == Self.mostTroops) || (k == .hut && helpRoom == Self.mostHelps) { return .army }
         if k.needsWater, !base.ground.values.contains(where: \.isWater) { return .shore }
@@ -271,6 +278,7 @@ public struct Realm: Codable, Equatable, Sendable {
         switch b.kind {
         case .green where army.room > allRoom(.green, without: id), .hut where army.helpRoom > allRoom(.hut, without: id): return .home
         case .guildhall where heroes != nil: return .heroes
+        case .beastyard where companions != nil: return .companions
         case .smithy:
             if troopJob != nil { return .forging }
             if ranks.contains(where: { $0 > 1 }) { return .ranks }
@@ -592,6 +600,7 @@ public struct Realm: Codable, Equatable, Sendable {
         let saved = 100 - 8 * min(8, level(.firehouse)) - 2 * max(0, level(.firehouse) - 8)
         var report = Report(id: r.id, target: .home, outcome: o)
         rest(end.guards)
+        restCompanions(end.guards)
         if let b = whole.setup.beasts { settle(b, end, &report, saved: saved); return report }
         if o.keep {
             fell = min(Self.most, fell + 1)
@@ -635,7 +644,7 @@ public struct Realm: Codable, Equatable, Sendable {
             }
         }
         guard (0...Self.mostCrews - 2).contains(hands?.hired ?? 0), (0...Self.most).contains(worksDone), busy.count <= crews, troops <= 1 else { return false }
-        guard isLifeSound, areHeroesSound else { return false }
+        guard isLifeSound, areHeroesSound, areCompanionsSound else { return false }
         if let r = raid {
             var whole = r.replay
             if r.target == .home { whole.step = Rules.longest }
