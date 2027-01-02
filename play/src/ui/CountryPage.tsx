@@ -37,10 +37,10 @@ function Detail({ site: s }: { site: Site }) {
                 : !r.isJoined(t) ? `${Kind.name(Lane.kind(t.way))} or the way from it is gone, so nothing comes home.` : `${Lane.name(t.way)} brings home ${div(Duty.makes(t.level) * Lane.share(t.way), 100)} of each in a minute.`}</p>
             {t.level < Rules.top && <><CostLine cost={Site.price(s, t.level + 1)} realm={r} /><Why no={noRaise} /><GameButton rank="primary" isDisabled={!!noRaise} work={() => m.raiseTown(s)}>Raise to level {t.level + 1}</GameButton></>}
             <h3 class="inked ct-ways" style={Craft.font(15)}>A way home</h3>
-            {Lane.allCases.map(w => { const no = r.whyNotJoin(s, w); return <div key={w} class="niche ct-way" role="group" aria-label={Lane.name(w)}>
+            <div class="ct-lanes">{Lane.allCases.map(w => { const no = r.whyNotJoin(s, w); return <div key={w} class="niche ct-way" role="group" aria-label={Lane.name(w)}>
                 <div><span style={Craft.font(13)}>{Lane.name(w)}, {Lane.share(w)}%</span>{t.way === w ? <span class="ct-used" style={Craft.font(12)}>In use</span> : <GameButton size={11.5} isDisabled={!!no} label={`Join by ${Lane.name(w)}`} work={() => m.join(s, w)}>Lay it</GameButton>}</div>
                 {t.way !== w && <><CostLine cost={Site.wayPrice(s, w)} realm={r} /><Why no={no} /></>}
-            </div> })}
+            </div> })}</div>
         </> : <>
             <p style={Craft.font(12.5, 'semibold')}>Found a settlement here. It grows when you raise it, and sends home what it makes once a way leads there.</p>
             <CostLine cost={Site.price(s, 1)} realm={r} /><Why no={noFound} />
@@ -119,7 +119,11 @@ function spot(name: string, size: number, x: number, y: number): CSSProperties {
     const w = `calc(${name.length * 3.7 + 12}px * var(--letters))`, h = `calc(${size * 0.43}px + 11px * var(--letters))`
     return { left: `clamp(${w}, ${x * 100}%, 100% - ${w})`, top: `clamp(${h}, ${y * 100}%, 100% - ${h})` }
 }
-function Sign({ name, image, size }: { name: string; image: Wish; size: number }) { return <><Thumb image={image} height={size * 0.86} /><span class="ct-name" style={Craft.font(12)}>{name}</span></> }
+function Sign({ name, image, size }: { name: string; image: Wish; size: number }) {
+    // Whole inside its room, as wide as `size` at most
+    const width = Math.min(size, size * 0.86 * image.width / image.height)
+    return <><span class="ct-picture" style={{ width: `${size}px`, height: `${size * 0.86}px` }}><Thumb image={image} width={width} /></span><span class="ct-name" style={Craft.font(12)}>{name}</span></>
+}
 
 /** Hills, woods, a river to the sea, and the ways that were laid. Painted once for its size; while fingers zoom it is stretched, and painted again when they rest. */
 function Land({ w, h, zoom, towns }: { w: number; h: number; zoom: number; towns: readonly Town[] }) {
