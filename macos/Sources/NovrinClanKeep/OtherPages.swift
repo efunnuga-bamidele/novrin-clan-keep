@@ -29,13 +29,13 @@ struct BattlesPage: View {
         return HStack(spacing: 16) {
             Thumb(image: Thumbs.village(e.replay.setup.base, land, isLight: model.isLight, width: 236)).frame(width: 118, height: 68).clipShape(.rect(cornerRadius: 8)).padding(4).padding(.bottom, 3).background(Carved(stuff: .timber, corner: 11, lip: 3, isGilded: true))
             VStack(alignment: .leading, spacing: 4) {
-                Text(AppModel.title(e.target)).font(Craft.font(17)).inked()
-                Text("\(Date(timeIntervalSince1970: e.date).formatted(date: .abbreviated, time: .shortened)) · \(e.replay.setup.army.count) troops").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
+                Text(AppModel.title(e.target, e.replay)).font(Craft.font(17)).inked()
+                Text("\(Date(timeIntervalSince1970: e.date).formatted(date: .abbreviated, time: .shortened)) · \(e.replay.setup.beasts.map { WildWords.who($0) } ?? "\(e.replay.setup.army.count) troops")").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
             }
             Spacer()
             if isHome { HStack(spacing: 6) { TokenArt(token: .defence).frame(width: 24, height: 24).accessibilityHidden(true); Text(e.outcome.keep ? "The Keep fell" : "Held").font(Craft.font(14)) } } else { Stars(count: e.outcome.stars, size: 19) }
             ShareBar(share: e.outcome.share).frame(width: 84)
-            Button("Watch") { model.watch(e) }.buttonStyle(GameButton()).disabled(!e.replay.isCurrent).accessibilityLabel("Watch \(AppModel.title(e.target))").help(e.replay.isCurrent ? "See it again" : "Fought by older rules")
+            Button("Watch") { model.watch(e) }.buttonStyle(GameButton()).disabled(!e.replay.isCurrent).accessibilityLabel("Watch \(AppModel.title(e.target, e.replay))").help(e.replay.isCurrent ? "See it again" : "Fought by older rules")
         }
         .padding(.leading, 9).padding(.trailing, 14).padding(.vertical, 8).hollow()
         .accessibilityElement(children: .contain)

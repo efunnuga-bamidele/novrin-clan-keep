@@ -675,7 +675,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         fight!.walls = Set(b.pieces.filter { $0.kind == .wall && $0.isUp }.map(\.at))
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
-        Art.prepare(["troops", "machines", "riders", "crowd", "weapons", "effects"], isNight: isNight)
+        Art.prepare(["troops", "machines", "riders", "crowd", "weapons", "effects"] + Troop.beasts.filter { t in b.fighters.contains { $0.troop == t } }.map(\.rawValue), isNight: isNight)
         build()
         crowd.hide(true)
         dressFight()
@@ -687,9 +687,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         guard isPatient, let f = fight else { return }
         let s = sharpness, night = isNight
         func want(_ key: String, _ make: @escaping @Sendable () -> Picture) { if textures[key] == nil { ask(key, make) } }
-        let sides = Troop.allCases.filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + (Troop.allCases + [.car]).filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) }
+        let sides = (Troop.allCases + Troop.beasts).filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + (Troop.allCases + [.car]).filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) }
         for (t, foe) in sides {
-            let isRendered = Art.troops.contains(t), blows = isRendered ? Set((0..<max(1, TroopArt.beat(t) + 8)).compactMap { TroopArt.strikeFrame(since: $0, beat: TroopArt.beat(t)) } + [2]).sorted() : [0]
+            let isRendered = Art.isRendered(t), blows = isRendered ? Set((0..<max(1, TroopArt.beat(t) + 8)).compactMap { TroopArt.strikeFrame(since: $0, beat: TroopArt.beat(t)) } + [2]).sorted() : [0]
             for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, foe); want(p.key, p.make) } } }
         }
         for size in Set(f.pieces.map(\.kind.size)).sorted() { want("rubble \(size)") { BuildingArt.rubble(size, scale: s, isNight: night) } }
@@ -781,7 +781,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             let x = old.x + (now.x - old.x) * part, y = old.y + (now.y - old.y) * part, ground = seen(x, y, f.troop.flies ? 0.7 : 0), around = Double(n) * 2.4, wide = 5 + Double(n % 5) * 3.5, at = CGPoint(x: ground.x + cos(around) * wide, y: ground.y + sin(around) * wide / 2)
             // Many stand on the same spot in the rules; drawn a little apart, each can be seen
             let (lookX, lookY) = turn.direction(Double(f.lookX - f.x), Double(f.lookY - f.y)), (seenX, seenY) = turn.point(x, y)
-            let isRendered = Art.troops.contains(f.troop), right = lookX - lookY, down = lookX + lookY
+            let isRendered = Art.isRendered(f.troop), right = lookX - lookY, down = lookX + lookY
             if isRendered, abs(down) > 60 { d.isAway = down < 0 }
             if let old = d.seen { d.walked += hypot(x - old.x, y - old.y) }
             d.seen = CGPoint(x: x, y: y)

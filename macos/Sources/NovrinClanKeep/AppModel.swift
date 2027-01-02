@@ -33,7 +33,7 @@ typealias Settings = KeepCore.Settings
     private(set) var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; question = nil; hidesWelcome = true; areRaidersNear = false }; if panel != oldValue { row = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; question = nil; hidesWelcome = true; areRaidersNear = false; areBeastsNear = false }; if panel != oldValue { row = nil }; refresh() } }
     /// The marked card of the open list: whichever moved last, the keys or the pointer.
     private(set) var row: Int?
     private(set) var buildTab = 0
@@ -52,6 +52,15 @@ typealias Settings = KeepCore.Settings
     @ObservationIgnored private var coming: Realm.Coming?
     @ObservationIgnored private var planning: Task<Void, Never>?
     @ObservationIgnored private var raidStart: UInt64?
+    /// Beasts at the edge of the woods wait for an answer, as raiders do. Never both.
+    private(set) var areBeastsNear = false
+    /// They may come, but their attack has to be worked out again, as the village has changed.
+    private(set) var areBeastsAwaited = false
+    /// The attack of the beasts who are near. It is kept while a list is open, until it was fought or they were sent away.
+    private(set) var prowl: Realm.Prowl?
+    @ObservationIgnored private var prowling: Task<Void, Never>?
+    /// Somebody stands at the border, and the village waits for an answer.
+    var isWarned: Bool { areRaidersNear || areBeastsNear }
     /// The village the raid page shows.
     var target = Realm.Target.village(1) { didSet { if page == .raids { field.drawAhead(Self.land(target)) } } }
     private(set) var notice: String?
@@ -279,9 +288,12 @@ typealias Settings = KeepCore.Settings
         field.check()
         passTime()
         // Raiders come only while nothing else is going on
-        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !areRaidersAwaited, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
+        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !isWarned, !areRaidersAwaited, !areBeastsAwaited, !showsWelcome, realm.raid == nil else { return }
         // Not in the middle of a list or a choice: the next Return would let them in
-        if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
+        if settings.hasRaiders {
+            if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border."); return }
+        } else if realm.untilAttack < 120 { realm.sendRaidersAway(start()) } // Else beasts would wait for ever for raiders who never come
+        roam()
     }
     private func passTime() {
         if realm.syncFestival(at: now()) { saveSoon() }
@@ -452,13 +464,13 @@ typealias Settings = KeepCore.Settings
         if attempt(.tap, { try realm.sell(id) }) { if picked == .building(id) { picked = nil; refresh() }; say("\(b.kind.name) sold for \(Self.words(Realm.worth(b))).") }
     }
     func askLand() {
-        guard plan == nil, !areRaidersNear else { return }
+        guard plan == nil, !isWarned else { return }
         panel = nil; picked = nil; hand = nil; spot = nil
         question = .land
         sound(.tap); refresh()
     }
     func askHire() {
-        guard fight == nil, plan == nil, page == .village, !areRaidersNear else { return }
+        guard fight == nil, plan == nil, page == .village, !isWarned else { return }
         letGo()
         question = .hire
         announce("Building crews. \(realm.whyNotHire?.text ?? "You can hire another one.")")
@@ -479,7 +491,7 @@ typealias Settings = KeepCore.Settings
     }
     func pick(_ p: FieldLook.Pick?) {
         guard plan == nil else { return }
-        if p != nil { panel = nil; hand = nil; spot = nil; areRaidersNear = false }
+        if p != nil { panel = nil; hand = nil; spot = nil; areRaidersNear = false; areBeastsNear = false }
         picked = p
         if p != nil { sound(.tap) }
         refresh()
@@ -518,7 +530,7 @@ typealias Settings = KeepCore.Settings
     // MARK: Planning
 
     func startPlan() {
-        guard !areRaidersNear, plan == nil else { return }
+        guard !isWarned, plan == nil else { return }
         question = nil
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil
         plan = Plan(realm.base)
@@ -547,12 +559,13 @@ typealias Settings = KeepCore.Settings
         return false
     }
     static func title(_ t: Realm.Target) -> String { switch t { case .village(let n): Campaign.villages.indices.contains(n - 1) ? Campaign.villages[n - 1].name : "Raid"; case .endless(let n, let s): "Village \(n), strength \(s)"; case .home: "Raiders at home" } }
+    static func title(_ t: Realm.Target, _ r: Replay) -> String { r.setup.beasts == nil ? title(t) : WildWords.title }
     /// The land a village lies in; the player's own lies in the vale.
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
     private func open(_ f: Fight) {
         fight = f; isGuardOut = false
         closeNotice()
-        panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; question = nil
+        panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; areBeastsNear = false; areBeastsAwaited = false; question = nil
         page = f.page
         refresh()
         field.fit()
@@ -589,7 +602,7 @@ typealias Settings = KeepCore.Settings
     }
     @ObservationIgnored private var watching: Task<Void, Never>?
     private func show(_ e: Chronicle.Entry, _ end: Battle) {
-        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target), replay: e.replay, end: end)
+        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target, e.replay), replay: e.replay, end: end)
         f.speed = settings.speed
         open(f)
     }
@@ -630,6 +643,38 @@ typealias Settings = KeepCore.Settings
             if fight != nil { areRaidersAwaited = false; forgetRaid() } else { letRaidersCome() }
         }
     }
+    /// Who comes is known only when the attack is worked out, so that is done before the warning.
+    private func roam() {
+        let sky = realm.sky ?? Sky(), season = Season.allCases.firstIndex(of: sky.season) ?? 0
+        guard realm.roam(1, season: season, isNight: sky.time == .night), panel == nil, picked == nil else { return }
+        guard let p = prowl, p.battle(for: realm) != nil else { planProwl(); return }
+        areBeastsNear = true
+        sound(.horn); announce(WildWords.near(p) + ".")
+    }
+    private func planProwl() {
+        guard prowling == nil else { return }
+        let old = prowl, sky = realm.sky ?? Sky(), r = realm, s = old?.start ?? start()
+        let season = old?.season ?? Season.allCases.firstIndex(of: sky.season) ?? 0, isNight = old?.isNight ?? (sky.time == .night)
+        prowling = Task { [weak self] in
+            let p = await Task.detached(priority: .userInitiated) { Realm.Prowl(r, s, season: season, isNight: isNight) }.value
+            guard !Task.isCancelled, let self else { return }
+            prowl = p; prowling = nil
+            if areBeastsAwaited { letBeastsCome() }
+        }
+    }
+    private func forgetProwl() { prowling?.cancel(); prowling = nil; prowl = nil; areBeastsNear = false; areBeastsAwaited = false }
+    /// The player defends the village: at once when the attack fits the village, else as soon as it is worked out again.
+    func letBeastsCome() {
+        guard fight == nil, isFree(), plan == nil else { areBeastsNear = false; areBeastsAwaited = false; return }
+        passTime()
+        guard let p = prowl, let whole = p.battle(for: realm) else { areBeastsAwaited = true; areBeastsNear = false; planProwl(); return }
+        forgetProwl()
+        guard let r = realm.beginBeasts(p) else { return }
+        isUnsaved = true; save()
+        open(Fight(.defence, page: .village, title: WildWords.title, replay: r, end: whole))
+        sound(.horn)
+    }
+    func sendBeastsAway() { forgetProwl(); realm.sendBeastsAway(start()); saveSoon(); say("The beasts go back into the woods. Nothing is lost.") }
     private func forgetRaid() { planning?.cancel(); planning = nil; coming = nil; raidStart = nil }
     func sendRaidersAway() { areRaidersAwaited = false; areRaidersNear = false; forgetRaid(); realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }
     /// A raid that was going on when the app ended.
@@ -638,7 +683,7 @@ typealias Settings = KeepCore.Settings
         let f: Fight
         if r.target == .home {
             guard let whole = realm.attack else { return }
-            f = Fight(.defence, page: .village, title: "Raiders at home", replay: whole, from: r.replay.step)
+            f = Fight(.defence, page: .village, title: Self.title(.home, whole), replay: whole, from: r.replay.step)
         } else { f = Fight(.raid(r.target), page: .raids, title: Self.title(r.target), battle: r.replay.battle(at: r.replay.step)); f.isBegun = true }
         f.isPaused = true
         open(f)
@@ -719,7 +764,7 @@ typealias Settings = KeepCore.Settings
             case .shot(.nest, _): sound(.shot)
             case .shot(.thrower, _), .shot(.kite, _), .shot(.mortar, _), .shot(.missiles, _): sound(.stone)
             case .burst(let k, _, _) where k != .shell && k != .storm: sound(.thud)
-            case .guardOut: if !isGuardOut { isGuardOut = true; sound(.land); announce("Your guard goes out to meet the raiders.") }
+            case .guardOut: if !isGuardOut { isGuardOut = true; sound(.land); announce("Your guard goes out to meet the \(b.setup.beasts == nil ? "raiders" : "beasts").") }
             case .guardBlow(let n) where [.slinger, .gunner, .car].contains(b.guards[n].troop): sound(.shot)
             default: break
             }
@@ -995,7 +1040,7 @@ typealias Settings = KeepCore.Settings
         return ["right", "upper right", "top", "upper left", "left", "lower left", "bottom", "lower right"][n]
     }
     private var fieldTitle: String {
-        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) \(f.battle.guards.isEmpty ? "troops on the field" : "raiders and \(f.battle.guards.count { $0.isUp }) of your guard on the field"), \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
+        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) \(f.battle.guards.isEmpty ? "troops on the field" : "\(f.battle.setup.beasts == nil ? "raiders" : "beasts") and \(f.battle.guards.count { $0.isUp }) of your guard on the field"), \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
         return plan != nil ? "Plan of your village" : "Your village, Keep level \(realm.level)"
     }
     private var places: [FieldPlace] {

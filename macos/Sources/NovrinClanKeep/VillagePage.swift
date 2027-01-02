@@ -7,7 +7,7 @@ struct VillagePage: View {
     @Environment(\.accessibilityReduceMotion) private var calm
     private var r: Realm { model.realm }
 
-    private var isAsked: Bool { model.showsWelcome || model.areRaidersNear }
+    private var isAsked: Bool { model.showsWelcome || model.isWarned }
     var body: some View {
         VStack(spacing: 8) {
             Group { if model.plan != nil { planBar } else { bar } }.frame(height: 72).zIndex(1)
@@ -15,6 +15,7 @@ struct VillagePage: View {
                 FieldHolder(field: model.field)
                 if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
+                if model.areBeastsNear, let p = model.prowl { beasts(p) }
                 if model.showsWelcome { welcome }
                 switch model.question {
                 case .dropPlan: dropPlan
@@ -56,7 +57,7 @@ struct VillagePage: View {
             Button { model.askHire() } label: {
                 ResourceBar(token: .crews, have: r.crewsFree, room: r.crews, colors: (0x6FDCCB, 0x178A7D)).frame(width: 88).contentShape(.rect)
             }
-                .buttonStyle(.plain).disabled(model.areRaidersNear)
+                .buttonStyle(.plain).disabled(model.isWarned)
                 .help("Building crews that are free. Click to hire more").accessibilityLabel("\(r.crewsFree) of \(r.crews) building crews free. Hire more")
             StoreMeter(name: "Stone", token: .stone, colors: (0xE4DCCB, 0x9C8F78), have: r.stone, room: r.stoneRoom, flow: r.stoneFlow)
             StoreMeter(name: "Honey", token: .honey, colors: (0xFFCF55, 0xE08A12), have: r.honey, room: r.honeyRoom, flow: r.honeyFlow)
@@ -67,8 +68,8 @@ struct VillagePage: View {
             action("Build", .build, "New buildings and walls (B)", .build)
             action("Troops", .troops, "Train troops and helps (T)", .army, count: "\(r.army.room)/\(r.troopRoom)")
             if r.level(.smithy) > 0 { action("Smithy", .smithy, "Make troops better (S)", .smithy) }
-            Button("Land") { model.askLand() }.buttonStyle(ActionStyle(token: .land, title: "Land")).help("Buy more land to build on (N)").accessibilityLabel("More land").disabled(model.areRaidersNear)
-            Button("Plan") { model.startPlan() }.buttonStyle(ActionStyle(token: .plan, title: "Plan")).help("Try another layout (L)").accessibilityLabel("Plan").disabled(model.areRaidersNear)
+            Button("Land") { model.askLand() }.buttonStyle(ActionStyle(token: .land, title: "Land")).help("Buy more land to build on (N)").accessibilityLabel("More land").disabled(model.isWarned)
+            Button("Plan") { model.startPlan() }.buttonStyle(ActionStyle(token: .plan, title: "Plan")).help("Try another layout (L)").accessibilityLabel("Plan").disabled(model.isWarned)
             Menu {
                 Button("Practice with your own troops") { model.practise() }
                 Button("Call raiders now") { model.letRaidersCome() }
@@ -107,7 +108,7 @@ struct VillagePage: View {
     @ViewBuilder private var bottom: some View {
         VStack(spacing: 8) {
             Notice(model: model)
-            if let h = model.hand, model.plan == nil { handBar(h) } else if model.picked != nil { if model.panel == nil { PickedCard(model: model) } } else if model.settings.showsElder, model.plan == nil, model.panel == nil, !model.areRaidersNear, !model.showsWelcome { elder }
+            if let h = model.hand, model.plan == nil { handBar(h) } else if model.picked != nil { if model.panel == nil { PickedCard(model: model) } } else if model.settings.showsElder, model.plan == nil, model.panel == nil, !model.isWarned, !model.showsWelcome { elder }
         }
     }
     private func handBar(_ h: AppModel.Hand) -> some View {
@@ -142,6 +143,12 @@ struct VillagePage: View {
         GameDialog(title: "Raiders are at the border", text: "Your village defends itself; you watch. If the Keep holds, the clan gets a gift. If it falls, they take at most a tenth of your stores. Buildings stand again at once.\n\nYour guard: \(GuardWords.now(r))\(r.guards.isEmpty ? "" : " They go out to meet the raiders, and nobody is lost by it.")", token: .defence) {
             Button("Send them away") { model.sendRaidersAway() }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             Button("Let them come") { model.letRaidersCome() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
+        }
+    }
+    private func beasts(_ p: Realm.Prowl) -> some View {
+        GameDialog(title: "Beasts at the edge of the woods", text: "\(WildWords.who(p.battle.setup.beasts)).\n\nYour village defends itself; you watch. If the Keep holds, they leave hides and horns behind, which bring coins. If it falls, they eat at most a twentieth of your stores. Buildings stand again at once.\n\nYour guard: \(GuardWords.now(r))", token: .defence) {
+            Button("Send them away") { model.sendBeastsAway() }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
+            Button("Defend") { model.letBeastsCome() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
         }
     }
     private var welcome: some View {

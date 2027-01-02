@@ -132,7 +132,7 @@ import SwiftUI
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         // While somebody types, letters belong to the text
         if item.keyEquivalentModifierMask.isEmpty, !item.keyEquivalent.isEmpty, window.firstResponder is NSText { return false }
-        let f = model.shownBattle, isHome = model.page == .village && f == nil && model.plan == nil && model.question == nil && !model.areRaidersNear
+        let f = model.shownBattle, isHome = model.page == .village && f == nil && model.plan == nil && model.question == nil && !model.isWarned
         switch item.action {
         case #selector(undoStep(_:)): return model.plan?.undo.isEmpty == false && model.question == nil && model.page == .village
         case #selector(redoStep(_:)): return model.plan?.redo.isEmpty == false && model.question == nil && model.page == .village
@@ -150,9 +150,9 @@ import SwiftUI
             case .message: return !model.troubles.isEmpty
             case .balm, .ward, .roots: return f?.isLive == true && f?.isDone == false && model.question == nil && Self.help(Command(rawValue: item.tag)).map { f!.battle.setup.army[$0] > 0 } == true
             case .next, .previous: return !(window.firstResponder is NSText) && model.page == .raids && f == nil
-            case .newest: return !model.chronicle.entries.isEmpty && !model.isRaidOn && model.plan == nil && f == nil && !model.areRaidersNear
+            case .newest: return !model.chronicle.entries.isEmpty && !model.isRaidOn && model.plan == nil && f == nil && !model.isWarned
             case .speed: return f != nil && f?.isDone == false
-            case .lesson: return !model.isRaidOn && model.plan == nil && f == nil && !model.areRaidersNear
+            case .lesson: return !model.isRaidOn && model.plan == nil && f == nil && !model.isWarned
             case .practise, .raiders: return isHome && !model.isRaidOn
             case .pause: item.title = f?.isPaused == true ? "Go On" : "Pause"; return model.canPause
             case .home: return f != nil && f?.isDone == false && model.question == nil
