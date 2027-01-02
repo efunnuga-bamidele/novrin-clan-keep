@@ -32,7 +32,7 @@ app.whenReady().then(async () => {
     if (only !== 'hands') for (const [w, h] of [[360, 780], [780, 360], [840, 932], [900, 700], [1280, 800]]) {
         const { win, js } = await open(w, h)
         for (const letters of [1, 1.3]) for (const name of ['raids', 'endless', 'scout', 'clash', 'paused', 'ask', 'won', 'lost', 'replay', 'lesson']) {
-            await js('m.isTouch = ' + (w < 900) + '; document.documentElement.style.setProperty("--letters", ' + letters + '); scene("' + name + '")'); await wait(name === 'raids' ? 700 : 380)
+            await js('m.isTouch = ' + (w < 900) + '; document.documentElement.style.setProperty("--letters", ' + letters + '); scene("' + name + '")'); await wait(380); for (const f of await js('pictures()')) fault(w + 'x' + h + ' ' + name + ' ' + letters + ': ' + f)
             for (const f of await js('faults()')) fault(w + 'x' + h + ' ' + name + ' ' + letters + ': ' + f)
             fs.writeFileSync(path.join(${JSON.stringify(resolve(folder))}, w + 'x' + h + '-' + name + (letters > 1 ? '-large' : '') + '.png'), (await win.webContents.capturePage()).toPNG())
         }

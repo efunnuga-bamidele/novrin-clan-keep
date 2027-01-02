@@ -1,6 +1,6 @@
 // The cards of the lists and the build list (`Cards.swift`). Sizes and shapes are in `village.css`.
 import type { ComponentChildren, CSSProperties, FunctionComponent } from 'preact'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Refusal, type Realm } from '../core/Realm.ts'
 import { Kind } from '../core/Rules.ts'
 import { Goods } from '../core/Traits.ts'
@@ -13,8 +13,8 @@ import './village.css'
 
 /** `SteadyScroll` of the frame. */
 export type Scroll = FunctionComponent<{ name: string; class?: string; children?: ComponentChildren }>
-/** The Mac's words for the mouse, for whoever uses a finger. */
-export const forHand = (m: AppModel, text: string): string => m.isTouch ? text.replace(/hold the button/gi, w => w.startsWith('H') ? 'Hold your finger down' : 'hold your finger down').replace(/\bClick/g, 'Tap').replace(/\bclick/g, 'tap') : text
+/** The Mac's words for mouse and keys: for whoever uses a finger, and with the keys of Windows. */
+export const forHand = (m: AppModel, text: string): string => m.isTouch ? text.replace(/ \((?:[A-Z]|⇧?⌘Z|Delete)\)/g, '').replace(/ Or hold ⇧ while you click/, '').replace(/hold the button/gi, w => w.startsWith('H') ? 'Hold your finger down' : 'hold your finger down').replace(/\bClick/g, 'Tap').replace(/\bclick/g, 'tap') : text.replace('⇧⌘', 'Ctrl+Shift+').replace('⌘', 'Ctrl+').replace('⇧', 'Shift')
 
 interface Card {
     image: Wish; stuff: Stuff; name: string; /** All of it, for those who listen. */ label: string; help: string
@@ -43,9 +43,13 @@ export function GameCard(c: Card) {
 /** A group of cards below its name, with a gold line after it. `count` is its share of a row of ten. */
 export const CardGroup = ({ name, count, children }: { name: string; count: number; children?: ComponentChildren }) =>
     <section class="group" aria-label={name} style={{ '--n': count } as CSSProperties}><h3>{name}</h3><div class="cards">{children}</div></section>
-/** The line at the foot of a list: what the marked card is good for. */
-export const DetailLine = ({ name, text, warning }: { name?: string | undefined; text: string; warning?: string | undefined }) =>
-    <div class={`detail${name ? '' : ' none'}`} aria-hidden="true">{name && <strong>{name}</strong>}<span>{text}</span>{name && warning && <em>{warning}</em>}</div>
+/** The line at the foot of a list: what the marked card is good for. On a phone two lines of it, and the rest behind its own "i". */
+export const DetailLine = ({ name, text, warning }: { name?: string | undefined; text: string; warning?: string | undefined }) => {
+    const [isWhole, show] = useState(false)
+    useEffect(() => show(false), [name])
+    return <div class={`detail${name ? '' : ' none'}${isWhole ? ' whole-text' : ''}`} aria-hidden="true"><p>{name && <strong>{name} </strong>}{name && warning && <em>{warning} </em>}<span>{text}</span></p>
+        <button type="button" class="detail-more" tabIndex={-1} aria-label={isWhole ? 'Less' : 'All of it'} onClick={() => show(!isWhole)}><span>i</span></button></div>
+}
 
 // MARK: Build
 

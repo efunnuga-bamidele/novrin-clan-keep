@@ -17,7 +17,9 @@ const files = new Map<string, string>(), nothing = () => {}
 const shell = { kind: 'desktop', version: '1', insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: true, on: {}, read: async (n: string) => files.get(n) ?? null, write: async (n: string, t: string) => { files.set(n, t) }, list: async () => [...files.keys()], setAside: async () => null, exportFile: async () => true, importFile: async () => null, leaveFullScreen: async () => false }
 let isFighting = false
 const field = { field: { get isFighting() { return isFighting }, begin: () => { isFighting = true }, end: () => { isFighting = false }, draw: nothing, happen: nothing, showBorder: nothing, isCalm: () => false }, show: nothing, fit: nothing, zoom: nothing, look: nothing, reveal: nothing, viewPoint: () => ({ x: 0, y: 0 }), drawAhead: nothing, check: nothing, rest: nothing, takeKeys: nothing, places: () => [], title: () => '' }
-const [m, book] = await Promise.all([AppModel.open({ shell, field, fights: { live: Fight.live, replayed: Fight.again }, player: { touched: nothing, front: nothing, prepare: async () => {}, play: nothing }, now: () => 1_800_000_000, beat: () => performance.now(), start: () => 7n } as unknown as Parameters<typeof AppModel.open>[0]),
+// Two battles of one moment with the same number count as one
+let time = 1_800_000_000
+const [m, book] = await Promise.all([AppModel.open({ shell, field, fights: { live: Fight.live, replayed: Fight.again }, player: { touched: nothing, front: nothing, prepare: async () => {}, play: nothing }, now: () => time++, beat: () => performance.now(), start: () => 7n } as unknown as Parameters<typeof AppModel.open>[0]),
     fetch('/test/golden/realms.json').then(r => r.json()), Art.load('/assets/art/').then(a => Thumbs.begin(a, new Worker('/.build/raids/thumbs.worker.js', { type: 'module' }), '/assets/art/'))])
 // The book keeps the land's fields beside the others
 const whole = (s: Record<string, unknown>) => { const base: Record<string, unknown> = {}, j: Record<string, unknown> = { base }; for (const k in s) if (k.startsWith('base.')) base[k.slice(5)] = s[k]; else j[k] = s[k]; return j }
@@ -43,8 +45,10 @@ render(<ModelContext.Provider value={m}><Window /></ModelContext.Provider>, docu
 let last = performance.now()
 const beat = (t: number) => { if ((window as unknown as { runs: boolean }).runs) m.frame(Math.min(0.1, (t - last) / 1000)); last = t; requestAnimationFrame(beat) }
 requestAnimationFrame(beat)
+/** Every picture is there. What did not come is a fault. */
+const pictures = async () => { for (let n = 0; n < 100 && !Thumbs.store.isIdle; n++) await new Promise(go => setTimeout(go, 50)); await new Promise(requestAnimationFrame); return [...!Thumbs.store.isIdle ? ['pictures do not come'] : [], ...Thumbs.store.failed ? [`${Thumbs.store.failed} pictures failed`] : [], ...[...document.querySelectorAll<HTMLCanvasElement>('canvas.thumb')].filter(c => c.width > 0 && c.getBoundingClientRect().width > 0 && !c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0)).map(() => 'an empty picture')] }
 const scrolls = (e: Element) => { const s = getComputedStyle(e); return /auto|scroll/.test(s.overflowY + s.overflowX) }
-Object.assign(window, { m, isReady: true, scene: (n: string) => { if (m.shownBattle) { m.question = undefined; if (!m.shownBattle.isDone) m.callHome(true); m.close() } m.page = 'village'; scenes[n]!() }, faults: () => {
+Object.assign(window, { m, pictures, isReady: true, scene: (n: string) => { if (m.shownBattle) { m.question = undefined; if (!m.shownBattle.isDone) m.callHome(true); m.close() } m.page = 'village'; scenes[n]!() }, faults: () => {
     const out: string[] = [], hand = parseFloat(getComputedStyle(document.querySelector('.shell')!).getPropertyValue('--hand'))
     if (document.documentElement.scrollWidth > innerWidth) out.push('the page is too wide')
     for (const b of document.querySelectorAll<HTMLElement>('.shell button, .shell input')) {

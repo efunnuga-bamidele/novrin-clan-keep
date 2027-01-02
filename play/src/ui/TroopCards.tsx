@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { Refusal, type Realm } from '../core/Realm.ts'
 import { Help, Kind, Troop } from '../core/Rules.ts'
-import { CardGroup, DetailLine, GameCard, type Scroll } from './Cards.tsx'
+import { CardGroup, DetailLine, forHand, GameCard, type Scroll } from './Cards.tsx'
 import { Craft, GameButton, GamePanel, Glyph, ResourceBar, RoundButton } from './GameUI.tsx'
 import { TroopRows } from './Lists.ts'
 import { useModel } from './observe.ts'
@@ -32,7 +32,7 @@ export function TroopShelf({ Scroll }: { Scroll: Scroll }) {
     return <GamePanel title="Troops" class="shelf" close={() => { m.panel = undefined }}>
         <div class="strip"><div class="room" title="Room in your Muster Greens"><ResourceBar token="troops" have={r.army.room} room={r.troopRoom} colors={['#6fdccb', '#178a7d']} label="Army room" /></div>
             {r.raid && <em>{Refusal.text({ is: 'busy' })}</em>}
-            <GameButton size={12} help="Train it again (A)" isDisabled={r.last.isEmpty || r.raid !== undefined} work={() => m.trainAgain()}>Same army as last time</GameButton></div>
+            <GameButton size={12} help={forHand(m, 'Train it again (A)')} isDisabled={r.last.isEmpty || r.raid !== undefined} work={() => m.trainAgain()}>Same army as last time</GameButton></div>
         <Scroll name="Troops and helps">
             <div class="row">{TroopRows.first.map(school)}</div>
             <div class="row">{TroopRows.second.map(school)}

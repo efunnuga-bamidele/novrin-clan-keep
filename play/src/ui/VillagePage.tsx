@@ -44,7 +44,7 @@ export function villageSlots(m: AppModel, { SteadyScroll, Corner, ZoomButtons, l
 
 function Stores() {
     const m = useModel(), r = m.realm
-    return <><button type="button" class="store crews" disabled={m.areRaidersNear} onClick={() => m.askHire()} title="Building crews that are free. Click to hire more" aria-label={`${r.crewsFree} of ${r.crews} building crews free. Hire more`}><ResourceBar token="crews" have={r.crewsFree} room={r.crews} colors={['#6fdccb', '#178a7d']} /></button>
+    return <><button type="button" class="store crews" disabled={m.areRaidersNear} onClick={() => m.askHire()} title={forHand(m, 'Building crews that are free. Click to hire more')} aria-label={`${r.crewsFree} of ${r.crews} building crews free. Hire more`}><ResourceBar token="crews" have={r.crewsFree} room={r.crews} colors={['#6fdccb', '#178a7d']} /></button>
         <StoreMeter name="Stone" token="stone" colors={['#e4dccb', '#9c8f78']} have={r.stone} room={r.stoneRoom} flow={r.stoneFlow} /><StoreMeter name="Honey" token="honey" colors={['#ffcf55', '#e08a12']} have={r.honey} room={r.honeyRoom} flow={r.honeyFlow} /></>
 }
 /** A press says what the Mac says under the mouse. */
@@ -54,9 +54,9 @@ function StoreMeter({ name, token, colors, have, room, flow }: { name: string; t
 }
 function Actions() {
     const m = useModel(), r = m.realm
-    const list = (title: string, token: Token, help: string, panel: Panel, count?: string) => <ActionStyle token={token} title={title} help={help} isOn={m.panel === panel} {...(count ? { count, label: `${title} ${count}` } : {})} work={() => { m.panel = m.panel === panel ? undefined : panel }} />
+    const list = (title: string, token: Token, help: string, panel: Panel, count?: string) => <ActionStyle token={token} title={title} help={forHand(m, help)} isOn={m.panel === panel} {...(count ? { count, label: `${title} ${count}` } : {})} work={() => { m.panel = m.panel === panel ? undefined : panel }} />
     return <>{list('Build', 'build', 'New buildings and walls (B)', 'build')}{list('Troops', 'troops', 'Train troops and helps (T)', 'army', `${r.army.room}/${r.troopRoom}`)}{r.levelOf('smithy') > 0 && list('Smithy', 'smithy', 'Make troops better (S)', 'smithy')}
-        <ActionStyle token="land" title="Land" label="More land" help="Buy more land to build on (N)" isDisabled={m.areRaidersNear} work={() => m.askLand()} /><ActionStyle token="plan" title="Plan" help="Try another layout (L)" isDisabled={m.areRaidersNear} work={() => m.startPlan()} /><Defence /></>
+        <ActionStyle token="land" title="Land" label="More land" help={forHand(m, 'Buy more land to build on (N)')} isDisabled={m.areRaidersNear} work={() => m.askLand()} /><ActionStyle token="plan" title="Plan" help={forHand(m, 'Try another layout (L)')} isDisabled={m.areRaidersNear} work={() => m.startPlan()} /><Defence /></>
 }
 function Defence() {
     const m = useModel(), [isOpen, setOpen] = useState(false), place = useRef<HTMLDivElement>(null)
@@ -73,10 +73,10 @@ function Defence() {
 function PlanBar() {
     const m = useModel(), p = m.plan
     if (!p) return null
-    const tool = (title: string, help: string, isOn: boolean | undefined, work: () => void, isDisabled = false) => <GameButton size={12} rank={isOn ? 'primary' : 'secondary'} help={help} isDisabled={isDisabled} work={work}>{title}</GameButton>
+    const tool = (title: string, help: string, isOn: boolean | undefined, work: () => void, isDisabled = false) => <GameButton size={12} rank={isOn ? 'primary' : 'secondary'} help={forHand(m, help)} isDisabled={isDisabled} work={work}>{title}</GameButton>
     return <Carved corner={16} isGilded class="plan-bar"><p><strong class="inked">Planning</strong><span>Nothing changes until you use the plan.</span></p>
         <div class="tools">{tool('Move', 'Drag buildings', !p.isWalls, () => m.planWalls(false))}{tool(`Walls, ${p.inHand} in hand`, forHand(m, 'Draw walls, or click walls to take them up'), p.isWalls, () => m.planWalls(true))}{tool('Take up all walls', 'All walls into your hand (K)', undefined, () => m.planTakeAllWalls(), p.base.walls.size === 0)}</div>
-        <div class="steps"><RoundButton size={26} label="Undo" help="One step back (⌘Z)" isDisabled={p.undo.length === 0} work={() => m.planUndo()}><Glyph kind="left" size={12} /></RoundButton><RoundButton size={26} label="Redo" help="One step forth (⇧⌘Z)" isDisabled={p.redo.length === 0} work={() => m.planRedo()}><Glyph kind="right" size={12} /></RoundButton></div>
+        <div class="steps"><RoundButton size={26} label="Undo" help={forHand(m, 'One step back (⌘Z)')} isDisabled={p.undo.length === 0} work={() => m.planUndo()}><Glyph kind="left" size={12} /></RoundButton><RoundButton size={26} label="Redo" help={forHand(m, 'One step forth (⇧⌘Z)')} isDisabled={p.redo.length === 0} work={() => m.planRedo()}><Glyph kind="right" size={12} /></RoundButton></div>
         <div class="ends"><GameButton rank="danger" size={12} work={() => m.endPlan(false)}>Cancel</GameButton><GameButton rank="primary" size={12} isDisabled={sameBase(p.base, p.start)} work={() => m.endPlan(true)}>Use this plan</GameButton></div>
         <em>{p.isWalls ? forHand(m, 'Draw walls, or click walls to take them up') : 'Drag buildings'}</em></Carved>
 }
@@ -89,14 +89,14 @@ function HandBar({ hand: h }: { hand: Hand }) {
         {k ? <><Thumb image={Thumbs.building(k, isWall ? r.base.wallLevel : 1)} width={44} height={40} /><div class="what"><strong class="inked">{isWall ? `${k === 'wall' ? 'Walls' : 'Fences'}: ${r.base.count(k)}` : Kind.name(k)}</strong>{price(r.price(k), r, false)}</div></>
             : item ? <><Thumb image={Thumbs.item(item, r)} width={52} height={36} /><div class="what"><strong class="inked">{BuildItem.name(item)}</strong><span>{forHand(m, 'Hold the button and draw')}</span></div></> : <div class="what"><strong class="inked">Choose the new place</strong></div>}
         <div class="choices">
-            {k && !isWall && !Kind.isSingle(k) && <button type="button" class="several" role="checkbox" aria-checked={m.placesMany} title="Keep it in hand after each one. Or hold ⇧ while you click" onClick={() => { m.placesMany = !m.placesMany; if (m.isTouch && m.placesMany) m.say('It stays in your hand after each one.') }}><Glyph kind={m.placesMany ? 'squareCheck' : 'square'} size={20} />Place several</button>}
+            {k && !isWall && !Kind.isSingle(k) && <button type="button" class="several" role="checkbox" aria-checked={m.placesMany} title={forHand(m, 'Keep it in hand after each one. Or hold ⇧ while you click')} onClick={() => { m.placesMany = !m.placesMany; if (m.isTouch && m.placesMany) m.say('It stays in your hand after each one.') }}><Glyph kind={m.placesMany ? 'squareCheck' : 'square'} size={20} />Place several</button>}
             {!isDrawn && <span class={m.isTouch ? undefined : 'by-hand'}><GameButton rank="primary" work={() => { m.field.onKey?.({ is: 'enter' }) }}>Put here</GameButton></span>}
             <GameButton rank={isDrawn ? 'primary' : 'secondary'} work={() => m.letGo()}>{isDrawn ? 'Done' : 'Put away'}</GameButton></div>
     </Board>
 }
 function Elder() {
     const m = useModel(), a = m.realm.advice
-    return <div role="group" aria-label="The Elder’s advice"><Board class="elder"><Glyph kind="bulb" size={20} /><p>{a.text}</p>{a.what.is !== 'wait' && <GameButton rank="primary" help="Show me (E)" label="Show me" work={() => m.follow(a.what)}>Show me</GameButton>}</Board></div>
+    return <div role="group" aria-label="The Elder’s advice"><Board class="elder"><Glyph kind="bulb" size={20} /><p>{a.text}</p>{a.what.is !== 'wait' && <GameButton rank="primary" help={forHand(m, 'Show me (E)')} label="Show me" work={() => m.follow(a.what)}>Show me</GameButton>}</Board></div>
 }
 function Questions() {
     const m = useModel(), r = m.realm, q = m.question, drop = () => { m.question = undefined }
@@ -132,10 +132,10 @@ function BuildingCard({ b }: { b: Building }) {
     return <Board corner={20} class="picked"><PicturePlate stuff={Craft.ofKind(k)}><Thumb image={Thumbs.building(k, b.level)} width="100%" height="100%" /></PicturePlate>
         <div class="about"><h2 class="inked">{Kind.name(k)}, level {b.level}</h2><p>{Kind.about(k)}</p><p class="facts">{facts(b, isTop ? undefined : b.level + 1, r)}</p></div>
         <div class="raise">{job ? <><WorkBar part={Job.part(job)} /><strong>Ready in {time(Math.max(1, Math.ceil(job.left)))}</strong></> : isTop ? <span>As high as it goes</span> : <>{price(Kind.price(k, b.level + 1), r, m.settings.hasTimes)}
-            <GameButton rank="primary" size={14} help="Raise it (R)" isDisabled={why !== undefined} work={() => m.raise(b.id)}>Raise to level {b.level + 1}</GameButton>{why && <em>{Refusal.text(why)}</em>}</>}</div>
+            <GameButton rank="primary" size={14} help={forHand(m, 'Raise it (R)')} isDisabled={why !== undefined} work={() => m.raise(b.id)}>Raise to level {b.level + 1}</GameButton>{why && <em>{Refusal.text(why)}</em>}</>}</div>
         <div class="choices">{(k === 'green' || k === 'drill' || k === 'hut') && <GameButton work={() => { m.panel = 'army' }}>Troops</GameButton>}{(Lane.of(k) || k === 'market') && <GameButton work={() => { m.page = 'trade' }}>Trade</GameButton>}
             {living.includes(k) && <GameButton work={() => { m.panel = 'life' }}>Village life</GameButton>}{k === 'smithy' && <GameButton work={() => { m.panel = 'smithy' }}>Make troops better</GameButton>}
-            <GameButton help="Another place (M)" work={() => m.startMoving(b.id)}>Move</GameButton>{k !== 'keep' && <GameButton rank="danger" help={`Sell it for ${AppModel.purseWords(Realm.worth(b))} (Delete)`} work={() => m.askSell(b.id)}>Sell</GameButton>}</div></Board>
+            <GameButton help={forHand(m, 'Another place (M)')} work={() => m.startMoving(b.id)}>Move</GameButton>{k !== 'keep' && <GameButton rank="danger" help={forHand(m, `Sell it for ${AppModel.purseWords(Realm.worth(b))} (Delete)`)} work={() => m.askSell(b.id)}>Sell</GameButton>}</div></Board>
 }
 function facts(b: Building, next: number | undefined, r: Realm): string {
     const k = b.kind, n = (v: number) => v.toLocaleString('en'), to = (f: (level: number) => number) => next !== undefined && f(next) !== f(b.level) ? `${n(f(b.level))} → ${n(f(next))}` : n(f(b.level)), h = `Strength ${to(l => Kind.health(k, l))}`

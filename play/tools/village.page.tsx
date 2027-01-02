@@ -25,7 +25,7 @@ if (!location.hash.includes('new')) {
     for (const t of ['spear', 'bow'] as never[]) for (let n = 0; n < 4 && !r.whyNotTrain(t); n++) r.train(t)
 }
 const model = await AppModel.open({ shell, field, fights: {} as Fights, player: { touched: none, front: none, prepare: async () => {}, play: none } as unknown as Parts['player'] })
-model.setRealm(r); model.hidesWelcome = !location.hash.includes('new')
+model.setRealm(r); model.isTouch = innerWidth < 900; model.hidesWelcome = !location.hash.includes('new')
 addEventListener('pointerdown', e => model.touched((e as PointerEvent).pointerType), true)
 function Page() {
     const m = useModel(), s = villageSlots(m, Frame)
@@ -47,6 +47,8 @@ function faults(): string[] {
     for (let t = walk.nextNode(); t; t = walk.nextNode()) {
         const e = t.parentElement!, h = e.closest(holders)
         if (!h || !t.textContent!.trim() || !isSeen(e)) continue
+        // Two lines, the rest behind "i"
+        if (h.matches('.detail') && h.querySelector('.detail-more')?.checkVisibility()) continue
         range.selectNodeContents(t)
         const a = range.getBoundingClientRect(), q = h.getBoundingClientRect()
         if (a.left < q.left - 1 || a.right > q.right + 1 || a.top < q.top - 2 || a.bottom > q.bottom + 2) found.push(`cut ${name(h)}`)
@@ -59,4 +61,6 @@ function faults(): string[] {
 /** The part of the window where the field is seen. */
 function share(): number { let n = 0, all = 0; for (let x = 5; x < innerWidth; x += 20) for (let y = 5; y < innerHeight; y += 20) { all++; if (document.elementFromPoint(x, y)?.closest('.shell-field') && !document.elementFromPoint(x, y)!.closest('.carved')) n++ } return n / all }
 const findWall = () => { for (let x = 0; x < 64; x++) for (let y = 0; y < 64; y++) if (model.realm.base.walls.has(Spot.key(Spot.at(x, y)))) return Spot.at(x, y); return undefined }
-Object.assign(window, { model, faults, share, findWall })
+/** Every picture is there. What did not come is a fault. */
+const pictures = async () => { for (let n = 0; n < 100 && !Thumbs.store.isIdle; n++) await new Promise(go => setTimeout(go, 50)); await new Promise(requestAnimationFrame); return [...!Thumbs.store.isIdle ? ['pictures do not come'] : [], ...Thumbs.store.failed ? [`${Thumbs.store.failed} pictures failed`] : [], ...[...document.querySelectorAll<HTMLCanvasElement>('canvas.thumb')].filter(c => c.width > 0 && c.getBoundingClientRect().width > 0 && !c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0)).map(() => 'an empty picture')] }
+Object.assign(window, { pictures, model, faults, share, findWall })

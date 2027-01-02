@@ -31,7 +31,7 @@ app.whenReady().then(async () => {
         await c.loadURL('http://127.0.0.1:' + s.address().port + '/tools/village.html'); await wait(900)
         await js('window.wallAt = () => findWall(); 0')
         for (const name in scenes) {
-            await js(scenes[name] + ';0'); await wait(name === 'build' || name === 'army' ? 700 : 380)
+            await js(scenes[name] + ';0'); await wait(380); for (const f of await js('pictures()')) fault(w + 'x' + h + ' ' + name + ': ' + f)
             for (const letters of [1, 1.3]) {
                 await js('document.documentElement.style.setProperty("--letters", ' + letters + ')'); await wait(160)
                 for (const f of await js('faults()')) fault(w + 'x' + h + ' ' + name + ' ' + letters + ': ' + f)
