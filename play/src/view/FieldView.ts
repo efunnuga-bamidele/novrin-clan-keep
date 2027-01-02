@@ -51,6 +51,8 @@ export class FieldView {
     /** `host` needs a size; the canvas fills it. */
     static async create(host: HTMLElement, art: Art, grounds: Grounds): Promise<FieldView> {
         const app = new Application(), isTouch = matchMedia('(pointer: coarse)').matches, isSlow = isSoft()
+        // The page around it is painted by the same processor then
+        document.documentElement.classList.toggle('plain', isSlow)
         // The processor takes six times as long for four pixels to a point with smoothed edges
         const finest = isSlow ? 1 : isTouch ? 2 : 4
         await app.init({ width: host.clientWidth || 1, height: host.clientHeight || 1, resolution: Math.min(devicePixelRatio, finest), autoDensity: true, antialias: !isTouch && !isSlow, autoStart: false, sharedTicker: false, preference: 'webgl' })

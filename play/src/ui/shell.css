@@ -98,3 +98,7 @@
 
 @keyframes arrive { from { opacity: 0; } } @keyframes rise { from { transform: translateY(100%); } } @keyframes fall { from { opacity: 0; transform: translateY(-14px); } } @keyframes from-right { from { opacity: 0; transform: translateX(40px); } }
 @media (prefers-reduced-motion: reduce) { .shell-page, .shell-panel.shell-panel, .notice .board { animation: none !important; } .scroll::before, .scroll::after { transition: none; } }
+
+/* Without a graphics card (see `Soft.ts`) the processor paints shadows, glows and grain anew again and again, and the battle waits for it */
+.plain { --grain: none !important; }
+.plain *, .plain *::before, .plain *::after { filter: none !important; box-shadow: none !important; text-shadow: none !important; transition: none !important; }
