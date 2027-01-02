@@ -84,7 +84,7 @@ test('goods are sold and bought by the buttons of the market, as many as the amo
     assert.equal(r.have('clay'), clay - 25)
 })
 test('− and + go on while they are held, and end with the hand', async () => {
-    const { body } = await world('TradePage'), plus = body.all().find(e => e.attributes['aria-label'] === 'More')!, amount = () => Number((body.all().find(e => e.localName === 'input') as unknown as { value: string }).value)
+    const { body } = await world('TradePage'), plus = body.all().find(e => e.attributes['aria-label'] === 'More')!, amount = () => Number(body.all().find(e => e.localName === 'input')!.attributes['value'])
     plus.parentNode!.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0 })); await new Promise(go => setTimeout(go, 700))
     view.dispatchEvent(new Event('pointerup')); plus.dispatchEvent(new Event('click')); await new Promise(go => setTimeout(go, 30))
     const held = amount(); assert.ok(held > 11, `${held}`)
