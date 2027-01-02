@@ -19,7 +19,7 @@ enum Necromancer {
     }
     static func dress(_ f: Figure) {
         let m = f.m, p = f.p, pale = Mat(color: rgb(0xC3AEEA), stuff: .cloth, shine: 0.15), deep = Mat(color: rgb(0x6A54A0), stuff: .cloth, shine: 0.15), bone = Mat(color: rgb(0xFBF3DE), stuff: .gloss, shine: 0.25), blue = Heroes.glow(0x58B8FF), ice = Heroes.glow(0xD2F2FF), skin = Heroes.skin(0xDDD0D2), hair = Mat(color: rgb(0xF2F0F6), stuff: .straw, shine: 0.3), ink = Mat(color: rgb(0x2A2440), stuff: .gloss, shine: 0.6)
-        f.legs(deep, sock: deep, shoe: ink)
+        f.legs(pale, sock: pale, shoe: ink)
         f.hips { Heroes.robe(f, pale, hem: deep, belt: f.clan, wide: 0.18, low: -0.43); m.box(V(0.155 - p.sway * 0.3, 0, -0.18), V(0.016, 0.042, 0.2), deep, r: 0.014); for z in [Float(-0.1), -0.2, -0.3] { m.ball(V(0.172 - p.sway * 0.3, 0, z), V(0.014, 0.022, 0.022), Kit.gold) } }
         f.chest {
             Heroes.cape(f, deep, wide: 0.21, long: 0.6, top: 0.33); Heroes.trunk(f, pale, 0.12, 0.15)

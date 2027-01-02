@@ -147,7 +147,8 @@ enum Mage {
     static func pose(_ f: Frame) -> Pose { var p = Stormcaller.pose(f); p.hands[1].y -= 0.05; if f == .stand { p.hands[0] = V(0.12, 0.3, 0.06) }; return p }
     static func dress(_ f: Figure) {
         let m = f.m, p = f.p, ember = Heroes.glow(0xFF7A1E), core = Heroes.glow(0xFFD45A), skin = Heroes.skin(0x6B3F2A), white = Mat(color: rgb(0xF4F0EA), stuff: .straw, shine: 0.3), gold = Kit.gold, dark = Mat(color: rgb(0x4A2530), stuff: .cloth, shine: 0.1)
-        f.legs(dark, sock: dark, shoe: Troops.leather)
+        // Knees that lift the robe are folds of the same cloth
+        f.legs(f.clan, sock: f.clan, shoe: Troops.leather)
         f.hips { Heroes.robe(f, f.clan, hem: gold, belt: gold, wide: 0.235); m.box(V(0.2 - p.sway * 0.3, 0, -0.12), V(0.018, 0.055, 0.18), dark, r: 0.015); m.ball(V(0.215 - p.sway * 0.3, 0, -0.22), V(0.02, 0.03, 0.04), ember) }
         f.chest {
             m.melt(0.06) { m.ball(V(0, 0, 0.14), V(0.15, 0.17, 0.18), f.clan); m.ball(V(0, 0, 0.27), V(0.14, 0.195, 0.1), f.clan) }

@@ -21,7 +21,7 @@ enum Frost {
     static func shard(_ m: Model, _ at: V, _ d: V, _ r: Float, _ mat: Mat) { m.rod(at, at + d * 0.45, r * 0.7, r, mat); m.rod(at + d * 0.45, at + d, r, 0.004, mat) }
     static func dress(_ f: Figure) {
         let m = f.m, p = f.p, pale = Mat(color: rgb(0xBFE2F7), stuff: .cloth, shine: 0.25), deep = Mat(color: rgb(0x5E9FD6), stuff: .cloth, shine: 0.2), ice = Mat(color: rgb(0xA8ECFF), stuff: .gloss, shine: 0.9), light = Heroes.glow(0x9CEBFF), white = Mat(color: rgb(0xF4FBFF), stuff: .fur, shine: 0.2), hair = Mat(color: rgb(0xE4F0FA), stuff: .straw, shine: 0.4), skin = Heroes.skin(0xE9CDBE)
-        f.legs(deep, sock: deep, shoe: Kit.tone(deep, 0.8))
+        f.legs(pale, sock: pale, shoe: Kit.tone(deep, 0.8))
         f.hips { Heroes.robe(f, pale, hem: white, belt: f.clan, wide: 0.165, low: -0.38); m.box(V(0.15 - p.sway * 0.3, 0, -0.14), V(0.016, 0.04, 0.2), f.clan, r: 0.014) }
         f.chest {
             Heroes.cape(f, deep, wide: 0.2, long: 0.72, top: 0.3)
