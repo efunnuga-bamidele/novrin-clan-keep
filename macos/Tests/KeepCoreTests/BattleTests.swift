@@ -48,7 +48,7 @@ private extension Spot { var index: Int { Grid().index(self) } }
     }
     /// When this fails, battles go differently than before: raise `Rules.version`, or old replays show something that never happened.
     @Test func theRulesHaveNotChangedUnnoticed() {
-        #expect(Rules.version == 3)
+        #expect(Rules.version == 4)
         let prints = [2, 9, 17, 30].map { n in Captain.fight(Campaign.setup(Campaign.villages[n - 1], Force(keep: 8), mix: n % 7), .init(side: n % 16, width: 4)).print }
         #expect(prints == Known.prints, "\(prints)")
         #expect(Endless.base(4711, strength: 6).text.utf8.reduce(UInt64(0)) { $0 &* 31 &+ UInt64($1) } == Known.endless, "\(Endless.base(4711, strength: 6).text.utf8.reduce(UInt64(0)) { $0 &* 31 &+ UInt64($1) })")

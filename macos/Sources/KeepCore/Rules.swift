@@ -1,7 +1,7 @@
 /// All numbers of the game. A battle is counted in whole numbers only: 1 square = 1000, 20 steps = 1 second.
 public enum Rules {
     /// Raise this whenever a battle could go differently than before. Replays and a raid that is going on are bound to it.
-    public static let version = 3
+    public static let version = 4
     public static let side = 32, rim = 3, square = 1000, second = 20
     public static let longest = 150 * second
     public static let top = 20
@@ -225,6 +225,8 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
     case copter, jet, medic, engineer
     /// Only the Motor Pool sends it, so no army has one and `allCases` leaves it out.
     case car
+    /// Only out of the woods, see Beasts.swift. `allCases` leaves them out, too.
+    case wolf, boar, bear, bat, spider, troll, wyrm, dragon
     /// What an army is made of.
     public static let allCases: [Troop] = [.spear, .slinger, .magpie, .ram, .bull, .herb, .owl, .storm, .gunner, .robot, .drone, .tank, .copter, .jet, .medic, .engineer]
 
@@ -237,6 +239,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .bull: "Bullhide"; case .herb: "Herbalist"; case .owl: "Owl Rider"; case .storm: "Stormcaller"
         case .gunner: "Gunner"; case .robot: "Robot"; case .drone: "Drone"; case .tank: "Tank"
         case .copter: "Helicopter"; case .jet: "Fighter Jet"; case .medic: "Ambulance"; case .engineer: "Engineer"; case .car: "Armed Car"
+        default: wildName
         }
     }
     public var strong: String {
@@ -258,6 +261,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .medic: "Heals people and machines around it, more than a Herbalist."
         case .engineer: "Opens walls and fences quickly and stays. Fences and mines do nothing to it."
         case .car: "Quick, and quicker on roads. Fires at walkers and flyers."
+        default: wildStrong
         }
     }
     public var weak: String {
@@ -279,6 +283,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .medic: "Cannot fight, and is easily beaten for its size."
         case .engineer: "Does little to buildings, and falls quickly."
         case .car: "Thin iron. Heavy raiders stop it."
+        default: wildWeak
         }
     }
     public var goesFor: String {
@@ -291,11 +296,12 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .engineer: "Walls and fences first"
         case .herb, .medic: "Follows the nearest friend who fights"
         case .car: "The nearest raiders on your land"
+        default: wildGoal
         }
     }
-    public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 4; case .robot: 9; case .tank: 19; case .copter: 8; case .jet: 12; case .medic: 6; case .engineer: 2; case .car: 7 } }
+    public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 4; case .robot: 9; case .tank: 19; case .copter: 8; case .jet: 12; case .medic: 6; case .engineer: 2; case .car: 7; default: wildRoom } }
     /// Honey. The same at each rank.
-    public var price: Int { switch self { case .spear: 4; case .slinger, .magpie: 5; case .ram: 10; case .bull: 24; case .herb: 22; case .owl: 26; case .storm: 28; case .gunner: 6; case .drone: 20; case .robot: 46; case .tank: 110; case .copter: 42; case .jet: 66; case .medic: 34; case .engineer: 11; case .car: 0 } }
+    public var price: Int { switch self { case .spear: 4; case .slinger, .magpie: 5; case .ram: 10; case .bull: 24; case .herb: 22; case .owl: 26; case .storm: 28; case .gunner: 6; case .drone: 20; case .robot: 46; case .tank: 110; case .copter: 42; case .jet: 66; case .medic: 34; case .engineer: 11; default: 0 } }
     public var number: Int { Self.allCases.firstIndex(of: self) ?? Self.allCases.count }
     /// What brings it, and the level it needs.
     public var school: Kind { switch self { case .gunner, .robot, .drone, .tank: .works; case .copter, .jet: .hangar; case .medic: .hospital; case .engineer: .toolsmith; case .car: .motorpool; default: .drill } }
@@ -317,7 +323,7 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         let n = min(max(rank, 1), Rules.top) - 1
         return .init(honey: Kind.steps[n] * 6, time: Kind.times[n])
     }
-    public var flies: Bool { self == .owl || self == .drone || self == .copter || self == .jet }
+    public var flies: Bool { self == .owl || self == .drone || self == .copter || self == .jet || self == .bat || self == .wyrm || self == .dragon }
     /// Has no weapon and stays near a friend.
     public var heals: Bool { self == .herb || self == .medic }
 
@@ -350,10 +356,11 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .medic: Arms(health: 150, harm: 14, every: 14, reach: 2900, pace: 85)
         case .engineer: Arms(health: 110, harm: 10, every: 20, reach: 1100, pace: 90)
         case .car: Arms(health: 260, harm: 9, every: 8, reach: 3600, pace: 120, flight: 3)
+        default: wildArms
         }
     }
     /// What flies from it to its target.
-    var shot: Battle.Shot.Kind { switch self { case .storm: .storm; case .tank: .shell; case .slinger: .stone; case .jet: .missile; default: .bullet } }
+    var shot: Battle.Shot.Kind { switch self { case .storm: .storm; case .tank: .shell; case .slinger: .stone; case .jet: .missile; case .wyrm: .storm; case .dragon: .bomb; default: .bullet } }
     public func health(_ rank: Int) -> Int { Rules.grown(arms.health, rank) }
     /// Harm a second (Herbalist and Ambulance: healing a second; the Ram Crew: its one blow at a wall).
     public func harm(_ rank: Int) -> Int { self == .ram ? Rules.grown(arms.harm, rank) : Rules.grown(arms.harm * arms.salvo * 10, rank) * Rules.second / arms.every / 10 }

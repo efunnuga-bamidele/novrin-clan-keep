@@ -235,8 +235,9 @@ extension Realm {
         while meals > 0, let g = Goods.allCases.filter({ $0.isFood && l[$0] > 0 }).max(by: { l[$0] < l[$1] }) { l[g] -= 1; meals -= 1 }
         l.isFed = hadAny && meals == 0
         if c.steam > 0, l[.coal] > 0 { let rest = max(0, l[.coal] * 1000 + l[part: .coal] - c.steam * 6); l[.coal] = rest / 1000; l[part: .coal] = rest % 1000 }
+        let calm = calm()
         for r in Recipe.all where c.makes[r.makes.rawValue] > 0 {
-            let g = r.makes, all = l[part: g] + c.makes[g.rawValue] * pace * 10 / 6, most = max(0, c.room - l[g]), made = min(all / 1000, r.uses.map { l[$0] }.min() ?? Self.most, most)
+            let g = r.makes, all = l[part: g] + c.makes[g.rawValue] * pace * 10 / 6 * (g.isFromPens ? calm : 1), most = max(0, c.room - l[g]), made = min(all / 1000, r.uses.map { l[$0] }.min() ?? Self.most, most)
             l[part: g] = made < all / 1000 ? 0 : all % 1000
             for u in r.uses { l[u] -= made }
             if made > 0 { l[g] += made; out.goods[g, default: 0] += made }

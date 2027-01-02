@@ -9,7 +9,7 @@ public struct Post: Codable, Equatable, Sendable {
     /// The number of a building. One that is not there stands for the Keep.
     public var from: Int
     public init(_ troop: Troop, rank: Int, count: Int, from: Int) { self.troop = troop; self.rank = rank; self.count = count; self.from = from }
-    var isSound: Bool { (1...Rules.top).contains(rank) && (1...Rules.mostGuards).contains(count) }
+    var isSound: Bool { !troop.isBeast && (1...Rules.top).contains(rank) && (1...Rules.mostGuards).contains(count) }
 }
 
 extension Rules {
@@ -76,7 +76,7 @@ extension Battle {
     }
     /// Everybody goes out to meet the raiders, wherever they are on the land. Nobody leaves the land, as no raider does.
     mutating func watch(_ n: Int) {
-        if guards[n].wait > 0 { guards[n].wait -= 1 }
+        if guards[n].wait > 0, !isFrozen(guards[n].x, guards[n].y) { guards[n].wait -= 1 }
         guards[n].isMoving = false
         let g = guards[n], a = g.troop.arms
         if g.troop.heals { nurse(n); return }

@@ -25,9 +25,11 @@ public struct Realm: Codable, Equatable, Sendable {
     public var doesArmyDefend: Bool { get { armyRests != true } set { armyRests = newValue ? nil : true } }
     /// For each village of the campaign: 1 the Keep, 2 all defences, 4 everything.
     public private(set) var stars: [Int] = []
-    public private(set) var raid: Raid?
+    public internal(set) var raid: Raid?
     /// Counts battles, so each has its own number.
-    public private(set) var battles = 0
+    public internal(set) var battles = 0
+    /// See Beasts.swift.
+    public internal(set) var wild: Wild?
     /// Optional so villages saved before festivals remain readable.
     public private(set) var festival: Festival?
     /// Seconds since 1970, when time was last added up.
@@ -480,6 +482,8 @@ public struct Realm: Codable, Equatable, Sendable {
         public var won = Purse(), left = Purse(), gift = Purse(), lost = Purse()
         public var newStars = 0
         public var home = Army()
+        /// Only after beasts.
+        public var spoils: Spoils?
         public var isDefence: Bool { target == .home }
     }
     /// Ends the raid that is going on: loot, stars and troops come home in one step. Nothing happens a second time.
@@ -569,12 +573,13 @@ public struct Realm: Codable, Equatable, Sendable {
         guard let r = raid, let whole = attack, r.replay.isCurrent else { return nil }
         raid = nil
         let known = seen.flatMap { $0.isOver && $0.setup == whole.setup && $0.orders == whole.orders ? $0 : nil }
-        let o = (known ?? whole.battle(at: Rules.longest)).outcome
+        let end = known ?? whole.battle(at: Rules.longest), o = end.outcome
+        let saved = 100 - 8 * min(8, level(.firehouse)) - 2 * max(0, level(.firehouse) - 8)
         var report = Report(id: r.id, target: .home, outcome: o)
+        if let b = whole.setup.beasts { settle(b, end, &report, saved: saved); return report }
         if o.keep {
             fell = min(Self.most, fell + 1)
             heat = max(25, heat - 12)
-            let saved = 100 - 8 * min(8, level(.firehouse)) - 2 * max(0, level(.firehouse) - 8)
             report.lost = Purse(stone: min(stone, o.loot.stone * saved / 100), honey: min(honey, o.loot.honey * saved / 100))
             stone -= report.lost.stone
             honey -= report.lost.honey
@@ -601,7 +606,7 @@ public struct Realm: Codable, Equatable, Sendable {
         guard base.isSound, base.isLevel(keep: level), Kind.allCases.allSatisfy({ !$0.isSingle || base.count($0) <= 1 }), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
               stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,
               ranks.count == Troop.allCases.count, ranks.allSatisfy({ (1...max(1, topRank)).contains($0) }), army.isSound, last.isSound, army.room <= troopRoom, army.helpRoom <= helpRoom,
-              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...Self.mostHeat).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true, life?.isSound ?? true
+              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...Self.mostHeat).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true, life?.isSound ?? true, wild?.isSound ?? true
         else { return false }
         // Troops that nobody can train yet
         guard Troop.allCases.allSatisfy({ army[$0] == 0 || knows($0) }) else { return false }
@@ -618,7 +623,7 @@ public struct Realm: Codable, Equatable, Sendable {
         if let r = raid {
             var whole = r.replay
             if r.target == .home { whole.step = Rules.longest }
-            guard r.target.isSound, whole.isSound, (0...Rules.longest).contains(r.replay.step) else { return false }
+            guard r.target.isSound, whole.isSound, r.target == .home || whole.setup.beasts == nil, (0...Rules.longest).contains(r.replay.step) else { return false }
             guard r.target == .home || (r.replay.setup.army.room + army.room <= troopRoom && r.replay.setup.army.helpRoom + army.helpRoom <= helpRoom && base(of: r.target) != nil) else { return false }
         }
         return true

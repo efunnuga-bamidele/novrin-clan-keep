@@ -115,3 +115,33 @@ if words == ["guard", "time"] {
     let whole = clock.measure { while !fight.isOver { captain.lead(&fight); let t = clock.measure { fight.advance() }; worst = max(worst, t) } }
     print("200 raiders, 100 guards:", fight.step, "steps,", whole / max(1, fight.step), "a step, slowest", worst)
 }
+// beasts Keep [fights a cell]: how often a village built to its level drives beasts off, with its army at home and with towers alone, and each kind for itself.
+// beasts time: the time of a step
+if words.first == "beasts", words.last != "time" {
+    let k = Int(words[1])!, cell = words.count > 2 ? Int(words[2])! : 48, f = Force(keep: k)
+    @Sendable func fight(_ n: Int, _ isBare: Bool, _ b: Beasts) -> Bool {
+        let v = Endless.base(n % 40 + 1, strength: k), from = v.buildings[0].id
+        var g: [Post] = []
+        if !isBare {
+            let a = f.army(n % 11)
+            for t in Troop.allCases where a[t] > 0 { g.append(Post(t, rank: k, count: a[t], from: v.buildings.first { $0.kind == .green }?.id ?? from)) }
+        }
+        return !Realm.beasts(on: v, guards: g, b).outcome.keep
+    }
+    func line(_ name: String, _ make: @escaping @Sendable (Int) -> Beasts) async {
+        var s = "Keep \(k) \(name):"
+        for isBare in [false, true] { let r = await both(Array(0..<cell), { fight($0, isBare, make($0)) }); s += " \(isBare ? "towers only" : "with its army") \(r.count { $0 } * 100 / cell)" }
+        print(s)
+    }
+    await line("usual") { n in var i = UInt64(n) * 4; while true { var d = Dice(i); let b = Beasts.come(keep: k, season: n % 4, isNight: n / 4 % 2 == 0, &d); if !b.isGreat { return b }; i += 1000 } }
+    if k >= 7 { for t in [Troop.wyrm, .dragon] { await line(t.name) { n in Beasts([.init(t, 1)], rank: k, season: t == .wyrm ? 3 : 1, side: n * 5 % 16) } } }
+    if words.count > 3 { for t in Troop.beasts.prefix(6) { await line(t.name) { n in Beasts([.init(t, Beasts.count(t, keep: k))], rank: k, side: n * 5 % 16) } } }
+}
+if words == ["beasts", "time"] {
+    let v = Endless.base(7, strength: 20), b = Base(buildings: v.buildings, walls: v.walls, wallLevel: 20, grown: Base.mostGrown)
+    var s = Setup(base: b, army: Army(), ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1, might: 300, guards: [Post(.gunner, rank: 20, count: 60, from: b.buildings[0].id)])
+    s.beasts = Beasts([.init(.wolf, 20), .init(.boar, 10), .init(.bat, 10), .init(.spider, 10), .init(.troll, 8), .init(.wyrm, 2)], rank: 20)
+    var fight = Battle(s), worst = Duration.zero
+    let clock = ContinuousClock(), whole = clock.measure { while !fight.isOver { let t = clock.measure { fight.advance() }; worst = max(worst, t) } }
+    print("60 beasts, 60 guards:", fight.step, "steps,", whole / max(1, fight.step), "a step, slowest", worst)
+}

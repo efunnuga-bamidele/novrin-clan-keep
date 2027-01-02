@@ -17,6 +17,8 @@ public struct Setup: Codable, Equatable, Sendable {
     public var might: Int
     /// Who defends the village beside its towers. Nil, as in every older file: nobody.
     public var guards: [Post]?
+    /// Who comes out of the woods, instead of an army. Nil, as in every older file: nobody.
+    public var beasts: Beasts?
     public init(base: Base, army: Army, ranks: [Int], helpLevel: Int, loot: Purse = Purse(), might: Int = 100, guards: [Post] = []) {
         self.guards = guards.isEmpty ? nil : guards
         self.base = base; self.army = army; self.ranks = ranks; self.helpLevel = helpLevel; self.loot = loot; self.might = might
@@ -25,6 +27,7 @@ public struct Setup: Codable, Equatable, Sendable {
         base.isSound && army.isSound && army.count <= 400 && ranks.count == Troop.allCases.count && ranks.allSatisfy { (1...Rules.top).contains($0) } && (1...Rules.top).contains(helpLevel)
             && (0...1_000_000).contains(loot.stone) && (0...1_000_000).contains(loot.honey) && (10...1000).contains(might)
             && (guards ?? []).allSatisfy(\.isSound) && (guards ?? []).reduce(0) { $0 + $1.count } <= Rules.mostGuards
+            && (beasts.map { $0.isSound && army.isEmpty } ?? true)
     }
 }
 
@@ -134,6 +137,8 @@ public struct Battle: Sendable {
     /// Squares with water to wade through. Empty when there is none.
     let wet: [Bool]
     private let lootShare: [Kind: Int]
+    /// The Frost Wyrms among the fighters.
+    private(set) var wyrms: [Int] = []
 
     public init(_ setup: Setup) {
         self.setup = setup
@@ -165,6 +170,7 @@ public struct Battle: Sendable {
         var share: [Kind: Int] = [:]
         for k in [Kind.keep, .quarry, .hive, .stoneyard, .cellar] { share[k] = setup.base.count(k) }
         lootShare = share
+        if let b = setup.beasts { release(b); wyrms = fighters.indices.filter { fighters[$0].troop == .wyrm } }
         guard let posts = setup.guards, !posts.isEmpty else { return }
         post(posts)
         for (s, what) in setup.base.ground where what.isRoad {
@@ -277,7 +283,7 @@ public struct Battle: Sendable {
     }
     mutating func hurt(fighter n: Int, _ harm: Int) {
         guard fighters[n].isUp else { return }
-        var h = harm
+        var h = isStone(fighters[n].troop) ? max(1, harm * Rules.stoneHarm / 100) : harm
         // One light or many: a quarter more
         if lights.contains(where: { pieces[$0].isUp && Self.square(fighters[n].x - pieces[$0].midX, fighters[n].y - pieces[$0].midY) <= Self.square(reach($0), 0) }) { h = h * 5 / 4 }
         if circles.contains(where: { $0.help == .ward && Self.square(fighters[n].x - $0.x, fighters[n].y - $0.y) <= $0.help.reach * $0.help.reach }) { h = max(1, h / 3) }
@@ -359,7 +365,7 @@ public struct Battle: Sendable {
         // Radar and Searchlight do not shoot
         guard let a = p.kind.arms else { return }
         let x = p.midX, y = p.midY, far = reach(n)
-        if pieces[n].wait > 0 { pieces[n].wait -= 1 }
+        if pieces[n].wait > 0, !isFrozen(x, y) { pieces[n].wait -= 1 }
         func reaches(_ f: Fighter) -> Bool {
             guard f.isUp, f.troop.flies ? a.air : a.ground else { return false }
             let d = Self.square(f.x - x, f.y - y)
@@ -437,6 +443,7 @@ public struct Battle: Sendable {
         }
         switch f.troop {
         case .magpie: let t = nearest(\.isStore); return t >= 0 ? t : nearest { _ in true }
+        case .wolf: let t = nearest(\.isPen); return t >= 0 ? t : nearest { _ in true }
         case .engineer:
             var best = Int.max, found = -1
             for i in buildingCount..<pieces.count - mines.count where pieces[i].isUp { let d = far(f.x, f.y, i); if d < best { best = d; found = i } }
@@ -506,6 +513,8 @@ public struct Battle: Sendable {
             if p.kind.isStore { harm *= 3 }
             hurt(piece: t, harm)
         case .engineer: hurt(piece: t, p.kind == .wall ? harm * Rules.tools : harm)
+        case .boar: hurt(piece: t, p.kind == .wall ? harm * Rules.tusks : harm)
+        case .troll: hurt(piece: t, p.kind == .wall ? harm * Rules.fists : harm)
         case .owl:
             strike(x: f.x, y: f.y, a.splash, harm, but: t)
             hurt(piece: t, harm)
@@ -518,6 +527,7 @@ public struct Battle: Sendable {
     }
     private func pace(_ n: Int) -> Int {
         var p = fighters[n].troop.arms.pace
+        if isStone(fighters[n].troop) { p = p * Rules.stonePace / 100 }
         if !wet.isEmpty, !fighters[n].troop.flies, wet[grid.index(x: fighters[n].x, y: fighters[n].y)] { p = p * Rules.wading / 100 }
         return fighters[n].slowed > step ? p * 3 / 5 : p
     }
@@ -531,14 +541,14 @@ public struct Battle: Sendable {
     /// One step on the way to a piece. Gives back what stands in the way.
     private mutating func walk(_ n: Int, to t: Int) -> Int? {
         if !fighters[n].isBound {
-            let isRam = fighters[n].troop == .ram, isToWalls = pieces[t].kind == .wall, key = isToWalls ? -1 : isRam ? t + 100_000 : t
+            let climbs = fighters[n].troop == .spider, isRam = fighters[n].troop == .ram || fighters[n].troop.isBreaker || climbs, isToWalls = pieces[t].kind == .wall, key = isToWalls ? -1 : isRam ? t + 100_000 : t
             // One way for all Engineers: to whatever wall is nearest on foot
             if isToWalls, ways[key] == nil { ways[key] = Way(to: pieces.filter { $0.kind == .wall && $0.isUp }.map(\.at), grid, solid: solid, wet: wet, target: -1, wall: Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
             if ways[key] == nil { ways[key] = Way(to: Building.spots(pieces[t].kind, pieces[t].at), grid, solid: solid, wet: wet, target: t, wall: isRam ? 0 : Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
             let next = ways[key]!.next[grid.index(x: fighters[n].x, y: fighters[n].y)]
             guard next >= 0 else { return nil }
             let s = solid[Int(next)]
-            if s >= 0, s != t { return s }
+            if s >= 0, s != t, !climbs || pieces[s].kind != .wall { return s }
             let to = grid.spot(Int(next))
             fighters[n].goalX = to.x * 1000 + 500 + fighters[n].offX
             fighters[n].goalY = to.y * 1000 + 500 + fighters[n].offY
@@ -592,7 +602,7 @@ public struct Battle: Sendable {
     /// What goes home: all that did not land or still stand. Helps that were not used, too.
     public var home: Army {
         var a = left
-        for f in fighters where f.isUp { a[f.troop] += 1 }
+        for f in fighters where f.isUp && f.troop.isTrained { a[f.troop] += 1 }
         return a
     }
 }
