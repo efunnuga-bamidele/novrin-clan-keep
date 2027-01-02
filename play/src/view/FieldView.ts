@@ -139,7 +139,8 @@ export class FieldView {
         this.#app.renderer.background.color = this.field.background
         const from = performance.now()
         this.#app.render()
-        this.#drawing += performance.now() - from
+        const took = performance.now() - from
+        this.#drawing += took; this.#longest = Math.max(this.#longest, took)
     }
 
     // Size and sharpness
@@ -162,8 +163,8 @@ export class FieldView {
         return is ? '' : `place ${h.width}x${h.height} at ${devicePixelRatio}, canvas ${r.width}x${r.height} with ${c.width}x${c.height} pixels at ${resolution}, camera ${this.camera.width}x${this.camera.height}`
     }
     /** For tests: what draws, how sharp, and how much is still to come. */
-    get drawing(): string { return `${drawnBy}, ${this.#app.renderer.resolution} pixels to a point, ${this.frames} frames, ${this.field.waiting} pictures to come, ${this.field.art.progress}, a frame draws for ${(this.#drawing / Math.max(1, this.frames)).toFixed(0)} ms` }
-    #drawing = 0
+    get drawing(): string { return `${drawnBy}, ${this.#app.renderer.resolution} pixels to a point, ${this.frames} frames, ${this.field.waiting} pictures to come, ${this.field.art.progress}, a frame draws for ${(this.#drawing / Math.max(1, this.frames)).toFixed(0)} ms, ${this.#longest.toFixed(0)} at most` }
+    #drawing = 0; #longest = 0
     #move(change: () => void): void { change(); this.#settled() }
     #settled(): void {
         this.field.zoom = this.camera.zoom

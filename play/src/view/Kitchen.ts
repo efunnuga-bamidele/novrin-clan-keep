@@ -87,10 +87,12 @@ export class Kitchen {
     }
     async #made({ sheet: url, isNight, sprite: s, shrink, settled: t }: Order): Promise<ImageBitmap> {
         const sheet = this.#kept(url), marks = t && this.#kept(t.marks), { left, top, width, height } = cutOf(s, 1)
-        const c = new OffscreenCanvas(width, height), g = c.getContext('2d', { willReadFrequently: true })!
+        // Without new grass it is cut out at half its size at once: each pixel is the middle of four all the same, and one canvas less is made
+        const k = !t && shrink > 1 ? 2 : 1, c = new OffscreenCanvas(width / k, height / k), g = c.getContext('2d', { willReadFrequently: true })!
         try {
             const [image, mark] = await Promise.all([sheet.image, marks?.image])
-            g.drawImage(image, s.x, s.y, s.w, s.h, left, top, s.w, s.h)
+            g.imageSmoothingEnabled = k > 1; g.imageSmoothingQuality = 'low'
+            g.drawImage(image, s.x, s.y, s.w, s.h, left / k, top / k, s.w / k, s.h / k)
             if (t && mark) {
                 const m = new OffscreenCanvas(s.w, s.h).getContext('2d', { willReadFrequently: true })!
                 m.drawImage(mark, t.mark.x, t.mark.y, t.mark.w, t.mark.h, s.ax - t.mark.ax, s.h - (s.ay - t.mark.ay) - t.mark.h, t.mark.w, t.mark.h)
@@ -100,10 +102,10 @@ export class Kitchen {
             }
         } finally { sheet.users--; if (marks) marks.users-- }
         // In the evening darker and bluer
-        if (isNight) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgb(15.3 22.95 61.2 / 0.56)'; g.fillRect(0, 0, width, height) }
+        if (isNight) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgb(15.3 22.95 61.2 / 0.56)'; g.fillRect(0, 0, c.width, c.height) }
         let small = c
         // Half by half: each new pixel is the middle of four
-        for (let k = 1; k < shrink; k *= 2) {
+        for (let n = k; n < shrink; n *= 2) {
             const h = new OffscreenCanvas(small.width / 2, small.height / 2), to = h.getContext('2d', { willReadFrequently: true })!
             to.imageSmoothingEnabled = true; to.imageSmoothingQuality = 'low'
             to.drawImage(small, 0, 0, h.width, h.height); small = h
