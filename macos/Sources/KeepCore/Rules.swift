@@ -13,8 +13,13 @@ public enum Rules {
 
 public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentable {
     case keep, quarry, hive, stoneyard, cellar, green, drill, works, smithy, hut, nest, thrower, bramble, sunglass, kite, gunpost, rockets, shock, wall
+    // The world around it. Their names, sizes and prices are in Traits.swift
+    case flak, missiles, radar, searchlight, mine, mortar, laser, fence, hangar, house, well, park, school, hospital, firehouse, townhall, monument, farm, orchard, henhouse, sheepfold, cowshed, pigsty, stable, fishery, mill, bakery, woodcutter, claypit, ironmine, coalmine, brickworks, foundry, toolsmith, weaver, warehouse, turbine, solar, powerhouse, market, depot, harbour, station, airfield
 
-    public static let buildings = allCases.filter { $0 != .wall }
+    /// The fortress, as it was from the start.
+    public static let fortress: [Kind] = [.keep, .quarry, .hive, .stoneyard, .cellar, .green, .drill, .works, .smithy, .hut, .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock]
+    /// Everything but walls and fences.
+    public static let buildings = fortress + world.filter { !$0.isWall }
     public var name: String {
         switch self {
         case .keep: "Keep"; case .quarry: "Quarry"; case .hive: "Hive"; case .stoneyard: "Stoneyard"; case .cellar: "Honey Cellar"
@@ -22,6 +27,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .nest: "Arrow Nest"; case .thrower: "Stone Thrower"; case .bramble: "Bramble Ring"; case .sunglass: "Sunglass"; case .kite: "Kite Lance"
         case .works: "Iron Works"; case .gunpost: "Machine Gun"; case .rockets: "Rocket Battery"; case .shock: "Shock Tower"
         case .wall: "Wall"
+        default: trait!.name
         }
     }
     public var about: String {
@@ -45,6 +51,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .rockets: "Three rockets at a time on a whole group, on the ground and in the air, from very far. Slow, and blind close by."
         case .shock: "A hard stroke that jumps on to troops close by, each time weaker. Keep them apart."
         case .wall: "Holds up walkers. All walls have the same level."
+        default: trait!.about
         }
     }
     public var size: Int {
@@ -52,7 +59,10 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .keep: 4
         case .quarry, .hive, .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock: 2
         case .stoneyard, .cellar, .green, .drill, .works, .smithy, .hut: 3
-        case .wall: 1
+        case .wall, .mine, .fence, .well: 1
+        case .flak, .missiles, .radar, .searchlight, .mortar, .laser, .house, .park, .monument, .henhouse, .pigsty, .fishery, .mill, .bakery, .woodcutter, .claypit, .ironmine, .coalmine, .toolsmith, .weaver, .turbine: 2
+        case .hangar, .school, .hospital, .firehouse, .townhall, .farm, .orchard, .sheepfold, .cowshed, .stable, .brickworks, .foundry, .warehouse, .solar, .powerhouse, .market, .depot, .harbour: 3
+        case .station, .airfield: 4
         }
     }
     public var isDefence: Bool { switch self { case .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock: true; default: false } }
@@ -62,6 +72,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         switch self {
         case .keep: 1700; case .quarry, .hive: 260; case .stoneyard, .cellar: 420; case .green: 260; case .drill, .works, .smithy, .hut: 330
         case .nest: 360; case .thrower: 340; case .bramble: 460; case .sunglass: 430; case .kite: 400; case .gunpost: 380; case .rockets: 350; case .shock: 420; case .wall: 300
+        default: trait!.health
         }
     }
     public func health(_ level: Int) -> Int { Rules.grown(health, level) }
@@ -84,11 +95,13 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .rockets: [0, 0, 0, 0, 1, 1, 2, 2]
         case .shock: [0, 0, 0, 0, 0, 1, 1, 2]
         case .wall: [24, 44, 64, 84, 104, 124, 144, 164]
+        // The Keep has no say in these
+        default: [0, 0, 0, 0, 0, 0, 0, 0]
         }
     }
     public func count(keep level: Int) -> Int { counts[min(max(level, 1), Rules.top) - 1] }
     /// A second one would be of no use.
-    public var isSingle: Bool { switch self { case .keep, .drill, .works, .smithy: true; default: false } }
+    public var isSingle: Bool { switch self { case .keep, .drill, .works, .smithy: true; default: trait?.isSingle ?? false } }
     /// The Keep level that provides for the first one.
     public var first: Int { (counts.firstIndex { $0 > 0 } ?? 0) + 1 }
     /// How high it may go. Buildings that come later have fewer levels.
@@ -97,6 +110,8 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .drill: min(level, 7)
         case .works: min(max(1, level - first + 1), 4)
         case .smithy, .hut: max(1, level - first + 1)
+        case .mine, .well: min(level, 4)
+        case .hangar: min(max(1, level - 2), 4)
         default: level
         }
     }
@@ -107,6 +122,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         public var stone = 0, honey = 0
         /// Seconds.
         public var time = 0
+        public var goods: [Goods: Int] = [:]
     }
     static let steps = [10, 22, 45, 80, 125, 180, 250, 330], times = [4, 8, 15, 25, 40, 60, 80, 100]
     /// The price of reaching this level.
@@ -131,6 +147,13 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .shock: Price(stone: k * 9, honey: k * 4, time: t)
         // One piece. Raising all of them is `Realm.wallPrice`
         case .wall: Price(stone: 5)
+        case .fence: Price(stone: 5, honey: 10)
+        default:
+            // Goods in tenths of a step, and more of what is newer the higher it goes
+            { (p: [Int]) in
+                let all = zip([Goods.wood, .bricks, .steel, .tools], p.dropFirst(2)).filter { $1 > 0 }.map { ($0, max(1, k * $1 / 10)) }
+                return Price(stone: k * p[0], honey: k * p[1], time: t, goods: Dictionary(uniqueKeysWithValues: all))
+            }(trait!.price)
         }
     }
     public static let wallSteps = steps.map { Price(stone: $0 * 12, time: 0) }

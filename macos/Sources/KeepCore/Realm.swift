@@ -191,12 +191,12 @@ public struct Realm: Codable, Equatable, Sendable {
         do throws(Refusal) { try check(price(k)); return nil } catch { return error }
     }
     /// How many more there would be than the Keep provides for, with a new one. Walls cost the same always.
-    public func extra(_ k: Kind) -> Int { k == .wall ? 0 : max(0, base.count(k) + 1 - k.count(keep: level)) }
+    public func extra(_ k: Kind) -> Int { k.isWall ? 0 : max(0, base.count(k) + 1 - (k.trait?.plenty ?? k.count(keep: level))) }
     /// What a new one costs now: for each one beyond what the Keep provides for, half the plain price more.
     public func price(_ k: Kind) -> Kind.Price {
         var p = k.price(1)
         let part = 100 + 50 * extra(k)
-        p.stone = p.stone * part / 100; p.honey = p.honey * part / 100
+        p.stone = p.stone * part / 100; p.honey = p.honey * part / 100; p.goods = p.goods.mapValues { $0 * part / 100 }
         return p
     }
     /// A new building stands at once.
