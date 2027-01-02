@@ -97,4 +97,13 @@ import Testing
         #expect(zip(first, late.plantNodes).allSatisfy { $0 === $1 }, "the trees stay, only their pictures change")
         #expect(late.plantNodes.allSatisfy { ($0.texture?.size().width ?? 0) > $0.frame.width / $0.xScale }, "they are sharper")
     }
+    @Test func groundAndTurnGoOnWithoutAnAnswerToo() async throws {
+        let g = Grounds { _ in .draw(CGRect(x: -2, y: -2, width: 4, height: 4), scale: 1, isNight: false) { _ in } }
+        g.preload = { _, _ in }
+        let v = FieldScene(grounds: g); v.isPatient = true; v.preload = { _, _ in }
+        var l = FieldLook(); v.show(l, sharpness: 1)
+        try await wait { v.isGrounded || { v.show(l, sharpness: 1); return v.isGrounded }() }
+        l.turn = Turn(1)
+        try await wait { v.canTurn(l, sharpness: 1) }
+    }
 }

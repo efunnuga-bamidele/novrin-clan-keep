@@ -23,6 +23,18 @@ struct FieldLook: Equatable {
     var cursor: Spot?
 }
 
+/// Brings pictures to the graphics processor and goes on, on the main thread. If it never answers (a screen that went away), it goes on without.
+typealias Preload = @Sendable ([SKTexture], @escaping @Sendable () -> Void) -> Void
+private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @MainActor @Sendable () -> Void) {
+    let isDone = OSAllocatedUnfairLock(initialState: false)
+    let go: @Sendable () -> Void = {
+        guard isDone.withLock({ defer { $0 = true }; return !$0 }) else { return }
+        DispatchQueue.main.async { then() }
+    }
+    preload(all, go)
+    DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.5, execute: go)
+}
+
 /// The grounds of the last lands. A missing one is drawn beside the main thread, one at a time.
 @MainActor final class Grounds {
     struct Key: Hashable, Sendable {
@@ -39,6 +51,7 @@ struct FieldLook: Equatable {
     private(set) var kept: [Key] = []
     private var now: Key?, turned: Key?, ahead: Key?, busy: Key?, isAsked = false
     var onDrawn: (() -> Void)?
+    var preload: Preload = { SKTexture.preload($0, withCompletionHandler: $1) }
 
     init(draw: @escaping @Sendable (Key) -> Picture = { GroundArt.ground($0.land, grown: $0.grown, turn: $0.turn, scale: $0.scale, isNight: $0.isNight) }) { self.draw = draw }
 
@@ -67,13 +80,13 @@ struct FieldLook: Equatable {
     private func next() {
         guard busy == nil, let key = [now, turned, ahead].compactMap({ $0 }).first(where: { all[$0] == nil }) else { return }
         busy = key
-        queue.async { [weak self, draw] in
+        queue.async { [weak self, draw, preload] in
             // Nobody waits for it any more
             guard self != nil else { return }
             let p = draw(key)
             nonisolated(unsafe) let t = SKTexture(cgImage: p.image)
             // Its way to the graphics processor is not the main thread's work
-            t.preload { DispatchQueue.main.async { self?.finish(key, (t, p.size, p.anchor)) } }
+            bring([t], preload) { self?.finish(key, (t, p.size, p.anchor)) }
         }
     }
     private func finish(_ key: Key, _ p: (SKTexture, CGSize, CGPoint)) {
@@ -104,7 +117,7 @@ struct FieldLook: Equatable {
     /// The pictures that are being drawn, and those that will be after this step of the main thread.
     private var pending = Set<String>(), asked: [(key: String, make: @Sendable () -> Picture)] = []
     private let newest = OSAllocatedUnfairLock(initialState: Dress())
-    var preload: @Sendable ([SKTexture], @escaping @Sendable () -> Void) -> Void = { SKTexture.preload($0, withCompletionHandler: $1) }
+    var preload: Preload = { SKTexture.preload($0, withCompletionHandler: $1) }
     private let easel = DispatchQueue(label: "pictures", qos: .userInitiated)
     /// For tests: pictures drawn on the main thread, those drawn beside it, and how often the paths were drawn in each way.
     private(set) var drawn = (here: 0, beside: 0), pathsDrawn = (here: 0, beside: 0)
@@ -219,14 +232,7 @@ struct FieldLook: Equatable {
             }
             nonisolated(unsafe) let made = done.withLockUnchecked { $0 }
             // Also their way to the graphics processor is not the main thread's work
-            let isDone = OSAllocatedUnfairLock(initialState: false)
-            let go: @Sendable () -> Void = {
-                guard isDone.withLock({ defer { $0 = true }; return !$0 }) else { return }
-                DispatchQueue.main.async { self?.finish(made, dress) }
-            }
-            preload(made.values.map { $0.0 }, go)
-            // If it never answers (a screen that went away), it goes on without
-            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.5, execute: go)
+            bring(made.values.map { $0.0 }, preload) { self?.finish(made, dress) }
         }
     }
     private func finish(_ made: [String: Shape], _ dress: Dress) {
@@ -424,18 +430,18 @@ struct FieldLook: Equatable {
         if hasGround, hasPaths, all.isEmpty { return true }
         guard !isTurning, !hasPaths || !all.isEmpty else { return false }
         isTurning = true
-        let dress = worn
+        let dress = worn, preload = preload
         easel.async { [weak self] in
             let p = VillagePaths.picture(way.links, land: way.land, grown: way.grown, light: way.isLight, turn: way.turn).map { SKTexture(cgImage: $0) }
             nonisolated(unsafe) let made = Self.drawn(all), paths = p
-            SKTexture.preload(made.values.map { $0.0 } + [paths].compactMap { $0 }) { DispatchQueue.main.async {
+            bring(made.values.map { $0.0 } + [paths].compactMap { $0 }, preload) {
                 guard let self else { return }
                 self.isTurning = false
                 self.ahead = (way, paths); self.pathsDrawn.beside += 1
                 // Another light or sharpness came meanwhile
                 if dress == self.worn { self.keep(made); self.drawn.beside += made.count }
                 self.onTurnable?()
-            } }
+            }
         }
         return false
     }

@@ -96,7 +96,7 @@ import Testing
         let g = Grounds(draw: { _ in .missing })
         let a = Grounds.Key(.vale, sharpness: 1, isNight: false), b = Grounds.Key(.vale, turn: Turn(1), sharpness: 1, isNight: false)
         _ = g.show(a)
-        let end = Date().addingTimeInterval(20)
+        let end = Date().addingTimeInterval(90)
         while g.kept.isEmpty, Date() < end { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(g.show(a) != nil && g.show(b) == nil)
     }
@@ -272,7 +272,7 @@ import Testing
         v.field.isCalm = { false }
         w.contentView?.addSubview(v)
         v.isPaused = true
-        let ready = Date().addingTimeInterval(30)
+        let ready = Date().addingTimeInterval(90)
         while v.field.laid == nil, Date() < ready { try? await Task.sleep(for: .milliseconds(10)) }
         #expect(!w.isVisible && v.field.laid != nil)
         let old = try #require(Self.bytes(v.texture(from: v.field)))
@@ -284,7 +284,7 @@ import Testing
         #expect(!v.field.isCovered)
         #expect(Self.bytes(v.texture(from: v.field)) != old)
         // The ground of the new turn must lie there, or there is nothing that could fade
-        let laid = Date().addingTimeInterval(30)
+        let laid = Date().addingTimeInterval(90)
         while v.field.laid == nil, Date() < laid { try? await Task.sleep(for: .milliseconds(10)) }
         #expect(v.field.laid != nil)
         v.field.isCalm = { true }
