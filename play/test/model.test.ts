@@ -43,6 +43,7 @@ const fights = { live: (k: FightKind, p: Page, t: string, b: Battle) => new Batt
 class Place {
     files = new Map<string, string>()
     cannotWrite = false
+    cannotRead = ""
     dialog: ImportedFile | null = null
     exports: string[] = []
     time = 1_800_000_000
@@ -52,7 +53,7 @@ class Place {
         const place = this, on: ShellEvents = {}, asked: Sound[] = [], fronts: boolean[] = [], looks: FieldLook[] = [], calls: string[] = []
         const shell: Shell & { inFront: boolean } = {
             kind: this.kind, version: "1", insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: false, on,
-            read: async n => place.files.get(n) ?? null,
+            read: async n => { if (n === place.cannotRead) throw new Error("EBUSY"); return place.files.get(n) ?? null },
             write: async (n, t) => { if (place.cannotWrite) throw new Error("The disk is full"); place.files.set(n, t) },
             list: async () => [...place.files.keys()],
             setAside: async n => { const t = place.files.get(n); if (t === undefined) return null; place.files.delete(n); place.files.set(`aside ${n}`, t); return `aside ${n}` },
@@ -297,6 +298,24 @@ test("a disk that is full is told once, and the next step tries again", async ()
 test("a damaged file is told and kept", async () => {
     const p = new Place(); p.files.set("village.json", "{"); const { m } = await p.model()
     assert.match(m.troubles[0], /^The file with your village is damaged\./); assert.ok([...p.files.values()].includes("{"))
+})
+test("what was played while the village could not be read is offered at the next start, and both are kept", async () => {
+    for (const answer of ["newer", "this"]) {
+        const p = new Place(), first = await p.model(r => { r.battles = 3 }); await first.m.leave()
+        p.cannotRead = "village.json"; p.time += 60
+        const second = await p.model(r => { r.battles = 9 }); await second.m.leave()
+        assert.ok(p.files.has("village v1.json"))
+        p.cannotRead = ""; p.time += 60
+        // Closed without an answer: the next start asks again
+        const before = [...p.files], third = await p.model(); assert.equal(third.m.question?.is, "newer"); await third.m.leave(); assert.deepEqual([...p.files], before)
+        const { m } = await p.model(); assert.equal(m.question?.is, "newer"); assert.equal(m.realm.battles, 3)
+        if (answer === "newer") await m.takeImported(); else m.letGo()
+        await m.leave()
+        assert.equal(p.saved().battles, answer === "newer" ? 9 : 3)
+        const kept = [...p.files].filter(([n]) => n !== "village.json" && n.startsWith(answer === "newer" ? "village before import" : "aside village v1")).map(([, t]) => JSON.parse(t).content.battles)
+        assert.deepEqual(kept, [answer === "newer" ? 3 : 9])
+        assert.ok(!p.files.has("village v1.json")); assert.equal((await p.model()).m.question, undefined)
+    }
 })
 test("a village is carried to another device, after a question", async () => {
     const p = new Place(), q = new Place(), { m } = await p.model(armed)

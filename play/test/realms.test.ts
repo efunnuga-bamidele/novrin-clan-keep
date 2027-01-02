@@ -177,3 +177,12 @@ test("the actions reach everything", t => {
     // For `KeepLab check`
     if (process.env.REALMS) writeFileSync(process.env.REALMS, JSON.stringify(written))
 })
+
+test("a village with more on the way than its buildings have vehicles is refused", () => {
+    const b = book.find(b => b.steps.some(s => (s.change["life"] as { routes?: unknown[] } | undefined)?.routes?.length === 4))!, j = structuredClone(b.start)
+    for (const s of b.steps) { for (const k in s.change) if (s.change[k] === null) delete j[k]; else j[k] = structuredClone(s.change[k]); if ((s.change["life"] as { routes?: unknown[] } | undefined)?.routes?.length === 4) break }
+    const l = j["life"] as { routes: { id: number }[], lastRoute: number }
+    assert.ok(realm(j).isSound)
+    l.routes = Array.from({ length: 5000 }, (_, n) => ({ ...l.routes[0]!, id: n + 1 })); l.lastRoute = 5000
+    assert.ok(!realm(j).isSound)
+})

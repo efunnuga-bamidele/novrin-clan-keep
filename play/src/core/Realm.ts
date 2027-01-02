@@ -209,6 +209,8 @@ export class Realm {
         return j
     }
     copy(): Realm { return Realm.from(this.toJSON()) }
+    /** Seconds since 1970. */
+    get playedLast(): number { return this.seen ?? 0 }
 
     // MARK: Festival
 
@@ -940,7 +942,9 @@ export class Realm {
         }
         if (!isIn(this.hands?.hired ?? 0, 0, Realm.mostCrews - 2) || !count(this.worksDone) || busy.size > this.crews || troops > 1) return false
         const l = this.life
-        if (l && !(l.people <= Math.max(0, this.homes - Duty.homes("keep", 1)) && l.laws.size <= this.lawRoom && l.routes.every(r => { const x = b.building(r.from); return x !== undefined && Lane.of(x.kind) !== undefined }))) return false
+        if (l && !(l.people <= Math.max(0, this.homes - Duty.homes("keep", 1)) && l.laws.size <= this.lawRoom && l.routes.every(r => { const x = b.building(r.from); return x !== undefined && Lane.of(x.kind) !== undefined })
+            // No more on the way than its buildings have vehicles: a file from elsewhere could hold any number
+            && l.routes.length <= b.buildings.reduce((n, x) => n + this.vehicles(x.id), 0))) return false
         const r = this.raid
         if (!r) return true
         const away = r.replay.setup.army

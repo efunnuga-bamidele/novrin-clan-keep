@@ -13,14 +13,16 @@ function plain(name) {
 }
 
 /** Windows refuses for a moment while a virus scanner holds the file. */
-async function replace(from, to) {
+async function patiently(work) {
   for (let wait = 20; ; wait *= 2) {
-    try { return await fs.rename(from, to); } catch (e) {
+    try { return await work(); } catch (e) {
       if (!["EPERM", "EACCES", "EBUSY"].includes(e.code) || wait > 700) throw e;
       await new Promise(r => setTimeout(r, wait));
     }
   }
 }
+
+const replace = (from, to) => patiently(() => fs.rename(from, to));
 
 /** Writes beside the file, forces it to the disk and only then puts it in the place of the old one. */
 async function writeWhole(file, text) {
@@ -36,7 +38,8 @@ async function writeWhole(file, text) {
 }
 
 /** Null when there is none. Bytes that are no text are an error, never a text with holes. */
-async function readWhole(file) {
+const readWhole = file => patiently(() => readOnce(file));
+async function readOnce(file) {
   let f;
   try { f = await fs.open(file); } catch (e) { if (e.code === "ENOENT") return null; throw e; }
   try {

@@ -35,11 +35,6 @@ const Sign = ({ kind, size = 13 }: { kind: keyof typeof signs; size?: number }) 
 
 function FightBar({ fight: f }: { fight: Fight }) {
     const m = useModel(), s = f.status, isDefence = f.kind.is === 'defence', isLeaving = f.kind.is === 'replay' || !f.isBegun
-    useEffect(() => {
-        const key = (e: KeyboardEvent) => { if (e.key === ' ' && !e.defaultPrevented && !(e.target as Element).closest?.('button, input, dialog') && m.canPause) { e.preventDefault(); m.pause() } }
-        addEventListener('keydown', key)
-        return () => removeEventListener('keydown', key)
-    }, [m])
     const leave = isLeaving ? 'Leave' : isDefence ? 'Skip to the end' : 'Call home', go = f.isPaused ? 'Go on' : 'Pause'
     return <div class={`fight-bar ${carved('dark', true)}`}><div class="fight-bar-in">
         <div class="fight-title"><strong class="inked">{f.title}</strong><span>{f.isBegun ? word(f.kind) : 'Look round. The time begins with the first troop.'}</span></div>
@@ -140,7 +135,7 @@ function Told2({ r, of }: { r: Report; of: number }) {
 function EndButtons({ fight: f }: { fight: Fight }) {
     const m = useModel(), k = f.kind, b = (words: string, work: () => void) => <GameButton size={14} work={work}>{words}</GameButton>, best = (words: string, work: () => void) => <First><GameButton rank="primary" size={14} work={work}>{words}</GameButton></First>
     const home = () => { m.close(); m.page = 'village' }
-    return <div class="choices">{k.is === 'lesson' ? <>{b('Again', () => m.tryAgain())}{k.n < Lesson.all.length ? best('Next lesson', () => m.startLesson(k.n + 1)) : best('To your village', home)}</>
+    return <div class="choices">{k.is === 'lesson' ? <>{b('Again', () => m.tryAgain())}{k.n < Lesson.all.length ? f.battle.outcome.isWin ? best('Next lesson', () => m.startLesson(k.n + 1)) : <GameButton rank="primary" size={14} work={() => m.startLesson(k.n + 1)}>Next lesson</GameButton> : best('To your village', home)}</>
         : k.is === 'replay' ? <>{b('Watch again', () => m.watchAgain())}{best('Back', () => m.close())}</> : k.is === 'practice' ? <>{b('Again', () => m.tryAgain())}{best('Back to the village', () => m.close())}</>
         : k.is === 'defence' ? <>{b('Watch it again', () => m.watchAgain())}{best('Back to the village', () => m.close())}</> : <>{b('Watch it again', () => m.watchAgain())}{b('Other raids', () => m.close())}{best('To your village', () => { home(); m.panel = 'army' })}</>}</div>
 }

@@ -23,7 +23,7 @@ import type { Choice, FieldLook, FieldPlace, FieldView, Fight, Fights, Ghost, Ke
 export type Panel = "build" | "army" | "smithy" | "life"
 export type Hand = { is: "placing", kind: Kind } | { is: "moving", id: number } | { is: "laying", ground: Ground | undefined }
 /** Asked before something is given up. */
-export type Question = { is: "callHome" | "dropPlan" | "land" | "hire" } | { is: "sell", id: number } | { is: "import", text: string }
+export type Question = { is: "callHome" | "dropPlan" | "land" | "hire" } | { is: "sell", id: number } | { is: "import" | "newer", text: string }
 /** In the order of the sidebar. */
 export const menu: readonly { name: string, page: Page, key: string }[] = [
     { name: "Village", page: "village", key: "1" }, { name: "Trade", page: "trade", key: "2" }, { name: "Country", page: "country", key: "3" }, { name: "Raids", page: "raids", key: "4" },
@@ -162,6 +162,10 @@ export class AppModel extends Observed {
         watch(this, ["realm", "chronicle", "row", "buildTab", "picked", "hand", "plan", "fight", "areRaidersNear", "notice", "spoken", "troubles", "hidesWelcome", "showsMore", "hover", "sight", "placesMany", "question", "site", "isTouch", "isCarrying"])
         this.wire()
         this.enter()
+        if (v.newer) {
+            this.carried = { realm: v.newer }
+            this.question = { is: "newer", text: `At an earlier start the file with your village could not be read, and you played on in a second one. That newer village has a Keep of level ${v.newer.level} and ${v.newer.allStars} stars. The one that is open now has a Keep of level ${this.realm.level} and ${this.realm.allStars} stars. Whichever you choose, the other is kept in a file of its own.` }
+        }
         this.isWatched = this.shell.inFront
         this.refresh()
     }
@@ -323,7 +327,8 @@ export class AppModel extends Observed {
     }
     save(): void {
         clearTimeout(this.saving); this.saving = undefined
-        if (this.isUnsaved) { this.isUnsaved = false; this.saved.village.save(this.realm) }
+        // Until the player has chosen between two villages both files stay as they are, and the next start asks again
+        if (this.isUnsaved && this.question?.is !== "newer") { this.isUnsaved = false; this.saved.village.save(this.realm) }
         if (this.isChronicleUnsaved) { this.isChronicleUnsaved = false; this.saved.replays.save(this.chronicle) }
     }
     /** What could not be written is tried again with the next step. */
@@ -383,7 +388,7 @@ export class AppModel extends Observed {
     /** The answer to the question is yes. */
     async takeImported(): Promise<void> {
         const c = this.carried
-        if (!c || this.question?.is !== "import" || this.isCarrying) return
+        if (!c || (this.question?.is !== "import" && this.question?.is !== "newer") || this.isCarrying) return
         this.question = undefined; this.carried = undefined
         this.isCarrying = true
         if (this.fight?.isRunning) this.fight.isPaused = true

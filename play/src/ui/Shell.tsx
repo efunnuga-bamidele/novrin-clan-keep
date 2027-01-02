@@ -8,7 +8,7 @@ import { Ground } from '../core/Traits.ts'
 import { Turn } from '../view/View.ts'
 import { ActionStyle, Board, Carved, GameButton, Glyph, RoundButton, type GlyphKind } from './GameUI.tsx'
 import { barOf, hasRail, layoutOf, lettersOf, roomOf, type Layout } from './Layout.ts'
-import { menuKey } from './Keys.ts'
+import { pressKey } from './Keys.ts'
 import { useModel } from './observe.ts'
 import type { FieldView, Page, Sight } from './Ports.ts'
 import './shell.css'
@@ -88,7 +88,7 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
         title.focus({ preventScroll: true })
     }, [model.page])
     useEffect(() => {
-        const key = (e: KeyboardEvent) => { if (menuKey(model, e)) e.preventDefault(); else if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); model.letGo() } }
+        const key = (e: KeyboardEvent) => { if (pressKey(model, e)) e.preventDefault(); else if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); model.letGo() } }
         addEventListener('keydown', key)
         model.shell.on.back = () => model.back()
         return () => { removeEventListener('keydown', key); delete model.shell.on.back }
@@ -114,7 +114,7 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
         {actions && <div class="shell-actions" data-covers="bottom">{actions}</div>}
         {page && <main key={on.page} class="shell-page">{page}</main>}
         {panel && <div class="shell-panel">{panel}</div>}
-        <div ref={low} class="shell-low"><Notice />{foot && <div class="shell-foot" data-covers="bottom">{foot}</div>}{model.troubles[0] !== undefined && <TroubleBar text={model.troubles[0]} close={() => model.closeTrouble()} />}</div>
+        <div ref={low} class="shell-low"><Notice />{foot && <div class="shell-foot" data-covers="bottom">{foot}</div>}{model.troubles[0] !== undefined && <TroubleBar text={model.troubles[0]} close={() => model.closeTrouble()} help={model.isTouch ? 'Close' : 'Close (O)'} />}</div>
         {showsMore && <><div class="shell-veil" onClick={() => { model.showsMore = false }} /><div ref={more} class="shell-more" role="group" aria-label="More places"><Board>{rest.map(entry)}</Board></div></>}
     </div>
 }
@@ -134,8 +134,8 @@ function useLetters(): void {
 /** What happened, for four seconds. */
 export function Notice() { const { notice } = useModel(); return <div role="status" class="notice">{notice !== undefined && <Board>{notice}</Board>}</div> }
 /** Something about saved files that the user must know. */
-export function TroubleBar({ text, close }: { text: string; close: () => void }) {
-    return <div role="alert" class="trouble"><Board><Glyph kind="warning" size={20} /><p>{text}</p><GameButton rank="primary" work={close}>OK</GameButton></Board></div>
+export function TroubleBar({ text, close, help = 'Close' }: { text: string; close: () => void; help?: string }) {
+    return <div role="alert" class="trouble"><Board><Glyph kind="warning" size={20} /><p>{text}</p><GameButton rank="primary" help={help} work={close}>OK</GameButton></Board></div>
 }
 /** A place in a corner of the field. The lower ones stay above the foot. */
 export function Corner({ at, children }: { at: 'upper-left' | 'upper' | 'upper-right' | 'lower-left'; children?: ComponentChildren }) { return <div class={`corner ${at}`} data-covers={at === 'lower-left' ? undefined : 'top'}>{children}</div> }

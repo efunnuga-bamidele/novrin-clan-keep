@@ -8,21 +8,8 @@ import type { Fight } from './Ports.ts'
 import { Thumb, Thumbs } from './Thumbs.tsx'
 import './raids.css'
 
-const numberKeys = '1234567890-', helpKeys: Record<string, Help> = { d: 'balm', f: 'ward', g: 'roots' }
-
 export function BattleBar({ fight }: { fight: Fight }) {
     const m = useModel(), all = fight.battle.setup.army, slots = Slots.of(all), box = useRef<HTMLDivElement>(null), first = slots.findIndex(s => s.choice.is === 'help')
-    // On Windows the keys work wherever the focus is; the field takes its own first and keeps them
-    useEffect(() => {
-        const key = (e: KeyboardEvent) => {
-            const on = e.target as Element
-            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || m.question || fight.isDone || on.closest?.('input, dialog')) return
-            const n = numberKeys.indexOf(e.key) + 1, help = helpKeys[e.key.toLowerCase()], choice = n > 0 ? Slots.choice(n, all) : help && all.get(help) > 0 ? { is: 'help' as const, help } : undefined
-            if (choice) { e.preventDefault(); m.chooseFighter(choice) }
-        }
-        addEventListener('keydown', key)
-        return () => removeEventListener('keydown', key)
-    }, [m, fight])
     const chosen = fight.choice && (fight.choice.is === 'troop' ? fight.choice.troop : fight.choice.help)
     useEffect(() => { box.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [chosen])
     const slot = ({ choice, name, key }: Slot) => {

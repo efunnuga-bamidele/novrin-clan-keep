@@ -32,8 +32,8 @@ export function Board({ corner = 16, class: more, children }: { corner?: number;
 
 // Buttons
 
-interface Press { work: () => void; isDisabled?: boolean; /** For those who listen, and the hint under the mouse. */ label?: string; help?: string; class?: string; children?: ComponentChildren }
-const press = (p: Press) => ({ type: 'button' as const, onClick: p.work, disabled: p.isDisabled ?? false, 'aria-label': p.label, title: p.help ?? p.label })
+interface Press { work: () => void; isDisabled?: boolean; /** For those who listen, and the hint under the mouse. */ label?: string; help?: string; /** One of several ways, and whether it is the one in use. */ isPressed?: boolean | undefined; class?: string; children?: ComponentChildren }
+const press = (p: Press) => ({ type: 'button' as const, onClick: p.work, disabled: p.isDisabled ?? false, 'aria-label': p.label, 'aria-pressed': p.isPressed, title: p.help ?? p.label })
 /** A wide button. Primary for what is most likely wanted, danger for what loses something. */
 export function GameButton({ rank = 'secondary', size = 13, ...p }: Press & { rank?: 'primary' | 'secondary' | 'danger'; size?: number }) {
     return <button {...press(p)} class={classes('game-button', rank !== 'secondary' && !p.isDisabled && 'inked', carved(p.isDisabled ? 'slate' : rank === 'primary' ? 'sea' : rank === 'danger' ? 'brick' : 'stone'), p.class)} style={{ '--size': `${size}px` } as Style}><span>{p.children}</span></button>

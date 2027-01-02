@@ -1,7 +1,7 @@
 // Makes dist/web, the page that both shells carry: node tools/build.ts
 // `src/main.tsx` becomes main.js (and main.css), every `src/**/<name>.worker.ts` becomes /workers/<name>.js, `assets` is copied.
 import { build } from "esbuild";
-import { cpSync, existsSync, globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const root = join(import.meta.dirname, ".."), out = join(root, "dist/web");
@@ -16,12 +16,18 @@ export const policy = [
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const workers = globSync("src/**/*.worker.ts", { cwd: root });
-await build({
+const { metafile } = await build({
   absWorkingDir: root,
   entryPoints: [{ in: "src/main.tsx", out: "main" }, ...workers.map(w => ({ in: w, out: `workers/${basename(w, ".worker.ts")}` }))],
   outdir: out, bundle: true, splitting: true, format: "esm", platform: "browser", target: "chrome111", minify: true, legalComments: "linked",
-  jsx: "automatic", jsxImportSource: "preact", external: ["/assets/*"], logLevel: "warning",
+  jsx: "automatic", jsxImportSource: "preact", external: ["/assets/*"], logLevel: "warning", metafile: true,
 });
+// The licences of everything by others that is in the page; Settings shows them
+const parts = [...new Set(Object.values(metafile.outputs).flatMap(o => Object.keys(o.inputs)).flatMap(f => /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(f)?.[1] ?? []))].sort();
+writeFileSync(join(out, "licences.txt"), parts.map(p => {
+  const folder = join(root, "node_modules", p), about = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { version: string; license: string }, file = globSync("{LICENSE,LICENCE,license,License}*", { cwd: folder })[0];
+  return `${p} ${about.version} (${about.license})\n\n${file ? readFileSync(join(folder, file), "utf8").trim() : "The package came without a text of its licence."}\n`;
+}).join("\n\n"));
 if (existsSync(join(root, "assets"))) cpSync(join(root, "assets"), join(out, "assets"), { recursive: true, filter: f => !basename(f).startsWith(".") });
 writeFileSync(join(out, "policy.txt"), policy);
 writeFileSync(join(out, "index.html"), `<!doctype html>
