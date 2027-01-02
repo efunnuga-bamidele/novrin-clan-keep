@@ -1,0 +1,6 @@
+/* Small pictures, stars and prices (`Thumbs.tsx`). */
+.thumb { display: block; box-sizing: border-box; max-width: 100%; max-height: 100%; object-fit: contain; }
+.stars { display: inline-flex; align-items: center; color: rgb(255 255 255 / .55); } .stars > span { display: flex; } .stars .won { color: #ffc857; }
+.goods-line { display: inline-flex; gap: .8em; color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goods-line > span { display: inline-flex; align-items: center; gap: .3em; } .goods-line .token { width: 1.3em; height: 1.3em; flex: none; }
+.goods-line .short { color: #ffc857; text-decoration: underline; }
