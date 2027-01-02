@@ -17,5 +17,15 @@ enum TroopArt {
         let moment = pose == .stand ? "stand" : "\(pose == .step ? "walk" : "strike")\(frame)"
         return Art.troop(t, moment, isAway: isAway, isFoe: isFoe).flatMap { Art.picture($0, scale: scale, isNight: isNight) } ?? .missing
     }
+    /// How a beast lies or stands when it neither walks nor strikes: a troll in daylight is stone, and a beaten beast sleeps where it fell. Nil for everybody else, and without a picture of it.
+    static func rest(_ f: Battle.Fighter, in b: Battle, isAway: Bool) -> String? {
+        guard f.troop.isBeast else { return nil }
+        let moment = !f.isUp ? "fallen" : f.troop == .troll && b.setup.beasts?.isNight == false ? "stone" : nil
+        return moment.flatMap { Art.troop(f.troop, $0, isAway: isAway, isFoe: false) }
+    }
+    /// How high over its feet the bar of a troop is, and how much wider than that of a small one.
+    static func bar(_ t: Troop) -> (high: Double, wide: Double) {
+        switch t { case .bull: (72, 1); case .wolf: (48, 1); case .boar: (44, 1); case .bear: (52, 1.4); case .bat: (54, 1); case .spider: (56, 1); case .troll: (72, 1.8); case .wyrm, .dragon: (98, 3); default: (52, 1) }
+    }
     static func picture(_ h: Help, scale: Double, isNight: Bool) -> Picture { Art.picture("help.\(h)", scale: scale, isNight: isNight) ?? .missing }
 }

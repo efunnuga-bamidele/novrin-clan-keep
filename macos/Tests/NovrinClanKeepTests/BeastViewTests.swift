@@ -58,6 +58,38 @@ import Testing
         try await wait(n, 30) { n.areBeastsNear || n.prowl != nil }
         #expect(n.plan != nil && !n.areBeastsNear && n.prowl == nil)
     }
+    @Test func theSwitchSendsBeastsAwayAndIsKept() async throws {
+        let p = Place(), m = village(p)
+        try await wait(m) { m.areBeastsNear }
+        #expect(m.doBeastsCome && m.areBeastsNear)
+        m.doBeastsCome = false
+        #expect(!m.areBeastsNear && m.prowl == nil && !m.realm.doBeastsCome)
+        for _ in 0..<5 { m.tick() }
+        #expect(!m.areBeastsNear && m.prowl == nil)
+        m.save()
+        let again = p.model()
+        #expect(!again.doBeastsCome)
+        again.doBeastsCome = true
+        #expect(again.realm.doBeastsCome)
+    }
+    @Test func aTrollInDaylightIsStoneAndBeatenBeastsLie() throws {
+        func battle(isNight: Bool) -> Battle { Realm.beasts(on: Demo.realm(4).base, Beasts([.init(.troll, 1), .init(.wolf, 1)], rank: 4, isNight: isNight)) }
+        var day = battle(isNight: false), night = battle(isNight: true)
+        for n in 0..<2 { day.fighters[n].health = 1; night.fighters[n].health = 1 }
+        #expect(TroopArt.rest(day.fighters[0], in: day, isAway: false) == "troll-front-stone" && TroopArt.rest(day.fighters[1], in: day, isAway: false) == nil)
+        #expect(TroopArt.rest(night.fighters[0], in: night, isAway: false) == nil)
+        day.fighters[0].health = 0; day.fighters[1].health = 0
+        #expect(TroopArt.rest(day.fighters[0], in: day, isAway: true) == "troll-back-fallen" && TroopArt.rest(day.fighters[1], in: day, isAway: false) == "wolf-front-fallen")
+    }
+    @Test func animalsHideInWordsOnlyWhereThereAreSome() {
+        for (r, hasPens) in [(Demo.realm(8), false), (Demo.pens(), true)] {
+            let p = Place(), m = p.model()
+            m.set(r)
+            #expect(WildWords.hiding(m.realm) == nil)
+            m.call(Realm.Prowl(m.realm, 1, season: 0, isNight: false)); m.letBeastsCome(); m.callHome(); m.close()
+            #expect(m.realm.areAnimalsHiding && (WildWords.hiding(m.realm) != nil) == hasPens)
+        }
+    }
     @Test func beastsHaveOneColouringAndMissingSheetsDoNoHarm() {
         #expect(Art.troop(.wolf, "stand", isAway: false, isFoe: true) == "wolf-front-stand")
         for t in Troop.beasts { _ = TroopArt.picture(t, .step, frame: 3, isFoe: true, scale: 1, isNight: false) }

@@ -674,6 +674,8 @@ typealias Settings = KeepCore.Settings
         open(Fight(.defence, page: .village, title: WildWords.title, replay: r, end: whole))
         sound(.horn)
     }
+    /// Kept with the village, not with the settings. Turned off, those who are near go as well.
+    var doBeastsCome: Bool { get { realm.doBeastsCome } set { realm.doBeastsCome = newValue; if !newValue { forgetProwl() }; saveSoon() } }
     func sendBeastsAway() { forgetProwl(); realm.sendBeastsAway(start()); saveSoon(); say("The beasts go back into the woods. Nothing is lost.") }
     private func forgetRaid() { planning?.cancel(); planning = nil; coming = nil; raidStart = nil }
     func sendRaidersAway() { areRaidersAwaited = false; areRaidersNear = false; forgetRaid(); realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }

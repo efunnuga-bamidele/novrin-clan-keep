@@ -4,7 +4,7 @@ import SpriteKit
 
 /// Flashes, smoke, dust and flying stones of a battle. Each picture follows from the battle's step alone, so pause, speed and replays need nothing of their own.
 @MainActor final class Blasts {
-    enum What: Equatable { case hit, beaten, blast(Battle.Shot.Kind?), fall(Kind), muzzle, bolt, thorns(Double), healed, home }
+    enum What: Equatable { case hit, beaten, blast(Battle.Shot.Kind?), fall(Kind), muzzle, bolt, thorns(Double), healed, home, frost, breath(isFire: Bool) }
     struct Effect { let what: What, x: Double, y: Double, z: Double, toX: Double, toY: Double, toZ: Double, born: Double, lasts: Double, flashes: Bool
         func seen(_ t: Turn) -> Effect { let a = t.point(x, y), b = t.point(toX, toY); return Effect(what: what, x: a.0, y: a.1, z: z, toX: b.0, toY: b.1, toZ: toZ, born: born, lasts: lasts, flashes: flashes) }
     }
@@ -39,6 +39,7 @@ import SpriteKit
         func squares(_ n: Int) -> Double { Double(n) / 1000 }
         func hit(_ x: Double, _ y: Double, _ z: Double) { if !effects.contains(where: { $0.what == .hit && now - $0.born < 4 && hypot($0.x - x, $0.y - y) < 0.4 }) { add(.hit, x, y, z, at: now, lasts: 9) } }
         var hasJumped = false
+        if b.step % 8 == 0 { for f in b.fighters where f.troop == .wyrm && f.isUp { add(.frost, squares(f.x), squares(f.y), at: now, lasts: 32) } }
         for e in events {
             switch e {
             case .burst(let k, let x, let y): add(.blast(k), squares(x), squares(y), k == .lance ? 0.9 : k == .flak ? 1.1 : k == .missile ? 0.6 : 0.1, at: now, lasts: 30)
@@ -47,6 +48,8 @@ import SpriteKit
                 let f = if case .blow = e { b.fighters[n] } else { b.guards[n] }
                 guard ![.ram, .slinger, .storm, .gunner, .drone, .tank, .copter, .jet].contains(f.troop) else { break }
                 let x = squares(f.x), y = squares(f.y), dx = squares(f.lookX) - x, dy = squares(f.lookY) - y, far = max(0.01, hypot(dx, dy)), part = min(1, 0.75 / far)
+                // The great ones strike from afar, with what comes out of their mouths
+                if f.troop == .wyrm || f.troop == .dragon { let m = min(1, 1.3 / far); add(.breath(isFire: f.troop == .dragon), x + dx * m, y + dy * m, 1.5, to: (x + dx, y + dy, 0.3), at: now, lasts: 26); break }
                 hit(x + dx * part, y + dy * part, 0.6)
             case .beaten(let n), .guardBeaten(let n): let f = if case .beaten = e { b.fighters[n] } else { b.guards[n] }; add(.beaten, squares(f.x), squares(f.y), f.troop.flies ? 1 : 0.2, at: now, lasts: 14)
             // One mark for a guard at a time, however many medics are near
@@ -147,6 +150,30 @@ import SpriteKit
                 all.append(Bit(name: "shot.spark", at: CGPoint(x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u), z: 5310 + Double(n) * 0.01, size: 1.35, wide: long / 1.35, turn: turn, alpha: min(1, (1 - t) * 3), tint: nil))
             }
             if e.flashes, age < 5 { all.append(Bit(name: "fx.spark", at: q, z: 5315, size: isCalm ? 0.6 : 0.45 + age * 0.07, turn: luck(e, 1), alpha: isCalm ? 1 : min(1, (5 - age) / 2), tint: nil)) }
+        case .frost:
+            // Cold air and ice crystals as far as its frost reaches
+            for n in 0..<7 {
+                let a = (Double(n) + luck(e, n)) / 7 * 2 * .pi, far = (0.3 + 0.7 * luck(e, n + 9)) * 5, q = Iso.point(e.x + cos(a) * far, e.y + sin(a) * far), x = q.x - p.x, y = q.y - p.y + (isCalm ? 0 : 10 * t), fade = sin(t * .pi)
+                puff(n, x, y, 0.8 + 0.3 * luck(e, n + 17), 0.42 * fade, 0xBFE8FF, 5290)
+                all.append(Bit(name: "fx.spark", at: CGPoint(x: q.x, y: y + p.y + 8), z: 5291, size: 0.2 + 0.1 * luck(e, n + 25), turn: luck(e, n) * 3, alpha: 0.8 * fade, tint: 0xE8F8FF))
+            }
+        case .breath(let isFire):
+            let q = Iso.point(e.toX, e.toY, e.toZ)
+            func tone(_ n: Int) -> UInt32 { isFire ? [0xFFD24A, 0xFF8F2E, 0xFF5E24][n % 3] : [0xFFFFFF, 0xBFE8FF, 0x8FD0FF][n % 3] }
+            // Out of the mouth, wider towards the target
+            for n in 0..<9 {
+                let u = (Double(n) + 0.5) / 9, own = isCalm ? 0.5 : (age - u * 7) / 12
+                guard own > 0, own < 1 else { continue }
+                puff(n, (q.x - p.x) * u, (q.y - p.y) * u + (isCalm ? 0 : own * 5), 0.24 + u * 0.55 + own * 0.15, sin(own * .pi) * 0.95, tone(n), 5352)
+            }
+            // Where it strikes: the fire goes out into smoke, the frost into glitter
+            let after = (age - 6) / (e.lasts - 6)
+            guard after > 0 else { break }
+            if after < 0.5 { all.append(Bit(name: "fx.ring", at: q, z: 5345, size: isCalm ? 1.2 : 0.7 + after * 2, alpha: (1 - after * 2) * 0.9, tint: isFire ? nil : 0xBFE8FF)) }
+            for n in 0..<8 {
+                let a = (Double(n) + luck(e, n) * 0.7) / 8 * 2 * .pi, out = isCalm ? 24 : (1 - pow(1 - after, 3)) * (26 + 16 * luck(e, n + 9))
+                puff(n + 20, q.x - p.x + cos(a) * out, q.y - p.y + sin(a) * out * 0.55 + 20 * after, 0.5 + 0.4 * after, min(1, (1 - after) * 1.6), isFire && after > 0.55 ? 0x8F8378 : tone(n), 5350)
+            }
         case .healed:
             // The medic's cross, which rises and fades
             for n in 0..<2 { all.append(Bit(name: "fx.puff0", at: CGPoint(x: p.x, y: p.y + (isCalm ? 4 : 10 * t)), z: 5335 + Double(n) * 0.01, size: 0.14, wide: 3.2, turn: n == 0 ? 0 : .pi / 2, alpha: min(1, (1 - t) * 2), tint: 0x58D66B)) }

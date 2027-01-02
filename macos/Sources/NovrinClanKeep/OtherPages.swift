@@ -66,6 +66,10 @@ struct LearnPage: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     Niche(title: "Troops") { pairs(Troop.allCases) { t in fact(Thumbs.troop(t), .of(t), t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)", zoom: 1.4) } }
+                    Niche(title: "Wild beasts") {
+                        ForEach(WildWords.rules, id: \.self) { line($0) }
+                        pairs(Troop.beasts.filter(Art.beasts.contains)) { t in fact(Thumbs.troop(t), .of(t), t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)", zoom: 1.4) }
+                    }
                     Niche(title: "Helps") { pairs(Help.allCases) { h in fact(Thumbs.help(h), .honey, h.name, h.about, nil) } }
                     Niche(title: "Defences") { pairs(Kind.allCases.filter(\.isDefence) + [.wall, .fence, .mine].filter { !$0.isDefence }) { k in fact(Thumbs.building(k, 3), .of(k), k.name, k.about, nil) } }
                     Niche(title: "Keys") { ForEach(Self.keys, id: \.0) { key($0.0, $0.1) } }
@@ -127,6 +131,7 @@ struct SettingsPage: View {
                     Niche(title: "Game") {
                         SettingRow("Building takes time", note: "Some seconds, two and a half minutes at most. Off: everything is ready at once.") { toggle($model.settings.hasTimes, "Building takes time") }
                         SettingRow("Raiders come by themselves", note: "Now and then, only while you play. You may always send them away.") { toggle($model.settings.hasRaiders, "Raiders come by themselves") }
+                        SettingRow("Wild beasts", note: "From Keep 3 on they come out of the woods now and then. You may always send them away.") { toggle($model.doBeastsCome, "Wild beasts") }
                         SettingRow("The Elder’s advice", note: "One sensible next step, below the village.") { toggle($model.settings.showsElder, "The Elder’s advice") }
                         SettingRow("Life in the streets", note: "People, animals and carts go about. Off: the village stands still and the Mac rests.") { toggle($model.settings.hasLife, "Life in the streets") }
                         SettingRow("Show how far defences reach", note: "During the whole battle, not only before it.") { toggle($model.settings.showsReach, "Show how far defences reach") }

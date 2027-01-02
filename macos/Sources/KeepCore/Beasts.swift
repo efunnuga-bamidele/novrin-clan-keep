@@ -103,7 +103,7 @@ extension Troop {
     var isBreaker: Bool { self == .boar || self == .troll }
 }
 
-extension Kind { var isPen: Bool { switch self { case .henhouse, .sheepfold, .cowshed, .pigsty, .stable: true; default: false } } }
+extension Kind { public var isPen: Bool { switch self { case .henhouse, .sheepfold, .cowshed, .pigsty, .stable: true; default: false } } }
 
 extension Battle {
     /// Puts all beasts on the free squares of the rim nearest to where they leave the woods, two on each.

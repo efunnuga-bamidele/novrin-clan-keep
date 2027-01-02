@@ -139,7 +139,7 @@ struct EndCard: View {
         GamePanel(title: title, stuff: isLost ? .brick : .sea) {
             VStack(spacing: 12) {
                 if isHome {
-                    HStack(spacing: 14) { Coin(token: .defence).frame(width: 56, height: 56).accessibilityHidden(true); Text("The \(fight.battle.setup.beasts == nil ? "raiders" : "beasts") brought down \(o.share) percent.").font(Craft.font(15, .bold)) }
+                    HStack(spacing: 14) { if let f = BeastFaces(fight.battle.setup.beasts) { f } else { Coin(token: .defence).frame(width: 56, height: 56).accessibilityHidden(true) }; Text("The \(fight.battle.setup.beasts == nil ? "raiders" : "beasts") brought down \(o.share) percent.").font(Craft.font(15, .bold)) }
                 } else {
                     BigStars(count: o.stars)
                     HStack(spacing: 8) { fact("Keep", o.keep); fact("All defences", o.defences); chip { Text("\(o.share) %").monospacedDigit() } }

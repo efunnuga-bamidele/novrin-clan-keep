@@ -35,7 +35,13 @@ struct VillagePage: View {
                     }.padding(12).allowsHitTesting(false)
                 }
             }
-            .overlay(alignment: .top) { if model.panel == nil, !isAsked, model.plan == nil, LifeStrip.isNeeded(r) { LifeStrip(model: model).padding(12) } }
+            .overlay(alignment: .top) { if model.panel == nil, !isAsked, model.plan == nil, LifeStrip.isNeeded(r) || WildWords.hiding(r) != nil {
+                VStack(spacing: 6) {
+                    if LifeStrip.isNeeded(r) { LifeStrip(model: model) }
+                    if let t = WildWords.hiding(r) { Text(t).font(Craft.font(12.5, .semibold)).foregroundStyle(.white).padding(.horizontal, 13).frame(height: 28).background(Craft.ink.opacity(0.78), in: .capsule).allowsHitTesting(false) }
+                }
+                .padding(12)
+            } }
             .overlay(alignment: .topTrailing) {
                 if model.panel == nil && !isAsked {
                     GeometryReader { g in
@@ -146,7 +152,7 @@ struct VillagePage: View {
         }
     }
     private func beasts(_ p: Realm.Prowl) -> some View {
-        GameDialog(title: "Beasts at the edge of the woods", text: "\(WildWords.who(p.battle.setup.beasts)).\n\nYour village defends itself; you watch. If the Keep holds, they leave hides and horns behind, which bring coins. If it falls, they eat at most a twentieth of your stores. Buildings stand again at once.\n\nYour guard: \(GuardWords.now(r))", token: .defence) {
+        GameDialog(title: "Beasts at the edge of the woods", text: "\(WildWords.who(p.battle.setup.beasts)).\n\nYour village defends itself; you watch. If the Keep holds, they leave hides and horns behind, which bring coins. If it falls, they eat at most a twentieth of your stores. Buildings stand again at once.\n\nYour guard: \(GuardWords.now(r))", width: 540, token: .defence, faces: BeastFaces(p.battle.setup.beasts)) {
             Button("Send them away") { model.sendBeastsAway() }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             Button("Defend") { model.letBeastsCome() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
         }
