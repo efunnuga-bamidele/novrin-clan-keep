@@ -141,6 +141,27 @@ function openWindow(folder) {
 
 // MARK: Self-test
 
+/** Folding, unfolding, turning, half a screen, another density: the field fills the page, sharp, with the same place in the middle. */
+async function folds(contents, page, note) {
+  const sizes = [[360, 780, 3], [842, 934, 2.3375], [750, 832, 2.625], [842, 934, 2.3375], [842, 934, 1.5], [934, 842, 2.3375], [421, 934, 2.3375], [780, 360, 3], [1280, 800, 1]], js = code => page.executeJavaScript(code);
+  contents.debugger.attach("1.3");
+  try {
+    // The player's own place: a view that nobody moved shows the whole field instead
+    await js(`{ const c = document.querySelector(".field canvas"); c.dispatchEvent(new WheelEvent("wheel", { deltaY: -240, ctrlKey: true, clientX: 500, clientY: 300, cancelable: true })); 0 }`);
+    const [x, y] = await js("window.middle()");
+    for (const [width, height, deviceScaleFactor] of sizes) {
+      await contents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
+      const until = Date.now() + 10_000, is = `innerWidth === ${width} && Math.abs(devicePixelRatio - ${deviceScaleFactor}) < 0.01 ? window.misfit() : "the page has not changed"`;
+      let wrong;
+      while ((wrong = await js(is)) && Date.now() < until) await new Promise(r => setTimeout(r, 50));
+      const [a, b] = await js("window.middle()");
+      if (!wrong && Math.hypot(a - x, b - y) > 0.01) wrong = `the middle went from ${x}, ${y} to ${a}, ${b}`;
+      if (wrong) return note(false, `folds to ${width}x${height} at ${deviceScaleFactor}: ${wrong}`);
+    }
+    return note(true, `folds and turns through ${sizes.length} sizes and densities`);
+  } finally { contents.debugger.detach(); }
+}
+
 async function selfTest(loaded) {
   const lines = [], note = (ok, text) => { lines.push(`${ok ? "ok   " : "FAIL "} ${text}`); return ok; };
   let ok = false;
@@ -161,6 +182,7 @@ async function selfTest(loaded) {
     const result = await page.executeJavaScript("window.selfTest()");
     lines.push(...result.lines);
     ok = result.ok === true;
+    ok = await folds(window.webContents, page, note) && ok;
     // The page's own policy stops it before the app has to, so the app's lock is tried from here.
     const outside = await session.defaultSession.fetch("https://example.com/").then(() => "reached", e => e.message);
     ok = note(outside.includes("ERR_BLOCKED_BY_CLIENT"), `the app blocks the internet by itself (${outside})`) && ok;

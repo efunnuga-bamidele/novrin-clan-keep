@@ -46,6 +46,8 @@ async function begin(): Promise<void> {
     window.addEventListener("keydown", e => { touched(e); model.isShift = e.shiftKey }, true)
     window.addEventListener("keyup", e => { model.isShift = e.shiftKey }, true)
     window.addEventListener("blur", () => { model.isShift = false })
+    window.misfit = () => field.view.misfit
+    window.middle = () => { const c = field.view.camera; return c.ground({ x: c.width / 2, y: c.height / 2 }) }
     window.selfTest = () => shellTest(shell, gameTest(shell, field, s => open(s, new Player(false))))
 }
 begin().catch((e: unknown) => { console.error(e); render(<Fault text={`Something went wrong: ${e instanceof Error ? e.message : String(e)}. Your village was not touched. Close the app and open it again.`} />, page) })

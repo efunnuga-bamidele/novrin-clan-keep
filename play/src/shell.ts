@@ -53,10 +53,13 @@ declare global {
     novrinEvent?: (event: string, value?: unknown) => boolean;
     /** Runs the page's own test; the shells' tests call it. */
     selfTest?: () => Promise<SelfTestResult>;
+    /** For tests: what is wrong with the size of the field, or nothing; and the place of the land in the middle. */
+    misfit?: () => string;
+    middle?: () => [number, number];
   }
 }
 
-interface Info { kind: Shell["kind"]; version: string; insets: Insets; inFront: boolean }
+interface Info { kind: Shell["kind"]; version: string; insets: Insets; inFront: boolean; letters?: number }
 
 export async function openShell(): Promise<Shell> {
   const bridge = window.novrinShell;
@@ -76,6 +79,8 @@ export async function openShell(): Promise<Shell> {
 
   const on: ShellEvents = {};
   let insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 }, inFront = true;
+  // Android tells the size of the system's letters. `Shell.tsx` reads it from `1rem`, as on Windows, and makes `--letters` of it.
+  const setLetters = (letters: number) => { document.documentElement.style.fontSize = `${16 * letters}px`; };
   const setInsets = (value: Insets) => {
     insets = value;
     for (const side of ["top", "right", "bottom", "left"] as const) document.documentElement.style.setProperty(`--inset-${side}`, `${value[side]}px`);
@@ -88,6 +93,7 @@ export async function openShell(): Promise<Shell> {
       case "resumed": on.resumed?.(); break;
       case "front": inFront = value as boolean; on.front?.(inFront); break;
       case "insets": setInsets(value as Insets); on.insets?.(insets); break;
+      case "letters": setLetters(value as number); break;
       case "closing": void Promise.resolve().then(() => on.closing?.()).catch(() => {}).then(() => ask("closed")); break;
     }
     return false;
@@ -95,6 +101,7 @@ export async function openShell(): Promise<Shell> {
   const info = await ask<Info>("info");
   setInsets(info.insets);
   inFront = info.inFront;
+  if (info.letters) setLetters(info.letters);
 
   return {
     kind: info.kind, version: info.version, on,

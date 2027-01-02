@@ -42,7 +42,7 @@ export class FieldView {
     #isBusy = false; #awakeUntil = 0; #asked = 0; #last = 0
     #awaited: FieldLook | null = null; #isLate = false; #waiting = 0
     /** Graphics memory for everything together, and what the screen itself takes of it for a pixel. */
-    readonly #bound: number; readonly #screen: number; #focused = 0
+    readonly #bound: number; readonly #screen: number; readonly #finest: number; #focused = 0
     #cover: { sprite: Sprite; since: number } | null = null; #telling = 0
 
     /** `host` needs a size; the canvas fills it. */
@@ -55,7 +55,7 @@ export class FieldView {
         this.#host = host; this.#app = app; this.field = field
         app.stage.addChild(field.world)
         // The picture on the screen, the one being drawn, and its depth; four of each where edges are smoothed
-        this.#bound = isTouch ? 300e6 : 600e6; this.#screen = isTouch ? 12 : 40
+        this.#bound = isTouch ? 300e6 : 600e6; this.#screen = isTouch ? 12 : 40; this.#finest = isTouch ? 2 : 4
         field.art.upload = s => { app.renderer.texture.initSource(s) }; field.art.onWaiting = () => this.wake()
         app.stage.eventMode = 'none'
         const c = app.canvas, signal = this.#end.signal
@@ -82,6 +82,7 @@ export class FieldView {
         document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(this.#asked); this.#asked = 0; this.#hands.lose() } else this.wake() }, { signal })
         this.#sizes = new ResizeObserver(() => this.#resize())
         this.#sizes.observe(host)
+        this.#watchDensity()
         this.#resize()
     }
     close(): void { this.#end.abort(); this.field.art.upload = null; this.#sizes.disconnect(); cancelAnimationFrame(this.#asked); clearTimeout(this.#waiting); clearTimeout(this.#telling); this.#uncover(); this.#list.remove(); this.#app.destroy({ removeView: true }, { children: true }) }
@@ -135,8 +136,18 @@ export class FieldView {
     #resize(): void {
         const w = this.#host.clientWidth, h = this.#host.clientHeight
         if (w === 0 || h === 0) return
-        this.#app.renderer.resize(w, h); this.#uncover()
+        this.#app.renderer.resize(w, h, Math.min(devicePixelRatio, this.#finest)); this.#uncover()
         this.#move(() => this.camera.resize(w, h))
+    }
+    /** Another screen of a folding phone, or another monitor, may have another density and the same size in points. */
+    #watchDensity(): void {
+        matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { this.#resize(); this.#watchDensity() }, { once: true, signal: this.#end.signal })
+    }
+    /** For tests: what is wrong with the size of the picture on the screen, or nothing. */
+    get misfit(): string {
+        const { canvas: c, resolution } = this.#app.renderer, r = this.#app.canvas.getBoundingClientRect(), k = Math.min(devicePixelRatio, this.#finest), near = (a: number, b: number) => Math.abs(a - b) <= 1.5
+        const is = r.left === 0 && r.top === 0 && near(r.width, innerWidth) && near(r.height, innerHeight) && near(c.width, innerWidth * k) && near(c.height, innerHeight * k) && near(this.camera.width, innerWidth) && near(this.camera.height, innerHeight)
+        return is ? '' : `page ${innerWidth}x${innerHeight} at ${devicePixelRatio}, canvas ${r.width}x${r.height} with ${c.width}x${c.height} pixels at ${resolution}, camera ${this.camera.width}x${this.camera.height}`
     }
     #move(change: () => void): void { change(); this.#settled() }
     #settled(): void {
