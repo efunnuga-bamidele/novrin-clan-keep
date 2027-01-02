@@ -1,0 +1,234 @@
+{
+  "glows" : {
+    "keepsake-eggNest" : {
+      "ax" : 12,
+      "ay" : 22,
+      "h" : 56,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 64,
+      "x" : 204,
+      "y" : 0
+    },
+    "keepsake-lantern" : {
+      "ax" : 28,
+      "ay" : 12,
+      "h" : 70,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 60,
+      "x" : 0,
+      "y" : 0
+    },
+    "keepsake-moonGarden" : {
+      "ax" : 27,
+      "ay" : 22,
+      "h" : 61,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 79,
+      "x" : 123,
+      "y" : 0
+    },
+    "keepsake-starStone" : {
+      "ax" : 7,
+      "ay" : 22,
+      "h" : 70,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 59,
+      "x" : 62,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "keepsakes0.heic",
+    "keepsakes-glow0.heic",
+    "keepsakes-turf0.png"
+  ],
+  "sprites" : {
+    "keepsake-clockBird" : {
+      "ax" : 140,
+      "ay" : 67,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 296,
+      "x" : 1197,
+      "y" : 0
+    },
+    "keepsake-eggNest" : {
+      "ax" : 145,
+      "ay" : 69,
+      "h" : 180,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 284,
+      "x" : 603,
+      "y" : 302
+    },
+    "keepsake-lantern" : {
+      "ax" : 140,
+      "ay" : 66,
+      "h" : 254,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 296,
+      "x" : 596,
+      "y" : 0
+    },
+    "keepsake-moonGarden" : {
+      "ax" : 145,
+      "ay" : 67,
+      "h" : 200,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 298,
+      "x" : 303,
+      "y" : 302
+    },
+    "keepsake-skep" : {
+      "ax" : 145,
+      "ay" : 67,
+      "h" : 205,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 301,
+      "x" : 0,
+      "y" : 302
+    },
+    "keepsake-songTree" : {
+      "ax" : 140,
+      "ay" : 67,
+      "h" : 270,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 296,
+      "x" : 298,
+      "y" : 0
+    },
+    "keepsake-starStone" : {
+      "ax" : 140,
+      "ay" : 67,
+      "h" : 217,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 296,
+      "x" : 1495,
+      "y" : 0
+    },
+    "keepsake-tourneyBanner" : {
+      "ax" : 140,
+      "ay" : 67,
+      "h" : 300,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 296,
+      "x" : 0,
+      "y" : 0
+    },
+    "keepsake-windChime" : {
+      "ax" : 145,
+      "ay" : 67,
+      "h" : 252,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 301,
+      "x" : 894,
+      "y" : 0
+    }
+  },
+  "turfs" : {
+    "keepsake-clockBird" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 107,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 0,
+      "y" : 0
+    },
+    "keepsake-eggNest" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 69,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 1407,
+      "y" : 0
+    },
+    "keepsake-lantern" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 107,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 201,
+      "y" : 0
+    },
+    "keepsake-moonGarden" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 106,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 1005,
+      "y" : 0
+    },
+    "keepsake-skep" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 69,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 1608,
+      "y" : 0
+    },
+    "keepsake-songTree" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 107,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 402,
+      "y" : 0
+    },
+    "keepsake-starStone" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 107,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 603,
+      "y" : 0
+    },
+    "keepsake-tourneyBanner" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 104,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 1206,
+      "y" : 0
+    },
+    "keepsake-windChime" : {
+      "ax" : 103,
+      "ay" : 46,
+      "h" : 107,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 199,
+      "x" : 804,
+      "y" : 0
+    }
+  }
+}

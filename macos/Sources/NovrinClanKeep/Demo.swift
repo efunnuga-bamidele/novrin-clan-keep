@@ -18,6 +18,27 @@ import KeepCore
     /// Only ever the folder made above.
     static func cleanUp() { if let root, root.lastPathComponent.hasPrefix("novrin-clan-keep-demo-") { try? FileManager.default.removeItem(at: root) } }
 
+    /// A realm with parts written over, for what only time and luck bring.
+    private static func patched(_ r: Realm, _ parts: [String: Any]) -> Realm {
+        guard let d = try? JSONEncoder().encode(r), let old = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let new = try? JSONSerialization.data(withJSONObject: old.merging(parts) { $1 }) else { return r }
+        return (try? JSONDecoder().decode(Realm.self, from: new)) ?? r
+    }
+    /// A Beast Yard with a wolf, a bear that rests, and two beasts that may be tamed.
+    static func yard() -> Realm {
+        var r = guild(8)
+        try? r.teach(.tamer)
+        r.paint { b in
+            let all = (0...30).flatMap { y in (0...30).map { Spot($0, y) } }, id = (b.buildings.map(\.id).max() ?? 0) + 1
+            if let s = all.first(where: { b.fits(.beastyard, at: $0) }) { b.buildings.append(Building(id: id, .beastyard, 3, at: s)) }
+        }
+        return patched(r, ["companions": [["troop": "wolf"], ["troop": "bear", "rests": 184.0]], "wild": ["until": 480.0, "isOff": false, "fright": 0, "owed": 0, "driven": 1, "suffered": 0, "beaten": ["boar", "bat"]]])
+    }
+    /// A village to which all nine keepsakes came.
+    static func keepsakes() -> Realm {
+        // A second part needs the first, told in the way that leads to it
+        let book = Tale.allCases.flatMap { t in t.ways.indices.filter { switch t.ways[$0].extra { case .keepsake, .later: true; default: false } }.map { ["tale": t.rawValue, "way": $0, "season": 0] as [String: Any] } }
+        return patched(realm(8, army: 1), ["tales": ["until": 600.0, "book": book, "owed": [String]()] as [String: Any]])
+    }
     /// A village with a Guild Hall of that level and all a hero costs, with nobody called yet.
     static func guild(_ level: Int) -> Realm {
         var r = realm(8, army: 1)
@@ -540,6 +561,8 @@ import KeepCore
             func come() { while r.tales?.waiting == nil { r.wander(60) } }
             if parts[0] == "talebook" { for n in 0..<9 { come(); if let w = r.tales?.waiting, let k = w.tale.ways.indices.first(where: { k in if case .bout? = w.tale.ways[k].extra { false } else { r.whyNotChoose((k + n) % w.tale.ways.count) == nil } }) { _ = try? r.choose((k + n) % w.tale.ways.count) } } }
             come(); m.set(r); m.panel = parts[0] == "tale" ? .tale : .talebook
+        case "beastyard", "beastyardask": m.set(Demo.yard()); m.panel = .yard; _ = m.field.onKey?(.arrow(1, 0)); _ = m.field.onKey?(.arrow(1, 0)); if parts[0] == "beastyardask" { m.askLetGo(1) }
+        case "keepsakes", "keepsakesclose": m.set(Demo.keepsakes()); if parts[0] == "keepsakesclose" { m.field.zoom(by: 2.2); m.field.look(at: 16, 33) }
         case "traveller": var r = Demo.guild(8); while r.tales?.waiting == nil { r.wander(60) }; m.set(r)
         case "feast":
             var r = Demo.city(in: .autumn, .clear, now: m.now()); r.syncFestival(at: m.now()); r.syncFeast(); r.grant(coins: 0, stone: 90_000, honey: 90_000)

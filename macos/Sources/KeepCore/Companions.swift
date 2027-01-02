@@ -5,7 +5,8 @@
 
 extension Rules {
     /// The most companions, one for each level of the yard, and the Keep that may have one.
-    static let mostCompanions = 3, yardKeep = 7
+    public static let mostCompanions = 3
+    static let yardKeep = 7
     /// Honey for each place a beast takes.
     static let taming = 100
 }

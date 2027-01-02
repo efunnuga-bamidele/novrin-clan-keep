@@ -12,7 +12,7 @@ typealias Settings = KeepCore.Settings
         /// In the order of the sidebar.
         static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Trade", .trade, "2"), ("Country", .country, "3"), ("Raids", .raids, "4"), ("Battles", .battles, "5"), ("How to Play", .learn, "6"), ("Festival", .festivals, "7"), ("Settings", .settings, ",")]
     }
-    enum Panel: Equatable { case build, army, smithy, life, guild, tale, talebook }
+    enum Panel: Equatable { case build, army, smithy, life, guild, tale, talebook, yard }
     enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?), roads }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
@@ -38,7 +38,7 @@ typealias Settings = KeepCore.Settings
     /// What came of the tale whose page is open, and whether its fight is being worked out.
     var told: Told?
     var isDeciding = false
-    private(set) var row: Int?
+    var row: Int?
     private(set) var buildTab = 0
     @ObservationIgnored private var planned: (base: Base, plan: RoadPlan)?
     /// The last square that was drawn.
@@ -78,7 +78,7 @@ typealias Settings = KeepCore.Settings
     var placesMany = false
     /// Asked before something is given up.
     var question: Question?
-    enum Question: Equatable { case callHome, dropPlan, sell(Int), land, hire }
+    enum Question: Equatable { case callHome, dropPlan, sell(Int), land, hire, letGo(Int) }
 
     @ObservationIgnored let field = FieldView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
     @ObservationIgnored let player: Player
@@ -172,6 +172,7 @@ typealias Settings = KeepCore.Settings
             l.land = switch f.kind { case .raid(let t): Self.land(t); case .lesson: .shore; case .replay(let e): Self.land(e.target); case .practice, .defence: .vale }
             l.base = f.battle.setup.base
             l.isFoe = switch f.kind { case .raid, .lesson: true; case .replay(let e): e.target != .home; default: false }
+            if f.kind == .defence { l.keepsakes = realm.keepsakes }
             l.showsReach = settings.showsReach || (f.isLive && !f.isBegun)
             l.cursor = f.isLive ? cursor : nil
             if shownFight != ObjectIdentifier(f) { field.field.end() }
@@ -181,7 +182,7 @@ typealias Settings = KeepCore.Settings
             field.field.draw(f.battle, before: f.before, part: f.part)
         } else {
             if shownFight != nil { field.field.end(); shownFight = nil }
-            l.base = plan?.base ?? realm.base
+            l.base = plan?.base ?? realm.base; l.keepsakes = realm.keepsakes
             l.picked = plan == nil ? picked : nil
             if plan == nil { for j in realm.jobs { if case .building(let id) = j.what { l.work[id] = j.part } } }
             l.hasGrid = plan != nil || hand != nil
@@ -896,9 +897,9 @@ typealias Settings = KeepCore.Settings
     /// To the card beside, or with `isDown` to the one above or below: the same column, or the last of a shorter row.
     private func moveRow(_ d: Int, isDown: Bool = false) {
         guard let panel, panel != .life else { return }
-        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .guild: Troop.heroes.count; case .tale: told == nil ? realm.tales?.waiting?.tale.ways.count ?? 0 : 0; case .talebook: realm.taleBook.count; case .smithy: Troop.allCases.count; case .life: 0 }
+        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .guild: Troop.heroes.count; case .tale: told == nil ? realm.tales?.waiting?.tale.ways.count ?? 0 : 0; case .talebook: realm.taleBook.count; case .smithy: Troop.allCases.count; case .yard: yardRows; case .life: 0 }
         guard most > 0 else { return }
-        let wide = panel == .build ? Self.buildColumns : panel == .talebook ? 1 : TroopRows.columns, lines = (most + wide - 1) / wide
+        let wide = panel == .build ? Self.buildColumns : panel == .talebook || panel == .yard ? 1 : TroopRows.columns, lines = (most + wide - 1) / wide
         let n = row.map { isDown ? min(most - 1, ($0 / wide + d + lines) % lines * wide + $0 % wide) : ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
         row = n
         switch panel {
@@ -908,6 +909,7 @@ typealias Settings = KeepCore.Settings
         case .tale: if let t = realm.tales?.waiting { announce(Self.spoken(n, of: t, realm)) }
         case .talebook: let p = realm.taleBook.reversed()[n]; announce("\(p.tale.title). \(p.tale.text) \(p.chosen.title). \(p.chosen.end)")
         case .smithy: let t = TroopRows.all[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
+        case .yard: announce(YardShelf.spoken(n, realm))
         case .life: break
         }
     }
@@ -923,6 +925,7 @@ typealias Settings = KeepCore.Settings
         case .army: if n < Troop.allCases.count { train(TroopRows.all[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
         case .guild: teach(Troop.heroes[n])
         case .tale: takeWay(n)
+        case .yard: useYard(n)
         case .smithy: raise(TroopRows.all[n])
         case .life, .talebook, nil: break
         }

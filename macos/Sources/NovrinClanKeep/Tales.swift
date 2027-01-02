@@ -276,7 +276,7 @@ struct TaleBook: View {
     }
     private func entry(_ n: Int, _ p: Realm.Tales.Page, isOn: Bool) -> some View {
         Button { model.point(at: n, in: .talebook) } label: {
-            VStack(alignment: .leading, spacing: 1) { Text(p.tale.title).font(.system(size: 14, weight: .semibold, design: .serif)); Text(Sky.name(ofSeason: p.season)).font(Craft.font(11, .semibold)).opacity(0.75) }
+            VStack(alignment: .leading, spacing: 1) { Text(p.tale.title).font(.system(size: 14, weight: .semibold, design: .serif)); Text(Season.allCases[p.season % 4].name).font(Craft.font(11, .semibold)).opacity(0.75) }
                 .foregroundStyle(Craft.ink).padding(.horizontal, 10).padding(.vertical, 6).frame(maxWidth: .infinity, alignment: .leading)
                 .background(isOn ? Color(hex: 0xB98A3E, opacity: 0.38) : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect)
         }
@@ -289,7 +289,7 @@ struct TaleBook: View {
                     TaleScene(tale: p.tale).frame(width: s.height > 600 ? 330 : 236, height: s.height > 600 ? 228 : 163)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(p.tale.title).font(.system(size: 22, weight: .bold, design: .serif)).accessibilityAddTraits(.isHeader)
-                        Text(Sky.name(ofSeason: p.season)).font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.umber)
+                        Text(Season.allCases[p.season % 4].name).font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.umber)
                     }
                 }
                 Text(p.tale.text)

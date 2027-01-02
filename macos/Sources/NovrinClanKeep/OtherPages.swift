@@ -70,6 +70,16 @@ struct LearnPage: View {
                         ForEach(WildWords.rules, id: \.self) { line($0) }
                         pairs(Troop.beasts.filter(Art.beasts.contains)) { t in fact(Thumbs.troop(t), .of(t), t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)", zoom: 1.4) }
                     }
+                    HStack(alignment: .top, spacing: 12) {
+                        Niche(title: "Heroes") { ForEach(LearnWords.heroes, id: \.self) { line($0) } }
+                        Niche(title: "The Beast Yard") { ForEach(LearnWords.yard, id: \.self) { line($0) } }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 12) {
+                        Niche(title: "Seasons and weather") { ForEach(LearnWords.seasons, id: \.self) { line($0) } }
+                        Niche(title: "Feasts and tales") { ForEach(LearnWords.tales, id: \.self) { line($0) } }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                     Niche(title: "Helps") { pairs(Help.allCases) { h in fact(Thumbs.help(h), .honey, h.name, h.about, nil) } }
                     Niche(title: "Defences") { pairs(Kind.allCases.filter(\.isDefence) + [.wall, .fence, .mine].filter { !$0.isDefence }) { k in fact(Thumbs.building(k, 3), .of(k), k.name, k.about, nil) } }
                     Niche(title: "Keys") { ForEach(Self.keys, id: \.0) { key($0.0, $0.1) } }

@@ -15,6 +15,8 @@ struct FieldLook: Equatable {
     var roads = 0
     /// How many people live here, and from which buildings something is on the way.
     var people = 0, busy: Set<Int> = []
+    /// What tales left behind, see `KeepsakeArt`.
+    var keepsakes: [Keepsake] = []
     var picked: Pick?
     /// Shares of the work that is done, by building.
     var work: [Int: Double] = [:]
@@ -347,6 +349,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         let isOther = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || new.season != look.season || paths.parent == nil, isTurned = new.turn != look.turn
         // A street changes the paths only where it makes one needless
         let links = route != paved || served != streets ? VillagePaths.trodden(route, served: served) : trails, pathsChanged = isOther || isTurned || links != trails
+        let isOlder = new.keepsakes != look.keepsakes
         let isWhole = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || new.season != look.season || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
         // Those of another land or clan are not shown any longer
         if new.land != look.land || new.isFoe != look.isFoe || paths.parent == nil { put(nil) }
@@ -381,6 +384,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             if !isWhole { plant(); dressFight(); if fight != nil { onDressed?() } }
             if !isPatient { let all = missing(new); put(Self.drawn(all, worn)); drawn.here += all.count }
         }
+        if isWhole || isTurned || isOlder { standKeepsakes() }
         if isWhole, !isLightComing { seenSeason = new.season }
         if isWhole, !isLightComing, isSeenLight != new.isLight { isSeenLight = new.isLight; tint() }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
@@ -439,6 +443,20 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             n.fillColor = plain(GroundArt.look(look.land).ground); n.strokeColor = n.fillColor
             ground.addChild(n)
         }
+    }
+    private(set) var keepsakeNodes: [SKSpriteNode] = []
+    private func standKeepsakes() {
+        keepsakeNodes.forEach { $0.removeFromParent() }
+        let s = sharpness, night = isNight, land = look.land, field = look.base.grid.squares
+        keepsakeNodes = look.keepsakes.map { k in
+            let name = KeepsakeArt.name(k), p = KeepsakeArt.place(k, field), at = look.turn.point(p.x, p.y)
+            let n = sprite(name) { Art.picture(name, land: land, scale: s, isNight: night) ?? GroundArt.picture(.tuft, 0, in: land, scale: s, isNight: night) }
+            n.position = Iso.point(at.0, at.1); n.zPosition = (at.0 + at.1) * 10
+            houses.addChild(n)
+            return n
+        }
+        // Trees and bushes make room
+        for n in plantNodes { n.isHidden = keepsakeNodes.contains { k in abs(n.position.x - k.position.x) < 62 && (-120...50).contains(n.position.y - k.position.y) } }
     }
     /// What stands on the land now: for another sharpness or light it only gets other pictures.
     private struct Planted: Equatable { let land: Land, grown: Int, turn: Turn }

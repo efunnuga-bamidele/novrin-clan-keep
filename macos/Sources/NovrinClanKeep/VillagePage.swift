@@ -14,12 +14,13 @@ struct VillagePage: View {
             ZStack {
                 FieldHolder(field: model.field)
                 if model.panel == nil, model.plan == nil, let f = r.feast { Bunting(season: f.season).frame(maxHeight: .infinity, alignment: .top) }
-                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model); case .guild: GuildShelf(model: model); case .tale: TalePage(model: model); case .talebook: TaleBook(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
+                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model); case .guild: GuildShelf(model: model); case .tale: TalePage(model: model); case .talebook: TaleBook(model: model); case .yard: YardShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.areBeastsNear, let p = model.prowl { beasts(p) }
                 if model.showsWelcome { welcome }
                 switch model.question {
                 case .dropPlan: dropPlan
+                case .letGo(let n): if let all = r.companions, all.indices.contains(n) { YardAsk(model: model, n: n, troop: all[n].troop) }
                 case .sell(let id): if let b = r.base.building(id) { sell(b) }
                 case .land: land
                 case .hire: hire
@@ -233,6 +234,7 @@ struct PickedCard: View {
                     if [.house, .townhall, .hospital, .school, .well, .park].contains(b.kind) { Button("Village life") { model.panel = .life }.buttonStyle(GameButton()) }
                     if b.kind == .keep, !r.taleBook.isEmpty { Button("Book of tales") { model.panel = .talebook }.buttonStyle(GameButton()) }
                     if b.kind == .guildhall { Button("Heroes") { model.panel = .guild }.buttonStyle(GameButton()) }
+                    if b.kind == .beastyard { Button("Companions") { model.panel = .yard }.buttonStyle(GameButton()) }
                     if b.kind == .smithy { Button("Make troops better") { model.panel = .smithy }.buttonStyle(GameButton()) }
                     Button("Move") { model.startMoving(b.id) }.buttonStyle(GameButton()).help("Another place (M)")
                     if b.kind != .keep { Button("Sell") { model.askSell(b.id) }.buttonStyle(GameButton(rank: .danger)).help("Sell it for \(AppModel.words(Realm.worth(b))) (Delete)") }
