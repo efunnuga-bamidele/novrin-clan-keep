@@ -124,11 +124,13 @@ enum ValeGround {
     static func pathBox(_ grown: Int) -> CGRect { CGRect(x: -1030, y: -1030, width: 2060, height: 1036).insetBy(dx: -128 * Double(grown), dy: -64 * Double(grown)) }
     /// The rim, the earth and its lighter patches on the paths of each land.
     private static let trodden: [Land: (UInt32, UInt32, UInt32)] = [.vale: (0x80653A, 0xBF9660, 0xD2AC74), .shore: (0x9C8348, 0xD8BA7C, 0xEAD29C), .moor: (0x54402E, 0x84654A, 0x9E7C5C), .cliffs: (0x96683E, 0xC78C58, 0xDCA974), .fells: (0x7488A6, 0x8C8A94, 0xA5A0A4)]
+    /// Points of the picture of the paths to one of the drawing. On more than four strips it has as many as on four: a larger field is seen from further away.
+    static func pathScale(_ grown: Int) -> Double { min(1, pathBox(4).width / pathBox(grown).width) }
     /// Trodden earth along `path`, its edges eaten by the grass.
     static func paths(_ path: CGPath, _ land: Land, grown: Int = 0, isNight: Bool) -> CGImage {
-        let pathBox = pathBox(grown), w = Int(pathBox.width), h = Int(pathBox.height), mw = w / 2, mh = h / 2
+        let pathBox = pathBox(grown), scale = pathScale(grown), px = 1 / Float(scale), w = Int(pathBox.width * scale), h = Int(pathBox.height * scale), mw = w / 2, mh = h / 2
         let c = CGContext(data: nil, width: mw, height: mh, bitsPerComponent: 8, bytesPerRow: mw, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
-        c.scaleBy(x: 0.5, y: 0.5); c.translateBy(x: -pathBox.minX, y: -pathBox.minY); c.setLineCap(.round); c.setLineJoin(.round)
+        c.scaleBy(x: 0.5 * scale, y: 0.5 * scale); c.translateBy(x: -pathBox.minX, y: -pathBox.minY); c.setLineCap(.round); c.setLineJoin(.round)
         // From wide and dark to narrow and light: how near the middle is
         for k in 1...9 { c.addPath(path); c.setStrokeColor(gray: Double(k) / 9, alpha: 1); c.setLineWidth(36 - Double(k) * 3.2); c.strokePath() }
         nonisolated(unsafe) let mask = c.data!.assumingMemoryBound(to: UInt8.self)
@@ -141,7 +143,7 @@ enum ValeGround {
                     let a = Float(mask[o]), b = Float(mask[o + 1]), e = Float(mask[o + mw]), f = Float(mask[o + mw + 1])
                     if a + b + e + f == 0 { continue }
                     let fu = Float(i & 1) * 0.5, m = ((a + (b - a) * fu) * (1 - fv) + (e + (f - e) * fu) * fv) / 255, blade = grass[(j & 511) * 512 + (i & 511)]
-                    let x = Float(i), y = Float(j), wild = noise(x / 21, y / 12) - 0.5, near = m + blade * 0.13 + wild * 0.34, alpha = smooth(0.24, 0.5, near) * 0.96
+                    let x = Float(i) * px, y = Float(j) * px, wild = noise(x / 21, y / 12) - 0.5, near = m + blade * 0.13 + wild * 0.34, alpha = smooth(0.24, 0.5, near) * 0.96
                     if alpha <= 0 { continue }
                     // A little sunk: the side towards the sun lies in shadow, the other catches light
                     let slope = ((b - a) * 0.8 + (e - a) * 1.2) / 255

@@ -866,7 +866,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     /// The whole field of a battle, or a village without the meadow round it.
     var isWide = true { didSet { if isWide != oldValue { fit() } } }
     var fitZoom: Double { fitZoom(isWide: isWide, grown: field.look.base.grown) }
-    private func fitZoom(isWide: Bool, grown: Int) -> Double { let w = 256 * Double(grown), h = 128 * Double(grown); return max(0.2, isWide ? min(bounds.width / (2120 + w), bounds.height / (1130 + h)) : min(bounds.width / (1780 + w), bounds.height / (980 + h))) }
+    private func fitZoom(isWide: Bool, grown: Int) -> Double { let w = 256 * Double(grown), h = 128 * Double(grown); return max(0.1, isWide ? min(bounds.width / (2120 + w), bounds.height / (1130 + h)) : min(bounds.width / (1780 + w), bounds.height / (980 + h))) }
     /// The look with another turn whose pictures are still being drawn.
     private var awaited: FieldLook?
     /// The old turn already lies over the field as a picture.
@@ -899,7 +899,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     }
     func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
     /// Far enough out to see the country round the village.
-    private var leastZoom: Double { fitZoom * 0.4 }
+    private var leastZoom: Double { fitZoom * (0.4 + 0.02 * Double(max(0, field.look.base.grown - 4))) }
     var onSight: ((CGRect) -> Void)?
     /// What can be seen, in the scene.
     private var sight: CGRect { let w = bounds.width / field.zoom, h = bounds.height / field.zoom; return CGRect(x: field.middle.x - w / 2, y: field.middle.y - h / 2, width: w, height: h) }

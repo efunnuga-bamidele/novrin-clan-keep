@@ -95,6 +95,40 @@ import KeepCore
         for t in [Troop.spear, .gunner, .slinger] { for _ in 0..<12 { try? r.train(t) } }
         return r
     }
+    /// The largest village there may be: Keep 20, all land, as many buildings and walls as allowed, roads, rails, a river and some of everything.
+    static func grand(buildings: Int = Base.mostBuildings, walls: Int = Base.mostWalls) -> Realm {
+        var b = Base(buildings: [Building(id: 1, .keep, Rules.top, at: Spot(14, 14))], wallLevel: Rules.top, grown: Base.mostGrown)
+        func put(_ g: Ground, _ x: Int, _ y: Int) {
+            let s = Spot(x, y)
+            guard b.isLand(s), b.building(at: s) == nil else { return }
+            b.ground[s] = b.ground[s] == .water ? (g == .road ? .bridge : g == .rail ? .railBridge : .water) : g
+        }
+        let all = Array(b.land)
+        for x in all { let y = 33 + Int((sin(Double(x) * 0.35) * 0.9).rounded()); put(.water, x, y); put(.water, x, y + 1) }
+        for v in [-12, 12, 40] { for a in all { put(.road, v, a); if v < 33 { put(.road, a, v) } } }
+        for y in all { put(.rail, 27, y) }
+        var taken = Set(b.ground.keys).union(b.buildings[0].spots), count = b.buildings.count, n = 0
+        // What the Keep provides for in turns of one each, then more of what there may be several of
+        let wanted = Kind.buildings.filter { $0 != .keep }
+        var full: Set<Kind> = []
+        func far(_ s: Spot) -> Int { let x = s.x - 14, y = s.y - 14; return x * x + y * y }
+        func isLane(_ v: Int) -> Bool { v % 9 == 4 || v % 9 == -5 }
+        var order: [Spot] = []
+        for y in all { for x in all { order.append(Spot(x, y)) } }
+        order.sort { far($0) < far($1) }
+        // Two rings and the lanes of a net, until there are enough
+        for s in order where b.walls.count < walls && !taken.contains(s) && (isLane(s.x) || isLane(s.y)) { b.walls.insert(s); taken.insert(s) }
+        while count < buildings, full.count < wanted.count {
+            let k = wanted[n % wanted.count], turn = n / wanted.count; n += 1
+            if full.contains(k) || (k.isSingle && turn > 0) { full.insert(k); continue }
+            guard let at = order.first(where: { s in Building.spots(k, s).allSatisfy { b.isLand($0) && !taken.contains($0) } && (!k.needsWater || b.fits(k, at: s)) }) else { full.insert(k); continue }
+            count += 1; taken.formUnion(Building.spots(k, at))
+            b.buildings.append(Building(id: 1000 + count, k, k.top(keep: Rules.top), at: at))
+        }
+        var r = modern()
+        r.paint { $0 = b }
+        return r
+    }
     /// Keep level 8 with land bought `n` times, and more weapons than the Keep provides for.
     static func grown(_ n: Int) -> Realm {
         var r = realm(8), t = 1e7
@@ -328,6 +362,9 @@ import KeepCore
             }
         case "far": m.set(Demo.realm(6)); m.field.zoom(by: 0.01)
         case "farmost": m.set(Demo.grown(4)); m.field.zoom(by: 0.01)
+        case "grand": m.set(Demo.grand())
+        case "grandfar": m.set(Demo.grand()); m.field.zoom(by: 0.01)
+        case "grandraid": m.set(Demo.grand()); m.meetRaiders(); Demo.run(m, seconds: 12)
         case "corner": m.set(Demo.realm(6)); m.field.zoom(by: 1.6); m.field.look(at: 29, 3)
         case "hire": m.set(Demo.realm(5)); m.askHire()
         case "several": m.set(Demo.realm(6)); m.placesMany = true; m.choose(.gunpost)
@@ -442,6 +479,7 @@ import KeepCore
             Snapshot.hide(w, size: e["NOVRIN_SIZE"] ?? "1500x900")
             m.hidesWelcome = true
             if scene == "stalls" { m.isWatched = true; await Stalls.play(m, seconds: seconds); Demo.cleanUp(); exit(0) }
+            if scene == "largest" || scene == "largest4" { await Stalls.largest(m, scene == "largest" ? Demo.grand() : Demo.grown(4), seconds: seconds); Demo.cleanUp(); exit(0) }
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
             if scene == "turn" { await turn(m); Demo.cleanUp(); exit(0) }
