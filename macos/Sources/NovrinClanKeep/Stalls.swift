@@ -135,6 +135,10 @@ final class StallFinder: @unchecked Sendable {
             let sorted = steps.sorted(), late = steps.firstIndex(of: sorted.last ?? 0) ?? 0
             print(String(format: "battle: planned in %.0f ms; %d steps, most %d fighters, middle %.2f ms, 99th %.2f ms, slowest %.2f ms (step %d), all %.0f ms", planned, steps.count, most, sorted[steps.count / 2], sorted[steps.count * 99 / 100], sorted.last!, late, steps.reduce(0, +)))
         }
+        var plans: [Double] = []
+        for n in 1...24 { var h = r; let a = CACurrentMediaTime(); _ = h.beginAttack(UInt64(n)); plans.append((CACurrentMediaTime() - a) * 1000) }
+        print(String(format: "24 battles planned whole: middle %.0f ms, longest %.0f ms", plans.sorted()[12], plans.max()!))
+        print("Keep 20 provides for \(Kind.buildings.map { $0.count(keep: Rules.top) }.reduce(0, +)) buildings and \(Kind.wall.count(keep: Rules.top)) walls")
         m.isWatched = true; m.field.field.isPatient = true; Thumbs.store.isPatient = true
         let finder = StallFinder(), v = m.field
         var gaps: [Double] = [], last = 0.0, each: () -> Void = {}
