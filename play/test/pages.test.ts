@@ -21,6 +21,9 @@ class Piece extends EventTarget {
     removeAttribute(k: string) { delete this.attributes[k] }
     getContext() { return { fillRect() {}, drawImage() {} } }
     toggleAttribute() {}
+    showModal() {}
+    close() {}
+    focus() {}
     get text(): string { return this.nodeType === 3 ? this.data : this.childNodes.map(c => c.text).join('') }
     all(): Piece[] { return [this, ...this.childNodes.flatMap(c => c.all())] }
 }
@@ -28,7 +31,7 @@ const page = { createElementNS: (_: string, n: string) => new Piece(1, n), creat
 // What `SteadyScroll` and the small pictures ask a browser for; nothing is measured or painted here
 const view = new EventTarget()
 class Unseen { observe() {} disconnect() {} }
-Object.assign(globalThis, { addEventListener: view.addEventListener.bind(view), removeEventListener: view.removeEventListener.bind(view), document: page, ResizeObserver: Unseen, location: { href: 'http://x/' }, devicePixelRatio: 2, matchMedia: () => ({ addEventListener() {} }) })
+Object.assign(globalThis, { HTMLElement: Piece, addEventListener: view.addEventListener.bind(view), removeEventListener: view.removeEventListener.bind(view), document: page, ResizeObserver: Unseen, location: { href: 'http://x/' }, devicePixelRatio: 2, matchMedia: () => ({ addEventListener() {} }) })
 
 mkdirSync(out, { recursive: true })
 await build({ stdin: { resolveDir: root, loader: 'tsx', contents: `import { render } from 'preact'; import { ModelContext } from './src/ui/observe.ts'; export * from './src/ui/OtherPages.tsx'; export * from './src/ui/FestivalPage.tsx'; export * from './src/ui/WorldPages.tsx'; export { standInModel, tradingRealm } from './tools/standin/model.ts'; export { Thumbs } from './src/ui/Thumbs.tsx'; export { ArtNames, artSets } from './src/view/Art.ts'
@@ -66,6 +69,15 @@ test('settings change, and a village goes out and comes in', async () => {
     press('Building takes time'); assert.equal(m.settings.hasTimes, !had)
     press('Export village'); await new Promise(go => setTimeout(go, 5)); press('Import village'); await new Promise(go => setTimeout(go, 5))
     assert.deepEqual(calls, ['export', 'import'])
+})
+test('which of two villages it shall be is asked where it can be answered', async () => {
+    for (const [is, yes, no] of [['import', 'Import it', 'Cancel'], ['newer', 'Take the newer one', 'Keep this one']] as const) {
+        const taken: string[] = [], ask = (m: Awaited<ReturnType<typeof pages.standInModel>>) => { m.question = { is, text: 'The other one' }; m.takeImported = async () => { taken.push(is) } }
+        const a = await open(pages.SettingsPage, ask)
+        assert.match(a.body.text, /The other one/); a.press(yes); assert.deepEqual(taken, [is])
+        const b = await open(pages.SettingsPage, ask)
+        b.press(no); assert.equal(b.m.question, undefined); assert.deepEqual(taken, [is])
+    }
 })
 /** The village that trades; `change` comes before it is drawn. */
 const world = (page: 'TradePage' | 'LifeStrip' | 'LifePanel', change?: (m: Awaited<ReturnType<typeof pages.standInModel>>) => void) => open(pages[page], m => { m.setRealm(pages.tradingRealm(JSON.parse(readFileSync(join(root, 'test/golden/realms.json'), 'utf8')))); change?.(m) })

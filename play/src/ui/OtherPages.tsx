@@ -11,6 +11,7 @@ import { useModel } from './observe.ts'
 import './pages.css'
 import { SteadyScroll } from './Shell.tsx'
 import { Stars, Thumb, Thumbs, type Wish } from './Thumbs.tsx'
+import { CarryQuestion } from './VillagePage.tsx'
 
 /** Battles that can be seen again. */
 export function BattlesPage() {
@@ -83,6 +84,7 @@ export function SettingsPage() {
             <p class="pg-small pg-mac">From a Mac: close the game there first. In the Finder choose Go, Go to Folder, and open “~/Library/Application Support/Novrin Clan Keep”. Copy the file “village.json” to this device, never move it, and import it here as it is.</p>
         </Niche>
         <About />
+        <CarryQuestion />
     </div></SteadyScroll></GamePage>
 }
 function About() {

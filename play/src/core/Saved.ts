@@ -5,7 +5,7 @@ import { Chronicle, isObject, isWhole, Settings } from "./Settings.ts"
 import { opened, parsed, Shelf, type Form, type Trouble } from "./Shelf.ts"
 
 const forms = {
-    village: { from: Realm.from, isSound: r => r.isSound && (!r.raid || isWhole(r.raid.replay)) } as Form<Realm>,
+    village: { from: Realm.from, isSound: r => r.isSound && (!r.raid || isWhole(r.raid.replay)), time: r => r.playedLast } as Form<Realm>,
     replays: { from: Chronicle.from, isSound: c => c.isSound } as Form<Chronicle>,
     settings: { from: Settings.from } as Form<Settings>,
 }
@@ -41,7 +41,7 @@ export class Saved {
         this.village = new Scribe(this.villages, this.desk); this.replays = new Scribe(this.chronicles, this.desk); this.settings = new Scribe(this.choices, this.desk)
     }
     /** Once at the start, before anything is saved. A value that is undefined begins anew. */
-    load(): Promise<{ village: { value?: Realm, troubles: Trouble[] }, replays: { value?: Chronicle, troubles: Trouble[] }, settings: { value?: Settings, troubles: Trouble[] } }> {
+    load(): Promise<{ village: { value?: Realm, troubles: Trouble[], newer?: Realm }, replays: { value?: Chronicle, troubles: Trouble[] }, settings: { value?: Settings, troubles: Trouble[] } }> {
         return this.desk.run(async () => ({ village: await this.villages.load(), replays: await this.chronicles.load(), settings: await this.choices.load() }))
     }
     /** Everything that was given before is on the disk, or its fault is told. */

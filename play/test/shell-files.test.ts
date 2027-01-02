@@ -75,3 +75,21 @@ test("the page, the Windows app and its lock file have one version", () => {
   assert.equal(version("desktop/package.json"), version("package.json"));
   assert.equal(version("desktop/package-lock.json"), version("package.json"));
 });
+
+test("a file that a virus scanner holds for a moment is read all the same", async () => {
+  const fs = require("node:fs/promises"), { open } = fs, f = openFolder(dir);
+  await f.write("village.json", "one");
+  let tries = 0;
+  try {
+    for (const code of ["EPERM", "EACCES", "EBUSY"]) {
+      tries = 0;
+      fs.open = (...a: unknown[]) => ++tries < 3 ? Promise.reject(Object.assign(new Error(code), { code })) : open(...a);
+      assert.equal(await f.read("village.json"), "one");
+      assert.equal(tries, 3);
+    }
+    tries = 0;
+    fs.open = () => { tries++; return Promise.reject(Object.assign(new Error("EIO"), { code: "EIO" })); };
+    await assert.rejects(f.read("village.json"), /EIO/);
+    assert.equal(tries, 1);
+  } finally { fs.open = open; }
+});

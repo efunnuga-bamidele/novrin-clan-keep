@@ -98,9 +98,18 @@ function Elder() {
     const m = useModel(), a = m.realm.advice
     return <div role="group" aria-label="The Elder’s advice"><Board class="elder"><Glyph kind="bulb" size={20} /><p>{a.text}</p>{a.what.is !== 'wait' && <GameButton rank="primary" help={forHand(m, 'Show me (E)')} label="Show me" work={() => m.follow(a.what)}>Show me</GameButton>}</Board></div>
 }
+/** Which of two villages it shall be. Settings show it after an import, the village at the start. */
+export function CarryQuestion() {
+    const m = useModel(), q = m.question, stay = () => m.letGo()
+    if (q?.is !== 'import' && q?.is !== 'newer') return null
+    const isNewer = q.is === 'newer'
+    return <GameDialog key="carry" title={isNewer ? 'You have two villages' : 'Import this village?'} text={q.text} width={520} token="village" escape={stay}>
+        <GameButton size={14} work={stay}>{isNewer ? 'Keep this one' : 'Cancel'}</GameButton><GameButton size={14} rank="primary" work={() => void m.takeImported()}>{isNewer ? 'Take the newer one' : 'Import it'}</GameButton></GameDialog>
+}
 function Questions() {
     const m = useModel(), r = m.realm, q = m.question, drop = () => { m.question = undefined }
     const no = (title: string, work = drop) => <GameButton size={14} work={work}>{title}</GameButton>, yes = (title: string, work: () => void, rank: 'primary' | 'danger' = 'primary') => <GameButton size={14} rank={rank} work={work}>{title}</GameButton>
+    if (q?.is === 'newer') return <CarryQuestion />
     if (q?.is === 'dropPlan') return <GameDialog key="drop" title="Drop this plan?" text="Your village stays as it is now." width={380} escape={drop}>{no('Keep planning')}{yes('Drop it', () => m.endPlan(false, true), 'danger')}</GameDialog>
     if (q?.is === 'sell') {
         const b = r.base.building(q.id)

@@ -10,8 +10,8 @@ export type Trouble =
     /** The file stays where it is, and this copy was taken instead. */
     | { is: "older", name: string }
 
-/** How a value comes out of its JSON. `from` throws on what cannot be, `isSound` says whether the rules allow it. */
-export type Form<Value> = { from(json: any): Value, isSound?(value: Value): boolean }
+/** How a value comes out of its JSON. `from` throws on what cannot be, `isSound` says whether the rules allow it, `time` when it was played last. */
+export type Form<Value> = { from(json: any): Value, isSound?(value: Value): boolean, time?(value: Value): number }
 
 const version = 1
 const stem = (file: string): string => file.replace(/\.json$/, "")
@@ -43,6 +43,8 @@ export class Shelf<Value> {
     private readonly copies: number
     private place: string | undefined
     private lastCopy: number | undefined
+    /** A newer file beside the one that was loaded. It gets a name of its own before the first save, so that nothing ever takes its place. */
+    private newer: string | undefined
     constructor(files: Files, name: string, form: Form<Value>, now: () => number, copies = 0) { this.files = files; this.name = name; this.form = form; this.now = now; this.copies = copies }
     /** Where this version saves. Undefined: nothing can be saved safely. */
     get file(): string | undefined { return this.place }
@@ -50,10 +52,16 @@ export class Shelf<Value> {
     private older(n: number, file: string): string { return `${stem(file)} older ${n}.json` }
     private copiesOf(files: string[]): string[] { return files.flatMap(f => Array.from({ length: this.copies }, (_, n) => this.older(n + 1, f))) }
 
-    /** Reads the file, and decides where to save from now on. */
-    async load(): Promise<{ value?: Value, troubles: Trouble[] }> {
+    /** Reads the file, and decides where to save from now on. `newer`: what was played beside it while it could not be read. Until something is saved, the next start finds both again. */
+    async load(): Promise<{ value?: Value, troubles: Trouble[], newer?: Value }> {
         const own = `${this.name}.json`, beside = `${this.name} v${version}.json`, first = await this.read(own)
-        if (first.value !== undefined) { this.place = own; return { value: first.value, troubles: [] } }
+        if (first.value !== undefined) {
+            this.place = own
+            const time = this.form.time, other = time && await this.peek(beside)
+            if (!time || other === undefined || time(other) <= time(first.value)) return { value: first.value, troubles: [] }
+            this.newer = beside
+            return { value: first.value, troubles: [], newer: other }
+        }
         if (first.trouble && !first.isFree) {
             // It stays as it is; this version has a file of its own beside it
             const second = await this.read(beside), t = first.trouble
@@ -103,6 +111,8 @@ export class Shelf<Value> {
     /** Writes what `text` made. */
     async write(text: string): Promise<void> {
         const file = this.safe()
+        // If it cannot be renamed, nothing is saved yet: the next failed read would write over it
+        if (this.newer !== undefined) { await this.files.setAside(this.newer); this.newer = undefined }
         await this.keepCopy(file)
         await this.files.write(file, text)
     }

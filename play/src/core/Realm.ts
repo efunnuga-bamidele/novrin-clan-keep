@@ -209,6 +209,8 @@ export class Realm {
         return j
     }
     copy(): Realm { return Realm.from(this.toJSON()) }
+    /** Seconds since 1970. */
+    get playedLast(): number { return this.seen ?? 0 }
 
     // MARK: Festival
 
