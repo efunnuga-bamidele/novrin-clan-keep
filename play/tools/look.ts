@@ -1,5 +1,6 @@
 // Draws pictures in a window that is never shown and saves them: `node tools/look.ts <file.png> <land> <day|night> <zoom> <picture> …`.
 // Or the painted ground: `ground [grown] [turn]`, `paths` and `river` of the golden village, beside the Mac's picture (`NOVRIN_BESIDE=<its png>`, with the mean difference of a colour, 0 to 255).
+// Or what moves, before a stand-in for the field: `battle <fight> <step> [turn] [calm]`, `battle 400`, `crowd <seconds> [turn]`.
 // Needs an Electron; `NOVRIN_ELECTRON` names its folder in `node_modules`.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'

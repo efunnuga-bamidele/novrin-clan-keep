@@ -7,6 +7,7 @@ import { Grounds, groundScale } from '../src/view/ground/Grounds.ts'
 import type { Picture } from '../src/view/ground/Painter.ts'
 import type { Link } from '../src/view/ground/VillagePaths.ts'
 import { Waterways, type Ground } from '../src/view/ground/Waterways.ts'
+import { moving } from './moving.page.ts'
 import { Iso, Turn } from '../src/view/View.ts'
 import type { Land } from '../src/view/types.ts'
 
@@ -35,6 +36,7 @@ async function ground([what, grown = '0', turn = '0']: string[], land: Land, isN
 }
 
 async function look(names: string[], land: Land, isNight: boolean, zoom: number): Promise<{ png: string; ms: number; bytes: number }> {
+    if (names[0] === 'battle' || names[0] === 'crowd') return moving(names, land, isNight, zoom)
     if (names[0] === 'ground' || names[0] === 'paths' || names[0] === 'river') return ground(names, land, isNight, zoom)
     const art = await Art.load('/assets/art/', workerKitchen(new Worker('/.build/look/kitchen.worker.js'))), t = performance.now()
     art.hold(names, land, isNight); await art.prepare(names, land, isNight)
