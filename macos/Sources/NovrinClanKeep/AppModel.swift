@@ -874,7 +874,9 @@ typealias Settings = KeepCore.Settings
             if let b = realm.base.building(at: c) { if picked == .building(b.id) { startMoving(b.id) } else { pick(.building(b.id)) } } else if realm.base.walls.contains(c) { pick(.wall(c)) }
         case .tab(let d):
             guard f == nil else { return false }
-            let all = (plan?.base ?? realm.base).buildings.sorted { ($0.at.x + $0.at.y, $0.at.x) < ($1.at.x + $1.at.y, $1.at.x) }, now = all.firstIndex { $0.at == cursor } ?? (d > 0 ? -1 : 0), b = all[(now + d + all.count) % all.count]
+            // As they are seen: from the top down, and from left to right
+            func seen(_ b: Building) -> (Int, Int) { let s = turn.spot(b.at, size: b.kind.size); return (s.x + s.y, s.x) }
+            let all = (plan?.base ?? realm.base).buildings.sorted { seen($0) < seen($1) }, now = all.firstIndex { $0.at == cursor } ?? (d > 0 ? -1 : 0), b = all[(now + d + all.count) % all.count]
             guard hand == nil else { return true }
             cursor = b.at; field.reveal(b.at); refresh(); announce("\(b.kind.name), level \(b.level)")
         case .number(let n):

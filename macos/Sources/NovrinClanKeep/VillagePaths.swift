@@ -52,11 +52,11 @@ import SpriteKit
         }
         return ValeGround.paths(path, land, grown: grown, isNight: !light)
     }
-    static func node(_ picture: CGImage?, grown: Int) -> SKNode {
+    static func node(_ picture: SKTexture?, grown: Int) -> SKNode {
         let group = SKNode()
         group.zPosition = -1000
         guard let picture else { return group }
-        let node = SKSpriteNode(texture: SKTexture(cgImage: picture), size: ValeGround.pathBox(grown).size)
+        let node = SKSpriteNode(texture: picture, size: ValeGround.pathBox(grown).size)
         node.anchorPoint = .zero; node.position = ValeGround.pathBox(grown).origin
         group.addChild(node)
         return group

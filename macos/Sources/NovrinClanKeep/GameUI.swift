@@ -126,7 +126,7 @@ struct RoundButton: ButtonStyle {
 }
 /// Plain signs for round buttons.
 struct Glyph: View {
-    enum Kind { case plus, minus, cross, wide, turnLeft, turnRight }
+    enum Kind { case plus, minus, cross, wide }
     let kind: Kind
     var size = 14.0
     var body: some View {
@@ -138,11 +138,6 @@ struct Glyph: View {
             case .plus: line(e, m, w - e, m); line(m, e, m, w - e)
             case .minus: line(e, m, w - e, m)
             case .cross: line(e * 1.4, e * 1.4, w - e * 1.4, w - e * 1.4); line(w - e * 1.4, e * 1.4, e * 1.4, w - e * 1.4)
-            case .turnLeft, .turnRight:
-                // Most of a circle with the head of an arrow at its end
-                func at(_ d: Double, _ r: Double) -> CGPoint { let a = d * .pi / 180, x = cos(a) * r * w; return CGPoint(x: kind == .turnRight ? m + x : m - x, y: m + sin(a) * r * w) }
-                p.addLines(stride(from: -230.0, through: 20, by: 10).map { at($0, 0.34) })
-                p.move(to: at(-28, 0.28)); p.addLine(to: at(20, 0.34)); p.addLine(to: at(-2, 0.62))
             case .wide: for (x, y) in [(e, e), (w - e, e), (e, w - e), (w - e, w - e)] { let k = w * 0.27, dx = x < m ? k : -k, dy = y < m ? k : -k; p.move(to: CGPoint(x: x + dx, y: y)); p.addLine(to: CGPoint(x: x, y: y)); p.addLine(to: CGPoint(x: x, y: y + dy)) }
             }
             c.stroke(p, with: .foreground, style: StrokeStyle(lineWidth: w * 0.22, lineCap: .round, lineJoin: .round))

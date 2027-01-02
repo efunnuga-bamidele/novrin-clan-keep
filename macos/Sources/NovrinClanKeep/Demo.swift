@@ -405,6 +405,29 @@ import KeepCore
 /// `NOVRIN_MEASURE=<seconds>` with `NOVRIN_DEMO=1`: how much of one processor core the app needs. `NOVRIN_SCENE` is `rest` or `battle`.
 @MainActor enum Measure {
     static func used() -> Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
+    /// `turn`: how long a turn of the largest city takes to come, and the longest time in which the main thread did nothing else.
+    private static func turn(_ m: AppModel) async {
+        m.field.field.isPatient = true
+        m.set(Demo.city())
+        m.field.zoom(by: 1.8)
+        try? await Task.sleep(for: .seconds(4))
+        var last = CACurrentMediaTime(), longest = 0.0
+        let t = Timer(timeInterval: 0.001, repeats: true) { _ in MainActor.assumeIsolated { let now = CACurrentMediaTime(); longest = max(longest, now - last); last = now } }
+        RunLoop.main.add(t, forMode: .common)
+        try? await Task.sleep(for: .seconds(2))
+        print(String(format: "at rest: longest block %.1f ms", longest * 1000))
+        for n in 1...5 {
+            last = CACurrentMediaTime(); longest = 0
+            let began = last, here = m.field.field.drawn.here
+            m.turnView(1)
+            let asked = CACurrentMediaTime() - began
+            while m.field.field.look.turn != m.turn, CACurrentMediaTime() - began < 20 { try? await Task.sleep(for: .milliseconds(1)) }
+            let came = CACurrentMediaTime() - began
+            try? await Task.sleep(for: .seconds(1.5))
+            print(String(format: "turn %d: asked for in %.1f ms, seen after %.0f ms, longest block %.1f ms, %d pictures on the main thread", n, asked * 1000, came * 1000, longest * 1000, m.field.field.drawn.here - here))
+        }
+        t.invalidate()
+    }
     static func runIfAsked(_ app: AppDelegate) -> Bool {
         let e = ProcessInfo.processInfo.environment
         guard Demo.root != nil, let seconds = e["NOVRIN_MEASURE"].flatMap(Double.init) else { return false }
@@ -414,6 +437,7 @@ import KeepCore
             m.hidesWelcome = true
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
+            if scene == "turn" { await turn(m); Demo.cleanUp(); exit(0) }
             if scene == "battle" { m.scout(.village(24)) }
             try? await Task.sleep(for: .seconds(3))
             if scene == "battle" {

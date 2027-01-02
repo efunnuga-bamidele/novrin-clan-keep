@@ -71,12 +71,14 @@ struct FieldLook: Equatable {
             // Nobody waits for it any more
             guard self != nil else { return }
             let p = draw(key)
-            DispatchQueue.main.async { self?.finish(key, p) }
+            nonisolated(unsafe) let t = SKTexture(cgImage: p.image)
+            // Its way to the graphics processor is not the main thread's work
+            t.preload { DispatchQueue.main.async { self?.finish(key, (t, p.size, p.anchor)) } }
         }
     }
-    private func finish(_ key: Key, _ p: Picture) {
+    private func finish(_ key: Key, _ p: (SKTexture, CGSize, CGPoint)) {
         busy = nil
-        all[key] = (SKTexture(cgImage: p.image), p.size, p.anchor)
+        all[key] = p
         use(key)
         if let now, all[now] != nil { use(now) }
         while kept.count > Self.most { all[kept.removeFirst()] = nil }
@@ -256,7 +258,7 @@ struct FieldLook: Equatable {
         sharpness = s
         paved = route; streets = served; trails = links
         if pathsChanged {
-            if let p = ahead, p.way == way(new) { pathTurn += 1; put(p.picture) } else { if isTurned { put(nil) }; pave() }
+            if let p = ahead, p.way == way(new) { pathTurn += 1; lay(paths: p.picture) } else { if isTurned { put(nil) }; pave() }
         }
         ahead = nil
         if isWhole {
@@ -284,7 +286,8 @@ struct FieldLook: Equatable {
         crowd.hide(!isAlive || fight != nil)
         mark()
     }
-    private func put(_ picture: CGImage?) {
+    private func put(_ picture: CGImage?) { lay(paths: picture.map { SKTexture(cgImage: $0) }) }
+    private func lay(paths picture: SKTexture?) {
         paths.removeFromParent()
         paths = VillagePaths.node(picture, grown: look.base.grown)
         addChild(paths)
@@ -376,7 +379,7 @@ struct FieldLook: Equatable {
         return Way(links: route != paved || served != streets ? VillagePaths.trodden(route, served: served) : trails, land: l.land, grown: l.base.grown, isLight: l.isLight, turn: l.turn)
     }
     /// The paths for a turn that is not shown yet.
-    private var ahead: (way: Way, picture: CGImage?)?, isTurning = false
+    private var ahead: (way: Way, picture: SKTexture?)?, isTurning = false
     /// Whether everything for this turn of the view is there. If not it is drawn beside the main thread, and until then the old turn stays: ground, paths, water, roads and all that stands change at once.
     func canTurn(_ new: FieldLook, sharpness s: Double) -> Bool {
         guard isPatient, !ground.children.isEmpty, new.land == look.land, new.base.grown == look.base.grown, new.isLight == look.isLight, new.isFoe == look.isFoe, s == sharpness else { return true }
@@ -387,12 +390,12 @@ struct FieldLook: Equatable {
         isTurning = true
         let dress = worn
         easel.async { [weak self] in
-            let p = VillagePaths.picture(way.links, land: way.land, grown: way.grown, light: way.isLight, turn: way.turn)
-            nonisolated(unsafe) let made = Self.drawn(all)
-            SKTexture.preload(made.values.map { $0.0 }) { DispatchQueue.main.async {
+            let p = VillagePaths.picture(way.links, land: way.land, grown: way.grown, light: way.isLight, turn: way.turn).map { SKTexture(cgImage: $0) }
+            nonisolated(unsafe) let made = Self.drawn(all), paths = p
+            SKTexture.preload(made.values.map { $0.0 } + [paths].compactMap { $0 }) { DispatchQueue.main.async {
                 guard let self else { return }
                 self.isTurning = false
-                self.ahead = (way, p); self.pathsDrawn.beside += 1
+                self.ahead = (way, paths); self.pathsDrawn.beside += 1
                 // Another light or sharpness came meanwhile
                 if dress == self.worn { self.keep(made); self.drawn.beside += made.count }
                 self.onTurnable?()
@@ -794,13 +797,19 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     private func fitZoom(isWide: Bool, grown: Int) -> Double { let w = 256 * Double(grown), h = 128 * Double(grown); return max(0.2, isWide ? min(bounds.width / (2120 + w), bounds.height / (1130 + h)) : min(bounds.width / (1780 + w), bounds.height / (980 + h))) }
     /// The look with another turn whose pictures are still being drawn.
     private var awaited: FieldLook?
+    /// The old turn already lies over the field as a picture.
+    private var isCovered = false
     func show(_ look: FieldLook) {
         var look = look
         awaited = nil
-        if look.turn != field.look.turn, !field.canTurn(look, sharpness: wanted) { awaited = look; look.turn = field.look.turn }
+        if look.turn == field.look.turn { isCovered = false } else if !field.canTurn(look, sharpness: wanted) { awaited = look; look.turn = field.look.turn } else if !isCovered, window != nil, field.laid != nil, !field.isCalm() {
+            fade()
+            // The picture of the old turn and the new turn are each a step of the main thread, so that neither is a long one
+            if field.isPatient { isCovered = true; awaited = look; look.turn = field.look.turn; DispatchQueue.main.async { [weak self] in if let self, let l = self.awaited { self.show(l) } } }
+        }
         let old = field.look.base.grown, isTurned = look.turn != field.look.turn, middle = land(field.middle)
-        if isTurned, window != nil, field.laid != nil, !field.isCalm() { fade() }
         field.show(look, sharpness: wanted)
+        if isTurned { isCovered = false }
         // The same place stays in the middle
         if isTurned, hasOwnView { field.middle = look.turn.screen(middle.0, middle.1); settle() }
         if look.base.grown != old { fit() }

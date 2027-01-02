@@ -107,8 +107,11 @@ struct ZoomButtons: View {
     var body: some View {
         VStack(spacing: 7) {
             one("Larger", .plus) { field.zoom(by: 1.3) }; one("Smaller", .minus) { field.zoom(by: 1 / 1.3) }; one("Show everything", .wide) { field.fit() }
-            one("Turn left", .turnLeft) { field.onTurn?(-1) }; one("Turn right", .turnRight) { field.onTurn?(1) }
+            VStack(spacing: 7) { turn("Turn left", "rotate.left") { field.onTurn?(-1) }; turn("Turn right", "rotate.right") { field.onTurn?(1) } }.padding(.top, 9)
         }
+    }
+    private func turn(_ name: String, _ symbol: String, _ work: @escaping () -> Void) -> some View {
+        Button(action: work) { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)) }.buttonStyle(RoundButton()).help(name).accessibilityLabel(name)
     }
     private func one(_ name: String, _ glyph: Glyph.Kind, _ work: @escaping () -> Void) -> some View {
         Button(action: work) { Glyph(kind: glyph) }.buttonStyle(RoundButton()).help(name).accessibilityLabel(name)
