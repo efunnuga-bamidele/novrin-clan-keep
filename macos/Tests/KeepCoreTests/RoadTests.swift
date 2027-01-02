@@ -51,6 +51,13 @@ struct RoadTests {
         let (after, p) = try Self.laid(b)
         #expect(!p.leadsOut && p.missed == [900] && after.walls == b.walls && !p.squares.isEmpty)
     }
+    @Test func aWalledInKeepDoesNotKeepTheOthersFromRoads() throws {
+        var b = Self.village(30, grown: 4)
+        b.buildings.removeAll { $0.at.x > 8 && $0.at.x < 20 && $0.at.y > 8 && $0.at.y < 20 && $0.kind != .keep }
+        for i in 12...19 { b.walls.formUnion([Spot(i, 12), Spot(i, 19), Spot(12, i), Spot(19, i)]) }
+        let (after, p) = try Self.laid(b)
+        #expect(p.missed == [1] && p.leadsOut && after.walls == b.walls)
+    }
     @Test func itCostsItsSquaresAndGoesAsFarAsTheStoresPay() throws {
         let b = Self.village(100, grown: 4), p = b.plannedRoads
         #expect(p.price == Kind.Price(stone: 3 * p.squares.count))

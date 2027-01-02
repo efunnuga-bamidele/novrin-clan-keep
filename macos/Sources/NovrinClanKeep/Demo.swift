@@ -346,6 +346,23 @@ import KeepCore
         case "smithy9": m.set(Demo.modern()); m.panel = .smithy
         case "smithywork": m.set(Demo.forge()); m.raise(.magpie); m.panel = .smithy; _ = m.field.onKey?(.arrow(1, 0))
         case "bar15": m.set(Demo.modern()); m.scout(.village(16)); Demo.run(m, seconds: 1); _ = m.field.onKey?(.number(3))
+        case "roads", "roadsplan", "roadscard", "roadselder", "roadsdone", "roadsevening":
+            var r = Demo.grown(4)
+            // A gate to the south
+            r.paint { b in let low = b.walls.map(\.y).max() ?? 0; for s in b.walls where s.y == low && (15...16).contains(s.x) { b.walls.remove(s) } }
+            r.grant(coins: 0, stone: 20_000, honey: 0)
+            m.set(r); m.field.zoom(by: 0.9)
+            switch parts[0] {
+            case "roadsplan": m.take(.roads)
+            case "roadscard": m.showRoads()
+            case "roadselder", "roads": break
+            default:
+                m.take(.roads); m.layRoads(); m.closeNotice(); m.settings.hasHeardOfRoads = true
+                if parts[0] == "roadsevening" { m.settings.light = .dark }
+                m.field.field.isAlive = true
+                for _ in 0..<240 { m.field.field.crowd.move(1 / 30) }
+            }
+            print("\(r.base.buildings.count) buildings, \(r.base.walls.count) walls, missed \(r.base.plannedRoads.missed.count), out \(r.base.plannedRoads.leadsOut)")
         case "placing": m.set(Realm()); m.choose(.nest)
         case "wall": m.set(Demo.realm(4)); m.pick(.wall(m.realm.base.walls.min()!))
         case "plan": m.set(Demo.realm(5)); m.startPlan(); m.planTakeAllWalls(); m.planUndo(); m.planWalls(false)

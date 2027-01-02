@@ -13,7 +13,7 @@ typealias Settings = KeepCore.Settings
         static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Trade", .trade, "2"), ("Country", .country, "3"), ("Raids", .raids, "4"), ("Battles", .battles, "5"), ("How to Play", .learn, "6"), ("Festival", .festivals, "7"), ("Settings", .settings, ",")]
     }
     enum Panel: Equatable { case build, army, smithy, life }
-    enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?) }
+    enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?), roads }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
         private(set) var start: Base
@@ -37,6 +37,7 @@ typealias Settings = KeepCore.Settings
     /// The marked card of the open list: whichever moved last, the keys or the pointer.
     private(set) var row: Int?
     private(set) var buildTab = 0
+    @ObservationIgnored private var planned: (base: Base, plan: RoadPlan)?
     /// The last square that was drawn.
     @ObservationIgnored private var drawn: Spot?
     private(set) var picked: FieldLook.Pick?
@@ -165,6 +166,7 @@ typealias Settings = KeepCore.Settings
             l.showsReach = plan != nil && settings.showsReach
             l.cursor = cursor
             if let g = ghost { l.ghost = g }
+            if hand == .roads { l.plan = Array(roadPlan.squares.prefix(realm.pays(for: roadPlan))) }
             l.roads = realm.roads; l.people = realm.people
             l.busy = Set(realm.base.buildings.filter { b in b.kind.way.map { w in realm.routes.contains { $0.from == b.id } || realm.towns.contains { $0.way == w } } ?? false }.map(\.id))
             field.show(l)
@@ -178,7 +180,7 @@ typealias Settings = KeepCore.Settings
         switch hand {
         case .placing(let k): return .init(kind: k, level: k.isWall ? realm.base.wallLevel : 1, at: s, isGood: canStand(k, s) && realm.whyNotBuild(k) == nil, id: nil)
         case .moving(let id): return base.building(id).map { .init(kind: $0.kind, level: $0.level, at: s, isGood: base.fits($0.kind, at: s, without: id), id: id) }
-        case .laying, nil: return nil
+        case .laying, .roads, nil: return nil
         }
     }
 
@@ -379,18 +381,34 @@ typealias Settings = KeepCore.Settings
             } else if !attempt(.build, { try realm.move(id, to: s) }) { return }
             hand = nil; spot = nil
             refresh()
-        case .laying, nil: break
+        case .laying, .roads, nil: break
         }
     }
     /// Takes a card of the build list in hand.
     func take(_ i: BuildItem) {
         switch i {
         case .kind(let k): choose(k)
+        case .roads:
+            if let r = i.refusal(realm) { say(roadPlan.squares.isEmpty ? Self.roadWords(roadPlan, realm) : r.text, .no); return }
+            panel = nil; picked = nil; spot = nil; cursor = nil; hand = .roads; sound(.tap); field.fit(); refresh(); takeKeys()
+            announce("A plan for roads. \(Self.roadWords(roadPlan, realm)) Return lays them, Esc leaves it.")
         case .ground(let g):
             if let r = i.refusal(realm) { say(r.text, .no); return }
             panel = nil; picked = nil; spot = nil; hand = .laying(g); sound(.tap); refresh(); takeKeys()
             say(g == nil ? "Click or draw over what shall go. Esc ends it." : "Click or draw where it shall lie. Esc ends it.")
         }
+    }
+    /// The plan for the village as it stands. It is made once for each village.
+    var roadPlan: RoadPlan {
+        if planned?.base != realm.base { planned = (realm.base, realm.base.plannedRoads) }
+        return planned!.plan
+    }
+    func layRoads() {
+        let p = roadPlan
+        var n = 0
+        guard attempt(.build, { n = try realm.lay(p) }) else { return }
+        hand = nil; spot = nil; saveSoon(); refresh()
+        say(n < p.squares.count ? "\(n) squares of road are laid. Ask again for the rest when there is more stone." : "The roads are laid. Look, somebody is on the way already.", .done)
     }
     /// Lays or takes up every square from the last one to this, so that a quick hand leaves no gaps.
     private func draw(_ g: Ground?, to s: Spot) {
@@ -707,11 +725,12 @@ typealias Settings = KeepCore.Settings
 
     /// What can be taken in hand out of the build list. `ground(nil)` takes up what lies there.
     enum BuildItem: Hashable, Sendable {
-        case kind(Kind), ground(Ground?)
-        var name: String { switch self { case .kind(let k): k.name; case .ground(.water?): "Water"; case .ground(.road?): "Road"; case .ground(.rail?): "Rails"; case .ground: "Take up" } }
+        case kind(Kind), ground(Ground?), roads
+        var name: String { switch self { case .roads: "Roads by themselves"; case .kind(let k): k.name; case .ground(.water?): "Water"; case .ground(.road?): "Road"; case .ground(.rail?): "Rails"; case .ground: "Take up" } }
         var about: String {
             switch self {
             case .kind(let k): k.about
+            case .roads: "Joins every building by roads. First you see the plan; nothing is laid until you say so."
             case .ground(.water?): "Draw a river, a canal or a pond. Raiders on foot wade through it slowly. Fishing Huts and Harbours stand beside it."
             case .ground(.road?): "Draw a road. Over water it becomes a bridge. Carts and lorries need a road from the Depot to the edge of the land."
             case .ground(.rail?): "Draw a railway from the Station to the edge of the land. Over water it becomes a bridge."
@@ -719,7 +738,7 @@ typealias Settings = KeepCore.Settings
             }
         }
         /// Nil when it can be taken in hand.
-        func refusal(_ r: Realm) -> Realm.Refusal? { switch self { case .kind(let k): r.whyNotBuild(k); case .ground(let g): g.flatMap { r.whyNotPay($0.price) } } }
+        func refusal(_ r: Realm) -> Realm.Refusal? { switch self { case .roads: r.whyNotLay(r.base.plannedRoads); case .kind(let k): r.whyNotBuild(k); case .ground(let g): g.flatMap { r.whyNotPay($0.price) } } }
     }
     struct BuildGroup: Sendable {
         let name: String, items: [BuildItem]
@@ -727,7 +746,7 @@ typealias Settings = KeepCore.Settings
         init(name: String, items: [BuildItem]) { self.name = name; self.items = items }
     }
     /// One tab each. No more than two rows, so that every card is seen at once.
-    static let buildGroups = Group.allCases.map { BuildGroup($0) } + [BuildGroup(name: "Water and roads", items: [.ground(.water), .ground(.road), .ground(.rail), .ground(nil)])]
+    static let buildGroups = Group.allCases.map { BuildGroup($0) } + [BuildGroup(name: "Water and roads", items: [.roads, .ground(.water), .ground(.road), .ground(.rail), .ground(nil)])]
     static let buildColumns = 9
     var buildItems: [BuildItem] { Self.buildGroups[buildTab].items }
     func turnTab(_ d: Int) { buildTab = (buildTab + d + Self.buildGroups.count) % Self.buildGroups.count; row = nil; announce(Self.buildGroups[buildTab].name) }
@@ -795,7 +814,7 @@ typealias Settings = KeepCore.Settings
     private static func spot(_ x: Double, _ y: Double) -> Spot { Spot(Int(x.rounded(.down)), Int(y.rounded(.down))) }
     /// The upper corner of something whose middle is under the pointer.
     private static func corner(_ k: Kind, _ x: Double, _ y: Double) -> Spot { spot(x - Double(k.size - 1) / 2, y - Double(k.size - 1) / 2) }
-    private func handKind() -> Kind? { switch hand { case .placing(let k): k; case .moving(let id): (plan?.base ?? realm.base).building(id)?.kind; case .laying, nil: nil } }
+    private func handKind() -> Kind? { switch hand { case .placing(let k): k; case .moving(let id): (plan?.base ?? realm.base).building(id)?.kind; case .laying, .roads, nil: nil } }
 
     private func press(_ x: Double, _ y: Double) -> FieldView.Press {
         cursor = nil
@@ -814,6 +833,7 @@ typealias Settings = KeepCore.Settings
             if let b = plan!.base.building(at: s) { hand = .moving(b.id); spot = b.at; isDragging = true; refresh(); return .hold }
             return .pan
         }
+        if hand == .roads { return .pan }
         if case .laying(let g)? = hand { isLaying = true; drawn = nil; draw(g, to: s); return .hold }
         if let k = wallInHand { isLaying = true; isTaking = false; if canStand(k, s) { put(at: s) } else { say(Realm.Refusal.place.text, .no) }; return .hold }
         if hand == nil, case .building(let id)? = picked, realm.base.building(id)?.covers(s) == true { isDragging = true; return .hold }
@@ -885,6 +905,7 @@ typealias Settings = KeepCore.Settings
             if let b = base.building(at: n) { announce("\(b.kind.name), level \(b.level)") } else if case .laying(let g)? = hand { announce(base.walls.contains(n) ? "Wall" : (base.ground[n]?.name ?? "Free") + ((g.map { realm.whyNotLay($0, at: n) == nil } ?? (realm.whyNotClear(at: n) == nil)) ? "" : ", not here")) }
         case .enter:
             if let f { if f.isDone { return false }; guard let c = cursor else { cursor = Spot(2, 16); refresh(); return true }; order(Double(c.x) + 0.5, Double(c.y) + 0.5); return true }
+            if hand == .roads { layRoads(); return true }
             if case .laying(let g)? = hand { if let c = cursor { drawn = nil; draw(g, to: c) }; return true }
             if hand != nil { if let s = spot { put(at: s) }; return true }
             guard let c = cursor else { return false }

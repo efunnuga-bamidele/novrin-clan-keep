@@ -14,7 +14,7 @@ public struct RoadPlan: Equatable, Sendable {
 }
 
 extension Base {
-    /// One net of roads over free squares that joins every building: first a street from the Keep to the edge of the land, then straight streets with many buildings along them, then the shortest ways to the rest. What lies there already is used. Water is crossed by bridges; walls and rails are left alone, so a net goes out only where the walls have a gap. Mines need no road.
+    /// One net of roads over free squares that joins every building: first a street from the Keep (or its nearest neighbour, if closed walls stand round it) to the edge of the land, then straight streets with many buildings along them, then the shortest ways to the rest. What lies there already is used. Water is crossed by bridges; walls and rails are left alone, so a net goes out only where the walls have a gap. Mines need no road.
     public var plannedRoads: RoadPlan { var p = Planner(self); return p.plan() }
 }
 
@@ -70,7 +70,7 @@ private struct Planner {
         return out
     }
 
-    /// The squares round the Keep from which most can be reached. If it is built in on all sides, those round another building.
+    /// Where most buildings can be reached: the squares round the Keep, or, if it is walled in, round the building nearest to it.
     private func start() -> [Int] {
         var area = Array(repeating: -1, count: squares.count), reach: [Set<Int>] = []
         for i in squares.indices where squares[i] != .taken && area[i] < 0 {
@@ -82,12 +82,11 @@ private struct Planner {
             }
             reach.append(all)
         }
-        let keep = base.buildings.firstIndex { $0.kind == .keep }
-        func doors(_ n: Int, _ a: Int) -> [Int] { squares.indices.filter { area[$0] == a && beside[$0].contains(n) } }
-        func largest(_ all: [Int]) -> Int? { all.max { (reach[$0].count, $1) < (reach[$1].count, $0) } }
-        if let keep, let a = largest(reach.indices.filter { reach[$0].contains(keep) }) { return doors(keep, a) }
-        guard let a = largest(Array(reach.indices)), let n = reach[a].min() else { return [] }
-        return doors(n, a)
+        guard let a = reach.indices.max(by: { (reach[$0].count, $1) < (reach[$1].count, $0) }), let keep = base.buildings.first(where: { $0.kind == .keep }) else { return [] }
+        // A Keep behind a closed wall of its own does not keep all others from having roads
+        func far(_ n: Int) -> Int { abs(base.buildings[n].at.x - keep.at.x) + abs(base.buildings[n].at.y - keep.at.y) }
+        guard let first = reach[a].min(by: { (far($0), $0) < (far($1), $1) }) else { return [] }
+        return squares.indices.filter { area[$0] == a && beside[$0].contains(first) }
     }
 
     private mutating func add(_ way: [Int]) {

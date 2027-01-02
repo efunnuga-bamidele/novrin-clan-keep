@@ -109,7 +109,7 @@ struct VillagePage: View {
     }
     private func handBar(_ h: AppModel.Hand) -> some View {
         HStack(spacing: 14) {
-            if case .placing(let k) = h {
+            if h == .roads { RoadBar(model: model) } else if case .placing(let k) = h {
                 Thumb(image: Thumbs.building(k, k.isWall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
                 VStack(alignment: .leading, spacing: 3) { Text(k.isWall ? "\(k == .wall ? "Walls" : "Fences"): \(r.base.count(k))" : k.name).font(Craft.font(15)).inked(); r.price(k).view(r, hasTimes: false) }
             } else if case .laying(let g) = h {
@@ -121,16 +121,17 @@ struct VillagePage: View {
                 Toggle("Place several", isOn: $model.placesMany).toggleStyle(.checkbox).font(Craft.font(12.5, .semibold)).help("Keep it in hand after each one. Or hold ⇧ while you click")
             }
             let isDrawn = switch h { case .laying: true; case .placing(let k): k.isWall; default: false }
-            Button(isDrawn ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: isDrawn ? .primary : .secondary))
+            if h != .roads { Button(isDrawn ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: isDrawn ? .primary : .secondary)) }
         }
         .board()
     }
     private var elder: some View {
-        let a = r.advice
+        let a = r.advice, isRoads = model.advisesRoads
         return HStack(spacing: 12) {
             Image(systemName: "lightbulb.fill").foregroundStyle(Tone.warning).accessibilityHidden(true)
-            Text(a.text).font(Craft.font(13, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            if a.what != .wait { Button("Show me") { model.follow(a.what) }.buttonStyle(GameButton(rank: .primary)).help("Show me (E)") }
+            Text(isRoads ? AppModel.roadAdvice : a.text).font(Craft.font(13, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            if isRoads { Button("Not now") { model.settings.hasHeardOfRoads = true }.buttonStyle(GameButton()) }
+            if isRoads || a.what != .wait { Button("Show me") { model.followAdvice() }.buttonStyle(GameButton(rank: .primary)).help("Show me (E)") }
         }
         .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true).board().accessibilityElement(children: .contain).accessibilityLabel("The Elder’s advice")
     }
