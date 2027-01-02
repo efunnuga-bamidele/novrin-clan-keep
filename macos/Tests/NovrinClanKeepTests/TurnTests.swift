@@ -66,11 +66,38 @@ import Testing
         let base = Demo.modern().base
         var (v, l) = Self.view(Turn(), base)
         v.zoom(by: 2); v.look(at: 9, 21)
+        let zoom = v.field.zoom
         for n in [1, 2, 3, 0] {
             l.turn = Turn(n); v.show(l)
             let g = v.ground(NSPoint(x: v.bounds.midX, y: v.bounds.midY))
             #expect(abs(g.0 - 9) < 0.01 && abs(g.1 - 21) < 0.01)
+            #expect(v.field.zoom == zoom)
         }
+    }
+    /// In the window the old turn stays until ground, paths and water of the new one are there; then all change at once, and nothing is drawn on the main thread.
+    @MainActor @Test func comesAtOnce() async {
+        var (v, l) = Self.view(Turn(), Demo.city().base)
+        func wait(_ isDone: () -> Bool) async { let end = Date().addingTimeInterval(60); while !isDone(), Date() < end { try? await Task.sleep(for: .milliseconds(10)) } }
+        await wait { v.field.isGrounded }
+        v.field.isPatient = true
+        let here = v.field.drawn.here, paths = v.field.pathsDrawn.here
+        l.turn = Turn(1); v.show(l)
+        #expect(v.field.look.turn == Turn() && v.field.isGrounded)
+        // Another wish before the first came: only the last is shown
+        l.turn = Turn(2); v.show(l)
+        var seen: [Turn] = []
+        await wait { if seen.last != v.field.look.turn { seen.append(v.field.look.turn) }; return v.field.look.turn == Turn(2) }
+        #expect(seen == [Turn(), Turn(2)] && v.field.isGrounded)
+        #expect(v.field.drawn.here == here && v.field.pathsDrawn.here == paths)
+    }
+    /// The ground of another turn never lies there.
+    @MainActor @Test func groundOfTheTurn() async {
+        let g = Grounds(draw: { _ in .missing })
+        let a = Grounds.Key(.vale, sharpness: 1, isNight: false), b = Grounds.Key(.vale, turn: Turn(1), sharpness: 1, isNight: false)
+        _ = g.show(a)
+        let end = Date().addingTimeInterval(20)
+        while g.kept.isEmpty, Date() < end { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(g.show(a) != nil && g.show(b) == nil)
     }
     @MainActor @Test func gesture() {
         let v = FieldView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))

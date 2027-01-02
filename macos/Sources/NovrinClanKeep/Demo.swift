@@ -169,6 +169,8 @@ import KeepCore
                 if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card
                 if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
+                for _ in 0..<100 where m.field.field.isCovered { try? await Task.sleep(for: .milliseconds(30)) }
+                if m.field.field.isCovered { print("\(asked) is still covered by the old turn") }
                 m.field.display()
                 write(w, m, to: path + "/" + asked.replacingOccurrences(of: ":", with: "-") + ".png")
             }

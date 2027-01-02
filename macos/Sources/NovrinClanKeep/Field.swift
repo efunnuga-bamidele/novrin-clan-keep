@@ -156,6 +156,7 @@ struct FieldLook: Equatable {
     }
     func forgetTime() { last = nil }
     private(set) var old: SKNode?
+    var isCovered: Bool { old?.parent != nil }
     /// Lays a picture over everything and lets it go.
     func cover(_ n: SKNode) {
         old?.removeFromParent(); old = n
@@ -822,6 +823,8 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         n.zPosition = 20_000
         field.cover(n)
         wake(0.4)
+        // By the clock too: without frames the fade would never end, and the old turn would stay there
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in if n.parent != nil { n.removeFromParent(); self?.wake() } }
     }
     func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
     /// Far enough out to see the country round the village.
