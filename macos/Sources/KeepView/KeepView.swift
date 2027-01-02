@@ -14,7 +14,7 @@ public enum Iso {
 /// Where each rendered picture of one set lies in the sheets that `KeepArt` writes.
 public struct ArtIndex: Codable, Equatable, Sendable {
     /// Each has its own list `<set>.json` and its own sheets, so that one can be rendered without touching another.
-    public static let sets = ["defences", "economy", "modern", "troops", "machines", "riders", "lands", "things", "effects", "weapons", "people", "food", "industry", "trade", "crowd", "ways", "traffic", "folk", "goods", "guard", "wolf", "boar", "bear", "bat", "spider", "troll", "wyrm", "dragon"]
+    public static let sets = ["defences", "economy", "modern", "troops", "machines", "riders", "lands", "things", "effects", "weapons", "people", "food", "industry", "trade", "crowd", "ways", "traffic", "folk", "goods", "guard", "wolf", "boar", "bear", "bat", "spider", "troll", "wyrm", "dragon", "heroes1"]
     public struct Sprite: Codable, Equatable, Sendable {
         /// Pixels in the sheet, from the upper left.
         public var sheet: Int, x: Int, y: Int, w: Int, h: Int
