@@ -85,5 +85,6 @@ case "lesson":
     for l in Lesson.all { print(l.id, l.setup.base.isSound, plans.filter { $0.mix == 0 }.map { Captain.fight(l.setup, $0.plan).outcome.stars }, (0..<16).map { d in Captain.spot(l.setup.base, d).map { Captain.drop(l.setup, x: $0.0, y: $0.1).outcome.stars } ?? -1 }) }
 case "overlap":
     for v in villages { for a in v.base.buildings { for b in v.base.buildings where a.id < b.id && a.spots.contains(where: b.covers) { print(v.id, a, b) } } }
-default: print("show | speed | crowd | win | drops | need | endless | world [villages]")
+case "golden": try Golden.write(to: words.dropFirst().first ?? ".")
+default: print("golden <folder> | show | speed | crowd | win | drops | need | endless | world [villages]")
 }
