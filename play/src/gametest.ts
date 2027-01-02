@@ -48,6 +48,17 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
     const folder = besides(shell), { view } = field, canvas = document.querySelector<HTMLCanvasElement>(".field canvas")!
     const host = canvas.parentElement!, kept = () => JSON.stringify([m.realm.base, m.realm.stars, m.realm.army, m.realm.battles, m.chronicle.entries.length])
     let m: AppModel, stall = 0, most = 0, last = 0, isOver = false, now = "", slowest = ""
+    // Which calls of the graphics library take long, and with what: a wait for the graphics card shows in the call that happens to wait
+    const slow: [number, string][] = [], proto = WebGL2RenderingContext.prototype as unknown as Record<string, unknown>
+    for (const name of Object.getOwnPropertyNames(proto)) {
+        const d = Object.getOwnPropertyDescriptor(proto, name), call = d?.value as unknown
+        if (typeof call !== 'function' || name === 'constructor') continue
+        proto[name] = function (this: unknown, ...a: unknown[]): unknown {
+            const from = performance.now(), r = (call as (...a: unknown[]) => unknown).apply(this, a), took = performance.now() - from
+            if (took > 300) { slow.push([Math.round(took), `${name}(${a.map(x => typeof x === 'number' ? x : typeof x).join(' ').slice(0, 60)}) in "${now.slice(0, 24)}"`]); slow.sort((x, y) => y[0] - x[0]); slow.length = Math.min(slow.length, 8) }
+            return r
+        }
+    }
     const watch = (t: number): void => { if (last && t - last > stall) { stall = t - last; slowest = now } last = t; most = Math.max(most, view.field.art.bytes + view.field.bytes); if (!isOver) requestAnimationFrame(watch) }
     const point = (type: string, x: number, y: number): void => { const p = field.viewPoint(x, y), r = canvas.getBoundingClientRect(); canvas.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "mouse", button: 0, clientX: r.left + p.x, clientY: r.top + p.y, bubbles: true, cancelable: true })) }
     const press = (x: number, y: number): void => { point("pointermove", x, y); point("pointerdown", x, y); point("pointerup", x, y) }
@@ -171,7 +182,7 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
         ["the evening comes", async () => { const is = await push("Evening", ".shell-page"); if (is !== true) return is; const back = await goTo("Village"); if (back !== true) return back; return await until(() => !view.field.look.isLight && view.field.isFinished && view.field.isGrounded) || "it stays light" }],
         ["stays within its memory", async () => { isOver = true; const mb = Math.round(most / 1048576); return mb < 600 ? { fine: `${mb} MB of textures at most` } : `${mb} MB` }],
         // Android calls an app dead after 5 seconds, but on a real graphics card
-        ["never stands still for long", async () => stall < 10_000 ? { fine: `${Math.round(stall)} ms at most, in "${slowest}". ${view.drawing}` } : `${Math.round(stall)} ms, in "${slowest}". ${view.drawing}`],
+        ["never stands still for long", async () => stall < 10_000 ? { fine: `${Math.round(stall)} ms at most, in "${slowest}". ${view.drawing}. ${slow.map(x => x.join(' ')).join('; ')}` } : `${Math.round(stall)} ms, in "${slowest}". ${view.drawing}. ${slow.map(x => x.join(' ')).join('; ')}`],
         ["the player's own village is open again", async () => await reopen() || "it is another one"],
     ]
     return all.map(([name, work, ...rest]) => [name, () => { now = name; return work() }, ...rest] as Check)

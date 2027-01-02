@@ -1,6 +1,6 @@
 // `FieldView` of `Field.swift`: the field in the page with its camera, pointers, keys and the elements for TalkBack and Narrator. What a tap means is the page's business.
 import 'pixi.js/unsafe-eval'
-import { Application, RenderTexture, Sprite } from 'pixi.js'
+import { Application, Container, Graphics, GraphicsContext, RenderTexture, Sprite } from 'pixi.js'
 import { share, type Art } from './Art.ts'
 import { Awake } from './Awake.ts'
 import { Camera, type Room } from './Camera.ts'
@@ -17,6 +17,16 @@ export interface FieldPlace { id: string; words: string; x: number; y: number; s
 export type FieldKey = { arrow: [number, number] } | { tab: number } | { number: number } | 'enter' | 'space' | 'escape' | 'delete'
 const now = (): number => performance.now() / 1000
 
+/**
+ * Has the two programs built that draw everything: one for pictures and small shapes, one for large shapes such as the circles of a battle.
+ * Without a graphics card each takes seconds, and the second came due only in the midst of the first battle.
+ */
+function prepare(app: Application): void {
+    const all = new Container(), large = new GraphicsContext().rect(0, 0, 1, 1).fill(0xffffff)
+    large.batchMode = 'no-batch'
+    all.addChild(new Graphics().rect(0, 0, 1, 1).fill(0xffffff), new Graphics(large))
+    app.renderer.render({ container: all }); all.destroy({ children: true }); large.destroy()
+}
 export class FieldView {
     readonly field: Field
     readonly camera = new Camera()
@@ -56,6 +66,7 @@ export class FieldView {
         // The processor takes six times as long for four pixels to a point with smoothed edges
         const finest = isSlow ? 1 : isTouch ? 2 : 4
         await app.init({ width: host.clientWidth || 1, height: host.clientHeight || 1, resolution: Math.min(devicePixelRatio, finest), autoDensity: true, antialias: !isTouch && !isSlow, autoStart: false, sharedTicker: false, preference: 'webgl' })
+        prepare(app)
         return new FieldView(host, app, new Field(art, grounds), isTouch, finest)
     }
     private constructor(host: HTMLElement, app: Application, field: Field, isTouch: boolean, finest: number) {
