@@ -143,26 +143,28 @@ final class StallFinder: @unchecked Sendable {
         let finder = StallFinder(), v = m.field
         var gaps: [Double] = [], last = 0.0, each: () -> Void = {}
         m.field.field.onFrame = { t in let a = CACurrentMediaTime(); if last > 0 { gaps.append((a - last) * 1000) }; last = a; each(); m.frame(t); v.wake() }
-        func step(_ name: String, _ each1: @escaping () -> Void = {}, _ work: () -> Void = {}) async {
+        func step(_ name: String, each1: @escaping () -> Void = {}, work: () -> Void = {}) async {
+            let used = Measure.used()
             finder.begin(name); gaps = []; last = CACurrentMediaTime(); each = each1; work(); v.wake()
             try? await Task.sleep(for: .seconds(seconds / 10))
             let g = gaps.sorted()
-            print(String(format: "%@: %d frames, middle %.1f, 99th %.1f, longest %.0f ms, %.0f MB", name, g.count, g.isEmpty ? 0 : g[g.count / 2], g.isEmpty ? 0 : g[g.count * 99 / 100], g.last ?? 0, memory()))
+            print(String(format: "%@: %d frames, middle %.1f, 99th %.1f, longest %.0f ms, %.0f MB, %.1f s of a processor", name, g.count, g.isEmpty ? 0 : g[g.count / 2], g.isEmpty ? 0 : g[g.count * 99 / 100], g.last ?? 0, memory(), Measure.used() - used))
         }
-        await step("opened") { m.set(r) }
+        await step("opened", work: { m.set(r) })
         await step("rest")
         var n = 0.0
-        await step("panning", { n += 0.05; v.look(at: 16 + 20 * cos(n), 16 + 20 * sin(n)) }) { v.zoom(by: 2.5) }
+        await step("panning", each1: { n += 0.05; v.look(at: 16 + 20 * cos(n), 16 + 20 * sin(n)) }, work: { v.zoom(by: 2.5) })
         n = 0
-        await step("zooming", { n += 0.05; v.zoom(by: exp(sin(n) * 0.06)) }) { v.fit() }
-        await step("turning") { m.turnView(1) }
-        await step("turning back") { m.turnView(-1) }
-        await step("sold") { if let b = m.realm.base.buildings.last { m.sell(b.id) } }
-        await step("in the hand") { m.choose(.nest) }
-        await step("placing") { if let s = m.realm.base.places(.nest).first { v.onHover?(Double(s.x) + 1, Double(s.y) + 1); _ = v.onPress?(Double(s.x) + 1, Double(s.y) + 1); v.onRelease?(Double(s.x) + 1, Double(s.y) + 1, true) } }
-        await step("battle entered") { m.letGo(); m.meetRaiders() }
+        await step("zooming", each1: { n += 0.05; v.zoom(by: exp(sin(n) * 0.06)) }, work: { v.fit() })
+        await step("turning", work: { m.turnView(1) })
+        await step("turning back", work: { m.turnView(-1) })
+        await step("sold", work: { if let b = m.realm.base.buildings.last { m.sell(b.id) } })
+        await step("in the hand", work: { m.choose(.nest) })
+        await step("placing", work: { if let s = m.realm.base.places(.nest).first { v.onHover?(Double(s.x) + 1, Double(s.y) + 1); _ = v.onPress?(Double(s.x) + 1, Double(s.y) + 1); v.onRelease?(Double(s.x) + 1, Double(s.y) + 1, true) } })
+        await step("raiders near", work: { m.letGo(); m.callRaiders() })
+        await step("battle entered", work: { m.letRaidersCome() })
         await step("battle")
-        await step("battle closed") { m.callHome(); m.close() }
+        await step("battle closed", work: { m.callHome(); m.close() })
         for b in finder.end().sorted(by: { $0.ms > $1.ms }).prefix(6) { print(String(format: "  block %.0f ms  %@ | %@", b.ms, b.during, String(b.doing.prefix(230)))) }
     }
 }

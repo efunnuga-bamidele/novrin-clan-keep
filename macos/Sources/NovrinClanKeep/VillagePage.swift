@@ -68,7 +68,7 @@ struct VillagePage: View {
             Button("Plan") { model.startPlan() }.buttonStyle(ActionStyle(token: .plan, title: "Plan")).help("Try another layout (L)").accessibilityLabel("Plan").disabled(model.areRaidersNear)
             Menu {
                 Button("Practice with your own troops") { model.practise() }
-                Button("Call raiders now") { model.meetRaiders() }
+                Button("Call raiders now") { model.letRaidersCome() }
             } label: { Text("Defence") }
                 .menuStyle(.button).buttonStyle(ActionStyle(token: .defence, title: "Defence")).menuIndicator(.hidden).fixedSize().help("Test how well your village holds").accessibilityLabel("Defence")
         }
@@ -137,7 +137,7 @@ struct VillagePage: View {
     private var raiders: some View {
         GameDialog(title: "Raiders are at the border", text: "Your village defends itself; you watch. If the Keep holds, the clan gets a gift. If it falls, they take at most a tenth of your stores. Buildings stand again at once.", token: .defence) {
             Button("Send them away") { model.sendRaidersAway() }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
-            Button("Let them come") { model.meetRaiders() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
+            Button("Let them come") { model.letRaidersCome() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
         }
     }
     private var welcome: some View {

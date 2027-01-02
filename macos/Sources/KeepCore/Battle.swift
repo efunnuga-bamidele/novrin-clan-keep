@@ -88,7 +88,7 @@ public struct Battle: Sendable {
     /// For sounds and flying pieces. Forgotten at the next step, and never asked by the battle itself. A burst without a kind is the Ram Crew.
     public enum Event: Sendable { case landed(Int), fell(Int), beaten(Int), shot(Kind, Int), blow(Int), burst(Shot.Kind?, x: Int, y: Int), hit(Shot.Kind, x: Int, y: Int, flies: Bool), help(Help, x: Int, y: Int), heal(Int) }
 
-    public let setup: Setup
+    public private(set) var setup: Setup
     public internal(set) var pieces: [Piece], fighters: [Fighter] = [], shots: [Shot] = [], circles: [Circle] = []
     public private(set) var step = 0, left: Army
     public private(set) var orders: [Order] = []
@@ -225,6 +225,8 @@ public struct Battle: Sendable {
         outcome.loot = loot
     }
     /// Three tenths in the Keep, half in the stores, two tenths in the mines; what has no place lies in the Keep.
+    /// The same battle for other loot: what there is to take changes nothing in the fight.
+    func offering(_ loot: Purse) -> Battle { var b = self; b.setup.loot = loot; b.outcome.loot = b.loot; return b }
     private var loot: Purse {
         func part(_ total: Int, _ store: Kind, _ mine: Kind) -> Int {
             let s = lootShare[store] ?? 0, m = lootShare[mine] ?? 0
@@ -620,6 +622,8 @@ public struct Replay: Codable, Equatable, Sendable {
         public var isAtEnd: Bool { battle.isOver || battle.step >= end }
         private mutating func give() { while given < orders.count, orders[given].step <= battle.step { battle.give(orders[given].what, x: orders[given].x, y: orders[given].y); given += 1 } }
         public mutating func advance() { guard !isAtEnd else { return }; battle.advance(); give() }
+        /// At once to an end that is known already.
+        public mutating func jump(to end: Battle) { battle = end; given = orders.count }
         public mutating func go(to step: Int) { while !isAtEnd, battle.step < step { advance() } }
     }
 }

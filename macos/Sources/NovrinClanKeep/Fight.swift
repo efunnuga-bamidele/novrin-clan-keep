@@ -16,6 +16,8 @@ import Observation
     @ObservationIgnored private(set) var before: [CGPoint] = []
     @ObservationIgnored private(set) var part = 0.0
     @ObservationIgnored let whole: Replay?
+    /// How a battle with known orders ends.
+    @ObservationIgnored private let end: Battle?
     /// Steps of the whole battle, for the line under a replay.
     let length: Int
     private(set) var status: Status
@@ -30,17 +32,18 @@ import Observation
 
     init(_ kind: Kind, page: AppModel.Page, title: String, battle: Battle) {
         self.kind = kind; self.page = page; self.title = title; self.battle = battle
-        whole = nil; length = Rules.longest
+        whole = nil; end = nil; length = Rules.longest
         status = Self.status(battle)
         isBegun = battle.step > 0 || !battle.orders.isEmpty
         choice = Troop.allCases.first { battle.left[$0] > 0 }.map { .troop($0) }
         before = Self.places(battle)
     }
-    init(_ kind: Kind, page: AppModel.Page, title: String, replay: Replay, from step: Int = 0) {
+    init(_ kind: Kind, page: AppModel.Page, title: String, replay: Replay, from step: Int = 0, end known: Battle? = nil) {
         self.kind = kind; self.page = page; self.title = title
-        var p = Replay.Player(replay), end = p
-        end.go(to: Rules.longest)
-        length = max(1, end.battle.step)
+        var p = Replay.Player(replay)
+        let end = known ?? { var e = p; e.go(to: Rules.longest); return e.battle }()
+        self.end = end
+        length = max(1, end.step)
         p.go(to: step)
         player = p; battle = p.battle; whole = replay
         status = Self.status(battle)
@@ -75,6 +78,14 @@ import Observation
         let r = battle.give(what, x: x, y: y)
         if r == nil { isBegun = true; look() }
         return r
+    }
+    /// To the end of a battle with known orders, without working it out once more.
+    func goToEnd() {
+        guard let end, player != nil else { return }
+        player!.jump(to: end)
+        battle = end
+        before = Self.places(battle); part = 0
+        look()
     }
     /// To another step of a replay.
     func go(to step: Int) {

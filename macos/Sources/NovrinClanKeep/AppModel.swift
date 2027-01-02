@@ -44,7 +44,13 @@ typealias Settings = KeepCore.Settings
     private(set) var plan: Plan?
     private(set) var fight: Fight?
     /// Raiders stand at the border and wait for an answer. Whoever opens a list or chooses a building instead is asked again afterwards.
-    private(set) var areRaidersNear = false
+    private(set) var areRaidersNear = false { didSet { if areRaidersNear != oldValue { if areRaidersNear { planRaid() } else if !areRaidersAwaited { forgetRaid() } } } }
+    /// They may come, but their attack is still being worked out.
+    private(set) var areRaidersAwaited = false
+    /// The attack of the raiders who are near, and the work on it.
+    @ObservationIgnored private var coming: Realm.Coming?
+    @ObservationIgnored private var planning: Task<Void, Never>?
+    @ObservationIgnored private var raidStart: UInt64?
     /// The village the raid page shows.
     var target = Realm.Target.village(1) { didSet { if page == .raids { field.drawAhead(Self.land(target)) } } }
     private(set) var notice: String?
@@ -267,7 +273,7 @@ typealias Settings = KeepCore.Settings
         field.check()
         passTime()
         // Raiders come only while nothing else is going on
-        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
+        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !areRaidersAwaited, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
         // Not in the middle of a list or a choice: the next Return would let them in
         if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
     }
@@ -554,14 +560,39 @@ typealias Settings = KeepCore.Settings
     }
     func meetRaiders() {
         guard isFree(), plan == nil else { return }
-        areRaidersNear = false
         passTime()
-        guard let r = realm.beginAttack(start()) else { return }
+        // Worked out here only when nobody did it before, or the village has changed since
+        let c = coming.flatMap { $0.battle(for: realm) == nil ? nil : $0 } ?? Realm.Coming(realm, raidStart ?? start()), whole = c.battle(for: realm)
+        areRaidersAwaited = false; areRaidersNear = false; forgetRaid()
+        guard let r = realm.beginAttack(c) else { return }
         isUnsaved = true; save()
-        open(Fight(.defence, page: .village, title: "Raiders at home", replay: r))
+        open(Fight(.defence, page: .village, title: "Raiders at home", replay: r, end: whole))
         sound(.horn)
     }
-    func sendRaidersAway() { areRaidersNear = false; realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }
+    /// The player lets them come: at once when their attack is ready, else as soon as it is worked out. The main thread never waits for it.
+    func letRaidersCome() {
+        guard isFree(), plan == nil else { areRaidersAwaited = false; forgetRaid(); return }
+        passTime()
+        if coming?.battle(for: realm) != nil { meetRaiders(); return }
+        areRaidersAwaited = true; areRaidersNear = false
+        coming = nil
+        if planning == nil { planRaid() }
+    }
+    private func planRaid() {
+        planning?.cancel()
+        let s = raidStart ?? start(), r = realm
+        raidStart = s
+        planning = Task { [weak self] in
+            let c = await Task.detached(priority: .userInitiated) { Realm.Coming(r, s) }.value
+            guard !Task.isCancelled, let self else { return }
+            coming = c; planning = nil
+            guard areRaidersAwaited else { return }
+            // Something else has begun meanwhile: they wait for another time
+            if fight != nil { areRaidersAwaited = false; forgetRaid() } else { letRaidersCome() }
+        }
+    }
+    private func forgetRaid() { planning?.cancel(); planning = nil; coming = nil; raidStart = nil }
+    func sendRaidersAway() { areRaidersAwaited = false; areRaidersNear = false; forgetRaid(); realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }
     /// A raid that was going on when the app ended.
     private func resume() {
         guard let r = realm.raid else { return }
@@ -621,7 +652,7 @@ typealias Settings = KeepCore.Settings
     func callHome(isSure: Bool = false) {
         guard let f = shownBattle, !f.isDone else { return }
         if !f.isBegun { close(); return }
-        if !f.isLive { if f.kind == .defence { f.go(to: Rules.longest); finish() } else { close() }; return }
+        if !f.isLive { if f.kind == .defence { f.goToEnd(); finish() } else { close() }; return }
         if !isSure, case .raid = f.kind { question = .callHome; f.isPaused = true; noteRaid(); refresh(); return }
         question = nil
         _ = f.give(.home)
@@ -667,7 +698,7 @@ typealias Settings = KeepCore.Settings
             }
             isUnsaved = true; save()
         case .defence:
-            if let whole = f.whole, let r = realm.settleAttack() {
+            if let whole = f.whole, let r = realm.settleAttack(f.battle) {
                 f.report = r
                 var seen = whole; seen.step = f.battle.step
                 chronicle.add(r, seen, date: now())
@@ -982,6 +1013,7 @@ typealias Settings = KeepCore.Settings
     func set(_ r: Realm) { realm = r; target = .village(r.nextVillage ?? 30); refresh() }
     func set(_ c: Chronicle) { chronicle = c }
     func callRaiders() { areRaidersNear = true }
+    var isAttackReady: Bool { coming != nil }
     func addTrouble(_ t: String) { troubles.append(t) }
     #endif
 }

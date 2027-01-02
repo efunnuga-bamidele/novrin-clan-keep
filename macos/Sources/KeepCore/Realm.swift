@@ -522,13 +522,28 @@ public struct Realm: Codable, Equatable, Sendable {
     /// The whole attack is worked out here; the player watches it.
     public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, _ start: UInt64) -> Battle {
         var d = Dice(start)
-        let f = Force(keep: base.keepLevel, isModern: true), mix = d.below(f.mixes.count)
-        let s = Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: heat)
+        let s = attackers(on: base, loot: loot(stone, honey), heat: heat, &d)
         return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
     }
-    public mutating func beginAttack(_ start: UInt64) -> Replay? {
+    private static func loot(_ stone: Int, _ honey: Int) -> Purse { Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)) }
+    private static func attackers(on base: Base, loot: Purse, heat: Int, _ d: inout Dice) -> Setup {
+        let f = Force(keep: base.keepLevel, isModern: true), mix = d.below(f.mixes.count)
+        return Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: loot, might: heat)
+    }
+    /// An attack worked out before it begins. That takes long in a large village, so it can be made beside the main thread.
+    public struct Coming: Sendable {
+        public let start: UInt64, battle: Battle
+        public init(_ r: Realm, _ start: UInt64) { self.start = start; battle = Realm.attack(on: r.base, stone: r.stone, honey: r.honey, heat: r.heat, start) }
+        /// The attack as it would be worked out now, or nil when the village is no longer the one it was made for.
+        public func battle(for r: Realm) -> Battle? {
+            guard battle.setup.base == r.base, battle.setup.might == r.heat else { return nil }
+            return battle.offering(Realm.loot(r.stone, r.honey))
+        }
+    }
+    public mutating func beginAttack(_ start: UInt64) -> Replay? { raid == nil ? beginAttack(Coming(self, start)) : nil }
+    public mutating func beginAttack(_ coming: Coming) -> Replay? {
         guard raid == nil else { return nil }
-        let b = Self.attack(on: base, stone: stone, honey: honey, heat: heat, start)
+        let start = coming.start, b = coming.battle(for: self) ?? Self.attack(on: base, stone: stone, honey: honey, heat: heat, start)
         var d = Dice(start &+ 1)
         planAttack(&d)
         battles = min(Self.most, battles + 1)
@@ -543,10 +558,12 @@ public struct Realm: Codable, Equatable, Sendable {
     public var attack: Replay? { guard let r = raid, r.target == .home else { return nil }; var w = r.replay; w.step = Rules.longest; return w }
     /// How strong raiders may become, in hundredths, when a village holds again and again.
     static let mostHeat = 220
-    public mutating func settleAttack() -> Report? {
+    /// `seen`: the battle at its end, when it is known. Otherwise it is worked out from its start, which takes long in a large village.
+    public mutating func settleAttack(_ seen: Battle? = nil) -> Report? {
         guard let r = raid, let whole = attack, r.replay.isCurrent else { return nil }
         raid = nil
-        let o = whole.battle(at: Rules.longest).outcome
+        let known = seen.flatMap { $0.isOver && $0.setup == whole.setup && $0.orders == whole.orders ? $0 : nil }
+        let o = (known ?? whole.battle(at: Rules.longest)).outcome
         var report = Report(id: r.id, target: .home, outcome: o)
         if o.keep {
             fell = min(Self.most, fell + 1)

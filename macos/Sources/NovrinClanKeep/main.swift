@@ -100,7 +100,7 @@ import SwiftUI
         case .hire: model.askHire()
         case .sell: model.sellPicked()
         case .practise: model.practise()
-        case .raiders: model.meetRaiders()
+        case .raiders: model.letRaidersCome()
         case .pause: model.pause()
         case .home: model.callHome()
         case .larger: model.field.zoom(by: 1.3)
