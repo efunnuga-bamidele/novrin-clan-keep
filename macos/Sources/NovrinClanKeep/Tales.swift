@@ -82,12 +82,12 @@ struct TaleScene: View {
     /// Where it stands: the middle and the foot, and its height, as shares of the picture.
     struct Prop { let image: Wish, x: Double, foot: Double, high: Double }
     private static func thing(_ n: String) -> Wish { Thumbs.art("tale \(n)", n, 3, in: CGSize(width: 440, height: 440)) }
-    private static func folk(_ n: Int) -> Wish { thing("folk\(n)-front-stand") }
+    private static func folkOf(_ n: Int) -> Wish { thing("folk\(n)-front-stand") }
     static func air(_ t: Tale) -> Air {
         switch t { case .fallingStar, .doorInTheRuin: .night; case .witchInTheWood, .wolfWager, .oldSoldier, .wizardReturns: .dusk; case .cubAtTheGate: .rain; default: .day }
     }
     static func props(_ t: Tale) -> [Prop] {
-        func p(_ w: Wish, _ x: Double, _ foot: Double, _ high: Double) -> Prop { Prop(image: w, x: x, foot: foot, high: high) }
+        func p(_ w: Wish, _ x: Double, _ foot: Double, _ high: Double) -> Prop { Prop(image: w, x: x, foot: foot, high: high < 0.35 && w.key.contains("folk") ? high * 1.35 : high * 1.06) }
         let oak = thing("vale.oak0"), birch = thing("vale.birch1"), fir = thing("fells.fir0"), fir2 = thing("fells.fir1"), bush = thing("vale.bush0"), rock = thing("vale.rock0"), dolmen = thing("moor.dolmen0")
         let house = Thumbs.building(.house, 3), tower = Thumbs.building(.nest, 3), hive = Thumbs.building(.hive, 3)
         switch t {
@@ -112,15 +112,16 @@ struct TaleScene: View {
         case .oldSoldier: return [p(house, 0.2, 0.76, 0.48), p(Thumbs.troop(.spear), 0.55, 0.95, 0.52), p(folkOf(1), 0.8, 0.95, 0.32), p(thing("vale.log0"), 0.3, 0.93, 0.13)]
         }
     }
-    private static func folkOf(_ n: Int) -> Wish { folk(n) }
 
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
             ZStack(alignment: .topLeading) {
                 Canvas { c, s in Self.paint(&c, s, tale) }
+                // Far trees, so that no scene stands in the open
+                ForEach(0..<5, id: \.self) { n in Thumb(image: Self.thing(n % 2 == 0 ? "vale.oak1" : "vale.birch0")).frame(height: h * (n % 2 == 0 ? 0.24 : 0.2)).opacity(0.85).position(x: w * [0.03, 0.27, 0.46, 0.68, 0.96][n], y: h * [0.5, 0.45, 0.5, 0.53, 0.5][n]) }
                 ForEach(Array(Self.props(tale).enumerated()), id: \.offset) { _, p in
-                    Ellipse().fill(.black.opacity(0.2)).frame(width: p.high * h * 0.6, height: p.high * h * 0.1).position(x: p.x * w, y: p.foot * h - p.high * h * 0.04)
+                    Ellipse().fill(.black.opacity(0.2)).frame(width: p.high * h * 0.6, height: p.high * h * 0.1).position(x: p.x * w, y: p.foot * h - p.high * h * 0.07)
                     Thumb(image: p.image).frame(maxWidth: w * 0.62).frame(height: p.high * h).position(x: p.x * w, y: (p.foot - p.high / 2) * h)
                 }
                 Canvas { c, s in Self.paintOver(&c, s, tale) }
@@ -203,7 +204,7 @@ struct TalePage: View {
         return HStack(alignment: .center, spacing: 20) {
             TaleScene(tale: t).frame(width: high * 1.45, height: high)
             VStack(alignment: .leading, spacing: 10) {
-                Text(text).font(.system(size: s.height > 600 ? 17 : 15, weight: .medium, design: .serif)).lineSpacing(3).foregroundStyle(Craft.ink).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.system(size: s.height > 600 ? 19 : 17, weight: .medium, design: .serif)).lineSpacing(3).foregroundStyle(Craft.ink).fixedSize(horizontal: false, vertical: true)
                 more
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -284,8 +285,13 @@ struct TaleBook: View {
     private func page(_ p: Realm.Tales.Page, _ s: CGSize) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                TaleScene(tale: p.tale).frame(height: s.height > 600 ? 240 : 150)
-                Text(p.tale.title).font(.system(size: 21, weight: .bold, design: .serif)).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 16) {
+                    TaleScene(tale: p.tale).frame(width: s.height > 600 ? 330 : 236, height: s.height > 600 ? 228 : 163)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(p.tale.title).font(.system(size: 22, weight: .bold, design: .serif)).accessibilityAddTraits(.isHeader)
+                        Text(Sky.name(ofSeason: p.season)).font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.umber)
+                    }
+                }
                 Text(p.tale.text)
                 Text(p.chosen.title).italic().foregroundStyle(Color(hex: 0x17645A)).fontWeight(.semibold)
                 Text(p.chosen.end)
