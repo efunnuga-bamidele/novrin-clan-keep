@@ -9,6 +9,10 @@ public enum Rules {
     public static func grown(_ n: Int, _ level: Int) -> Int { n * (100 + 22 * (max(1, level) - 1)) / 100 }
     /// How much a wall or a building in the way counts, in tenths of a square.
     static let wallCost = 80, blockCost = 100
+    /// The pace of walkers in water, in hundredths.
+    static let wading = 40
+    /// What an electric fence gives back for each blow at level 1, and from how near a blow must come.
+    static let fenceHarm = 12, fenceReach = 1500
 }
 
 public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentable {
@@ -65,7 +69,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .station, .airfield: 4
         }
     }
-    public var isDefence: Bool { switch self { case .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock: true; default: false } }
+    public var isDefence: Bool { switch self { case .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock, .flak, .missiles, .radar, .searchlight, .mortar, .laser: true; default: false } }
     public var isStore: Bool { switch self { case .quarry, .hive, .stoneyard, .cellar: true; default: false } }
     /// Strength at level 1.
     var health: Int {
@@ -188,11 +192,20 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .gunpost: Arms(harm: 6, every: 5, reach: 6000, air: true, flight: 3)
         case .rockets: Arms(harm: 20, every: 110, reach: 11_000, blind: 3000, splash: 1700, air: true, flight: 12, salvo: 3)
         case .shock: Arms(harm: 90, every: 50, reach: 6500, air: true, flight: 2, jumps: 3)
+        case .flak: Arms(harm: 20, every: 12, reach: 9500, splash: 1700, ground: false, air: true, flight: 6)
+        case .missiles: Arms(harm: 180, every: 80, reach: 13_000, ground: false, air: true, flight: 16)
+        case .mortar: Arms(harm: 32, every: 100, reach: 14_000, blind: 4000, splash: 2200, flight: 34)
+        // The splash is how far beside the line the ray still burns
+        case .laser: Arms(harm: 22, every: 30, reach: 8000, splash: 450, air: true)
+        // The reach is how near somebody must step. It goes off once
+        case .mine: Arms(harm: 60, every: 20, reach: 700, splash: 1500)
         default: nil
         }
     }
+    /// How far a Radar and a Searchlight help, in thousandths of a square. They do not shoot.
+    var aura: Int? { switch self { case .radar: 6000; case .searchlight: 7000; default: nil } }
     /// In squares, measured from its middle. Nil for everything that does not defend.
-    public var reach: Double? { arms.map { Double($0.reach) / 1000 } }
+    public var reach: Double? { (arms?.reach ?? aura).map { Double($0) / 1000 } }
     public var blind: Double { Double(arms?.blind ?? 0) / 1000 }
     /// Harm a second on one target. The Sunglass begins with this and ends with eight times as much.
     public func harm(_ level: Int) -> Int { arms.map { Rules.grown($0.harm * $0.salvo * 10, level) * Rules.second / $0.every / 10 } ?? 0 }

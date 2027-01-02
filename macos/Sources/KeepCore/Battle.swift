@@ -48,6 +48,8 @@ public struct Battle: Sendable {
     public struct Piece: Sendable {
         /// The number of the building; walls have none.
         public let id: Int?, kind: Kind, level: Int, at: Spot, most: Int
+        /// A wall that is an electric fence.
+        public var isLive = false
         public internal(set) var health: Int
         var wait = 0, target = -1, heat = 0
         public var isUp: Bool { health > 0 }
@@ -72,7 +74,7 @@ public struct Battle: Sendable {
         public var isUp: Bool { health > 0 }
     }
     public struct Shot: Sendable {
-        public enum Kind: Sendable { case arrow, boulder, lance, stone, storm, bullet, rocket, spark, shell }
+        public enum Kind: Sendable { case arrow, boulder, lance, stone, storm, bullet, rocket, spark, shell, flak, missile, bomb, ray, mine }
         public let kind: Kind, fromX: Int, fromY: Int, start: Int, end: Int
         public internal(set) var toX: Int, toY: Int
         /// A fighter when a building shot, a piece when a troop did. -1: only a place.
@@ -94,24 +96,40 @@ public struct Battle: Sendable {
     /// Which piece stands on a square, or -1.
     private var solid: [Int]
     private var ways: [Int: Way] = [:]
+    /// Mines come last among the pieces, and count for nothing. `buildingCount` is without them.
     private let defenders: [Int], buildingCount: Int, defenceCount: Int
+    private let radars: [Int], lights: [Int], mines: [Int]
+    /// Squares with water to wade through. Empty when there is none.
+    private let wet: [Bool]
     private let lootShare: [Kind: Int]
 
     public init(_ setup: Setup) {
         self.setup = setup
         left = setup.army
         // Always in the same order, whatever order the walls come in
-        pieces = setup.base.buildings.sorted { $0.id < $1.id }.map { Piece(id: $0.id, kind: $0.kind, level: $0.level, at: $0.at, most: $0.kind.health($0.level), health: $0.kind.health($0.level)) }
+        func piece(_ b: Building) -> Piece { Piece(id: b.id, kind: b.kind, level: b.level, at: b.at, most: b.kind.health(b.level), health: b.kind.health(b.level)) }
+        let sorted = setup.base.buildings.sorted { $0.id < $1.id }
+        pieces = sorted.filter { $0.kind != .mine }.map(piece)
+        buildingCount = pieces.count
         let wall = Kind.wall.health(setup.base.wallLevel)
-        pieces += setup.base.walls.sorted().map { Piece(id: nil, kind: .wall, level: setup.base.wallLevel, at: $0, most: wall, health: wall) }
+        pieces += setup.base.walls.sorted().map { Piece(id: nil, kind: .wall, level: setup.base.wallLevel, at: $0, most: wall, isLive: setup.base.live.contains($0), health: wall) }
+        pieces += sorted.filter { $0.kind == .mine }.map(piece)
         grid = setup.base.grid
         solid = Array(repeating: -1, count: grid.side * grid.side)
-        for (n, p) in pieces.enumerated() { for s in Building.spots(p.kind, p.at) where grid.contains(s) { solid[grid.index(s)] = n } }
+        for (n, p) in pieces.enumerated() where p.kind != .mine { for s in Building.spots(p.kind, p.at) where grid.contains(s) { solid[grid.index(s)] = n } }
         landing = setup.base.landing
         let armed = pieces.enumerated().filter { $1.kind.isDefence }.map(\.offset)
         defenders = armed
-        buildingCount = setup.base.buildings.count
         defenceCount = armed.count
+        let all = pieces
+        func every(_ k: Kind) -> [Int] { all.indices.filter { all[$0].kind == k } }
+        radars = every(.radar); lights = every(.searchlight); mines = every(.mine)
+        var water: [Bool] = []
+        for (s, what) in setup.base.ground where what.isWet {
+            if water.isEmpty { water = Array(repeating: false, count: grid.side * grid.side) }
+            water[grid.index(s)] = true
+        }
+        wet = water
         var share: [Kind: Int] = [:]
         for k in [Kind.keep, .quarry, .hive, .stoneyard, .cellar] { share[k] = setup.base.count(k) }
         lootShare = share
@@ -165,6 +183,7 @@ public struct Battle: Sendable {
             for n in fighters.indices where fighters[n].isUp && Self.square(fighters[n].x - c.x, fighters[n].y - c.y) <= c.help.reach * c.help.reach { heal(n, Rules.grown(Help.balmHeals, c.level)) }
         }
         for n in fighters.indices where fighters[n].isUp { act(n) }
+        for n in mines where pieces[n].isUp { lurk(n) }
         for n in defenders where pieces[n].isUp { defend(n) }
         look()
     }
@@ -183,7 +202,8 @@ public struct Battle: Sendable {
     // MARK: Harm
 
     private mutating func hurt(piece n: Int, _ harm: Int) {
-        guard pieces[n].isUp else { return }
+        // Nobody sees a mine, so nobody breaks one
+        guard pieces[n].isUp, pieces[n].kind != .mine else { return }
         pieces[n].health = max(0, pieces[n].health - harm)
         guard !pieces[n].isUp else { return }
         pieces[n].aims = nil
@@ -213,6 +233,8 @@ public struct Battle: Sendable {
     private mutating func hurt(fighter n: Int, _ harm: Int) {
         guard fighters[n].isUp else { return }
         var h = harm
+        // One light or many: a quarter more
+        if lights.contains(where: { pieces[$0].isUp && Self.square(fighters[n].x - pieces[$0].midX, fighters[n].y - pieces[$0].midY) <= Self.square(reach($0), 0) }) { h = h * 5 / 4 }
         if circles.contains(where: { $0.help == .ward && Self.square(fighters[n].x - $0.x, fighters[n].y - $0.y) <= $0.help.reach * $0.help.reach }) { h = max(1, h / 3) }
         fighters[n].health = max(0, fighters[n].health - h)
         if !fighters[n].isUp { events.append(.beaten(n)) }
@@ -258,13 +280,43 @@ public struct Battle: Sendable {
 
     // MARK: Defences
 
+    /// How far it reaches now: a fifth farther while a Radar stands near. A second one adds nothing.
+    private func reach(_ n: Int) -> Int {
+        let p = pieces[n], r = p.kind.arms?.reach ?? p.kind.aura ?? 0, near = Kind.radar.aura!
+        return radars.contains { $0 != n && pieces[$0].isUp && Self.square(pieces[$0].midX - p.midX, pieces[$0].midY - p.midY) <= near * near } ? r * 6 / 5 : r
+    }
+    /// A mine goes off under the first walker, once, and hits all walkers near.
+    private mutating func lurk(_ n: Int) {
+        let p = pieces[n], a = p.kind.arms!
+        func walkers(_ r: Int) -> [Int] { fighters.indices.filter { fighters[$0].isUp && !fighters[$0].troop.flies && Self.square(fighters[$0].x - p.midX, fighters[$0].y - p.midY) <= r * r } }
+        guard !walkers(a.reach).isEmpty else { return }
+        pieces[n].health = 0
+        events.append(.burst(.mine, x: p.midX, y: p.midY))
+        for f in walkers(a.splash) { hurt(fighter: f, Rules.grown(a.harm, p.level)) }
+    }
+    /// The ray of the Laser Tower: from the tower through its target as far as it reaches. Everybody near the line is hit.
+    private mutating func burn(_ n: Int, _ t: Int, _ a: Kind.Arms, _ harm: Int) {
+        let x = pieces[n].midX, y = pieces[n].midY, far = reach(n), dx = fighters[t].x - x, dy = fighters[t].y - y, long = Self.square(dx, dy), d = max(1, Int(Double(long).squareRoot()))
+        events.append(.shot(.laser, n))
+        // Only to be seen: it has done its harm already
+        shots.append(Shot(kind: .ray, fromX: x, fromY: y, start: step, end: step + 4, toX: x + dx * far / d, toY: y + dy * far / d, target: -1, harm: 0, splash: 0, isAttack: false))
+        for f in fighters.indices where fighters[f].isUp {
+            let fx = fighters[f].x - x, fy = fighters[f].y - y, away = Self.square(fx, fy), beside = fx * dy - fy * dx
+            guard f == t || (away <= far * far && (long == 0 ? away <= a.splash * a.splash : fx * dx + fy * dy >= 0 && beside * beside <= a.splash * a.splash * long)) else { continue }
+            hurt(fighter: f, harm)
+        }
+    }
+
     private mutating func defend(_ n: Int) {
-        let p = pieces[n], a = p.kind.arms!, x = p.midX, y = p.midY
+        let p = pieces[n]
+        // Radar and Searchlight do not shoot
+        guard let a = p.kind.arms else { return }
+        let x = p.midX, y = p.midY, far = reach(n)
         if pieces[n].wait > 0 { pieces[n].wait -= 1 }
         func reaches(_ f: Fighter) -> Bool {
             guard f.isUp, f.troop.flies ? a.air : a.ground else { return false }
             let d = Self.square(f.x - x, f.y - y)
-            return d <= a.reach * a.reach && d >= a.blind * a.blind
+            return d <= far * far && d >= a.blind * a.blind
         }
         if p.kind == .bramble {
             guard pieces[n].wait == 0 else { return }
@@ -293,16 +345,18 @@ public struct Battle: Sendable {
         guard pieces[n].wait == 0 else { return }
         pieces[n].wait = a.every
         let harm = Rules.grown(a.harm, p.level)
-        if p.kind == .sunglass {
+        if p.kind == .laser {
+            burn(n, t, a, harm)
+        } else if p.kind == .sunglass {
             hurt(fighter: t, harm * (10 + pieces[n].heat * 7 / 8) / 10)
         } else {
             let f = fighters[t], isLess = a.walkers < 100 && !f.troop.flies
             events.append(.shot(p.kind, n))
-            let kind: Shot.Kind = switch p.kind { case .nest: .arrow; case .kite: .lance; case .gunpost: .bullet; case .rockets: .rocket; case .shock: .spark; default: .boulder }
+            let kind: Shot.Kind = switch p.kind { case .nest: .arrow; case .kite: .lance; case .gunpost: .bullet; case .rockets: .rocket; case .shock: .spark; case .flak: .flak; case .missiles: .missile; case .mortar: .bomb; default: .boulder }
             // The rockets of a salvo come down one after another
             for k in 0..<a.salvo {
                 shots.append(Shot(kind: kind, fromX: x, fromY: y, start: step, end: step + a.flight + k * 4, toX: f.x, toY: f.y,
-                                  target: kind == .boulder || kind == .rocket ? -1 : t, harm: isLess ? harm * a.walkers / 100 : harm, splash: isLess ? 0 : a.splash, isAttack: false))
+                                  target: kind == .boulder || kind == .rocket || kind == .bomb ? -1 : t, harm: isLess ? harm * a.walkers / 100 : harm, splash: isLess ? 0 : a.splash, isAttack: false))
             }
             jump(from: t, harm, a)
         }
@@ -363,6 +417,11 @@ public struct Battle: Sendable {
         fighters[n].struck = step
         var harm = Rules.grown(a.harm, f.rank) * setup.might / 100
         events.append(.blow(n))
+        // Whoever strikes an electric fence from close by gets a stroke back. The Ram Crew is gone with its blow
+        if p.isLive, !f.troop.flies, a.flight == 0, a.reach <= Rules.fenceReach, f.troop != .ram {
+            events.append(.hit(.spark, x: f.x, y: f.y, flies: false))
+            hurt(fighter: n, Rules.grown(Rules.fenceHarm, p.level))
+        }
         switch f.troop {
         case .ram:
             // Everything for walls, a tenth for buildings
@@ -383,7 +442,11 @@ public struct Battle: Sendable {
             } else { hurt(piece: t, harm) }
         }
     }
-    private func pace(_ n: Int) -> Int { let p = fighters[n].troop.arms.pace; return fighters[n].slowed > step ? p * 3 / 5 : p }
+    private func pace(_ n: Int) -> Int {
+        var p = fighters[n].troop.arms.pace
+        if !wet.isEmpty, !fighters[n].troop.flies, wet[grid.index(x: fighters[n].x, y: fighters[n].y)] { p = p * Rules.wading / 100 }
+        return fighters[n].slowed > step ? p * 3 / 5 : p
+    }
     /// Moves straight to a place. True on arrival.
     private mutating func go(_ n: Int, _ x: Int, _ y: Int) -> Bool {
         let dx = x - fighters[n].x, dy = y - fighters[n].y, v = pace(n), d = Int(Double(dx * dx + dy * dy).squareRoot())
@@ -401,7 +464,7 @@ public struct Battle: Sendable {
     private mutating func walk(_ n: Int, to t: Int) -> Int? {
         if !fighters[n].isBound {
             let isRam = fighters[n].troop == .ram, key = isRam ? t + 100_000 : t
-            if ways[key] == nil { ways[key] = Way(to: Building.spots(pieces[t].kind, pieces[t].at), grid, solid: solid, target: t, wall: isRam ? 0 : Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
+            if ways[key] == nil { ways[key] = Way(to: Building.spots(pieces[t].kind, pieces[t].at), grid, solid: solid, wet: wet, target: t, wall: isRam ? 0 : Rules.wallCost, isWall: pieces.map { $0.kind == .wall }) }
             let next = ways[key]!.next[grid.index(x: fighters[n].x, y: fighters[n].y)]
             guard next >= 0 else { return nil }
             let s = solid[Int(next)]
@@ -464,10 +527,10 @@ public struct Battle: Sendable {
 struct Way: Sendable {
     /// The next square, or -1 at the target.
     private(set) var next: [Int16]
-    init(to target: [Spot], _ grid: Grid = Grid(), solid: [Int], target t: Int, wall: Int, isWall: [Bool]) {
+    init(to target: [Spot], _ grid: Grid = Grid(), solid: [Int], wet: [Bool] = [], target t: Int, wall: Int, isWall: [Bool]) {
         let side = grid.side, all = side * side
         var next = [Int16](repeating: -1, count: all), cost = [Int32](repeating: .max, count: all)
-        // Buckets by cost: no step costs more than 14 + 100
+        // Buckets by cost: no step costs more than 10 + 100 + 8, since nothing solid stands in water
         let ring = 128
         var buckets = [[Int16]](repeating: [], count: ring)
         for s in target { cost[grid.index(s)] = 0; buckets[0].append(Int16(grid.index(s))) }
@@ -490,7 +553,9 @@ struct Way: Sendable {
                             if isSolid || solid[m] >= 0 || (a >= 0 && a != t) || (b >= 0 && b != t) { continue }
                         }
                         // Entering `c` from `m` costs what stands on `c`
-                        let k = now + (isSlanted ? 14 : 10) + extra(c)
+                        var k = now + (isSlanted ? 14 : 10) + extra(c)
+                        // Half of the step is on each square, and in water it takes two and a half times as long
+                        if !wet.isEmpty { if wet[c] { k += isSlanted ? 11 : 8 }; if wet[m] { k += isSlanted ? 10 : 7 } }
                         if k < Int(cost[m]) { cost[m] = Int32(k); next[m] = Int16(c); buckets[k % ring].append(Int16(m)); waiting += 1 }
                     }
                 }
