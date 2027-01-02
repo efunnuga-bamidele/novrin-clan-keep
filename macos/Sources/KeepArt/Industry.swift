@@ -48,7 +48,7 @@ enum Industry {
     static func ladder(_ m: Model, _ a: V, _ b: V, _ side: V, _ k: Mat) { m.rod(a - side, b - side, 0.02, nil, k); m.rod(a + side, b + side, 0.02, nil, k); let n = max(3, Int(simd_length(b - a) / 0.09)); for i in 1..<n { let p = a + (b - a) * Float(i) / Float(n); m.rod(p - side, p + side, 0.014, nil, k) } }
     /// A heap of lumps.
     static func heap(_ m: Model, _ p: V, _ r: Float, _ h: Float, _ k: Mat, lump: Float = 0.065) {
-        m.lathe(p, [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r * 0.72, h * 0.34), SIMD2(r * 0.3, h * 0.82), SIMD2(0, h)], Kit.tone(k, 0.8), r: 0.02, rough: 0.03)
+        m.lathe(p, [SIMD2(0, 0), SIMD2(r, 0), SIMD2(r * 0.72, h * 0.34), SIMD2(r * 0.3, h * 0.82), SIMD2(0, h)], Kit.tone(k, 0.8), r: 0.02, rough: 0.012)
         for i in 0..<Int(r * 130) { let f = m.luck.any(0, 1).squareRoot(), a = m.luck.any(0, 6.28), s = lump * m.luck.any(0.6, 1.15); m.put(p + V(cos(a) * r * f, sin(a) * r * f, max(0.02, h * (1 - f) * 0.97)), z: m.luck.any(0, 90), y: m.luck.any(-40, 40), x: m.luck.any(-40, 40)) { m.box(.zero, V(s, s * 0.8, s * 0.75), Kit.tone(k, i % 5 == 0 ? 1.5 : m.luck.any(0.85, 1.2)), r: s * 0.3) } }
     }
     static func smoke(_ m: Model, _ p: V, _ n: Int, _ s: Float = 1, _ k: Mat = People.smoke) {
@@ -108,7 +108,7 @@ enum Industry {
 
     static func woodcutter(_ t: Int) -> Model {
         let m = Model(); m.luck = Luck(300 + t); ground(m, 2, People.lawn)
-        let c = V(0.68, 0.56, 0), hx: Float = 0.44, hy: Float = 0.34, h: Float = [0.58, 0.66, 0.92, 0.95][t]
+        let c = V(0.68, 0.56, 0), hx: Float = t == 3 ? 0.5 : 0.44, hy: Float = t == 3 ? 0.4 : 0.34, h: Float = [0.58, 0.66, 0.92, 1.42][t]
         if t < 2 {
             // A hut of logs
             let z0: Float = t == 0 ? 0.05 : 0.16, r: Float = 0.058, n = Int((h - z0) / (r * 1.85)); m.box(c + V(0, 0, h / 2), V(hx - 0.02, hy - 0.02, h / 2), Kit.oak)
@@ -116,8 +116,8 @@ enum Industry {
             for i in 0..<n { let z = z0 + r + Float(i) * r * 1.85; log(m, c + V(0, hy, z), hx + 0.1, r, alongY: false); log(m, c + V(hx, 0, z + r * 0.5), hy + 0.1, r, alongY: true) }
             People.roof(m, c + V(0, 0, h), hx, hy, 0.44, t, [People.thatch, pine][t], Kit.wood)
         } else {
-            People.block(m, c, hx, hy, h, t)
-            if t == 2 { People.roof(m, c + V(0, 0, h), hx, hy, 0.4, t, pine, People.brick) } else { People.garden(m, c + V(0, 0, h), hx, hy); for x: Float in [-0.36, -0.12, 0.12, 0.36] { m.box(c + V(x, hy + 0.03, 0.72), V(0.035, 0.03, 0.2), Kit.pale) }; People.tree(m, c + V(-0.15, -0.05, h + 0.1), 0.6, Mat(color: rgb(0x3F8A4C), stuff: .leaf)) }
+            People.block(m, c, hx, hy, h, t, floors: 2)
+            if t == 2 { People.roof(m, c + V(0, 0, h), hx, hy, 0.4, t, pine, People.brick) } else { People.garden(m, c + V(0, 0, h), hx, hy); for s in 0..<2 { People.side(m, c, s) { let b = s == 0 ? hy : hx; for i in 0..<6 { m.box(V((Float(i) - 2.5) * 0.13, b + 0.04, 1.06), V(0.034, 0.03, 0.29), Kit.tone(Kit.pale, i % 2 == 0 ? 1.1 : 0.95)) } } }; People.tree(m, c + V(-0.15, -0.05, h + 0.1), 0.6, Mat(color: rgb(0x3F8A4C), stuff: .leaf)) }
         }
         People.side(m, c, 0) { People.door(m, V(-0.16, hy + 0.05, 0.04), 0.12, 0.42, [Kit.oak, pine, pine, People.teal][t], People.trim(t)); if t < 3 { People.window(m, V(0.22, hy + 0.05, 0.27), 0.08, 0.17, People.trim(t)) } }
         if t < 3 { People.side(m, c, 1) { People.window(m, V(0, hx + 0.05, 0.27), 0.09, 0.18, People.trim(t)) } }
@@ -198,9 +198,9 @@ enum Industry {
     static func ironmine(_ t: Int) -> Model {
         let m = Model(); m.luck = Luck(340 + t); ground(m, 2, Mat(color: rgb(0xB77B55), stuff: .earth, shine: 0))
         // The hill: broad steps of rock, red from the ore
-        let balls: [(V, V)] = [(V(0.62, 0.58, 0.1), V(0.5, 0.48, 1.3)), (V(1.02, 0.5, 0.1), V(0.52, 0.42, 1.02)), (V(0.38, 0.95, 0.05), V(0.3, 0.44, 0.8)), (V(1.42, 0.42, 0), V(0.42, 0.34, 0.62)), (V(0.84, 0.85, 0), V(0.5, 0.32, 0.9))]
+        let balls: [(V, V)] = [(V(0.62, 0.58, 0.1), V(0.5, 0.48, 1.3)), (V(1.02, 0.5, 0.1), V(0.52, 0.42, 1.02)), (V(0.38, 0.95, 0.05), V(0.3, 0.44, 0.8)), (V(t > 1 ? 1.2 : 1.42, 0.42, 0), V(t > 1 ? 0.3 : 0.42, 0.34, 0.62)), (V(0.84, 0.85, 0), V(0.5, 0.32, 0.9))]
         m.melt(0.12, rough: 0.05) { for (i, b) in balls.enumerated() { m.ball(b.0, b.1, Kit.tone(rust, [0.95, 1.08, 0.88, 1, 1.05][i])) } }
-        for i in 0..<46 { let b = balls[i % 5], a = m.luck.any(-0.9, 2.5), u = m.luck.any(0.1, 0.92), w = (1 - u * u).squareRoot(), p = b.0 + V(cos(a) * w, sin(a) * w, u) * b.1, s = m.luck.any(0.06, 0.13); if p.x > 0.12 && p.y > 0.12 && p.y < 1.22 { m.put(p, z: m.luck.any(0, 90), y: m.luck.any(-25, 25), x: m.luck.any(-25, 25)) { m.box(.zero, V(s, s * 0.85, s * 0.75), i % 4 == 0 ? ore : Kit.tone(rust, m.luck.any(0.7, 1.3)), r: s * 0.25, rough: 0.008) } } }
+        for i in 0..<46 { let b = balls[i % 5], a = m.luck.any(-0.9, 2.5), u = m.luck.any(0.1, 0.92), w = (1 - u * u).squareRoot(), p = b.0 + V(cos(a) * w, sin(a) * w, u) * b.1, s = m.luck.any(0.06, 0.13); if p.x > 0.12 && p.y > 0.12 && p.y < 1.22 && (t < 2 || p.x < 1.3) { m.put(p, z: m.luck.any(0, 90), y: m.luck.any(-25, 25), x: m.luck.any(-25, 25)) { m.box(.zero, V(s, s * 0.85, s * 0.75), i % 4 == 0 ? ore : Kit.tone(rust, m.luck.any(0.7, 1.3)), r: s * 0.25, rough: 0.008) } } }
         for p in [V(0.5, 0.42, 1.36), V(0.72, 0.6, 1.34), V(1.1, 0.4, 1.08)] { m.ball(p, V(0.2, 0.17, 0.06), People.lawn, rough: 0.03) }; People.tree(m, V(0.5, 0.42, 1.34), 0.62, Mat(color: rgb(0x4B9646), stuff: .leaf))
         // The way in
         let x: Float = 0.82, y: Float = 1.2, w: Float = [0.21, 0.22, 0.24, 0.25][t], h: Float = [0.56, 0.6, 0.66, 0.68][t], p = V(x, y, 0.04)
@@ -269,7 +269,6 @@ enum Industry {
             for f: Float in [-0.09, 0.17] { m.rod(top + V(-0.13, f, 0), g + V(0, f - 0.05, 0), 0.028, nil, k); m.rod(top + V(0.13, f, 0), g + V(0, f - 0.05, 0), 0.028, nil, k) }
             wheel(m, g, r, rim, rim); m.rod(g + V(r, 0, 0), s + V(r, 0.05, 0.3), 0.013, nil, steel); m.rod(g + V(-r * 0.6, 0, r * 0.8), c + V(0.1, 0, h + 0.2), 0.013, nil, steel)
             if t > 1 { m.box(s + V(0, 0.02, 0.38), V(0.13, 0.13, 0.17), t == 2 ? Kit.gold : People.teal); m.box(s + V(0, 0.145, 0.38), V(0.09, 0.02, 0.12), Kit.lamp); glow(m, s + V(0, 0.3, 0.4), 0.8) }
-            if t == 3 { m.put(top + V(0, 0, r * 2 + 0.2)) { m.box(.zero, V(0.22, 0.2, 0.03), People.white); m.box(V(0, 0, 0.02), V(0.23, 0.21, 0.012), Kit.gold, r: 0.01) }; for e: Float in [-0.19, 0.19] { m.rod(top + V(e, -0.1, 0), top + V(e, -0.1, r * 2 + 0.2), 0.022, nil, People.white) } }
         }
         // Black heaps, and a cart
         let big: Float = [0.3, 0.33, 0.36, 0.36][t]; heap(m, V(0.5, 1.5, 0.04), big + 0.03, big * 1.25, coal, lump: 0.085); heap(m, V(1.62, 1.42, 0.04), big * 0.75, big, coal, lump: 0.075); if t == 3 { belt(m, V(1.24, 1.1, 0.2), V(0.62, 1.42, 0.66), Kit.gold, coal) }
@@ -318,7 +317,7 @@ enum Industry {
         if t == 0 {
             // A furnace of clay and stones, with bellows, and a shelter
             let c = V(1.0, 0.95, 0); Defences.drum(m, c, 0.6, 0.45, rows: 3, across: 15, Defences.field); m.lathe(c + V(0, 0, 0.4), [SIMD2(0, 0), SIMD2(0.56, 0), SIMD2(0.42, 0.7), SIMD2(0.3, 1.35), SIMD2(0.34, 1.45), SIMD2(0, 1.45)], Kit.tone(People.clay, 0.68), rough: 0.02); for z: Float in [0.55, 1.05, 1.5] { m.ring(c + V(0, 0, 0.4 + z * 0.95), 0.56 - z * 0.18, 0.035, Kit.oak) }
-            m.lathe(c + V(0, 0, 1.84), [SIMD2(0, 0), SIMD2(0.25, 0), SIMD2(0.25, 0.03), SIMD2(0, 0.03)], melt, r: 0.004); glow(m, c + V(0, 0, 2.0), 1); smoke(m, c + V(0, 0, 1.95), 3, 1.5, ash); gate(c, 0.56, 0.2, 0.48, 0)
+            m.lathe(c + V(0, 0, 1.84), [SIMD2(0, 0), SIMD2(0.25, 0), SIMD2(0.25, 0.07), SIMD2(0, 0.07)], melt, r: 0.004); glow(m, c + V(0, 0, 2.0), 1); smoke(m, c + V(0, 0, 1.95), 3, 1.5, ash); gate(c, 0.56, 0.2, 0.48, 0)
             let d = V(2.2, 0.8, 0); for e: Float in [-1, 1] { for f: Float in [-1, 1] { Defences.log(m, d + V(e * 0.45, f * 0.42, 0), d + V(e * 0.45, f * 0.42, 0.82), 0.055, Kit.wood) } }; People.roof(m, d + V(0, 0, 0.82), 0.47, 0.44, 0.42, 0, People.thatch, Kit.wood)
             m.put(d + V(-0.28, 0.05, 0.3)) { m.box(.zero, V(0.3, 0.2, 0.03), Kit.pale); m.put(V(0, 0, 0.12), y: 14) { m.box(.zero, V(0.3, 0.2, 0.03), Kit.pale) }; m.box(V(0.05, 0, 0.06), V(0.23, 0.17, 0.07), Kit.tone(Kit.wood, 0.7)); m.rod(V(-0.28, 0, 0.04), V(-0.62, 0, -0.02), 0.06, 0.035, Kit.iron) }; heap(m, d + V(0.3, 0.3, 0.02), 0.2, 0.2, coal)
         } else {
@@ -327,7 +326,7 @@ enum Industry {
             if t < 3 { People.side(m, c, 0) { for x: Float in [0.28, 0.66] { People.window(m, V(x, hy + 0.01, 0.34), 0.12, 0.42, People.trim(t), isRound: t == 2) } }; People.row(m, c, hx, hy, 1, 0.34, 0.42, t, w: 0.12) }
             if t == 1 { People.roof(m, c + V(0, 0, h), hx, hy, 0.5, 1, soot, Kit.dark); m.box(c + V(0, 0, h + 0.56), V(0.5, 0.14, 0.12), Kit.oak); m.box(c + V(0, 0.06, h + 0.56), V(0.42, 0.1, 0.06), hot); m.box(c + V(0, 0, h + 0.71), V(0.58, 0.22, 0.035), soot) } else {
                 // A roof like the teeth of a saw, light on its steep sides
-                for i in 0..<4 { let w = hx / 4, p = c + V(Float(i) * w * 2 - hx + w, 0, h + 0.05); m.slab(p, [SIMD2(-w, 0), SIMD2(w, 0), SIMD2(w, 0.36), SIMD2(w - 0.05, 0.36)], hy + 0.03, t == 2 ? soot : People.white); m.box(p + V(w - 0.01, 0, 0.19), V(0.02, hy - 0.05, 0.12), i % 2 == 0 ? Kit.lamp : People.glass, r: 0.01); m.rod(p + V(w - 0.03, -hy, 0.37), p + V(w - 0.03, hy + 0.03, 0.37), 0.028, nil, t == 2 ? Defences.copper : Kit.gold) }
+                for i in 0..<4 { let w = hx / 4, p = c + V(Float(i) * w * 2 - hx + w, 0, h + 0.05); m.slab(p, [SIMD2(-w, 0), SIMD2(w, 0), SIMD2(w, 0.36), SIMD2(w - 0.05, 0.36)], hy + 0.03, t == 2 ? soot : People.white); m.box(p + V(w + 0.015, 0, 0.21), V(0.02, hy - 0.05, 0.1), i % 2 == 0 ? Kit.lamp : People.glass, r: 0.01); m.rod(p + V(w - 0.03, -hy, 0.37), p + V(w - 0.03, hy + 0.03, 0.37), 0.028, nil, t == 2 ? Defences.copper : Kit.gold) }
             }
             // The chimneys
             let at = [[V(0.42, 0.5, 0)], [V(0.42, 0.5, 0)], [V(0.4, 0.38, 0), V(0.4, 0.92, 0), V(0.4, 1.46, 0)], [V(0.4, 0.38, 0), V(0.4, 0.92, 0), V(0.4, 1.46, 0)]][t]
