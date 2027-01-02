@@ -36,6 +36,14 @@ struct ArtTests {
             #expect(lowest < front, "\(name): \(lowest), \(front)")
         } }
     }
+    /// The Guild Hall and the Beast Yard look like nothing else, at every level, in every land and in the evening.
+    @Test func hallsWearTheirOwnPictures() throws {
+        let index = try #require(Art.indexes["halls"])
+        for k in [Kind.guildhall, .beastyard] {
+            for level in 1...20 { #expect(Art.building(k, level: level, isFoe: false)?.hasPrefix(k.rawValue) == true, "\(k) \(level)") }
+            for t in 0..<4 { #expect(index.sprites["\(k.rawValue)\(t)"] != nil && index.glows["\(k.rawValue)\(t)"] != nil && index.turfs?["\(k.rawValue)\(t)"] != nil, "\(k) \(t)") }
+        }
+    }
     /// A bridge is no building: it lies over the water from edge to edge, and its pillars may reach over the corner in front, but not further.
     @Test func bridgesReachFromEdgeToEdge() throws {
         let all = Art.indexes.values.flatMap { i in i.sprites.filter { $0.key.contains("bridge") && $0.value.size > 0 }.map { ($0.key, $0.value, Double(i.scale)) } }
