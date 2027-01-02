@@ -34,7 +34,7 @@ function LandCard({ land }: { land: Land }) {
     const path = (all: readonly (readonly [number, number])[], step: number) => all.map(([x, y], i) => i === 0 ? `M${x} ${y}` : `C${all[i - 1]![0] + step / 2} ${all[i - 1]![1]} ${x - step / 2} ${y} ${x} ${y}`).join('')
     const two = way(6, 3).map(([x, y], i) => [x, i < 3 ? y : y + 104] as const)
     const line = (d: string, high: number, name: string) => <svg class={name} viewBox={`0 0 100 ${high}`} preserveAspectRatio="none" aria-hidden="true"><path d={d} stroke="#24140b" transform="translate(0 1.5)" /><path d={d} stroke="#f5ead3" /></svg>
-    return <section class="land" aria-label={Land.name(land)} style={{ background: `linear-gradient(135deg, ${color(k.around, 0.72)}, ${color(k.ground, 0.6)})` }}>
+    return <section class="raid-land" aria-label={Land.name(land)} style={{ background: `linear-gradient(135deg, ${color(k.around, 0.72)}, ${color(k.ground, 0.6)})` }}>
         {line(path(way(6, 6), 100 / 6), 156, 'way six')}{line(path(two.slice(0, 3), 100 / 3) + path(two.slice(3), 100 / 3), 260, 'way three')}
         <Carved stuff="dark" corner={10} lip={3} isGilded class="land-name"><h3 class="inked">{Land.name(land)}</h3></Carved>
         {Campaign.villages.filter(v => v.land === land).map((v, i) => <Medal key={v.id} village={v} n={i} off={off[i]!} />)}
@@ -71,7 +71,7 @@ function EndlessCard() {
     return <Niche title="Villages without end" class="endless">
         <div class="line"><span>Number</span><input inputMode="numeric" aria-label="Number of the village" value={number} maxLength={7} onChange={e => { e.currentTarget.value = String(give(Number(e.currentTarget.value.replace(/\D/g, '')))) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
             <GameButton size={12} help="Another number" work={() => { const n = Math.floor(Math.random() * most) + 1; setNumber(n); show(n, s) }}>Any</GameButton></div>
-        <div class="line"><span>Strength</span><div class="stepper" role="group" aria-label="Strength"><RoundButton size={28} label="Less" isDisabled={s <= 1} work={() => step(-1)}><Glyph kind="minus" size={11} /></RoundButton><output>{s}</output><RoundButton size={28} label="More" isDisabled={s >= 8} work={() => step(1)}><Glyph kind="plus" size={11} /></RoundButton></div></div>
+        <div class="line"><span>Strength</span><div class="strength" role="group" aria-label="Strength"><RoundButton size={28} label="Less" isDisabled={s <= 1} work={() => step(-1)}><Glyph kind="minus" size={11} /></RoundButton><output>{s}</output><RoundButton size={28} label="More" isDisabled={s >= 8} work={() => step(1)}><Glyph kind="plus" size={11} /></RoundButton></div></div>
         <GameButton class="whole" work={() => show(number, s)}>Show it</GameButton>
     </Niche>
 }
