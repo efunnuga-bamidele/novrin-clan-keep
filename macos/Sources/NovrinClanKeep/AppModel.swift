@@ -296,7 +296,11 @@ typealias Settings = KeepCore.Settings
         // Not in the middle of a list or a choice: the next Return would let them in
         if settings.hasRaiders {
             if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border\(HeroWords.with(raiderHeroes).map { " \($0)" } ?? "")."); return }
-        } else if realm.untilAttack < 120 { realm.sendRaidersAway(start()) } // Else beasts would wait for ever for raiders who never come
+        } else {
+            realm.recover(1)
+            // Else beasts would wait for ever for raiders who never come
+            if realm.untilAttack < 120 { realm.sendRaidersAway(start()) }
+        }
         roam()
         wander()
     }

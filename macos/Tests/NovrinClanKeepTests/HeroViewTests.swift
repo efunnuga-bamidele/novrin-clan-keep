@@ -10,6 +10,21 @@ import Testing
 }
 
 @MainActor struct HeroViewTests {
+    /// Whether raiders come or not.
+    @Test func whoeverRestsIsFreshAgainInTime() throws {
+        for hasRaiders in [true, false] {
+            let place = Place(), m = place.model()
+            var r = Demo.guild(8)
+            if r.hero(.knight) == nil { try r.teach(.knight) }
+            r.heroes![0].rests = 3; r.companions = [.init(troop: .wolf, rests: 3)]
+            m.set(r)
+            m.settings.hasRaiders = hasRaiders
+            for _ in 0..<2 { m.tick() }
+            #expect(m.realm.heroes![0].rests == 1)
+            m.tick()
+            #expect(m.realm.heroes![0].rests == nil && m.realm.companions![0].rests == nil)
+        }
+    }
     @Test func callAndTeach() {
         let place = Place(), m = place.model()
         m.set(Demo.guild(1))

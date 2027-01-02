@@ -301,7 +301,8 @@ extension Realm {
     mutating func rest(_ fighters: [Battle.Fighter]) {
         for f in fighters where f.troop.isHero && !f.isUp { if let n = heroes?.firstIndex(where: { $0.troop == f.troop }) { heroes![n].rests = Rules.heroRest } }
     }
-    mutating func recover(_ seconds: Double) {
+    /// Time in which the player really plays. `play` does it too; call this one when no raiders come.
+    public mutating func recover(_ seconds: Double) {
         guard heroes != nil, seconds.isFinite, seconds > 0 else { return }
         for n in heroes!.indices { if let r = heroes![n].rests { heroes![n].rests = r > min(seconds, 60) ? r - min(seconds, 60) : nil } }
         for n in (companions ?? []).indices { if let r = companions![n].rests { companions![n].rests = r > min(seconds, 60) ? r - min(seconds, 60) : nil } }
