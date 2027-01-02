@@ -23,11 +23,18 @@ picture() {
 # Changes the screen, and waits until the page fills it
 screen() { local line=$1; shift; "$@"; await "$line" 30 || code=1; note; }
 
+# Android goes on starting up for a while after it says that it has started, and the first page of a new phone takes long. That is no test of this app, so it is shown once before
+adb logcat -c
+adb install -r app/build/outputs/apk/debug/app-debug.apk || code=1
+picture city first
+adb shell am force-stop $app
 adb logcat -c
 ./gradlew --no-daemon connectedDebugAndroidTest || code=1
-adb logcat -d -s SelfTest:V Fit:V AndroidRuntime:E chromium:W | tee selftest/log.txt | tail -60
+adb logcat -d -s SelfTest:V Fit:V AndroidRuntime:E chromium:W | tee -a selftest/log.txt | tail -60
 # Why a process ended, if one did: a crash, or the system that needed its memory
-{ adb logcat -d -b crash; adb logcat -d -b events | grep -E 'am_(crash|kill|proc_died|anr|low_memory)'; adb logcat -d | grep -E 'lowmemorykiller|onRenderProcessGone|Fatal signal|DEBUG  *:'; } > selftest/ends.txt 2>&1
+{ adb logcat -d -b crash; adb logcat -d -b events | grep -E 'am_(crash|kill|proc_died|anr|low_memory)'; adb logcat -d | grep -E 'lowmemorykiller|onRenderProcessGone|Fatal signal|DEBUG  *:|ANR in|Input dispatching timed out|Skipped [0-9]+ frames|Reason:|Load:'; } > selftest/ends.txt 2>&1
+# What everything was busy with when something did not answer
+adb shell 'su 0 sh -c "cat /data/anr/*"' > selftest/anr.txt 2>&1
 grep -E 'clankeep|Fatal|sandboxed|webview' selftest/ends.txt | tail -30
 adb install -r app/build/outputs/apk/debug/app-debug.apk || code=1
 adb logcat -c
