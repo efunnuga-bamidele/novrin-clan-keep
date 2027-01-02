@@ -12,7 +12,7 @@ typealias Settings = KeepCore.Settings
         /// In the order of the sidebar.
         static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Trade", .trade, "2"), ("Country", .country, "3"), ("Raids", .raids, "4"), ("Battles", .battles, "5"), ("How to Play", .learn, "6"), ("Festival", .festivals, "7"), ("Settings", .settings, ",")]
     }
-    enum Panel: Equatable { case build, army, smithy, life, guild }
+    enum Panel: Equatable { case build, army, smithy, life, guild, tale, talebook }
     enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?), roads }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
@@ -30,11 +30,14 @@ typealias Settings = KeepCore.Settings
     }
 
     var page = Page.village { didSet { if page != oldValue { pageChanged() } } }
-    private(set) var realm = Realm()
+    var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; question = nil; hidesWelcome = true; areRaidersNear = false; areBeastsNear = false }; if panel != oldValue { row = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; question = nil; hidesWelcome = true; areRaidersNear = false; areBeastsNear = false }; if panel != oldValue { row = nil; if oldValue == .tale, fight == nil { told = nil } }; refresh() } }
     /// The marked card of the open list: whichever moved last, the keys or the pointer.
+    /// What came of the tale whose page is open, and whether its fight is being worked out.
+    var told: Told?
+    var isDeciding = false
     private(set) var row: Int?
     private(set) var buildTab = 0
     @ObservationIgnored private var planned: (base: Base, plan: RoadPlan)?
@@ -236,7 +239,7 @@ typealias Settings = KeepCore.Settings
 
     private func cannot(_ what: String, _ error: any Error) { if cannotSave.insert(what).inserted { troubles.append("Your \(what) cannot be saved. You can go on playing, but new steps may be lost. \(error.localizedDescription)") } }
     /// Many quick steps are saved together a moment later.
-    private func saveSoon() {
+    func saveSoon() {
         isUnsaved = true
         guard saving == nil else { return }
         saving = Task { [weak self] in try? await Task.sleep(for: .seconds(0.4)); guard !Task.isCancelled else { return }; self?.save() }
@@ -286,6 +289,7 @@ typealias Settings = KeepCore.Settings
     }
     func tick() {
         field.check()
+        guard !isDeciding else { return }
         passTime()
         // Raiders come only while nothing else is going on
         guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !isWarned, !areRaidersAwaited, !areBeastsAwaited, !showsWelcome, realm.raid == nil else { return }
@@ -294,10 +298,12 @@ typealias Settings = KeepCore.Settings
             if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border."); return }
         } else if realm.untilAttack < 120 { realm.sendRaidersAway(start()) } // Else beasts would wait for ever for raiders who never come
         roam()
+        wander()
     }
     private func passTime() {
         if realm.syncFestival(at: now()) { saveSoon() }
         let wasLight = isLight, p = realm.pass(to: now())
+        if realm.syncFeast() { saveSoon() }
         if isLight != wasLight { refresh() } else { field.show(sky) }
         if !p.done.isEmpty { done(p.done) }
         // What the quarries bring is worked out from the time anyway, so it need not be written every second
@@ -344,7 +350,7 @@ typealias Settings = KeepCore.Settings
 
     // MARK: The village
 
-    private func attempt(_ sound: Sound, _ work: () throws -> Void) -> Bool {
+    func attempt(_ sound: Sound, _ work: () throws -> Void) -> Bool {
         do { try work() } catch { say((error as? Realm.Refusal)?.text ?? "This cannot be done.", .no); return false }
         self.sound(sound)
         saveSoon()
@@ -564,7 +570,7 @@ typealias Settings = KeepCore.Settings
     static func title(_ t: Realm.Target, _ r: Replay) -> String { r.setup.beasts == nil ? title(t) : WildWords.title }
     /// The land a village lies in; the player's own lies in the vale.
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
-    private func open(_ f: Fight) {
+    func open(_ f: Fight) {
         fight = f; isGuardOut = false
         closeNotice()
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; areBeastsNear = false; areBeastsAwaited = false; question = nil
@@ -845,6 +851,7 @@ typealias Settings = KeepCore.Settings
         cursor = nil
         refresh()
         field.fit()
+        if told != nil { panel = .tale }
     }
     func watchAgain() {
         guard let f = fight, f.isDone else { return }
@@ -889,14 +896,17 @@ typealias Settings = KeepCore.Settings
     /// To the card beside, or with `isDown` to the one above or below: the same column, or the last of a shorter row.
     private func moveRow(_ d: Int, isDown: Bool = false) {
         guard let panel, panel != .life else { return }
-        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .guild: Troop.heroes.count; case .smithy: Troop.allCases.count; case .life: 0 }
-        let wide = panel == .build ? Self.buildColumns : TroopRows.columns, lines = (most + wide - 1) / wide
+        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .guild: Troop.heroes.count; case .tale: told == nil ? realm.tales?.waiting?.tale.ways.count ?? 0 : 0; case .talebook: realm.taleBook.count; case .smithy: Troop.allCases.count; case .life: 0 }
+        guard most > 0 else { return }
+        let wide = panel == .build ? Self.buildColumns : panel == .talebook ? 1 : TroopRows.columns, lines = (most + wide - 1) / wide
         let n = row.map { isDown ? min(most - 1, ($0 / wide + d + lines) % lines * wide + $0 % wide) : ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
         row = n
         switch panel {
         case .build: let i = buildItems[n]; if case .kind(let k) = i { announce("\(k.name), \(realm.base.count(k)) built. \(realm.whyNotBuild(k)?.text ?? "")") } else { announce("\(i.name). \(i.about)") }
         case .army: if n < Troop.allCases.count { let t = TroopRows.all[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
         case .guild: announce(GuildShelf.spoken(Troop.heroes[n], realm))
+        case .tale: if let t = realm.tales?.waiting { announce(Self.spoken(n, of: t, realm)) }
+        case .talebook: let p = realm.taleBook.reversed()[n]; announce("\(p.tale.title). \(p.tale.text) \(p.chosen.title). \(p.chosen.end)")
         case .smithy: let t = TroopRows.all[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
         case .life: break
         }
@@ -906,13 +916,15 @@ typealias Settings = KeepCore.Settings
     /// The marked card of this list; nil while it closes.
     func row(in list: Panel) -> Int? { panel == list ? row : nil }
     private func useRow() {
+        if panel == .tale, told != nil { panel = nil; return }
         guard let n = row else { moveRow(1); return }
         switch panel {
         case .build: take(buildItems[n])
         case .army: if n < Troop.allCases.count { train(TroopRows.all[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
         case .guild: teach(Troop.heroes[n])
+        case .tale: takeWay(n)
         case .smithy: raise(TroopRows.all[n])
-        case .life, nil: break
+        case .life, .talebook, nil: break
         }
     }
     private func takeRow() { guard panel == .army, let n = row else { return }; if n < Troop.allCases.count { dismiss(TroopRows.all[n]) } else { dismiss(Help.allCases[n - Troop.allCases.count]) } }
@@ -1027,6 +1039,7 @@ typealias Settings = KeepCore.Settings
             case .tab(let d): if panel == .build { turnTab(d) } else { moveRow(d) }; return true
             case .enter: useRow(); return true
             case .delete: takeRow(); return true
+            case .number(let n) where panel == .tale && told == nil: takeWay(n - 1); return true
             default: break
             }
         }

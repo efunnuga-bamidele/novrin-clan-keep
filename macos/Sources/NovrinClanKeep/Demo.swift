@@ -535,6 +535,15 @@ import KeepCore
         case "replay": if let e = m.chronicle.entries.last { m.watch(e); Demo.run(m, seconds: 14) }
         case "nobattles": m.set(Chronicle()); m.page = .battles
         // One gift collected, one ready, one still to earn
+        case "tale", "talebook":
+            var r = Demo.guild(8)
+            func come() { while r.tales?.waiting == nil { r.wander(60) } }
+            if parts[0] == "talebook" { for n in 0..<9 { come(); if let w = r.tales?.waiting, let k = w.tale.ways.indices.first(where: { k in if case .bout? = w.tale.ways[k].extra { false } else { r.whyNotChoose((k + n) % w.tale.ways.count) == nil } }) { _ = try? r.choose((k + n) % w.tale.ways.count) } } }
+            come(); m.set(r); m.panel = parts[0] == "tale" ? .tale : .talebook
+        case "traveller": var r = Demo.guild(8); while r.tales?.waiting == nil { r.wander(60) }; m.set(r)
+        case "feast":
+            var r = Demo.city(in: .autumn, .clear, now: m.now()); r.syncFestival(at: m.now()); r.syncFeast(); r.grant(coins: 0, stone: 90_000, honey: 90_000)
+            r.bring(toFeast: 0); r.claimFeast(0); r.bring(toFeast: 1); m.set(r); m.page = .festivals
         case "festival": var r = Demo.realm(4, army: 0); r.syncFestival(at: m.now()); for n in 1...3 { r = won(r, n) }; r.claimFestival(1); m.set(r); m.page = .festivals
         case "learn", "learnbeasts": m.page = .learn
         case "lesson1", "lesson3": m.startLesson(parts[0] == "lesson1" ? 1 : 3)

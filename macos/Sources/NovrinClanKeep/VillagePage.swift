@@ -13,7 +13,8 @@ struct VillagePage: View {
             Group { if model.plan != nil { planBar } else { bar } }.frame(height: 72).zIndex(1)
             ZStack {
                 FieldHolder(field: model.field)
-                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model); case .guild: GuildShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
+                if model.panel == nil, model.plan == nil, let f = r.feast { Bunting(season: f.season).frame(maxHeight: .infinity, alignment: .top) }
+                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model); case .guild: GuildShelf(model: model); case .tale: TalePage(model: model); case .talebook: TaleBook(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.areBeastsNear, let p = model.prowl { beasts(p) }
                 if model.showsWelcome { welcome }
@@ -49,6 +50,7 @@ struct VillagePage: View {
                     }
                 }
             }
+            .overlay(alignment: .trailing) { TravellerCard(model: model) }
             .overlay(alignment: .bottom) { bottom.padding(12).padding(.horizontal, 44) }
         }
         .padding(EdgeInsets(top: 0, leading: 6, bottom: 14, trailing: 16))
@@ -229,6 +231,7 @@ struct PickedCard: View {
                     if b.kind == .green || b.kind == .drill || b.kind == .hut { Button("Troops") { model.panel = .army }.buttonStyle(GameButton()) }
                     if b.kind.way != nil || b.kind == .market { Button("Trade") { model.page = .trade }.buttonStyle(GameButton()) }
                     if [.house, .townhall, .hospital, .school, .well, .park].contains(b.kind) { Button("Village life") { model.panel = .life }.buttonStyle(GameButton()) }
+                    if b.kind == .keep, !r.taleBook.isEmpty { Button("Book of tales") { model.panel = .talebook }.buttonStyle(GameButton()) }
                     if b.kind == .guildhall { Button("Heroes") { model.panel = .guild }.buttonStyle(GameButton()) }
                     if b.kind == .smithy { Button("Make troops better") { model.panel = .smithy }.buttonStyle(GameButton()) }
                     Button("Move") { model.startMoving(b.id) }.buttonStyle(GameButton()).help("Another place (M)")
