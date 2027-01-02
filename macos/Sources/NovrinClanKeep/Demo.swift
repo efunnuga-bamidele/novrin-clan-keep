@@ -177,6 +177,15 @@ import KeepCore
         r.pass(to: now - (want - have + Sky.day).truncatingRemainder(dividingBy: Sky.day)); r.pass(to: now)
         return r
     }
+    /// The city in a season and a weather, at the first such moment of its clock.
+    static func city(in s: Season, _ w: Weather, at t: DayTime = .noon, now: Double) -> Realm {
+        var r = city()
+        r.pass(to: now + 1); r.pass(to: now + 2)
+        let own = r.sky!, goal = stride(from: own.clock, to: own.clock + 40 * Sky.year, by: 30).first { let k = Sky(number: own.number, clock: $0); return k.season == s && k.weather == w && k.time == t && k.turning == 0 } ?? own.clock
+        // A long absence moves the clock by less than its length
+        for _ in 0..<2000 { let left = goal - r.sky!.clock; if left < 0.5 { break }; r.pass(to: now - min(left, 600)); r.pass(to: now) }
+        return r
+    }
     static func grown(_ n: Int) -> Realm {
         var r = realm(8), t = 1e7
         func rest() { for _ in 0..<12 { t += 28_000; r.pass(to: t) } }
@@ -392,6 +401,13 @@ import KeepCore
         case "start", "damaged": break
         case "new": m.set(Realm())
         case "morning", "noon", "evening", "night", "dusk": m.settings.light = .cycle; m.set(Demo.city(at: DayTime(rawValue: parts[0]) ?? .noon, parts[0] == "dusk" ? 329.9 : 180, now: m.now()))
+        case "spring", "summer", "autumn", "winter", "winternight", "snowfall", "rain", "storm", "mist":
+            m.settings.light = .cycle
+            let (s, w): (Season, Weather) = switch parts[0] { case "spring": (.spring, .clear); case "rain": (.spring, .rain); case "summer": (.summer, .clear); case "storm": (.summer, .storm); case "autumn": (.autumn, .clear); case "mist": (.autumn, .mist); case "snowfall": (.winter, .snow); default: (.winter, .clear) }
+            m.set(Demo.city(in: s, w, at: parts[0] == "winternight" ? .night : .noon, now: m.now()))
+            if parts.contains("near") { m.field.zoom(by: 2) }
+            // What falls is only there while the village lives
+            m.isWatched = true; m.refresh()
         case "village2": m.set(Demo.realm(2))
         case "village4": m.set(Demo.realm(4, army: 0)); m.pick(.building(1))
         case "village8": m.set(Demo.realm(8, army: 1)); m.pick(.building(m.realm.base.buildings.first { $0.kind == .thrower }!.id))
@@ -549,6 +565,15 @@ import KeepCore
         case "replay": if let e = m.chronicle.entries.last { m.watch(e); Demo.run(m, seconds: 14) }
         case "nobattles": m.set(Chronicle()); m.page = .battles
         // One gift collected, one ready, one still to earn
+        case "tale", "talebook":
+            var r = Demo.guild(8)
+            func come() { while r.tales?.waiting == nil { r.wander(60) } }
+            if parts[0] == "talebook" { for n in 0..<9 { come(); if let w = r.tales?.waiting, let k = w.tale.ways.indices.first(where: { k in if case .bout? = w.tale.ways[k].extra { false } else { r.whyNotChoose((k + n) % w.tale.ways.count) == nil } }) { _ = try? r.choose((k + n) % w.tale.ways.count) } } }
+            come(); m.set(r); m.panel = parts[0] == "tale" ? .tale : .talebook
+        case "traveller": var r = Demo.guild(8); while r.tales?.waiting == nil { r.wander(60) }; m.set(r)
+        case "feast":
+            var r = Demo.city(in: .autumn, .clear, now: m.now()); r.syncFestival(at: m.now()); r.syncFeast(); r.grant(coins: 0, stone: 90_000, honey: 90_000)
+            r.bring(toFeast: 0); r.claimFeast(0); r.bring(toFeast: 1); m.set(r); m.page = .festivals
         case "festival": var r = Demo.realm(4, army: 0); r.syncFestival(at: m.now()); for n in 1...3 { r = won(r, n) }; r.claimFestival(1); m.set(r); m.page = .festivals
         case "learn", "learnbeasts": m.page = .learn
         case "lesson1", "lesson3": m.startLesson(parts[0] == "lesson1" ? 1 : 3)
@@ -615,7 +640,7 @@ import KeepCore
         let start = m.now(), began = CACurrentMediaTime()
         var from = began, quick = 0.0
         m.now = { start }
-        m.set(Demo.city(at: .noon, 300, now: start))
+        m.set(Demo.city(at: ProcessInfo.processInfo.environment["NOVRIN_FROM"] == "evening" ? .evening : .noon, 300, now: start))
         print("\(m.realm.base.buildings.count) buildings")
         try? await Task.sleep(for: .seconds(5))
         func own() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e9 }
@@ -627,12 +652,34 @@ import KeepCore
             from = CACurrentMediaTime(); quick = way / seconds
             m.now = { start + gone + (CACurrentMediaTime() - from) * quick }
             var gaps: [Double] = [], last = from, work = 0.0
-            m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); work += CACurrentMediaTime() - a; gaps.append(a - last); last = a }
+            m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); work += CACurrentMediaTime() - a; gaps.append(a - last); last = a; m.field.wake() }
+            m.field.wake()
             let before = used(), mine = own(), pictures = m.field.field.drawn
             for _ in 0..<Int(seconds) { m.tick(); try? await Task.sleep(for: .seconds(1)) }
             let n = Double(max(1, gaps.count)), cost = (used() - before) / n * 1000, main = (own() - mine) / n * 1000
+            guard !gaps.isEmpty else { print(name, "no frames"); continue }
             gaps.sort()
             print(String(format: "%@: %d frames, %.2f ms of processor a frame, %.2f of them on the main thread, own work %.3f ms, middle gap %.1f ms, 99th %.1f ms, longest %.1f ms, %d pictures beside and %d on the main thread, %@", name, gaps.count, cost, main, work / n * 1000, gaps[gaps.count / 2] * 1000, gaps[gaps.count * 99 / 100] * 1000, gaps.last! * 1000, m.field.field.drawn.beside - pictures.beside, m.field.field.drawn.here - pictures.here, m.field.field.isFinished ? "all there" : "some to come"))
+        }
+    }
+    /// `snow`: what a frame needs in the same city in a clear summer and in falling snow.
+    private static func snow(_ m: AppModel, seconds: Double) async {
+        m.field.field.isPatient = true; m.settings.light = .cycle
+        for (name, s, w) in [("summer", Season.summer, Weather.clear), ("snowfall", .winter, .snow), ("storm", .summer, .storm), ("summer again", .summer, .clear)] {
+            let start = m.now()
+            m.now = { start }
+            m.set(Demo.city(in: s, w, now: start))
+            for _ in 0..<400 where !(m.field.field.isFinished && m.field.field.isGrounded) { try? await Task.sleep(for: .milliseconds(50)) }
+            m.isWatched = true; m.refresh()
+            try? await Task.sleep(for: .seconds(3))
+            var gaps: [Double] = [], last = CACurrentMediaTime()
+            m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); gaps.append(a - last); last = a; m.field.wake() }
+            m.field.wake()
+            let before = used()
+            try? await Task.sleep(for: .seconds(seconds))
+            let n = Double(max(1, gaps.count)); gaps.sort()
+            if !m.field.isAlive { print("\(name): not valid, the village was at rest") }
+            print(String(format: "%@ (%@, %@): %d buildings, %d emitters, %.1f frames a second, %.2f ms of processor a frame, middle gap %.1f ms, 99th %.1f ms", name, m.sky.season.rawValue, m.sky.weather.rawValue, m.realm.base.buildings.count, m.field.field.weather.emitters, n / seconds, (used() - before) / n * 1000, gaps.isEmpty ? 0 : gaps[gaps.count / 2] * 1000, gaps.isEmpty ? 0 : gaps[gaps.count * 99 / 100] * 1000))
         }
     }
     static func runIfAsked(_ app: AppDelegate) -> Bool {
@@ -647,6 +694,7 @@ import KeepCore
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
             if scene == "light" { await light(m, seconds: seconds); Demo.cleanUp(); exit(0) }
+            if scene == "snow" { await snow(m, seconds: seconds); Demo.cleanUp(); exit(0) }
             if scene == "turn" { await turn(m); Demo.cleanUp(); exit(0) }
             if scene == "battle" { m.scout(.village(24)) }
             try? await Task.sleep(for: .seconds(3))

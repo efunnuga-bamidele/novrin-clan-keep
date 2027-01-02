@@ -303,6 +303,8 @@ enum LandGround {
         return lagoons.reduce(islets.reduce(min(dunes, beach)) { min($0, round($1)) }) { max($0, min(-round($1), d - 1.6)) }
     }
     /// Whether something may grow here.
+    /// Well inside a pond, where rain draws rings.
+    static func isDeep(_ l: Land, _ x: Double, _ y: Double) -> Bool { water(l, Float(x), Float(y), edge(l, Float(x), Float(y)).0) > 0.5 }
     static func isDry(_ l: Land, _ x: Double, _ y: Double) -> Bool { if l == .cliffs, Float(-(x + y) * 16) < brink(Float(x - y) * 32) + 34 { return false }; return paints[l] == nil || water(l, Float(x), Float(y), edge(l, Float(x), Float(y)).0) < -0.55 }
 
     /// Two squares that repeat without a seam, from about -1 to 1: blades of grass, and the crests of small waves.

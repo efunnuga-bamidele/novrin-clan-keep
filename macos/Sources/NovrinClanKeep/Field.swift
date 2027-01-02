@@ -8,7 +8,7 @@ import os
 struct FieldLook: Equatable {
     struct Ghost: Equatable { var kind: Kind, level: Int, at: Spot, isGood: Bool, id: Int? }
     enum Pick: Equatable { case building(Int), wall(Spot) }
-    var land = Land.vale, isLight = true, isFoe = false
+    var land = Land.vale, isLight = true, isFoe = false, season = Season.summer
     var turn = Turn()
     var base = Base()
     /// How modern its roads are, 0 to 2.
@@ -40,9 +40,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
 /// The grounds of the last lands. A missing one is drawn beside the main thread, one at a time.
 @MainActor final class Grounds {
     struct Key: Hashable, Sendable {
-        let land: Land, scale: Double, isNight: Bool, grown: Int, turn: Turn
+        let land: Land, scale: Double, isNight: Bool, grown: Int, turn: Turn, season: Season
         /// A larger field is seen from further away, so its picture need not have more points.
-        init(_ land: Land, grown: Int = 0, turn: Turn = Turn(), sharpness: Double, isNight: Bool) { self.land = land; self.turn = GroundArt.turn(land, turn); self.grown = land == .vale ? grown : 0; scale = min(1.25 * 3000 / (3000 + 256 * Double(self.grown)), max(0.6, sharpness)); self.isNight = isNight }
+        init(_ land: Land, grown: Int = 0, turn: Turn = Turn(), sharpness: Double, isNight: Bool, season: Season = .summer) { self.land = land; self.season = Seasons.seen(land, season); self.turn = GroundArt.turn(land, turn); self.grown = land == .vale ? grown : 0; scale = min(1.25 * 3000 / (3000 + 256 * Double(self.grown)), max(0.6, sharpness)); self.isNight = isNight }
     }
     /// One takes up to 34 MB.
     static let most = 3
@@ -55,14 +55,14 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     var onDrawn: (() -> Void)?
     var preload: Preload = { SKTexture.preload($0, withCompletionHandler: $1) }
 
-    init(draw: @escaping @Sendable (Key) -> Picture = { GroundArt.ground($0.land, grown: $0.grown, turn: $0.turn, scale: $0.scale, isNight: $0.isNight) }) { self.draw = draw }
+    init(draw: @escaping @Sendable (Key) -> Picture = { Seasons.painted(GroundArt.ground($0.land, grown: $0.grown, turn: $0.turn, scale: $0.scale, isNight: $0.isNight), "land", $0.season, isNight: $0.isNight) }) { self.draw = draw }
 
     /// The ground that is shown from now on. If it is missing it is drawn, and until then the same land in another sharpness will do, but never one that is turned another way: its roads and shores would lie beside everything that stands on them.
     func show(_ key: Key) -> (key: Key, picture: (SKTexture, CGSize, CGPoint))? {
         now = key
         if all[key] == nil { start() }
         if turned == key { turned = nil }
-        guard let k = all[key] != nil ? key : kept.last(where: { $0.land == key.land && $0.isNight == key.isNight && $0.grown == key.grown && $0.turn == key.turn }) else { return nil }
+        guard let k = all[key] != nil ? key : kept.last(where: { $0.land == key.land && $0.isNight == key.isNight && $0.grown == key.grown && $0.turn == key.turn && $0.season == key.season }) else { return nil }
         use(k)
         return (k, all[k]!)
     }
@@ -110,7 +110,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     /// The finished ground has come and wants to be seen.
     var onGround: (() -> Void)?
     /// For which land, light and sharpness a picture was drawn.
-    private struct Dress: Equatable, Sendable { var land = Land.vale, isLight = true, sharpness = 2.0 }
+    private struct Dress: Equatable, Sendable { var land = Land.vale, isLight = true, sharpness = 2.0, season = Season.summer }
     private typealias Shape = (SKTexture, CGSize, CGPoint)
     private var textures: [String: (shape: Shape, dress: Dress?)] = [:]
     private var worn = Dress()
@@ -142,7 +142,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
     private(set) lazy var crowd = Crowd(isReady: { [unowned self] name in let s = sharpness, night = isNight; return isReady(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }) { [unowned self] node, name in let s = sharpness, night = isNight; dress(node, name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
     /// The people move. Otherwise nobody is to be seen.
-    var isAlive = false { didSet { if isAlive != oldValue { crowd.hide(!isAlive); if !isAlive { ripen() } } } }
+    var isAlive = false { didSet { if isAlive != oldValue { crowd.hide(!isAlive); if !isAlive { ripen() }; showWeather() } } }
     /// Where a place of the land is drawn.
     private func seen(_ x: Double, _ y: Double, _ z: Double = 0) -> CGPoint { look.turn.screen(x, y, z) }
     private func corner(_ s: Spot) -> CGPoint { Iso.point(Double(s.x), Double(s.y)) }
@@ -166,6 +166,8 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         for (n, z) in [(ground, -9000.0), (plants, 0), (houses, 0), (action, 0), (marks, 0)] { n.zPosition = z; addChild(n) }
         addChild(blasts.layer)
         addChild(crowd.layer); crowd.hide(true)
+        lens.addChild(weather.air); addChild(weather.land)
+        weather.onReady = { [weak self] in self?.showWeather(); self?.onGround?() }
         grounds.onDrawn = { [weak self] in if let self { if self.isLightComing { self.changeLight() } else if !self.isGrounded { self.lay(); self.onGround?() }; self.onTurnable?() } }
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -183,16 +185,28 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     func cover(_ n: SKNode) {
         old?.removeFromParent(); old = n
         lens.addChild(n)
-        n.run(.sequence([.fadeOut(withDuration: 0.2), .removeFromParent()]))
+        n.run(.sequence([.fadeOut(withDuration: coverTime), .removeFromParent()]))
     }
 
     // MARK: The sky
 
     /// Light, season and weather. Whoever draws snow, leaves or rain begins in `showSky`.
     var sky = FieldSky() { didSet { if sky != oldValue { showSky(old: oldValue) } } }
-    private func showSky(old: FieldSky) { if !isPatient { tint() } }
+    private func showSky(old: FieldSky) { if !isPatient { tint() }; showWeather() }
+    let weather = FieldWeather()
+    private func showWeather() {
+        weather.show(sky, moves: isAlive && !isCalm(), size: size, look: look, isVillage: fight == nil, isPatient: isPatient, screen: { seen($0, $1) }) {
+            look.base.buildings.filter { [.townhall, .house, .bakery, .smithy].contains($0.kind) }.compactMap { b in
+                guard let n = shown["b\(b.id)"], let t = Seasons.top(n.key) else { return nil }
+                return (CGPoint(x: n.node.position.x + t.x, y: n.node.position.y + t.y), n.node.zPosition + 0.5)
+            }
+        }
+    }
+    override func didChangeSize(_ old: CGSize) { super.didChangeSize(old); if lens.parent != nil { showWeather() } }
     /// Whether the pictures that are seen are those of the day.
-    private(set) var isSeenLight = true
+    private(set) var isSeenLight = true, seenSeason = Season.summer
+    /// How long the old picture takes to go: a season comes more slowly than a light.
+    private(set) var coverTime = 0.2
     /// The colours that lie over the field now.
     private(set) var tone = RGB(1, 1, 1), haze = RGB.zero
     /// Goes towards the colours that are wanted, in `t` seconds of its way; without `t` at once.
@@ -211,15 +225,17 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     var onLight: (() -> Void)?
     private func changeLight() {
         guard isLightComing, pending.isEmpty, !isPaving, grounds.kept.contains(key(look.land, sharpness)) else { return }
+        coverTime = seenSeason == look.season ? 0.2 : 0.8
         onLight?()
-        isLightComing = false; isSeenLight = look.isLight
+        coverTime = 0.2
+        isLightComing = false; isSeenLight = look.isLight; seenSeason = look.season
         put(held); held = [:]
         textures = textures.filter { $0.value.dress == worn }
         if let p = heldPaths { lay(paths: p) }
         backgroundColor = plain(GroundArt.look(look.land).around)
         lay(); tint()
         if fight != nil { onDressed?() }
-        onGround?()
+        showWeather(); onGround?()
     }
 
     // MARK: Camera
@@ -242,11 +258,12 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             return none
         }
         drawn.here += 1
-        let r = Self.shape(make())
+        let r = Self.shape(make(), key, worn)
         textures[key] = (r, worn)
         return r
     }
     private nonisolated static func shape(_ p: Picture) -> Shape { (SKTexture(cgImage: p.image), p.size, p.anchor) }
+    private nonisolated static func shape(_ p: Picture, _ key: String, _ d: Dress) -> Shape { shape(Seasons.painted(p, key, d.season, isNight: !d.isLight)) }
     /// Whether there is something to show. If not it is drawn beside the main thread.
     private func isReady(_ key: String, _ make: @escaping @Sendable () -> Picture) -> Bool {
         if !isPatient || textures[key] != nil { return true }
@@ -271,7 +288,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             DispatchQueue.concurrentPerform(iterations: all.count) { n in
                 // Nobody waits for it any more
                 guard newest.withLock({ $0 }) == dress else { return }
-                let r = autoreleasepool { Self.shape(all[n].make()) }
+                let r = autoreleasepool { Self.shape(all[n].make(), all[n].key, dress) }
                 done.withLockUnchecked { $0[all[n].key] = r }
             }
             nonisolated(unsafe) let made = done.withLockUnchecked { $0 }
@@ -289,7 +306,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         if pending.isEmpty { textures = textures.filter { $0.value.dress == worn } }
         // Who had no picture yet gets it now, also while the battle rests
         if fight != nil { onDressed?() }
-        onGround?()
+        showWeather(); onGround?()
     }
     /// From now on these are the pictures, also for whoever shows an older one.
     private func put(_ made: [String: Shape]) {
@@ -327,15 +344,15 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     /// Draws what changed. `isWhole`: everything anew, for another size, land or light.
     func show(_ new: FieldLook, sharpness s: Double) {
         let route = VillagePaths.centers(new.base, without: new.ghost?.id), served = VillagePaths.served(new.base)
-        let isOther = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || paths.parent == nil, isTurned = new.turn != look.turn
+        let isOther = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || new.season != look.season || paths.parent == nil, isTurned = new.turn != look.turn
         // A street changes the paths only where it makes one needless
         let links = route != paved || served != streets ? VillagePaths.trodden(route, served: served) : trails, pathsChanged = isOther || isTurned || links != trails
-        let isWhole = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
+        let isWhole = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || new.season != look.season || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
         // Those of another land or clan are not shown any longer
         if new.land != look.land || new.isFoe != look.isFoe || paths.parent == nil { put(nil) }
         if isWhole {
             held = [:]
-            isLightComing = isPatient && !ground.children.isEmpty && new.land == look.land && new.base.grown == look.base.grown && new.isFoe == look.isFoe && new.turn == look.turn && new.isLight != isSeenLight
+            isLightComing = isPatient && !ground.children.isEmpty && new.land == look.land && new.base.grown == look.base.grown && new.isFoe == look.isFoe && new.turn == look.turn && (new.isLight != isSeenLight || new.season != seenSeason)
         }
         look = new
         sharpness = s
@@ -344,9 +361,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             if let p = ahead, p.way == way(new) { pathTurn += 1; lay(paths: p.picture); ahead = nil } else { if isTurned { put(nil) }; pave() }
         }
         // Those for a turn that is still to come are kept as long as they fit
-        if let w = ahead?.way, w.links != links || w.land != new.land || w.grown != new.base.grown || w.isLight != new.isLight { ahead = nil }
+        if let w = ahead?.way, w.links != links || w.land != new.land || w.grown != new.base.grown || w.isLight != new.isLight || w.season != new.season { ahead = nil }
         if isWhole {
-            worn = Dress(land: new.land, isLight: new.isLight, sharpness: s)
+            worn = Dress(land: new.land, isLight: new.isLight, sharpness: s, season: Seasons.seen(new.land, new.season))
             newest.withLock { [worn] in $0 = worn }
             pending = []; asked = []
             if !isPatient { textures.removeAll() }
@@ -362,8 +379,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         if isTurned {
             crowd.turn = new.turn; blasts.turn = new.turn
             if !isWhole { plant(); dressFight(); if fight != nil { onDressed?() } }
-            if !isPatient { let all = missing(new); put(Self.drawn(all)); drawn.here += all.count }
+            if !isPatient { let all = missing(new); put(Self.drawn(all, worn)); drawn.here += all.count }
         }
+        if isWhole, !isLightComing { seenSeason = new.season }
         if isWhole, !isLightComing, isSeenLight != new.isLight { isSeenLight = new.isLight; tint() }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
         build()
@@ -371,6 +389,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         crowd.hide(!isAlive || fight != nil)
         mark()
         changeLight()
+        showWeather()
     }
     private func put(_ picture: CGImage?) { lay(paths: picture.map { SKTexture(cgImage: $0) }) }
     private func lay(paths picture: SKTexture?) {
@@ -382,13 +401,13 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     /// The picture of all paths, for the whole land. Of several changes while one is being drawn only the last is drawn.
     private func pave() {
         pathTurn += 1
-        let links = trails, land = look.land, grown = look.base.grown, light = look.isLight, view = look.turn
-        guard isPatient else { pathsDrawn.here += 1; put(VillagePaths.picture(links, land: land, grown: grown, light: light, turn: view)); return }
+        let links = trails, land = look.land, grown = look.base.grown, light = look.isLight, view = look.turn, season = Seasons.seen(look.land, look.season)
+        guard isPatient else { pathsDrawn.here += 1; put(Seasons.painted(VillagePaths.picture(links, land: land, grown: grown, light: light, turn: view), paths: season, isNight: !light)); return }
         guard !isPaving else { return }
         isPaving = true
         let turn = pathTurn
         easel.async { [weak self] in
-            let p = VillagePaths.picture(links, land: land, grown: grown, light: light, turn: view)
+            let p = Seasons.painted(VillagePaths.picture(links, land: land, grown: grown, light: light, turn: view), paths: season, isNight: !light)
             DispatchQueue.main.async { self?.finishPaving(p, turn) }
         }
     }
@@ -399,12 +418,12 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         if isLightComing { heldPaths = .some(picture.map { SKTexture(cgImage: $0) }); changeLight(); return }
         put(picture); onGround?()
     }
-    private func plain(_ k: RGB) -> NSColor { NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(k))! }
-    private func key(_ land: Land, _ s: Double) -> Grounds.Key { .init(land, grown: look.base.grown, turn: look.turn, sharpness: s, isNight: isNight) }
+    private func plain(_ k: RGB) -> NSColor { NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(Seasons.plain(k, Seasons.seen(look.land, look.season))))! }
+    private func key(_ land: Land, _ s: Double) -> Grounds.Key { .init(land, grown: look.base.grown, turn: look.turn, sharpness: s, isNight: isNight, season: look.season) }
     /// The finished ground of this land, sharpness and light lies there.
     var isGrounded: Bool { laid == key(look.land, sharpness) }
     func hasGround(_ land: Land) -> Bool { grounds.kept.contains { $0.land == land && $0.isNight == isNight } }
-    func drawAhead(_ land: Land, sharpness s: Double) { grounds.drawAhead(.init(land, turn: look.turn, sharpness: s, isNight: isNight)) }
+    func drawAhead(_ land: Land, sharpness s: Double) { grounds.drawAhead(.init(land, turn: look.turn, sharpness: s, isNight: isNight, season: look.season)) }
     /// Puts down the ground, or the plain colour of the land until it is drawn.
     private func lay() {
         let found = grounds.show(key(look.land, sharpness))
@@ -474,25 +493,25 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
 
     /// Asks again whether a turn can be shown.
     var onTurnable: (() -> Void)?
-    private struct Way: Equatable, Sendable { let links: [VillagePaths.Link], land: Land, grown: Int, isLight: Bool, turn: Turn }
+    private struct Way: Equatable, Sendable { let links: [VillagePaths.Link], land: Land, grown: Int, isLight: Bool, turn: Turn, season: Season }
     private func way(_ l: FieldLook) -> Way {
         let route = VillagePaths.centers(l.base, without: l.ghost?.id), served = VillagePaths.served(l.base)
-        return Way(links: route != paved || served != streets ? VillagePaths.trodden(route, served: served) : trails, land: l.land, grown: l.base.grown, isLight: l.isLight, turn: l.turn)
+        return Way(links: route != paved || served != streets ? VillagePaths.trodden(route, served: served) : trails, land: l.land, grown: l.base.grown, isLight: l.isLight, turn: l.turn, season: Seasons.seen(l.land, l.season))
     }
     /// The paths for a turn that is not shown yet.
     private var ahead: (way: Way, picture: SKTexture?)?, isTurning = false
     /// Whether everything for this turn of the view is there. If not it is drawn beside the main thread, and until then the old turn stays: ground, paths, water, roads and all that stands change at once.
     func canTurn(_ new: FieldLook, sharpness s: Double) -> Bool {
-        guard isPatient, !ground.children.isEmpty, new.land == look.land, new.base.grown == look.base.grown, new.isLight == look.isLight, new.isFoe == look.isFoe, s == sharpness else { return true }
-        let hasGround = grounds.isReady(.init(new.land, grown: new.base.grown, turn: new.turn, sharpness: s, isNight: isNight))
+        guard isPatient, !ground.children.isEmpty, new.land == look.land, new.base.grown == look.base.grown, new.isLight == look.isLight, new.season == look.season, new.isFoe == look.isFoe, s == sharpness else { return true }
+        let hasGround = grounds.isReady(.init(new.land, grown: new.base.grown, turn: new.turn, sharpness: s, isNight: isNight, season: new.season))
         let way = way(new), all = missing(new), hasPaths = ahead?.way == way
         if hasGround, hasPaths, all.isEmpty { return true }
         guard !isTurning, !hasPaths || !all.isEmpty else { return false }
         isTurning = true
         let dress = worn, preload = preload
         easel.async { [weak self] in
-            let p = VillagePaths.picture(way.links, land: way.land, grown: way.grown, light: way.isLight, turn: way.turn).map { SKTexture(cgImage: $0) }
-            nonisolated(unsafe) let made = Self.drawn(all), paths = p
+            let p = Seasons.painted(VillagePaths.picture(way.links, land: way.land, grown: way.grown, light: way.isLight, turn: way.turn), paths: way.season, isNight: !way.isLight).map { SKTexture(cgImage: $0) }
+            nonisolated(unsafe) let made = Self.drawn(all, dress), paths = p
             bring(made.values.map { $0.0 } + [paths].compactMap { $0 }, preload) {
                 guard let self else { return }
                 self.isTurning = false
@@ -504,9 +523,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         }
         return false
     }
-    private nonisolated static func drawn(_ all: [(name: String, make: @Sendable () -> Picture)]) -> [String: Shape] {
+    private nonisolated static func drawn(_ all: [(name: String, make: @Sendable () -> Picture)], _ dress: Dress) -> [String: Shape] {
         let done = OSAllocatedUnfairLock(uncheckedState: [String: Shape]())
-        DispatchQueue.concurrentPerform(iterations: all.count) { i in let p = autoreleasepool { shape(all[i].make()) }; done.withLockUnchecked { $0[all[i].name] = p } }
+        DispatchQueue.concurrentPerform(iterations: all.count) { i in let p = autoreleasepool { shape(all[i].make(), all[i].name, dress) }; done.withLockUnchecked { $0[all[i].name] = p } }
         return done.withLockUnchecked { $0 }
     }
     /// The pictures that look different from another side and are not there yet: water, roads, rails, bridges, walls and fences.
@@ -996,9 +1015,10 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         let n = SKSpriteNode(texture: t, size: bounds.size)
         n.zPosition = 20_000
         field.cover(n)
-        wake(0.4)
+        let long = field.coverTime + 0.2
+        wake(long)
         // By the clock too: without frames the fade would never end, and the old turn would stay there
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in if n.parent != nil { n.removeFromParent(); self?.wake() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + long) { [weak self] in if n.parent != nil { n.removeFromParent(); self?.wake() } }
     }
     func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
     /// Far enough out to see the country round the village.

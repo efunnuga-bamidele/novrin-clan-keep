@@ -12,6 +12,7 @@ struct FestivalPage: View {
             GamePage(title: "Festival", note: "Weekly clan challenges and gifts.") {
                 SteadyScroll(margin: 14) { width in
                     VStack(spacing: 12) {
+                        FeastBoard(model: model)
                         banner(festival)
                         ForEach(Realm.Festival.goals.indices, id: \.self) { objective($0, festival) }
                     }

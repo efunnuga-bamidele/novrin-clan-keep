@@ -106,7 +106,7 @@ struct Wish: Sendable {
 enum Thumbs {
     @MainActor static let store = ThumbStore()
     /// `place`: the largest that shows it, in pixels: a card of a list, at two pixels to a point.
-    private static func art(_ key: String, _ name: String?, _ most: Double, in place: CGSize) -> Wish {
+    static func art(_ key: String, _ name: String?, _ most: Double, in place: CGSize) -> Wish {
         let b = name.flatMap { Art.box($0) } ?? CGRect(x: -1, y: -1, width: 2, height: 2)
         return Wish(key, b, scale: name == nil ? 0.5 : min(most, place.width / b.width, place.height / b.height)) { s in (name.flatMap { Art.picture($0, scale: s, isNight: false) } ?? .missing).image }
     }
