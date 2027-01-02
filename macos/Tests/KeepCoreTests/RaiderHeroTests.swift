@@ -64,4 +64,32 @@ private func start(keep: Int, with heroes: Bool = true) -> UInt64 { (0...).first
         let one = r.settleAttack(), two = back.settleAttack()
         #expect(one != nil && one == two && r == back && r.isSound)
     }
+    /// The whole way: an attack, a fall, rest, an attack without it, and then it is back.
+    @Test(arguments: [Troop.wolf, .knight]) func whoFallsAtHomeRestsAndDefendsAgain(_ t: Troop) throws {
+        let fresh = try village()
+        func rests(_ r: Realm) -> Double? { t == .wolf ? r.companions![0].rests : r.hero(t)!.rests }
+        func stands(_ w: Replay) -> Int { w.battle(at: 1).guards.count { $0.troop == t } }
+        var fell: Realm?
+        for n in 0..<40 {
+            var r = fresh
+            let begun = r.beginAttack(UInt64(n)), whole = try #require(begun)
+            #expect(stands(whole) == 1)
+            // Called wolves have an end; the companion has none
+            let isDown = whole.battle(at: Rules.longest).guards.contains { $0.troop == t && $0.until == .max && !$0.isUp }
+            let report = r.settleAttack()
+            #expect(report != nil && r.isSound && rests(r) == (isDown ? Rules.heroRest : nil))
+            if isDown { fell = r; break }
+        }
+        var r = try #require(fell)
+        #expect(!r.guards.contains { $0.troop == t })
+        let second = r.beginAttack(100), without = try #require(second)
+        #expect(stands(without) == 0)
+        let settled = r.settleAttack(); #expect(settled != nil && rests(r) == Rules.heroRest)
+        for _ in 0..<4 { _ = r.play(60) }
+        #expect(rests(r) == 60 && !r.guards.contains { $0.troop == t })
+        _ = r.play(60)
+        #expect(rests(r) == nil && r.isSound)
+        let third = r.beginAttack(101), again = try #require(third)
+        #expect(again.setup.guards?.contains { $0.troop == t } == true && stands(again) == 1 && r.isSound)
+    }
 }
