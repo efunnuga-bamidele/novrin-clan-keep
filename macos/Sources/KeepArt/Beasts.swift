@@ -3,9 +3,9 @@ import simd
 
 /// Wild beasts out of the woods. They belong to no clan, so each has one colouring: `<name>-<side>-<moment>`, without `-foe`. A new one is a `Beast` in this list, and its name in `ArtIndex.sets`.
 enum Beasts {
-    static let kinds = [Wolf.beast, Boar.beast, Bear.beast, GreatBat.beast]
+    static let kinds = [Wolf.beast, Boar.beast, Bear.beast, GreatBat.beast, Spider.beast, FrostWyrm.beast, EmberDragon.beast]
     /// Each kind is a set of its own, by its name, so that it can be rendered alone and its sheets are opened only when it comes.
-    static var sets: [String: [Look]] { Dictionary(uniqueKeysWithValues: kinds.map { b in (b.name, Side.allCases.flatMap { side in Moment.all.map { look(b, side, $0) } }) }) }
+    static var sets: [String: [Look]] { Dictionary(uniqueKeysWithValues: kinds.map { b in (b.name, Side.allCases.flatMap { side in Moment.all.map { look(b, side, $0) } }) }).merging([Troll.name: Troll.all]) { a, _ in a } }
     static func look(_ b: Beast, _ side: Side, _ moment: Moment) -> Look {
         var l = Look("\(b.name)-\(side.rawValue)-\(moment.name)", size: 0, box: b.box) {
             let m = Model()
@@ -45,6 +45,8 @@ struct Stance {
     var isAsleep = false
     /// A flyer's wings from level upwards, and their ends.
     var wing: Float = 0, tip: Float = 0
+    /// How far the wings point backwards; how far fire or frost reaches from the mouth.
+    var sweep: Float = 0, breath: Float = 0
 
     /// Steps of four feet, `n` of 8. `beat`: when in the round each foot begins; every foot stands for half of it.
     mutating func step(_ n: Int, _ stride: Float, _ lift: Float, _ beat: [Float] = Stance.trot) {
