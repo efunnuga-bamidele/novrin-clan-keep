@@ -5,7 +5,7 @@ import KeepView
 // KeepArt --turf <sets>: renders only what other lands change in the pictures of these sets
 // KeepArt --icon: renders the Keep of the app's icon
 // KeepArt --look <folder> <names>: renders what begins with one of the names into single files to look at
-let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "modern": Modern.all, "troops": Troops.all, "machines": Machines.all, "riders": Riders.all, "lands": Lands.all, "things": Things.all, "weapons": Weapons.all, "people": People.all, "food": Food.all, "industry": Industry.all, "trade": Trade.all, "crowd": Crowd.all, "effects": Effects.all]
+let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "modern": Modern.all, "troops": Troops.all, "machines": Machines.all, "riders": Riders.all, "lands": Lands.all, "things": Things.all, "weapons": Weapons.all, "people": People.all, "food": Food.all, "industry": Industry.all, "trade": Trade.all, "crowd": Crowd.all, "ways": Ways.all, "traffic": Traffic.all, "folk": Villagers.all, "goods": Goods.all, "effects": Effects.all]
 func render(_ one: Look) -> Shot {
     let began = Date(), shot = Light.render(one.model(), one.box, isTurned: one.isTurned)
     print(one.name, String(format: "%.1f s", Date().timeIntervalSince(began)))

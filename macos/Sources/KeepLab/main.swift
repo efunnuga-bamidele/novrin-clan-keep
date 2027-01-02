@@ -32,9 +32,11 @@ case "speed":
     for v in villages { let t = c.measure { _ = Captain.fight(Campaign.setup(v, Force(keep: v.level), mix: 0), .init(side: 3, width: 4)) }; print(v.id, t) }
 case "crowd":
     // The largest army there can be, against the last village
-    let army = Army([.spear: 120, .slinger: 120, .gunner: 80, .magpie: 40, .owl: 20, .drone: 20]), c = ContinuousClock()
-    let s = Setup(base: Campaign.villages[29].base, army: army, ranks: Force(keep: 8).ranks, helpLevel: 1, might: 400)
-    for _ in 0..<5 { var n = 0; let t = c.measure { n = Captain.fight(s, .init(side: 3, width: 6)).step }; print(army.count, "troops", n, "steps", t / n, "a step") }
+    let c = ContinuousClock()
+    for army in [Army([.spear: 120, .slinger: 120, .gunner: 80, .magpie: 40, .owl: 20, .drone: 20]), Army([.copter: 80, .jet: 80, .medic: 80, .engineer: 120, .spear: 40])] {
+        let s = Setup(base: Campaign.villages[29].base, army: army, ranks: Force(keep: 8).ranks, helpLevel: 1, might: 400)
+        for _ in 0..<5 { var n = 0; let t = c.measure { n = Captain.fight(s, .init(side: 3, width: 6)).step }; print(army.count, "troops", n, "steps", t / n, "a step") }
+    }
 case "win": for r in await both(villages, { report($0) }) { print(r) }
 case "drops":
     // Wins by mix, and which mixes win in one heap; much faster than "win"

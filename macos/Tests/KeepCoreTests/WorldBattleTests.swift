@@ -134,7 +134,7 @@ import Testing
         // A lake over the whole land: everybody still comes to the Keep
         var lake: [Spot: Ground] = [:]
         for x in 3..<29 { for y in 3..<29 where !(13...18).contains(x) || !(13...18).contains(y) { lake[Spot(x, y)] = .water } }
-        for t in Troop.allCases where t != .herb && t != .ram {
+        for t in Troop.allCases where !t.heals && t != .ram {
             var b = battle(base(ground: lake, keep: Spot(14, 14)), [(t, 1500, 1500)], rank: 8)
             while !b.isOver, b.pieces[0].health == b.pieces[0].most { b.advance() }
             #expect(b.pieces[0].health < b.pieces[0].most, "\(t)")

@@ -60,7 +60,7 @@ import Testing
     /// A locked troop or help names what really opens it.
     @Test(arguments: [1, 4, 8]) func aLockedTroopSaysWhatOpensIt(_ level: Int) {
         let r = Demo.realm(level, isFull: false)
-        #expect(TroopRows.all == Troop.allCases)
+        #expect(Set(TroopRows.all) == Set(Troop.allCases) && TroopRows.all.count == Troop.allCases.count && TroopRows.first.flatMap(TroopRows.of).count == TroopRows.columns)
         for t in Troop.allCases {
             let has = r.base.buildings.filter { $0.kind == t.school }.map(\.level).max() ?? 0
             #expect(Opens.tag(t, r) == (has >= t.yard ? nil : "\(t.school.name) level \(t.yard)"), "\(t)")
@@ -74,7 +74,7 @@ import Testing
         func key(_ k: FieldView.Key) { _ = m.field.onKey?(k) }
         m.panel = .army
         key(.arrow(1, 0)); key(.arrow(0, 1))
-        #expect(m.row == Troop.gunner.number)
+        #expect(m.row == TroopRows.place(.gunner))
         key(.arrow(0, -1)); key(.enter)
         #expect(m.realm.army[.spear] == 1)
         // A number never sends anybody home
@@ -84,7 +84,7 @@ import Testing
         #expect(m.realm.army[.spear] == 0)
         // The second row is shorter: from the last column to its last card
         key(.arrow(-1, 0)); key(.arrow(0, -1)); key(.arrow(1, 0)); key(.arrow(0, 1))
-        #expect(m.row == 14)
+        #expect(m.row == Troop.allCases.count + Help.allCases.count - 1)
     }
     /// A card of the Smithy is open exactly when the rules are, and names what is missing.
     @Test(arguments: [2, 5, 8]) func aSmithyCardSaysWhatIsMissing(_ level: Int) {
@@ -108,7 +108,7 @@ import Testing
 
     // MARK: The bar in a battle
 
-    static let open: Realm = Demo.realm(8, hasWorks: true)
+    static let open: Realm = Demo.schools()
     /// All, some, one without helps, and helps nearly alone.
     nonisolated static let armies: [Army] = [
         Army(Dictionary(uniqueKeysWithValues: Troop.allCases.map { ($0, 1) }), [.balm: 1, .ward: 1, .roots: 1]),
@@ -134,10 +134,15 @@ import Testing
         }
         let slots = BattleBar.slots(army), keys = slots.compactMap(\.key)
         #expect(slots.count == Troop.allCases.count { army[$0] > 0 } + Help.allCases.count { army[$0] > 0 } && Set(keys).count == keys.count)
-        for s in slots { guard let k = s.key else { #expect(s.choice == .troop(.tank)); continue }; f.choice = nil; try press(k); #expect(f.choice == s.choice, "\(k)") }
+        for s in slots { guard let k = s.key else { #expect(keys.count >= BattleBar.troopKeys.count); continue }; f.choice = nil; try press(k); #expect(f.choice == s.choice, "\(k)") }
         // A key without a slot does nothing
         for k in BattleBar.troopKeys + Help.allCases.map(\.key) where !keys.contains(k) { f.choice = nil; try press(k); #expect(f.choice == nil && m.fight === f, "\(k)") }
         for n in [0, 12, 99] { f.choice = nil; _ = m.field.onKey?(.number(n)); #expect(f.choice == nil) }
+    }
+    /// Everybody at once: no names, but all pictures, and still wide enough for a finger.
+    @Test func allSlotsFit() {
+        let n = Troop.allCases.count + Help.allCases.count, w = BattleBar.width(934, n)
+        #expect(w * Double(n) + BattleBar.gap * Double(n) + BattleBar.split <= 934.01 && w >= 44 && !BattleBar.hasNames(w) && BattleBar.hasNames(BattleBar.width(934, 15)))
     }
     /// Fifteen slots in the smallest window: 934 points are left beside the pages.
     @Test func fifteenSlotsFitWithTheirNames() {

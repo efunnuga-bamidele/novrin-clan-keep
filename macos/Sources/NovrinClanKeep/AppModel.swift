@@ -717,8 +717,8 @@ typealias Settings = KeepCore.Settings
         row = n
         switch panel {
         case .build: let i = buildItems[n]; if case .kind(let k) = i { announce("\(k.name), \(realm.base.count(k)) built. \(realm.whyNotBuild(k)?.text ?? "")") } else { announce("\(i.name). \(i.about)") }
-        case .army: if n < Troop.allCases.count { let t = Troop.allCases[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
-        case .smithy: let t = Troop.allCases[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
+        case .army: if n < Troop.allCases.count { let t = TroopRows.all[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
+        case .smithy: let t = TroopRows.all[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
         case .life: break
         }
     }
@@ -730,12 +730,12 @@ typealias Settings = KeepCore.Settings
         guard let n = row else { moveRow(1); return }
         switch panel {
         case .build: take(buildItems[n])
-        case .army: if n < Troop.allCases.count { train(Troop.allCases[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
-        case .smithy: raise(Troop.allCases[n])
+        case .army: if n < Troop.allCases.count { train(TroopRows.all[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
+        case .smithy: raise(TroopRows.all[n])
         case .life, nil: break
         }
     }
-    private func takeRow() { guard panel == .army, let n = row else { return }; if n < Troop.allCases.count { dismiss(Troop.allCases[n]) } else { dismiss(Help.allCases[n - Troop.allCases.count]) } }
+    private func takeRow() { guard panel == .army, let n = row else { return }; if n < Troop.allCases.count { dismiss(TroopRows.all[n]) } else { dismiss(Help.allCases[n - Troop.allCases.count]) } }
     func raisePicked() { switch picked { case .building(let id): raise(id); case .wall: raiseWalls(); case nil: break } }
     func sellPicked() { switch picked { case .building(let id): askSell(id); case .wall: takeWall(); case nil: break } }
     func movePicked() { if case .building(let id)? = picked { startMoving(id) } }

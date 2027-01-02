@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-/// Newer troops, villagers and animals that walk about.
+/// Newer troops.
 enum Crowd {
     static var all: [Look] { [] }
 }

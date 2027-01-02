@@ -6,7 +6,7 @@ enum Food {
     static var all: [Look] {
         func set(_ kind: String, _ n: Int, _ up: [Int], _ model: @escaping (Int) -> Model) -> [Look] { up.enumerated().map { t, u in Look("\(kind)\(t)", squares: n, up: u) { model(t) } } }
         let young = (0..<4).flatMap { t in [("young", 0), ("half", 1)].map { name, step in Look("farm\(t).\(name)", squares: 3, up: 90) { farm(t, step) } } }
-        return set("farm", 3, [90, 90, 90, 90]) { farm($0, 2) } + young + set("orchard", 3, [80, 80, 80, 80], orchard)
+        return set("farm", 3, [90, 90, 90, 90]) { farm($0, 2) } + young + set("orchard", 3, [80, 80, 80, 80], orchard) + more
     }
 
     // MARK: What the farms are built with: clay and thatch, field stone and tiles, brick and painted iron, white walls with teal and gold

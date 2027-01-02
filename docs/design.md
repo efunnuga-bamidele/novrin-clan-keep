@@ -58,6 +58,10 @@ Level *n* has 100 % + 22 % · (*n* − 1) of the strength of level 1, for buildi
 | Robot | 9 | defences | very tough, hits hard | takes much room; the Sunglass |
 | Drone | 4 | nearest building | flies, shoots from a distance | falls quickly; Kite Lances |
 | Tank | 19 | nearest building | shoots farthest, shells hit several things | very slow, costs the most, less tough than a Robot |
+| Helicopter (Air Base 1) | 8 | defences | flies, shoots from a distance in short bursts | Flak, Missiles, Kite Lances |
+| Fighter Jet (Air Base 3) | 12 | what shoots at flyers, then other defences | fastest of all, one hard strike in each pass | thin skin, six seconds from strike to strike |
+| Ambulance (Hospital 1) | 6 | follows a friend | heals people and machines around it, more than a Herbalist | cannot fight, easily beaten for its size |
+| Engineer (Toolmaker 1) | 2 | walls and fences, then the nearest building | opens walls with eight times its harm and stays; fences and mines do nothing to it | does little to buildings |
 
 Helps are laid on a place during battle: **Balm** heals in a circle for some seconds, **Ward** takes most of the harm away in a circle for some
 seconds, **Roots** break the walls in a circle and do nothing else.

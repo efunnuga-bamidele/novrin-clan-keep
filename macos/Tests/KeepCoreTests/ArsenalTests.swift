@@ -74,7 +74,7 @@ import Testing
 
     /// Lists of eight troops, and the rules of that time.
     private func old(_ json: String) -> String {
-        json.replacing(/"(troops|ranks)":\[((?:\d+,){7}\d+)(?:,\d+){4}\]/) { "\"\($0.output.1)\":[\($0.output.2)]" }.replacing("\"rules\":\(Rules.version)", with: "\"rules\":1")
+        json.replacing(/"(troops|ranks)":\[((?:\d+,){7}\d+)(?:,\d+){4,8}\]/) { "\"\($0.output.1)\":[\($0.output.2)]" }.replacing("\"rules\":\(Rules.version)", with: "\"rules\":1")
     }
     private func text(_ v: some Encodable) throws -> String { let e = JSONEncoder(); e.outputFormatting = .sortedKeys; return String(decoding: try e.encode(v), as: UTF8.self) }
 
@@ -95,7 +95,7 @@ import Testing
         let got = Shelf<Realm>(folder: folder, name: "village").load { $0.isSound }
         #expect(got.troubles == [])
         var r = try #require(got.value)
-        #expect(r.ranks == [8, 7, 6, 5, 4, 3, 2, 8, 1, 1, 1, 1] && r.army.troops == [2, 3, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0] && r.army.helps == [1, 1, 1] && r.last.troops == [9, 8, 7, 6, 5, 4, 3, 2, 0, 0, 0, 0])
+        #expect(r.ranks == [8, 7, 6, 5, 4, 3, 2, 8, 1, 1, 1, 1, 1, 1, 1, 1] && r.army.troops == [2, 3, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0] && r.army.helps == [1, 1, 1] && r.last.troops == [9, 8, 7, 6, 5, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0])
         #expect(r.base == base && r.level == 8)
 
         // The same with a raid that is going on, written in the old form

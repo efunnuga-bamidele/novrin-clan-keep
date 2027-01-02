@@ -273,6 +273,7 @@ struct ShieldShape: Shape {
 
 extension Craft.Stuff {
     /// The colour behind a building: clay for defence, honey and stone for goods, teal for the clan.
+    static func of(_ t: Troop) -> Self { switch t.school { case .works, .hangar: .clay; default: .teal } }
     static func of(_ k: Kind) -> Self { switch k { case .hive, .cellar: .honey; case .quarry, .stoneyard, .wall: .slate; default: k.isDefence ? .clay : .teal } }
 }
 /// A picture on a coloured plate, lit from behind.

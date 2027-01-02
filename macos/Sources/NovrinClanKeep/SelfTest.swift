@@ -43,6 +43,7 @@ import OSLog
         while !check(), Date() < end { try? await Task.sleep(for: .milliseconds(15)) }
         say(what, check())
     }
+    private static func pads(_ v: NSView) -> [MapPad.Pad] { (v as? MapPad.Pad).map { [$0] } ?? v.subviews.flatMap(pads) }
     private static func rest(_ s: Double = 0.05) async { try? await Task.sleep(for: .seconds(s)) }
     /// As the keyboard: the menu first, then the window.
     private static func key(_ code: UInt16, _ text: String, _ flags: NSEvent.ModifierFlags = [], in w: NSWindow) {
@@ -80,15 +81,15 @@ import OSLog
         await expect("a new player is offered the lesson") { Controls.find("Play the short lesson") != nil && f.window === w }
         say("it begins", await Controls.press("Play the short lesson") && m.fight?.kind == .lesson(1) && m.page == .learn)
         await expect("the field moves along to its page") { f.window === w }
+        await expect("VoiceOver finds the places to land") { Controls.find("Land Spearfolk, bottom") != nil }
         for _ in 0..<12 { await Controls.press("Land Spearfolk, bottom") }
-        say("VoiceOver lands troops", m.fight?.battle.fighters.count == 12 && m.fight?.choice == .troop(.slinger))
+        await expect("VoiceOver lands troops") { m.fight?.battle.fighters.count == 12 && m.fight?.choice == .troop(.slinger) }
         fightOn()
         say("the first lesson is won", m.fight?.isDone == true && m.fight!.battle.outcome.isWin)
         await expect("the next one follows") { Controls.find("Next lesson") != nil }
         await Controls.press("Next lesson")
         say("it is the second", m.fight?.kind == .lesson(2))
 
-        func pads(_ v: NSView) -> [MapPad.Pad] { (v as? MapPad.Pad).map { [$0] } ?? v.subviews.flatMap(pads) }
         // Keys in a battle
         await rest(0.2)
         w.makeFirstResponder(f)
@@ -134,6 +135,30 @@ import OSLog
         key(53, "\u{1b}", in: w)
         say("Esc puts them away", m.hand == nil)
 
+        // The small map, life in the village and the ground
+        if let p = pads(w.contentView!).first {
+            let old = f.field.middle
+            for (kind, at) in [(NSEvent.EventType.leftMouseDown, NSPoint(x: p.bounds.width * 0.25, y: p.bounds.midY)), (.leftMouseUp, NSPoint(x: p.bounds.width * 0.25, y: p.bounds.midY))] {
+                if let e = NSEvent.mouseEvent(with: kind, location: p.convert(at, to: nil), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { kind == .leftMouseDown ? p.mouseDown(with: e) : p.mouseUp(with: e) }
+            }
+            say("a click on the small map goes there", f.field.middle.x < old.x - 200)
+            f.fit()
+        } else { say("the small map is there", false) }
+        key(9, "v", in: w)
+        say("V shows life in the village", m.panel == .life)
+        key(9, "v", in: w)
+        say("and closes it", m.panel == nil)
+        m.take(.ground(.water))
+        drag((3.5, 10.5), (8.5, 10.5))
+        say("a river is drawn with the mouse", m.realm.base.ground.count == 6)
+        m.take(.ground(.road))
+        drag((5.5, 8.5), (5.5, 12.5))
+        say("a road crosses it on a bridge", m.realm.base.ground[Spot(5, 10)] == .bridge && m.realm.base.ground.count == 10)
+        m.take(.ground(nil))
+        drag((5.5, 8.5), (5.5, 12.5)); drag((3.5, 10.5), (8.5, 10.5))
+        say("and both are taken up again", m.realm.base.ground.isEmpty)
+        key(53, "\u{1b}", in: w)
+
         // The plan
         key(37, "l", in: w)
         say("L plans", m.plan != nil)
@@ -170,8 +195,8 @@ import OSLog
         say("twelve are ready at once", m.realm.army[.spear] == 12)
 
         // A raid
-        key(19, "2", .command, in: w)
-        await expect("⌘2 goes to the raids") { m.page == .raids && Controls.find("Go there") != nil }
+        key(21, "4", .command, in: w)
+        await expect("⌘4 goes to the raids") { m.page == .raids && Controls.find("Go there") != nil }
         await Controls.press("Go there")
         await expect("the village can be looked at") { m.fight?.kind == .raid(.village(1)) && f.window === w && Controls.find("Leave") != nil }
         await Controls.press("Leave")
@@ -195,9 +220,10 @@ import OSLog
         m.leave()
         let next = AppModel(folder: data, isReal: false)
         say("after a new start the battle waits at the same step", next.fight?.battle.step == m.fight!.battle.step && next.fight?.battle.print == m.fight!.battle.print && next.fight?.isPaused == true && next.troubles.isEmpty)
-        key(19, "2", .command, in: w)
+        key(21, "4", .command, in: w)
         await expect("back on its page it can go on") { f.window === w && Controls.find("Go on") != nil }
         await Controls.press("Go on")
+        await expect("and goes on") { m.fight?.isRunning == true }
         fightOn()
         await expect("it comes to an end") { m.fight?.isDone == true && m.fight?.report != nil && m.realm.raid == nil }
         say("everybody who stood is home, and the loot is in the stores", m.realm.army == m.fight!.battle.home && m.realm.isSound)
@@ -206,6 +232,7 @@ import OSLog
         let raid = m.fight!.battle.outcome
         await Controls.press("Watch it again")
         await expect("it can be seen again") { m.page == .battles && m.fight?.isLive == false && f.window === w }
+        await expect("and runs") { m.fight?.isRunning == true || m.fight?.isDone == true }
         m.fight?.speed = 4
         fightOn(45)
         say("and ends the same way", m.fight?.isDone == true && m.fight!.battle.outcome == raid)
@@ -219,7 +246,7 @@ import OSLog
         m.set(Demo.realm(3, army: 2))
         m.callRaiders()
         await expect("raiders ask first") { Controls.find("Let them come") != nil }
-        key(19, "2", .command, in: w)
+        key(21, "4", .command, in: w)
         await expect("the raids can still be looked at") { m.page == .raids && Controls.find("Train") != nil }
         await Controls.press("Train")
         await expect("with a list open they wait") { m.panel == .army && Controls.find("Let them come") == nil }
