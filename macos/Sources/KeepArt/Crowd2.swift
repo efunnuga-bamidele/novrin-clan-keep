@@ -11,7 +11,7 @@ enum Crowd2 {
 
     /// A heart in x and z, `r` is half of its width.
     static func heart(_ r: Float) -> [SIMD2<Float>] {
-        (0..<28).map { let a = Float($0) / 28 * 2 * .pi, s = sin(a); return SIMD2(16 * s * s * s, 13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a) + 2) * r / 16 }
+        (0..<44).map { let a = Float($0) / 44 * 2 * .pi, s = sin(a); return SIMD2(16 * s * s * s, 13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a) + 2) * r / 16 }
     }
     /// Round puffs of smoke.
     static func puffs(_ m: Model, _ at: V, _ s: Float) {
@@ -115,10 +115,11 @@ enum Copter {
 enum Jet {
     static let folk = Folk(name: "jet", box: CGRect(x: -74, y: -60, width: 158, height: 146), build: Machines.build(1.06), pose: pose, dress: dress, aloft: 0.7, turned: 10)
 
+    /// It stands a little forward, so that its shadow lies under its middle.
     /// `cover.x`: how far the left missile has flown; below 0 it is gone. `aim.x`: how long the flame is, `aim.y`: the smoke of the missile.
     static func pose(_ f: Frame) -> Pose {
         var p = Pose()
-        p.aim = V(0.28, 0, 0); p.cover = .zero; p.hip.z = 1.12; p.lean = -3
+        p.aim = V(0.28, 0, 0); p.cover = .zero; p.hip = V(0.07, 0, 1.13); p.lean = -3
         switch f {
         case .stand: break
         case .walk(let n):
@@ -129,7 +130,7 @@ enum Jet {
             case 0: p.roll = 4; p.lean = 1; p.aim.x = 0.32
             case 1: p.roll = 9; p.lean = 4; p.aim.x = 0.34; p.cover.x = 0.05; p.hip.z -= 0.02
             case 2: p.roll = -4; p.lean = 1; p.aim.x = 0.3; p.cover.x = 0.5; p.hit = 1; p.hip += V(-0.04, 0, 0.02); p.aim.y = 1
-            case 3: p.roll = -7; p.lean = -3; p.aim.x = 0.28; p.cover.x = 0.92; p.hit = 1; p.hip += V(-0.03, 0, 0.02); p.aim.y = 0.75
+            case 3: p.roll = -5; p.lean = -3; p.aim.x = 0.28; p.cover.x = 0.92; p.hit = 1; p.hip += V(-0.03, 0, 0.11); p.aim.y = 0.75
             default: p.roll = -3; p.lean = -3; p.cover.x = -1; p.aim.y = 0.5
             }
         }
@@ -185,15 +186,15 @@ enum Jet {
 }
 
 enum Medic {
-    static let folk = Folk(name: "medic", box: CGRect(x: -60, y: -42, width: 122, height: 132), build: Machines.build(1.0), pose: pose, dress: dress, turned: 18, ground: ground)
-    static let axle: Float = 0.41, wheel: Float = 0.165, out: Float = 0.09
+    static let folk = Folk(name: "medic", box: CGRect(x: -60, y: -44, width: 122, height: 152), build: Machines.build(1.04), pose: pose, dress: dress, turned: 18, ground: ground)
+    static let axle: Float = 0.33, wheel: Float = 0.165, out: Float = 0.09
     /// The lowest place of the wheels on one side.
     static func ground(_ d: V) -> V { V(d.x < 0 ? -axle : axle, d.y < 0 ? -out : out, 0) }
 
     /// `cover.x`: how far the wheels have turned, in eighths; `aim.x`: how high the glow has risen, from 0 to 1.
     static func pose(_ f: Frame) -> Pose {
         var p = Pose()
-        p.feet = [Foot(y: 0.3), Foot(y: -0.3)]; p.aim = .zero; p.cover = .zero
+        p.feet = [Foot(y: 0.26), Foot(y: -0.26)]; p.aim = .zero; p.cover = .zero
         switch f {
         case .stand: break
         case .walk(let n): let a = Float(n) / 8 * 2 * .pi; p.cover.x = Float(n); p.hip.z = 0.014 * sin(2 * a); p.lean = 1.8 * sin(a); p.roll = 2 * cos(a); p.hit = n % 4 < 2 ? 0.45 : 0
@@ -206,7 +207,7 @@ enum Medic {
     static func dress(_ f: Figure) {
         let m = f.m, p = f.p, white = Crowd2.white, brass = Modern.brass, steel = Modern.steel, glass = Crowd2.glass, heal = Crowd2.heal, own = Modern.clan(f.isFoe), tyre = Mat(color: rgb(0x3E3A40), stuff: .cloth, shine: 0.25)
         for s in [Float(1), -1] { for x in [axle, -axle] {
-            m.put(V(x, s * 0.3, wheel), x: -s * 90) { m.put(.zero, z: s * 22.5 * p.cover.x) {
+            m.put(V(x, s * 0.26, wheel), x: -s * 90) { m.put(.zero, z: s * 22.5 * p.cover.x) {
                 m.lathe(.zero, [SIMD2(0, -out + 0.04), SIMD2(wheel - 0.04, -out + 0.04), SIMD2(wheel - 0.04, out - 0.04), SIMD2(0, out - 0.04)], tyre, r: 0.04)
                 m.lathe(V(0, 0, out - 0.01), [SIMD2(0, 0), SIMD2(0.1, 0), SIMD2(0.09, 0.022), SIMD2(0, 0.03)], Modern.cream, r: 0.008); m.ring(V(0, 0, out), 0.1, 0.018, brass)
                 for k in 0..<4 { let a = Float(k) * .pi / 2; m.ball(V(cos(a) * 0.06, sin(a) * 0.06, out + 0.02), 0.016, steel) }
@@ -214,55 +215,59 @@ enum Medic {
             } }
         } }
         m.put(p.hip + V(0, 0, 0.2), y: p.lean, x: p.roll) { m.put(V(0, 0, -0.2)) {
-            let w: Float = 0.34
-            m.box(V(0, 0, 0.19), V(0.62, 0.3, 0.05), Kit.iron, r: 0.02)
+            let w: Float = 0.3
+            m.box(V(-0.03, 0, 0.19), V(0.52, 0.26, 0.05), Kit.iron, r: 0.02)
             // The high box behind and the lower cab with its snub nose
             m.melt(0.03) {
-                m.box(V(-0.2, 0, 0.6), V(0.5, w, 0.39), white, r: 0.09)
-                m.slab(.zero, [SIMD2(0.1, 0.27), SIMD2(0.63, 0.27), SIMD2(0.65, 0.46), SIMD2(0.56, 0.5), SIMD2(0.4, 0.8), SIMD2(0.1, 0.84)], w - 0.01, white, r: 0.07)
+                m.box(V(-0.2, 0, 0.75), V(0.4, w, 0.53), white, r: 0.1)
+                m.slab(.zero, [SIMD2(0.05, 0.27), SIMD2(0.53, 0.27), SIMD2(0.55, 0.46), SIMD2(0.47, 0.5), SIMD2(0.34, 0.8), SIMD2(0.05, 0.84)], w - 0.01, white, r: 0.07)
                 // Room for the wheels
-                for s in [Float(1), -1] { for x in [axle, -axle] { m.put(V(x, s * 0.36, wheel), x: 90) { m.lathe(.zero, [SIMD2(0, -0.16), SIMD2(0.2, -0.16), SIMD2(0.2, 0.16), SIMD2(0, 0.16)], white, r: 0.01, cut: true) } } }
+                for s in [Float(1), -1] { for x in [axle, -axle] { m.put(V(x, s * 0.32, wheel), x: 90) { m.lathe(.zero, [SIMD2(0, -0.16), SIMD2(0.2, -0.16), SIMD2(0.2, 0.16), SIMD2(0, 0.16)], white, r: 0.01, cut: true) } } }
             }
             // The clan's stripe runs all round
             for s in [Float(1), -1] {
-                m.box(V(-0.0, s * w, 0.445), V(0.67, 0.016, 0.055), own, r: 0.014)
+                m.box(V(-0.02, s * w, 0.445), V(0.57, 0.016, 0.055), own, r: 0.014)
                 for x in [axle, -axle] { m.put(V(x, s * (w - 0.005), wheel), x: -s * 90) { m.melt(0.004) { m.ring(.zero, 0.205, 0.03, own); m.box(V(0, 0.2, 0), V(0.3, 0.19, 0.2), own, r: 0.002, cut: true) } } }
                 // Window of the cab, door handle, mirror
-                m.slab(V(0, s * (w - 0.008), 0), [SIMD2(0.31, 0.56), SIMD2(0.55, 0.56), SIMD2(0.44, 0.8), SIMD2(0.31, 0.8)], 0.022, glass, r: 0.018)
-                m.slab(V(0, s * (w + 0.006), 0), [SIMD2(0.35, 0.64), SIMD2(0.38, 0.64), SIMD2(0.43, 0.75), SIMD2(0.4, 0.75)], 0.014, Crowd2.shine, r: 0.01)
-                m.rod(V(0.55, s * 0.34, 0.58), V(0.57, s * 0.42, 0.6), 0.016, nil, steel); m.ball(V(0.57, s * 0.43, 0.63), V(0.025, 0.045, 0.06), own)
+                m.slab(V(0, s * (w - 0.008), 0), [SIMD2(0.24, 0.56), SIMD2(0.46, 0.56), SIMD2(0.37, 0.8), SIMD2(0.24, 0.8)], 0.022, glass, r: 0.018)
+                m.slab(V(0, s * (w + 0.006), 0), [SIMD2(0.275, 0.64), SIMD2(0.305, 0.64), SIMD2(0.35, 0.75), SIMD2(0.32, 0.75)], 0.014, Crowd2.shine, r: 0.01)
+                m.rod(V(0.46, s * 0.3, 0.58), V(0.48, s * 0.38, 0.6), 0.016, nil, steel); m.ball(V(0.48, s * 0.39, 0.63), V(0.025, 0.045, 0.06), own)
                 // The green heart
-                m.slab(V(-0.2, s * (w + 0.008), 0.705), Crowd2.heart(0.165), 0.024, heal, r: 0.016)
+                m.slab(V(-0.2, s * (w + 0.008), 0.86), Crowd2.heart(0.21), 0.024, heal, r: 0.016)
                 // Lamps
-                m.put(V(0.7, s * 0.225, 0.36), y: 88) { m.ring(.zero, 0.066, 0.02, brass); m.ball(.zero, V(0.062, 0.062, 0.035), Kit.lamp) }
-                m.ball(V(-0.7, s * 0.27, 0.33), V(0.025, 0.04, 0.05), Modern.red)
+                m.put(V(0.6, s * 0.19, 0.36), y: 88) { m.ring(.zero, 0.066, 0.02, brass); m.ball(.zero, V(0.062, 0.062, 0.035), Kit.lamp) }
+                m.ball(V(-0.6, s * 0.23, 0.33), V(0.025, 0.04, 0.05), Modern.red)
             }
-            m.box(V(0.712, 0, 0.455), V(0.016, 0.3, 0.04), own, r: 0.014)
-            m.put(V(0.555, 0, 0.7), y: -28) { m.box(V(0.0, 0, 0), V(0.022, 0.275, 0.135), glass, r: 0.02); for (y, h) in [(Float(0.12), Float(0.09)), (0.18, 0.05)] { m.put(V(0.02, y, 0.01), x: 24) { m.box(.zero, V(0.008, 0.014, h), Crowd2.shine, r: 0.007) } } }
+            m.box(V(0.612, 0, 0.455), V(0.016, 0.26, 0.04), own, r: 0.014)
+            m.put(V(0.466, 0, 0.7), y: -24) { m.box(V(0.0, 0, 0), V(0.022, 0.235, 0.135), glass, r: 0.02); for (y, h) in [(Float(0.09), Float(0.09)), (0.15, 0.05)] { m.put(V(0.02, y, 0.01), x: 24) { m.box(.zero, V(0.008, 0.014, h), Crowd2.shine, r: 0.007) } } }
             // Bumpers, grille
-            m.rod(V(0.73, -0.3, 0.22), V(0.73, 0.3, 0.22), 0.045, nil, steel); m.rod(V(-0.72, -0.3, 0.22), V(-0.72, 0.3, 0.22), 0.045, nil, steel)
-            for z in [Float(0.33), 0.385] { m.rod(V(0.72, -0.1, z), V(0.72, 0.1, z), 0.013, nil, steel) }
+            m.rod(V(0.63, -0.26, 0.22), V(0.63, 0.26, 0.22), 0.045, nil, steel); m.rod(V(-0.62, -0.26, 0.22), V(-0.62, 0.26, 0.22), 0.045, nil, steel)
+            for z in [Float(0.33), 0.385] { m.rod(V(0.62, -0.1, z), V(0.62, 0.1, z), 0.013, nil, steel) }
             // The doors behind, with a heart across them
-            m.box(V(-0.702, 0, 0.445), V(0.014, 0.33, 0.055), own, r: 0.012); m.box(V(-0.7, 0, 0.6), V(0.008, 0.008, 0.32), steel, r: 0.006)
-            m.put(V(-0.708, 0, 0.715), z: 90) { m.slab(.zero, Crowd2.heart(0.17), 0.024, heal, r: 0.016) }
-            for s in [Float(1), -1] { m.rod(V(-0.725, s * 0.045, 0.43), V(-0.725, s * 0.045, 0.52), 0.014, nil, brass) }
+            m.box(V(-0.602, 0, 0.445), V(0.014, 0.29, 0.055), own, r: 0.012); m.box(V(-0.6, 0, 0.74), V(0.008, 0.008, 0.45), steel, r: 0.006)
+            m.put(V(-0.608, 0, 0.86), z: 90) { m.slab(.zero, Crowd2.heart(0.2), 0.024, heal, r: 0.016) }
+            for s in [Float(1), -1] { m.rod(V(-0.625, s * 0.045, 0.43), V(-0.625, s * 0.045, 0.52), 0.014, nil, brass) }
             // The roof lamp in the clan's colour, which shines while it heals
-            m.box(V(0.08, 0, 0.995), V(0.1, 0.2, 0.028), steel, r: 0.02)
             let lit = Mat(color: own.color * (1 + 0.5 * p.hit) + V(repeating: 0.22 * p.hit), stuff: p.hit > 0.3 ? .glow : .gloss, shine: 0.8)
-            for s in [Float(1), -1] { m.melt(0.01) { m.rod(V(0.08, s * 0.105, 1.01), V(0.08, s * 0.105, 1.075), 0.08, 0.075, lit) }; m.ball(V(0.11, s * 0.105 + 0.03, 1.13), V(0.025, 0.025, 0.018), Crowd2.shine) }
-            m.ball(V(0.08, 0, 1.05), 0.045, brass)
-            if p.hit > 0.3 { m.lamps.append(Lamp(at: m.place(V(0.08, 0, 1.25)), color: own.color * 2.4 * p.hit, reach: 0.8)) }
-            m.ball(V(-0.42, 0, 1.0), V(0.12, 0.12, 0.05), Modern.cream); m.ring(V(-0.42, 0, 0.995), 0.115, 0.018, brass)
+            m.put(V(0.04, 0, 0.29)) {
+                m.box(V(0.0, 0, 0.995), V(0.1, 0.22, 0.028), steel, r: 0.02)
+                for s in [Float(1), -1] { m.melt(0.01) { m.rod(V(0, s * 0.115, 1.01), V(0, s * 0.115, 1.075), 0.085, 0.08, lit) }; m.ball(V(0.03, s * 0.115 + 0.03, 1.135), V(0.025, 0.025, 0.018), Crowd2.shine) }
+                m.ball(V(0, 0, 1.05), 0.045, brass)
+            }
+            if p.hit > 0.3 { m.lamps.append(Lamp(at: m.place(V(0.04, 0, 1.55)), color: own.color * 2.4 * p.hit, reach: 0.8)) }
+            // A great heart stands on the roof, turned a little to the viewer; it swells and shines while it heals
+            let beats = p.aim.x > 0, sign = beats ? Mat(color: rgb(0x6FE04C), stuff: .glow) : heal
+            m.box(V(-0.3, 0, 1.29), V(0.13, 0.13, 0.03), brass, r: 0.025); m.rod(V(-0.3, 0, 1.29), V(-0.3, 0, 1.5), 0.05, 0.045, steel)
+            m.put(V(-0.3, 0, 1.66), z: (-f.degrees - 45) * 0.6, scale: 1 + 0.12 * sin(p.aim.x * .pi)) {
+                m.slab(.zero, Crowd2.heart(0.29), 0.05, white, r: 0.04); m.slab(.zero, Crowd2.heart(0.215), 0.075, sign, r: 0.03)
+            }
         } }
         // Small green lights and hearts rise round the van
         guard p.aim.x > 0 else { return }
         let t = p.aim.x, glow = Mat(color: rgb(0x8DF06A), stuff: .glow), pale = Mat(color: rgb(0xD8FFC0), stuff: .glow), fade = 1 - max(0, t - 0.6) * 1.5
-        for (k, (x, y, z)) in [(Float(0.5), Float(0.5), Float(0.1)), (-0.15, 0.58, 0.25), (-0.66, 0.46, 0.05), (0.8, -0.1, 0.3), (-0.84, -0.12, 0.3), (0.35, -0.52, 0.5), (-0.4, -0.5, 0.45)].enumerated() {
+        for (k, (x, y, z)) in [(Float(0.5), Float(0.5), Float(0.1)), (-0.15, 0.58, 0.25), (-0.6, 0.48, 0.05), (0.74, -0.1, 0.3), (-0.76, -0.12, 0.3), (0.35, -0.52, 0.5), (-0.4, -0.5, 0.45)].enumerated() {
             let r = (0.05 + 0.014 * Float(k % 3)) * fade, q = V(x, y, z + t * 0.95)
             m.ball(q, r, glow); m.ball(q + V(0.3, 0.3, 0.3) * r, r * 0.72, pale); m.ball(q - V(0, 0, 0.13), r * 0.55, glow)
-        }
-        m.put(V(-0.22, 0, 1.0 + t * 0.34), z: -f.degrees - 45, scale: 0.55 + 0.45 * min(1, t * 1.6)) {
-            m.slab(.zero, Crowd2.heart(0.19), 0.04, glow, r: 0.03)
         }
         m.lamps.append(Lamp(at: m.place(V(0.35, 0.65, 0.5 + t * 0.4)), color: V(0.5, 2.2, 0.35) * fade, reach: 1.1)); m.lamps.append(Lamp(at: m.place(V(-0.65, 0.6, 0.5 + t * 0.4)), color: V(0.5, 2.2, 0.35) * fade, reach: 1.1))
     }
@@ -273,29 +278,29 @@ private extension Figure {
 }
 
 enum Engineer {
-    static let folk = Folk(name: "engineer", box: CGRect(x: -44, y: -38, width: 110, height: 126), build: build, pose: pose, dress: dress)
-    static let build = Build(hip: 0.3, legs: 0.092, thigh: 0.14, shin: 0.14, thick: 0.068, shoe: V(0.122, 0.082, 0.056), shoulder: V(0, 0.18, 0.235), upper: 0.15, lower: 0.15, head: V(0.02, 0, 0.475), skull: 1.1, size: 1.06)
+    static let folk = Folk(name: "engineer", box: CGRect(x: -56, y: -38, width: 122, height: 126), build: build, pose: pose, dress: dress)
+    static let build = Build(hip: 0.3, legs: 0.092, thigh: 0.14, shin: 0.14, thick: 0.068, shoe: V(0.122, 0.082, 0.056), shoulder: V(0, 0.18, 0.235), upper: 0.15, lower: 0.15, head: V(0.02, 0, 0.475), skull: 1.1, size: 1.0)
 
     /// `cover.x` 1: both hands work the cutters, and their distance opens the jaws; 0: the right hand carries them.
     static func pose(_ f: Frame) -> Pose {
         var p = Pose()
-        p.feet = [Foot(x: 0.02, y: 0.1), Foot(x: -0.02, y: -0.1)]
+        p.feet = [Foot(x: 0.02, y: 0.135), Foot(x: -0.02, y: -0.135)]; p.hip.z = -0.015
         p.hands = [V(0.1, 0.27, 0.05), V(0.15, -0.27, 0.12)]
         p.aim = V(0.16, -0.3, 1); p.cover = .zero
         switch f {
         case .stand: break
         case .walk(let n):
             let s = Moves.swing(n), up = Moves.bob(n)
-            p.feet = Moves.feet(n, 0.17, 0.125, wide: 0.088)
+            p.feet = Moves.feet(n, 0.17, 0.125, wide: 0.115)
             p.hip = V(0.01, 0, 0.03 * up); p.lean = 9; p.turn = -11 * s; p.roll = 3 * s; p.nod = -2 * up
             p.hands = [V(0.06 - 0.16 * s, 0.26, 0.06 + 0.03 * abs(s)), V(0.14 + 0.06 * s, -0.27, 0.14)]
             p.aim = V(0.34 + 0.05 * s, -0.26, 1); p.sway = 0.05 - 0.02 * up
         case .strike(let n):
-            p.feet = [Foot(x: 0.12, y: 0.11), Foot(x: -0.12, y: -0.11)]; p.cover.x = 1
+            p.feet = [Foot(x: 0.12, y: 0.135), Foot(x: -0.12, y: -0.135)]; p.cover.x = 1
             // The right hand is the higher one, so that the viewer looks into the open jaws
             switch n {
             case 0: p.lean = -3; p.hands = [V(0.16, 0.13, 0.13), V(0.16, -0.13, 0.28)]; p.aim = V(1, 0, 0.75)
-            case 1: p.hip = V(-0.03, 0, -0.01); p.lean = -4; p.hands = [V(0.14, 0.18, 0.07), V(0.14, -0.18, 0.31)]; p.aim = V(1, 0, 0.35); p.sway = -0.03
+            case 1: p.hip = V(-0.05, 0, -0.035); p.lean = -5; p.hands = [V(0.14, 0.18, 0.07), V(0.14, -0.18, 0.31)]; p.aim = V(1, 0, 0.35); p.sway = -0.03
             case 2: p.hip = V(0.07, 0, -0.035); p.lean = 15; p.hands = [V(0.24, 0.045, 0.14), V(0.24, -0.045, 0.21)]; p.aim = V(1, 0, 0.1); p.hit = 1; p.sway = 0.08
             case 3: p.hip = V(0.06, 0, -0.035); p.lean = 16; p.hands = [V(0.23, 0.05, 0.12), V(0.23, -0.05, 0.2)]; p.aim = V(1, 0, 0.05); p.hit = 0.5; p.sway = 0.02
             default: p.hip = V(0.02, 0, -0.01); p.lean = 6; p.hands = [V(0.19, 0.09, 0.13), V(0.19, -0.09, 0.24)]; p.aim = V(1, 0, 0.55)
@@ -343,6 +348,15 @@ enum Engineer {
             }
             m.box(V(0.178, 0, 0.125), V(0.012, 0.05, 0.035), Kit.tone(clan, 0.82), r: 0.01)
             m.ring(V(0, 0, 0.31), 0.085, 0.032, shirt)
+            // The ladder lies across the back, its left end up, held by a strap over the shoulder
+            m.put(V(-0.295, 0, 0.26), x: 24) {
+                for s in [Float(1), -1] { m.rod(V(0, -0.9, s * 0.175), V(0, 0.9, s * 0.175), 0.047, 0.047, Kit.pale); for e in [Float(-0.9), 0.9] { m.rod(V(0, e - 0.035, s * 0.175), V(0, e + 0.035, s * 0.175), 0.06, nil, clan) } }
+                for k in 0..<6 { let y = (Float(k) - 2.5) * 0.285; m.rod(V(0, y, -0.18), V(0, y, 0.18), 0.035, nil, Kit.wood) }
+                for s in [Float(1), -1] { m.rod(V(0, -0.05, s * 0.175), V(0, 0.05, s * 0.175), 0.06, nil, leather) }
+            }
+            m.box(V(-0.205, 0, 0.19), V(0.07, 0.08, 0.1), leather, r: 0.03)
+            let strap = [V(-0.2, 0.13, 0.27), V(-0.06, 0.17, 0.335), V(0.07, 0.135, 0.31), V(0.168, 0.05, 0.215), V(0.19, -0.05, 0.13), V(0.14, -0.15, 0.06), V(0, -0.2, 0.03), V(-0.19, -0.13, 0.08)]
+            m.melt(0.01) { for k in 0..<(strap.count - 1) { m.rod(strap[k], strap[k + 1], 0.028, nil, dark) } }
             for i in 0..<2 {
                 let a = f.shoulder(i), e = f.elbow(i), h = f.hand(i)
                 m.melt(0.03) { m.rod(a, e, 0.072, 0.064, shirt) }
@@ -354,15 +368,15 @@ enum Engineer {
             let l = f.hand(0), q = f.hand(1), aim = simd_normalize(f.inChest(p.aim))
             if p.cover.x > 0 {
                 let s = simd_normalize(l - q), d = simd_normalize(aim - s * simd_dot(aim, s)), a = asin(min(0.95, simd_length(l - q) / 2 / 0.38)), bolt = (l + q) / 2 + d * 0.38 * cos(a)
-                cutters(m, bolt, d, s, a, jaw: a - 0.2, 1.3, clan)
+                cutters(m, bolt, d, s, a, jaw: a - 0.2, 1.5, clan)
                 if p.hit > 0 {
-                    let spark = Mat(color: rgb(0xFFD75A), stuff: .glow), at = bolt + d * 0.42
+                    let spark = Mat(color: rgb(0xFFD75A), stuff: .glow), at = bolt + d * 0.47
                     for k in 0..<7 { let b = Float(k) / 7 * 2 * .pi, u = simd_normalize(d * 0.55 + s * cos(b) + simd_cross(d, s) * sin(b)), far: Float = p.hit > 0.6 ? 0.07 : 0.14; m.rod(at + u * far, at + u * (far + 0.11 * p.hit), 0.02 * p.hit + 0.004, 0.005, spark) }
                     if p.hit > 0.6 { m.ball(at, 0.05, Mat(color: rgb(0xFFF4C0), stuff: .glow)); m.lamps.append(Lamp(at: m.place(at + V(0, 0, 0.1)), color: V(2.4, 1.5, 0.5), reach: 0.6)) }
                 }
             } else {
                 // Carried upright, its flat side to the viewer
-                cutters(m, q + aim * 0.3, aim, simd_normalize(simd_cross(aim, f.inChest(f.eye))), 0.2, jaw: 0.2, 1.3, clan)
+                cutters(m, q + aim * 0.3, aim, simd_normalize(simd_cross(aim, f.inChest(f.eye))), 0.2, jaw: 0.2, 1.5, clan)
                 for i in 0..<3 { m.ball(q + aim * Float(i - 1) * 0.044 + simd_normalize(f.inChest(f.eye)) * 0.07, V(0.045, 0.045, 0.026), leather) }
             }
         }
@@ -375,11 +389,11 @@ enum Engineer {
             for s in [Float(1), -1] { m.melt(0.02, rough: 0.004) { m.rod(V(0.195, s * 0.01, -0.06), V(0.18, s * 0.08, -0.085), 0.036, 0.034, hair); m.rod(V(0.18, s * 0.08, -0.085), V(0.145, s * 0.14, -0.055), 0.034, 0.012, hair) } }
             // The hard hat: a dome, three ribs, a peak in front and the clan's band
             m.put(V(-0.02, 0, 0.085), y: -13) {
-                m.melt(0.006) { m.ball(.zero, V(0.235, 0.235, 0.205), hat); m.box(V(0, 0, -0.2), V(0.4, 0.4, 0.215), hat, r: 0.01, cut: true) }
-                m.melt(0.02) { m.lathe(.zero, [SIMD2(0.2, 0.0), SIMD2(0.262, 0.0), SIMD2(0.262, 0.026), SIMD2(0.2, 0.026)], hat, r: 0.012); m.ball(V(0.12, 0, 0.008), V(0.185, 0.185, 0.02), hat) }
-                m.lathe(V(0, 0, 0.03), [SIMD2(0.2, 0), SIMD2(0.243, 0), SIMD2(0.238, 0.045), SIMD2(0.2, 0.045)], clan, r: 0.008)
-                for (y, h) in [(Float(0), Float(0.222)), (0.085, 0.205), (-0.085, 0.205)] { m.slab(V(0, y, 0), (0...12).map { let a = Float($0) / 12 * .pi; return SIMD2(cos(a) * 0.222, 0.05 + sin(a) * (h - 0.05)) }, y == 0 ? 0.03 : 0.016, Kit.tone(hat, 1.04), r: 0.014) }
-                m.ball(V(0.235, 0, 0.075), V(0.025, 0.045, 0.04), gold)
+                m.melt(0.006) { m.ball(.zero, V(0.25, 0.25, 0.205), hat); m.box(V(0, 0, -0.2), V(0.4, 0.4, 0.215), hat, r: 0.01, cut: true) }
+                m.melt(0.02) { m.lathe(.zero, [SIMD2(0.2, 0.0), SIMD2(0.295, -0.01), SIMD2(0.295, 0.018), SIMD2(0.2, 0.03)], hat, r: 0.013); m.ball(V(0.14, 0, 0.0), V(0.2, 0.2, 0.022), hat) }
+                m.lathe(V(0, 0, 0.03), [SIMD2(0.2, 0), SIMD2(0.258, 0), SIMD2(0.253, 0.045), SIMD2(0.2, 0.045)], clan, r: 0.008)
+                for (y, h) in [(Float(0), Float(0.222)), (0.085, 0.205), (-0.085, 0.205)] { m.slab(V(0, y, 0), (0...12).map { let a = Float($0) / 12 * .pi; return SIMD2(cos(a) * 0.237, 0.05 + sin(a) * (h - 0.05)) }, y == 0 ? 0.03 : 0.016, Kit.tone(hat, 1.04), r: 0.014) }
+                m.ball(V(0.25, 0, 0.075), V(0.025, 0.045, 0.04), gold)
             }
         }
     }
