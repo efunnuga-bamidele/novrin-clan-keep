@@ -309,6 +309,41 @@ import Testing
         again.scout(.village(1))
         #expect(again.field.field.look.base.grown == 0 && again.field.fitZoom > 0)
     }
+    /// The view goes far out, every corner comes to the middle, and the map leads there.
+    @Test func theViewIsFree() throws {
+        let p = Place(), m = p.model(), f = m.field
+        m.set(Demo.realm(6))
+        f.setFrameSize(NSSize(width: 1000, height: 600)); f.fit()
+        let fit = f.field.zoom
+        f.zoom(by: 0.001)
+        #expect(abs(f.field.zoom - fit * 0.4) < 0.001)
+        f.zoom(by: 1000)
+        #expect(abs(f.field.zoom - 2.6) < 0.001)
+        for (x, y) in [(3.0, 3.0), (29, 3), (29, 29), (3, 29)] {
+            f.look(at: x, y)
+            let v = f.viewPoint(x, y)
+            #expect(abs(v.x - 500) < 1 && abs(v.y - 300) < 1, "\(x) \(y)")
+        }
+        // Near the edge a drag moves the view, in the middle it does not
+        #expect(f.edge(NSPoint(x: 500, y: 300)) == .zero && f.edge(NSPoint(x: 2, y: 300)).width < -0.9 && f.edge(NSPoint(x: 500, y: 599)).height > 0.9)
+    }
+    /// Several of the same are placed one after another, until it is put away or nothing more can be paid.
+    @Test func severalArePlaced() throws {
+        let p = Place(), m = p.model()
+        m.set(Demo.realm(6))
+        m.placesMany = true
+        m.choose(.gunpost)
+        let had = m.realm.base.count(.gunpost)
+        for n in 1...3 {
+            let s = try #require(m.firstPlace(.gunpost))
+            _ = m.field.onPress?(Double(s.x) + 1, Double(s.y) + 1); m.field.onRelease?(Double(s.x) + 1, Double(s.y) + 1, true)
+            #expect(m.realm.base.count(.gunpost) == had + n && m.hand == .placing(.gunpost))
+        }
+        m.letGo()
+        #expect(m.hand == nil)
+        m.askHire(); #expect(m.question == .hire)
+        m.hire(); #expect(m.question == nil && m.realm.crews == 3)
+    }
     /// Anything may be pressed at any time: the village stays sound, what is saved is what is there, and there is always a way back to the village.
     @Test(arguments: 0..<6) func noStepLeadsIntoADeadEnd(_ seed: Int) {
         let p = Place()
@@ -319,7 +354,10 @@ import Testing
         func spot() -> Spot { let all = m.realm.base.grid.squares; return Spot(all.lowerBound + roll(all.count), all.lowerBound + roll(all.count)) }
         for step in 0..<500 {
             let ids = m.realm.base.buildings.map(\.id)
-            switch roll(41) {
+            switch roll(44) {
+            case 41: m.askHire()
+            case 42: m.hire()
+            case 43: m.placesMany.toggle(); m.field.look(at: Double(roll(40)) - 4, Double(roll(40)) - 4)
             case 36: m.pick(.building(ids[roll(ids.count)])); m.sellPicked()
             case 37: m.sell(ids[roll(ids.count)])
             case 38: m.askLand()

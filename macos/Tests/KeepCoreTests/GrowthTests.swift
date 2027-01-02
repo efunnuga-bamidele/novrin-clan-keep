@@ -227,4 +227,37 @@ import Testing
         b.buildings[keep].level = 8
         #expect(try from(b, stone: 1200, honey: 600).advice.what == .land)
     }
+    /// More crews raise more at once, up to eight, and each costs twice as much as the one before.
+    @Test func crewsAreHired() throws {
+        var (r, clock) = try village(4)
+        #expect(r.crews == 2 && r.crewsFree == 2)
+        let price = try #require(r.crewPrice), had = (r.stone, r.honey)
+        try r.hire()
+        #expect(r.crews == 3 && r.stone == had.0 - price.stone && r.honey == had.1 - price.honey && r.crewPrice?.honey == 2 * price.honey && r.isSound)
+        rich(&r, &clock)
+        for b in r.base.buildings.filter({ r.whyNotRaise($0.id) == nil }).prefix(3) { try r.raise(b.id) }
+        #expect(r.crewsFree == 0 && r.isSound)
+        let next = try #require(r.base.buildings.first { $0.level < 4 && r.job($0.id) == nil })
+        refused(.crews) { try r.raise(next.id) }
+        let again = try JSONDecoder().decode(Realm.self, from: JSONEncoder().encode(r))
+        #expect(again == r && again.isSound && again.crews == 3)
+        var all = try from(r.base, stone: Realm.most, honey: Realm.most)
+        while all.whyNotHire == nil { try all.hire() }
+        #expect(all.crews == Realm.mostCrews && all.whyNotHire == .crewsAll && all.isSound)
+    }
+    /// Crews get quicker with what they have raised. A village from before counts what stands there.
+    @Test func crewsLearn() throws {
+        var (r, clock) = try village(3)
+        let text = String(decoding: try JSONEncoder().encode(Realm()), as: UTF8.self)
+        #expect(!text.contains("hands") && Realm().worksDone == 0 && Realm().skill == 0 && Realm().time(100) == 100)
+        let before = r.worksDone, b = try #require(r.base.buildings.first { r.whyNotRaise($0.id) == nil })
+        try r.raise(b.id); r.finishJobs(); rich(&r, &clock)
+        #expect(r.worksDone == before + 1)
+        #expect(try from(r.base, stone: 0, honey: 0).worksDone == r.base.buildings.reduce(0) { $0 + $1.level - 1 })
+        for (n, s) in Realm.skills.enumerated() where n > 0 { #expect(s > Realm.skills[n - 1]) }
+        var big = r.base
+        for n in big.buildings.indices { big.buildings[n].level = 3 }
+        let old = try from(big, stone: 0, honey: 0)
+        #expect(old.skill >= 1 && old.time(100) == 100 - 8 * old.skill)
+    }
 }

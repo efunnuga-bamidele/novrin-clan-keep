@@ -225,6 +225,11 @@ import KeepCore
         case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
         case "grown1", "grown2", "grown4": m.set(Demo.grown(Int(parts[0].dropFirst(5))!))
+        case "far": m.set(Demo.realm(6)); m.field.zoom(by: 0.01)
+        case "farmost": m.set(Demo.grown(4)); m.field.zoom(by: 0.01)
+        case "corner": m.set(Demo.realm(6)); m.field.zoom(by: 1.6); m.field.look(at: 29, 3)
+        case "hire": m.set(Demo.realm(5)); m.askHire()
+        case "several": m.set(Demo.realm(6)); m.placesMany = true; m.choose(.gunpost)
         case "grownplan": m.set(Demo.grown(4)); m.startPlan()
         case "grownraid": m.set(Demo.grown(4)); m.meetRaiders(); Demo.run(m, seconds: 12)
         case "sell": m.set(Demo.realm(6)); let b = m.realm.base.buildings.last { $0.kind == .gunpost }!; m.pick(.building(b.id)); m.askSell(b.id)

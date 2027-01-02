@@ -20,6 +20,7 @@ struct VillagePage: View {
                 case .dropPlan: dropPlan
                 case .sell(let id): if let b = r.base.building(id) { sell(b) }
                 case .land: land
+                case .hire: hire
                 case .callHome, nil: EmptyView()
                 }
             }
@@ -31,10 +32,10 @@ struct VillagePage: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if model.panel == nil && model.plan == nil && model.hand == nil && !isAsked {
+                if model.panel == nil && !isAsked {
                     GeometryReader { g in
-                        if FieldCompass.hasRoom(g.size) { FieldCompass(base: r.base).padding(12).frame(maxWidth: .infinity, alignment: .trailing) }
-                    }.allowsHitTesting(false)
+                        if FieldCompass.hasRoom(g.size) { FieldCompass(base: r.base, view: model.sight) { model.field.look(at: $0, $1) }.padding(12).frame(maxWidth: .infinity, alignment: .trailing) }
+                    }
                 }
             }
             .overlay(alignment: .bottom) { bottom.padding(12).padding(.horizontal, 44) }
@@ -48,8 +49,11 @@ struct VillagePage: View {
     private var bar: some View { HStack(spacing: 12) { stores; Spacer(minLength: 0); actions }.padding(.trailing, 4) }
     private var stores: some View {
         HStack(spacing: 8) {
-            ResourceBar(token: .crews, have: r.crewsFree, room: Realm.crews, colors: (0x6FDCCB, 0x178A7D))
-                .frame(width: 88).help("Building crews that are free").accessibilityElement(children: .ignore).accessibilityLabel("\(r.crewsFree) of \(Realm.crews) building crews free")
+            Button { model.askHire() } label: {
+                ResourceBar(token: .crews, have: r.crewsFree, room: r.crews, colors: (0x6FDCCB, 0x178A7D)).frame(width: 88).contentShape(.rect)
+            }
+                .buttonStyle(.plain).disabled(model.areRaidersNear)
+                .help("Building crews that are free. Click to hire more").accessibilityLabel("\(r.crewsFree) of \(r.crews) building crews free. Hire more")
             StoreMeter(name: "Stone", token: .stone, colors: (0xE4DCCB, 0x9C8F78), have: r.stone, room: r.stoneRoom, flow: r.stoneFlow)
             StoreMeter(name: "Honey", token: .honey, colors: (0xFFCF55, 0xE08A12), have: r.honey, room: r.honeyRoom, flow: r.honeyFlow)
         }
@@ -108,6 +112,9 @@ struct VillagePage: View {
                 Thumb(image: Thumbs.building(k, k == .wall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
                 VStack(alignment: .leading, spacing: 3) { Text(k == .wall ? "Walls: \(r.base.walls.count)" : k.name).font(Craft.font(15)).inked(); r.price(k).view(r, hasTimes: false) }
             } else { Text("Choose the new place").font(Craft.font(15)).inked() }
+            if case .placing(let k) = h, k != .wall, !k.isSingle {
+                Toggle("Place several", isOn: $model.placesMany).toggleStyle(.checkbox).font(Craft.font(12.5, .semibold)).help("Keep it in hand after each one. Or hold ⇧ while you click")
+            }
             Button(h == .placing(.wall) ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: h == .placing(.wall) ? .primary : .secondary))
         }
         .board()
@@ -145,6 +152,14 @@ struct VillagePage: View {
         return GameDialog(title: "More land", text: r.landPrice.map { "Your land is \(now) by \(now) squares. The next strip makes it \(now + 4) by \(now + 4), and costs \($0.stone.formatted()) stone and \($0.honey.formatted()) honey. Everything stays where it is.\(why.map { "\n\n" + $0.text } ?? "")" } ?? "Your land is \(now) by \(now) squares. That is all there is.", width: 480, token: .land) {
             Button(why == nil ? "Not now" : "Close") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             if why == nil { Button("Buy the land") { model.buyLand() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction) }
+        }
+    }
+    private var hire: some View {
+        let why = r.whyNotHire, next = r.skill + 1 < Realm.skills.count ? Realm.skills[r.skill + 1] : nil
+        let skill = "Your crews are \(Realm.skillNames[r.skill].lowercased())" + (r.skill > 0 ? " and need \(8 * r.skill)% less time." : ".") + (next.map { " After \($0 - r.worksDone) more finished works they will be quicker." } ?? "")
+        return GameDialog(title: "Building crews", text: (r.crewPrice.map { "You have \(r.crews) crews. Each one raises a building while the others raise theirs. The next one costs \($0.stone.formatted()) stone and \($0.honey.formatted()) honey." } ?? "You have \(r.crews) crews, all there are.") + "\n\n" + skill + (r.crewPrice != nil && why != nil ? "\n\n\(why!.text)" : ""), token: .crews) {
+            Button(why == nil ? "Not now" : "Close") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
+            if why == nil { Button("Hire a crew") { model.hire() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction) }
         }
     }
     private var dropPlan: some View {

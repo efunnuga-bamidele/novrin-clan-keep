@@ -165,6 +165,22 @@ within.append(Place(thing: k.small[d.below(k.small.count)], kind: d.below(3), x:
             (.sledge, 0, 14.6, 35.9), (.cairn, 0, 36.4, 17), (.cairn, 0, -4.2, 11), (.sledge, 0, 22.5, -4.6), (.rock, 0, 7.6, 37.6), (.rock, 0, 36.6, 7.4), (.log, 0, -4.4, 24), (.birch, 0, 17.5, 39.6), (.birch, 1, 39.4, 16.4), (.rock, 0, 13, -4.6)])]
     /// A piece that stands at a place of the picture, such as in the sea below.
     private static func onScreen(_ t: Thing, _ kind: Int = 0, _ x: Double, _ y: Double) -> (thing: Thing, kind: Int, x: Double, y: Double) { (t, kind, (x / 32 - y / 16) / 2, (-y / 16 - x / 32) / 2) }
+    /// The woods far round the village, seen when the view goes out. They begin where the near ones end.
+    static let country: [Place] = {
+        var d = Dice(4711), out: [Place] = []
+        func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }
+        guard let g = growth[.vale] else { return [] }
+        for _ in 0..<330 {
+            // Along the slanted view: wide to both sides, less far up and down
+            let a = f(-130, 130), b = f(-96, 160), x = (a + b) / 2, y = (b - a) / 2
+            let off = max(max(-x, x - 32), max(-y, y - 32))
+            guard off > 13 else { continue }
+            let t = g.trees[d.below(5)], n = 3 + d.below(7)
+            for _ in 0..<n { out.append(Place(thing: t, kind: d.below(g.kinds[t] ?? 1), x: x + f(-3, 3), y: y + f(-3, 3), size: f(0.9, 1.25))) }
+            out.append(Place(thing: g.foot, kind: d.below(g.kinds[g.foot] ?? 1), x: x + f(-3.4, 3.4), y: y + f(-3.4, 3.4), size: 1))
+        }
+        return out
+    }()
     private static func grown(_ l: Land, _ g: Growth, _ seed: Int) -> (outside: [Place], inside: [Place]) {
         var d = Dice(UInt64(seed &* 97 &+ 29)), out: [Place] = g.set.map { Place(thing: $0.thing, kind: $0.kind, x: $0.x, y: $0.y, size: 1) }, within: [Place] = [], groups: [(x: Double, y: Double)] = []
         func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(10_000)) / 10_000 }

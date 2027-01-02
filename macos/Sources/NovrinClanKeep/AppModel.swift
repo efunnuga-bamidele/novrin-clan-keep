@@ -47,9 +47,13 @@ typealias Settings = KeepCore.Settings
     var hidesWelcome = false
     /// Name and level under the mouse.
     private(set) var hover: String?
+    /// What the window shows of the field, in the scene, for the map.
+    private(set) var sight = CGRect.zero
+    /// A building stays in the hand after it was placed.
+    var placesMany = false
     /// Asked before something is given up.
     var question: Question?
-    enum Question: Equatable { case callHome, dropPlan, sell(Int), land }
+    enum Question: Equatable { case callHome, dropPlan, sell(Int), land, hire }
 
     @ObservationIgnored let field = FieldView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
     @ObservationIgnored let player: Player
@@ -313,7 +317,10 @@ typealias Settings = KeepCore.Settings
             let isOver = !attempt(.build) { try realm.build(k, at: s) }
             if isOver { return }
             // Walls go on, everything else once
-            if k == .wall { if let r = realm.whyNotBuild(.wall) { letGo(); say(r.text) } } else { hand = nil; spot = nil; cursor = nil; if let b = realm.base.building(at: s) { picked = .building(b.id) }; refresh() }
+            if k == .wall || (!k.isSingle && (placesMany || NSEvent.modifierFlags.contains(.shift))) {
+                refresh()
+                if let r = realm.whyNotBuild(k) { letGo(); say(r.text) } else if k != .wall, firstPlace(k) == nil { letGo(); say("There is no room left for another one.") }
+            } else { hand = nil; spot = nil; cursor = nil; if let b = realm.base.building(at: s) { picked = .building(b.id) }; refresh() }
         case .moving(let id):
             if plan != nil {
                 guard let k = plan!.base.building(id)?.kind, plan!.base.fits(k, at: s, without: id) else { say(Realm.Refusal.place.text, .no); return }
@@ -346,6 +353,16 @@ typealias Settings = KeepCore.Settings
         panel = nil; picked = nil; hand = nil; spot = nil
         question = .land
         sound(.tap); refresh()
+    }
+    func askHire() {
+        guard fight == nil, plan == nil, page == .village, !areRaidersNear else { return }
+        letGo()
+        question = .hire
+        announce("Building crews. \(realm.whyNotHire?.text ?? "You can hire another one.")")
+    }
+    func hire() {
+        question = nil
+        if attempt(.done, { try realm.hire() }) { say("You now have \(realm.crews) building crews.") }
     }
     func buyLand() {
         question = nil
@@ -665,6 +682,7 @@ typealias Settings = KeepCore.Settings
     private func wire() {
         field.field.onFrame = { [weak self] in self?.frame($0) }
         field.field.onDressed = { [weak self] in if let self, let f = self.shownBattle { self.field.field.draw(f.battle, before: f.before, part: f.part) } }
+        field.onSight = { [weak self] s in if let self, self.sight != s { DispatchQueue.main.async { self.sight = s } } }
         field.onPress = { [weak self] in self?.press($0, $1) ?? .pan }
         field.onDrag = { [weak self] in self?.drag($0, $1) }
         field.onRelease = { [weak self] in self?.release($0, $1, $2) }

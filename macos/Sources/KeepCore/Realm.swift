@@ -12,6 +12,9 @@ public struct Realm: Codable, Equatable, Sendable {
         public var part: Double { whole > 0 ? min(1, max(0, 1 - left / whole)) : 1 }
     }
     public private(set) var jobs: [Job] = []
+    /// Crews that were hired, and buildings all crews have raised so far. Nil in villages from before there was hiring.
+    private var hands: Hands?
+    private struct Hands: Codable, Equatable, Sendable { var hired = 0, works = 0 }
     @Ranks public private(set) var ranks = Troop.allCases.map { _ in 1 }
     public private(set) var army = Army(), last = Army()
     /// For each village of the campaign: 1 the Keep, 2 all defences, 4 everything.
@@ -39,7 +42,8 @@ public struct Realm: Codable, Equatable, Sendable {
         public var replay: Replay
     }
 
-    public static let crews = 2, mostAway = 8 * 3600.0, wallPrice = Kind.wall.price(1).stone, most = 1_000_000_000
+    public static let mostCrews = 8
+    public static let mostAway = 8 * 3600.0, wallPrice = Kind.wall.price(1).stone, most = 1_000_000_000
 
     public struct Festival: Codable, Equatable, Sendable {
         public let week: Int, startingStars: Int, startingHolds: Int
@@ -105,7 +109,25 @@ public struct Realm: Codable, Equatable, Sendable {
     public var topRank: Int { level(.smithy) + 1 }
     public func job(_ id: Int) -> Job? { jobs.first { $0.what == .building(id) } }
     public var troopJob: (troop: Troop, job: Job)? { for j in jobs { if case .troop(let t) = j.what { return (t, j) } }; return nil }
-    public var crewsFree: Int { Self.crews - jobs.count { if case .building = $0.what { true } else { false } } }
+    public var crews: Int { 2 + (hands?.hired ?? 0) }
+    /// In a village from before there was hiring, what stands there tells it.
+    public var worksDone: Int { hands?.works ?? base.buildings.reduce(0) { $0 + $1.level - 1 } }
+    /// Works it takes for each degree of skill, and what each degree takes off the time, in hundredths.
+    public static let skills = [0, 10, 30, 70, 150, 300], skillNames = ["Learners", "Helpers", "Craftsmen", "Experts", "Masters", "Grand masters"]
+    public var skill: Int { Self.skills.lastIndex { worksDone >= $0 } ?? 0 }
+    public func time(_ seconds: Int) -> Int { seconds * (100 - 8 * skill) / 100 }
+    /// What the next crew costs: 400 honey and 200 stone, and twice as much each time.
+    public var crewPrice: Kind.Price? { crews < Self.mostCrews ? Kind.Price(stone: 200 << (crews - 2), honey: 400 << (crews - 2)) : nil }
+    public var whyNotHire: Refusal? {
+        guard let p = crewPrice else { return .crewsAll }
+        do throws(Refusal) { try check(p); return nil } catch { return error }
+    }
+    public mutating func hire() throws(Refusal) {
+        if let r = whyNotHire { throw r }
+        try pay(crewPrice!)
+        hands = Hands(hired: (hands?.hired ?? 0) + 1, works: worksDone)
+    }
+    public var crewsFree: Int { crews - jobs.count { if case .building = $0.what { true } else { false } } }
     public func starCount(_ village: Int) -> Int { stars.indices.contains(village - 1) ? stars[village - 1].nonzeroBitCount : 0 }
     public var allStars: Int { stars.reduce(0) { $0 + $1.nonzeroBitCount } }
     /// The first is always open, each other one when the one before has a star.
@@ -115,13 +137,14 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
             case .honey(let n): "You need \(n) more honey. Hives and raids bring it."
             case .stores: "Your stores cannot hold that much. Raise the Keep, or build more Stoneyards and Honey Cellars."
-            case .crews: "Both crews are at work."
+            case .crews: "All crews are at work. You can hire another one."
+            case .crewsAll: "You have all the crews there are."
             case .smithy: "The Smithy is at work on another troop."
             case .keep(let n): "This needs a Keep of level \(n)."
             case .yard(let n): "This needs a Drill Yard of level \(n)."
@@ -249,7 +272,7 @@ public struct Realm: Codable, Equatable, Sendable {
         if let r = whyNotRaise(id) { throw r }
         let b = base.building(id)!, p = b.kind.price(b.level + 1)
         try pay(p)
-        jobs.append(Job(what: .building(id), left: Double(p.time), whole: Double(p.time)))
+        jobs.append(Job(what: .building(id), left: Double(time(p.time)), whole: Double(time(p.time))))
     }
     public var wallPrice: Kind.Price { Kind.wallSteps[min(base.wallLevel, Rules.top - 1)] }
     public var whyNotRaiseWalls: Refusal? {
@@ -360,7 +383,7 @@ public struct Realm: Codable, Equatable, Sendable {
         jobs.removeAll(where: isDone)
         for d in done {
             switch d {
-            case .building(let id): if let n = base.buildings.firstIndex(where: { $0.id == id }) { base.buildings[n].level += 1 }
+            case .building(let id): if let n = base.buildings.firstIndex(where: { $0.id == id }) { hands = Hands(hired: hands?.hired ?? 0, works: min(Self.most, worksDone + 1)); base.buildings[n].level += 1 }
             case .troop(let t): ranks[t.number] += 1
             }
         }
@@ -519,7 +542,7 @@ public struct Realm: Codable, Equatable, Sendable {
             case .troop(let t): troops += 1; guard knows(t), ranks[t.number] < topRank else { return false }
             }
         }
-        guard busy.count <= Self.crews, troops <= 1 else { return false }
+        guard (0...Self.mostCrews - 2).contains(hands?.hired ?? 0), (0...Self.most).contains(worksDone), busy.count <= crews, troops <= 1 else { return false }
         if let r = raid {
             var whole = r.replay
             if r.target == .home { whole.step = Rules.longest }

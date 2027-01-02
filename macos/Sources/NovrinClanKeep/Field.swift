@@ -199,7 +199,9 @@ struct FieldLook: Equatable {
         plants.removeAllChildren()
         let land = look.land, night = isNight, s = sharpness
         let all = GroundArt.places(land, 1, grown: look.base.grown), field = look.base.grid.squares, low = Double(field.lowerBound), high = Double(field.upperBound)
-        for p in all.inside + all.outside {
+        let more = Double(2 * look.base.grown)
+        let far = land == .vale ? GroundArt.country.map { p in GroundArt.Place(thing: p.thing, kind: p.kind, x: p.x < 0 ? p.x - more : p.x > 32 ? p.x + more : p.x, y: p.y < 0 ? p.y - more : p.y > 32 ? p.y + more : p.y, size: p.size) } : []
+        for p in all.inside + all.outside + far {
             let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, in: land, scale: s, isNight: night) }
             n.position = Iso.point(p.x, p.y)
             let isInside = p.x > low && p.y > low && p.x < high && p.y < high
@@ -488,7 +490,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     var onKey: ((Key) -> Bool)?
     var places: () -> [FieldPlace] = { [] }, onPlace: ((String) -> Void)?, title: () -> String = { "Field" }
     private var hasOwnView = false, from: NSPoint?, isPan = false, hasMoved = false, elements: [String: FieldElement] = [:]
-    private var awakeUntil = 0.0
+    private var awakeUntil = 0.0, held: NSPoint?, following: Timer?
     /// Something moves, so frames are needed all the time.
     var isBusy = false { didSet { if isBusy { wake() } } }
 
@@ -534,22 +536,31 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         wake(); tell()
     }
     func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
+    /// Far enough out to see the country round the village.
+    private var leastZoom: Double { fitZoom * 0.4 }
+    var onSight: ((CGRect) -> Void)?
+    /// What can be seen, in the scene.
+    private var sight: CGRect { let w = bounds.width / field.zoom, h = bounds.height / field.zoom; return CGRect(x: field.middle.x - w / 2, y: field.middle.y - h / 2, width: w, height: h) }
     private func settle() {
-        field.zoom = min(max(field.zoom, fitZoom * 0.9), 2.6)
-        let more = Double(field.look.base.grown), w = max(0, 1060 + 128 * more - bounds.width / 2 / field.zoom), h = max(0, 560 + 64 * more - bounds.height / 2 / field.zoom), m = field.middle
+        field.zoom = min(max(field.zoom, leastZoom), 2.6)
+        // Every corner of the land can be brought to the middle, so that nothing stays below a card or at the edge
+        let more = Double(field.look.base.grown), w = 1060 + 128 * more, h = 560 + 64 * more, m = field.middle
         field.middle = CGPoint(x: min(max(m.x, -w), w), y: min(max(m.y, -500 - h), -500 + h))
-        if wanted != field.sharpness { field.show(field.look, sharpness: wanted) } 
+        if wanted != field.sharpness { field.show(field.look, sharpness: wanted) }
+        onSight?(sight)
         wake()
     }
     func fit() { hasOwnView = false; field.zoom = fitZoom; field.middle = CGPoint(x: 0, y: -500); settle() }
     func zoom(by f: Double, at p: NSPoint? = nil) {
         hasOwnView = true
         let q = p ?? NSPoint(x: bounds.midX, y: bounds.midY), before = scenePoint(q)
-        field.zoom = min(max(field.zoom * f, fitZoom * 0.9), 2.6)
+        field.zoom = min(max(field.zoom * f, leastZoom), 2.6)
         let after = scenePoint(q)
         field.middle = CGPoint(x: field.middle.x + before.x - after.x, y: field.middle.y + before.y - after.y)
         settle()
     }
+    /// Brings a place of the field to the middle.
+    func look(at x: Double, _ y: Double) { hasOwnView = true; field.middle = Iso.point(x, y); settle() }
     private func pan(_ dx: Double, _ dy: Double) { hasOwnView = true; field.middle = CGPoint(x: field.middle.x - dx / field.zoom, y: field.middle.y - dy / field.zoom); settle() }
     /// Moves the view just enough that a square can be seen.
     func reveal(_ s: Spot) {
@@ -580,9 +591,34 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         let p = place(e)
         if !hasMoved, hypot(p.x - f.x, p.y - f.y) < 4 { return }
         hasMoved = true
-        if isPan { pan(p.x - f.x, p.y - f.y); from = p } else { let g = ground(p); onDrag?(g.0, g.1) }
+        if isPan { pan(p.x - f.x, p.y - f.y); from = p } else { let g = ground(p); onDrag?(g.0, g.1); follow(p) }
     }
-    override func mouseUp(with e: NSEvent) { guard from != nil else { return }; let g = ground(place(e)); from = nil; onRelease?(g.0, g.1, !hasMoved) }
+    /// While something is dragged near the edge, the view goes on that way.
+    private func follow(_ p: NSPoint) {
+        held = p
+        guard edge(p) != .zero else { stopFollowing(); return }
+        guard following == nil else { return }
+        let t = Timer(timeInterval: 1 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated {
+            guard let self, self.from != nil, let p = self.held, self.window != nil else { self?.stopFollowing(); return }
+            let d = self.edge(p)
+            guard d != .zero else { self.stopFollowing(); return }
+            self.pan(-d.width * 9, -d.height * 9)
+            let g = self.ground(p); self.onDrag?(g.0, g.1)
+        } }
+        RunLoop.main.add(t, forMode: .common)
+        following = t
+    }
+    private func stopFollowing() { following?.invalidate(); following = nil }
+    /// How far into the strip along the edge, from -1 to 1 each way.
+    func edge(_ p: NSPoint) -> CGSize {
+        let wide = 42.0
+        func part(_ v: Double, _ all: Double) -> Double { v < wide ? max(-1, (v - wide) / wide) : v > all - wide ? min(1, (v - all + wide) / wide) : 0 }
+        return CGSize(width: part(p.x, bounds.width), height: part(p.y, bounds.height))
+    }
+    override func otherMouseDown(with e: NSEvent) { from = place(e) }
+    override func otherMouseDragged(with e: NSEvent) { guard let f = from else { return }; let p = place(e); pan(p.x - f.x, p.y - f.y); from = p }
+    override func otherMouseUp(with e: NSEvent) { from = nil }
+    override func mouseUp(with e: NSEvent) { stopFollowing(); guard from != nil else { return }; let g = ground(place(e)); from = nil; onRelease?(g.0, g.1, !hasMoved) }
     override func rightMouseDown(with e: NSEvent) { from = place(e) }
     override func rightMouseDragged(with e: NSEvent) { guard let f = from else { return }; let p = place(e); pan(p.x - f.x, p.y - f.y); from = p }
     override func rightMouseUp(with e: NSEvent) { from = nil }

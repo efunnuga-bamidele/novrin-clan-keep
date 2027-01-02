@@ -2,9 +2,14 @@ import KeepCore
 import NovrinUI
 import SwiftUI
 
-/// A live overview of the field. Only a picture: what lies beneath it can still be clicked.
+/// A live overview of the field, with the part that the window shows. A click or a drag in it goes there.
 struct FieldCompass: View {
     let base: Base
+    /// In the scene.
+    var view = CGRect.zero
+    var go: (Double, Double) -> Void = { _, _ in }
+    private static let size = CGSize(width: 132, height: 75)
+    private var unit: Double { min(Self.size.width / 64, Self.size.height / 32) * 0.92 * 32 / Double(base.grid.side) }
     /// In a small window it would hide buildings.
     static func hasRoom(_ field: CGSize) -> Bool { field.width >= 900 && field.height >= 480 }
     var body: some View {
@@ -12,7 +17,7 @@ struct FieldCompass: View {
                 Text("FIELD MAP").font(Craft.font(9.5)).tracking(1.4).foregroundStyle(Color(hex: 0xFFE2A0))
                 Canvas { c, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                    let s = min(size.width / 64, size.height / 32) * 0.92 * 32 / Double(base.grid.side)
+                    let s = unit
                     func p(_ x: Double, _ y: Double) -> CGPoint {
                         CGPoint(x: center.x + (x - y) * s, y: center.y + (x + y - 32) * s / 2)
                     }
@@ -34,9 +39,17 @@ struct FieldCompass: View {
                         c.fill(shape, with: .color(tint))
                         c.stroke(shape, with: .color(.black.opacity(0.5)), lineWidth: 0.7)
                     }
-                }.frame(width: 132, height: 75)
+                    // The scene is counted from the corner of the field, 32 points a square to each side
+                    let k = s / 32, seen = CGRect(x: center.x + view.minX * k, y: center.y - view.maxY * k - 16 * s, width: view.width * k, height: view.height * k)
+                    if !view.isEmpty { c.stroke(Path(roundedRect: seen.intersection(CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)), cornerRadius: 2), with: .color(.white.opacity(0.9)), lineWidth: 1.2) }
+                }
+                .frame(width: Self.size.width, height: Self.size.height).contentShape(.rect)
+                .gesture(DragGesture(minimumDistance: 0).onChanged { e in
+                    let a = (e.location.x - Self.size.width / 2) / unit, b = (e.location.y - Self.size.height / 2) / unit * 2 + 32
+                    go((a + b) / 2, (b - a) / 2)
+                })
             }
             .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 12).background(Carved(stuff: .dark, corner: 15, isGilded: true))
-            .allowsHitTesting(false).accessibilityHidden(true)
+            .help("Click or drag to go there").accessibilityHidden(true)
     }
 }
