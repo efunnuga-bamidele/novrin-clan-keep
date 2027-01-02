@@ -53,26 +53,33 @@ import KeepCore
         r.paint { b in for k in [Kind.hangar, .hospital, .toolsmith, .green, .flak, .missiles, .mortar, .laser, .radar, .searchlight] { if let s = b.places(k).first { b.buildings.append(Building(id: 70 + b.buildings.count, k, k == .green ? 8 : 3, at: s)) } } }
         return r
     }
-    /// Much land, a river with bridges, power in the fences, and everything there is to build, side by side on streets.
+    /// All the land there is, a river with bridges, power in the fences, and everything there is to build, side by side on streets.
     static func city() -> Realm {
-        var r = grown(6)
+        var r = grown(4)
+        let old = Set(realm(8).base.buildings.map(\.at))
         r.paint { b in
-            let l = b.land, old = l.lowerBound + 18
-            func put(_ g: Ground, _ x: Int, _ y: Int) { let s = Spot(x, y); if b.isLand(s), !b.walls.contains(s), b.building(at: s) == nil { b.ground[s] = g } }
+            b.buildings.removeAll { !old.contains($0.at) }
             b.live = b.walls
-            // South of the old village: a river, and streets on both banks
-            func bed(_ x: Int) -> Int { 36 + Int((sin(Double(x) * 0.4) * 1.3).rounded()) }
-            for x in l { for d in 0..<3 { put(.water, x, bed(x) + d) } }
-            for x in [0, 13, 24] { for y in 31..<l.upperBound { let isWet = b.ground[Spot(x, y)] == .water; put(x == 24 ? (isWet ? .railBridge : .rail) : isWet ? .bridge : .road, x, y) } }
-            for x in l where x < 24 { put(.road, x, 33); put(.road, x, 42) }
-            _ = old
+            let l = b.land, south = 29, all = Array(l)
+            func put(_ g: Ground, _ x: Int, _ y: Int) {
+                let s = Spot(x, y)
+                guard b.isLand(s), !b.walls.contains(s), b.building(at: s) == nil else { return }
+                b.ground[s] = b.ground[s] == .water && g == .road ? .bridge : b.ground[s] == .water && g == .rail ? .railBridge : g
+            }
+            for x in all { let y = south + 5 + Int((sin(Double(x) * 0.35) * 0.9).rounded()); for d in 0..<2 { put(.water, x, y + d) } }
+            for x in all { put(.road, x, south + 1) }
+            for y in all { put(.road, -3, y); put(.rail, 32, y) }
+            for y in all where y > south { put(.road, 14, y) }
             var level = 1
-            for round in 0..<2 {
+            for round in 0..<3 {
                 for k in Kind.world where !k.isWall && (round == 0 || !k.isSingle) {
-                    let free = b.places(k)
-                    // Beside a street first, then anywhere outside
-                    func near(_ s: Spot) -> Int { var best = 99; for x in s.x - 2...s.x + k.size + 1 { for y in s.y - 2...s.y + k.size + 1 where b.ground[Spot(x, y)]?.isRoad == true { best = min(best, max(0, s.x - x, x - s.x - k.size + 1, s.y - y, y - s.y - k.size + 1)) } }; return best }
-                    guard let at = free.min(by: { (near($0), abs($0.x - 12) + abs($0.y - 38)) < (near($1), abs($1.x - 12) + abs($1.y - 38)) }) else { continue }
+                    /// How far from its street, its rails or the middle of the town.
+                    func far(_ s: Spot) -> Int {
+                        var best = 9
+                        for x in s.x - 2...s.x + k.size + 1 { for y in s.y - 2...s.y + k.size + 1 { if let g = b.ground[Spot(x, y)], k == .station ? g.isRail : g.isRoad { best = min(best, max(s.x - x, x - s.x - k.size + 1, s.y - y, y - s.y - k.size + 1)) } } }
+                        return best * 100 + abs(s.x - 12) + abs(s.y - south)
+                    }
+                    guard let at = b.places(k).min(by: { far($0) < far($1) }) else { continue }
                     b.buildings.append(Building(id: 400 + b.buildings.count, k, level, at: at)); level = level % 8 + 1
                 }
             }
@@ -291,10 +298,17 @@ import KeepCore
             }
             m.set(r)
             if parts[0] == "town" { m.field.zoom(by: 2.2); m.field.look(at: 6, 24) }
-        case "city", "citynear", "citybridge", "cityfence", "citywest":
+        case "city", "citynear", "citybridge", "cityfence", "citywest", "cityeast":
             m.set(Demo.city())
-            let at: (Double, Double, Double) = switch parts[0] { case "citynear": (2, 6, 30); case "citybridge": (3.2, 12, 37); case "cityfence": (3, 16, 9); case "citywest": (2, -2, 8); default: (0.01, 16, 16) }
+            let at: (Double, Double, Double) = switch parts[0] { case "citynear": (1.8, 4, 32); case "citybridge": (2.6, 14, 34); case "cityfence": (3, 16, 9); case "citywest": (1.8, -4, 10); case "cityeast": (1.8, 34, 20); default: (0.9, 16, 16) }
             m.field.zoom(by: at.0); if at.0 > 1 { m.field.look(at: at.1, at.2) }
+            if parts[0] != "cityfence" {
+                // Everything on its way, as if all routes were open
+                let f = m.field.field, b = m.realm.base
+                f.isAlive = true
+                f.crowd.show(b, people: 200, busy: Set(b.buildings.filter { $0.kind.way != nil }.map(\.id)), isNew: false)
+                for _ in 0..<270 { f.crowd.move(1 / 30) }
+            }
         case "far": m.set(Demo.realm(6)); m.field.zoom(by: 0.01)
         case "farmost": m.set(Demo.grown(4)); m.field.zoom(by: 0.01)
         case "corner": m.set(Demo.realm(6)); m.field.zoom(by: 1.6); m.field.look(at: 29, 3)

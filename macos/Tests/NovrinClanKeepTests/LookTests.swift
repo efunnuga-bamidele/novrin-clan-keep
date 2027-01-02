@@ -93,6 +93,16 @@ import Testing
         #expect(VillagePaths.centers(l.base, without: b.id).count == c.count - 1)
         #expect(VillagePaths.links(c).count == c.count - 1)
     }
+    /// Who stands on a street needs no path of its own beside it.
+    @Test func aStreetServesItsHouses() throws {
+        var b = Demo.realm(5).base
+        #expect(VillagePaths.served(b).isEmpty)
+        let h = try #require(b.buildings.first { $0.kind != .keep && b.isLand(Spot($0.at.x - 1, $0.at.y)) })
+        b.ground[Spot(h.at.x - 1, h.at.y)] = .road
+        #expect(VillagePaths.served(b).contains(CGPoint(x: Double(h.at.x) + Double(h.kind.size) / 2, y: Double(h.at.y) + Double(h.kind.size) / 2)))
+        b.ground[Spot(h.at.x - 1, h.at.y)] = .water
+        #expect(VillagePaths.served(b).isEmpty)
+    }
     @Test func pathsStayOnLand() {
         for v in Campaign.villages { for l in VillagePaths.links(VillagePaths.centers(v.base)) { for p in [l.from, l.control, l.to] { #expect((1...31).contains(p.x) && (1...31).contains(p.y)) } } }
     }

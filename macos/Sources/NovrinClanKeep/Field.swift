@@ -93,7 +93,7 @@ struct FieldLook: Equatable {
     private let ground = SKNode(), plants = SKNode(), houses = SKNode(), marks = SKNode(), action = SKNode()
     private(set) var paths = SKNode()
     /// The middles of the buildings the paths lead to.
-    private var paved: [CGPoint] = []
+    private var paved: [CGPoint] = [], streets: [CGPoint] = []
     private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
     /// The pictures of the buildings that stand, without walls and paths.
     var houseTextures: [SKTexture] { look.base.buildings.filter { $0.kind != .wall }.compactMap { shown["b\($0.id)"]?.node.texture } }
@@ -155,15 +155,15 @@ struct FieldLook: Equatable {
 
     /// Draws what changed. `isWhole`: everything anew, for another size, land or light.
     func show(_ new: FieldLook, sharpness s: Double) {
-        let route = VillagePaths.centers(new.base, without: new.ghost?.id)
-        let pathsChanged = route != paved || new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || paths.parent == nil
+        let route = VillagePaths.centers(new.base, without: new.ghost?.id), served = VillagePaths.served(new.base)
+        let pathsChanged = route != paved || served != streets || new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || paths.parent == nil
         let isWhole = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
         look = new
         sharpness = s
         if pathsChanged {
             paths.removeFromParent()
-            paved = route
-            paths = VillagePaths.draw(route, land: new.land, grown: new.base.grown, light: new.isLight)
+            paved = route; streets = served
+            paths = VillagePaths.draw(route, served: served, land: new.land, grown: new.base.grown, light: new.isLight)
             addChild(paths)
         }
         if isWhole {
