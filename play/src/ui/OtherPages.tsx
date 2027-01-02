@@ -27,7 +27,7 @@ function Row({ e }: { e: Entry }) {
         <Carved corner={11} lip={3} isGilded class="pg-framed"><Thumb image={Thumbs.village(e.replay.setup.base, AppModel.landOf(e.target), m.isLight, 236)} width="100%" /></Carved>
         <div class="pg-grow"><strong class="inked" style={Craft.font(17)}>{title}</strong><p class="pg-small">{when(e.date)} · {e.replay.setup.army.count} troops</p></div>
         {e.target.is === 'home' ? <span class="pg-held" style={Craft.font(14)}><TokenArt token="defence" size={24} />{e.outcome.keep ? 'The Keep fell' : 'Held'}</span> : <Stars count={e.outcome.stars} size={19} />}
-        <div class="pg-share" role="img" aria-label={`${share} percent brought down`}><span style={{ width: `${share}%` }} /><b class="inked">{share}%</b></div>
+        <div class="pg-share" role="img" aria-label={`${share} percent brought down`}><span style={{ width: `${share}%` }} /><b class="inked">{share} %</b></div>
         <GameButton isDisabled={!e.replay.isCurrent} label={`Watch ${title}`} help={e.replay.isCurrent ? 'See it again' : 'Fought by older rules'} work={() => m.watch(e)}>Watch</GameButton>
     </div>
 }

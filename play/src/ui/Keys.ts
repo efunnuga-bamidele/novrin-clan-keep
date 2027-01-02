@@ -27,7 +27,7 @@ const slot = (m: AppModel, k: string) => Slots.choice('1234567890-'.indexOf(k) +
 const zoom = (cap: string, keys: readonly string[], by: number): Cap => ({ cap, keys, can: isField, work: m => m.field.zoom(by), repeats: true })
 const turn = (cap: string, by: number): Cap => ({ cap, keys: [cap], can: isField, work: m => m.turnView(by) })
 const village = (cap: string, key: string, by: number): Cap => ({ cap, keys: [key], can: m => m.page === 'raids' && !m.shownBattle, work: m => m.nextTarget(by) })
-const pages = menu.map(p => ({ key: `ctrl+${p.key}`, page: p.page })), go = (m: AppModel, k: string): void => { const p = pages.find(p => p.key === k); if (p) m.page = p.page }
+const pages = menu.map(p => ({ key: `ctrl+${p.key}`, page: p.page, name: p.name })), go = (m: AppModel, k: string): void => { const p = pages.find(p => p.key === k); if (p) m.page = p.page }
 const numbered = pages.filter(p => /\d$/.test(p.key)).map(p => p.key)
 
 /** In the order of the Mac's page; then what there stands in the menu only. */
@@ -46,11 +46,15 @@ export const keyLines: readonly KeyLine[] = [
     { caps: [{ cap: 'Esc', keys: ['escape'] }], what: 'Put away, close, leave' },
     { caps: [{ cap: 'A', keys: ['a'], can: m => isHome(m) && !m.realm.last.isEmpty && !m.isRaidOn, work: m => m.trainAgain() }], what: 'Same army as last time' },
     { caps: [{ cap: 'W', keys: ['w'], can: isPlan, work: m => m.planWalls(!m.plan!.isWalls) }, { cap: 'K', keys: ['k'], can: m => isPlan(m) && m.plan!.base.walls.size > 0, work: m => m.planTakeAllWalls() }, { cap: 'U', keys: ['u'], can: m => isPlan(m) && !sameBase(m.plan!.base, m.plan!.start), work: m => m.endPlan(true) }], what: 'In a plan: buildings or walls; take up all walls; use it' },
-    { caps: [{ cap: 'Ctrl+Z', keys: ['ctrl+z'], can: m => isPlan(m) && m.plan!.undo.length > 0, work: m => m.planUndo() }, { cap: 'Ctrl+Shift+Z', keys: ['ctrl+shift+z'], can: m => isPlan(m) && m.plan!.redo.length > 0, work: m => m.planRedo() }], what: 'In a plan: one step back, one step forth' },
+    { caps: [{ cap: 'Ctrl+Z', keys: ['ctrl+z'], can: m => isPlan(m) && m.plan!.undo.length > 0, work: m => m.planUndo() }], what: 'In a plan: one step back' },
+    { caps: [{ cap: 'Ctrl+Shift+Z', keys: ['ctrl+shift+z'], can: m => isPlan(m) && m.plan!.redo.length > 0, work: m => m.planRedo() }], what: 'In a plan: one step forth' },
     { caps: [{ cap: 'O', keys: ['o'], can: m => m.troubles.length > 0, work: m => m.closeTrouble() }], what: 'Close the message' },
-    { caps: [{ cap: `Ctrl+1 to ${numbered.length}`, keys: numbered, work: go }, { cap: 'Ctrl+,', keys: ['ctrl+,'], work: go }], name: `Ctrl+1 to ${numbered.length}, Ctrl+,`, what: `${menu.map(p => p.name).join(', ')}` },
-    { caps: [village('Ctrl+Left', 'ctrl+arrowleft', -1), village('Ctrl+Right', 'ctrl+arrowright', 1)], what: 'On the page Raids: the previous village, the next one' },
-    { caps: [zoom('Ctrl++', ['ctrl++', 'ctrl+='], 1.3), zoom('Ctrl+-', ['ctrl+-'], 1 / 1.3), { cap: 'Ctrl+0', keys: ['ctrl+0'], can: isField, work: m => m.field.fit() }], what: 'Larger, smaller, show everything' },
+    { caps: [{ cap: `Ctrl+1 to ${numbered.length}`, keys: numbered, work: go }], what: pages.filter(p => numbered.includes(p.key)).map(p => p.name).join(', ') },
+    { caps: [{ cap: 'Ctrl+,', keys: ['ctrl+,'], work: go }], what: 'Settings' },
+    { caps: [village('Ctrl+Left', 'ctrl+arrowleft', -1)], what: 'On the page Raids: the previous village' },
+    { caps: [village('Ctrl+Right', 'ctrl+arrowright', 1)], what: 'On the page Raids: the next village' },
+    { caps: [zoom('Ctrl++', ['ctrl++', 'ctrl+='], 1.3), zoom('Ctrl+-', ['ctrl+-'], 1 / 1.3)], what: 'Larger, smaller' },
+    { caps: [{ cap: 'Ctrl+0', keys: ['ctrl+0'], can: isField, work: m => m.field.fit() }], what: 'Show everything' },
     { caps: [{ cap: 'F11', keys: ['f11'] }], what: 'Full screen', isDesktop: true },
 ]
 const caps = new Map(keyLines.flatMap(l => l.caps.flatMap(c => c.keys.map(k => [k, c] as const))))
