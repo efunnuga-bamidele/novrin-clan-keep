@@ -487,7 +487,7 @@ struct FieldLook: Equatable {
             if h.kind == .ray {
                 // All of it at once, and gone in a moment
                 node.position = CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2); node.zPosition = 5250; node.zRotation = atan2(to.y - from.y, to.x - from.x)
-                node.xScale = hypot(to.x - from.x, to.y - from.y) / 44; node.yScale = 1 - t * 0.6; node.alpha = 1 - t * 0.5
+                node.size.width = hypot(to.x - from.x, to.y - from.y); node.yScale = 1 - t * 0.6; node.alpha = 1 - t * 0.5
                 continue
             }
             node.position = at; node.zPosition = 5300

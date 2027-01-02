@@ -53,6 +53,32 @@ import KeepCore
         r.paint { b in for k in [Kind.hangar, .hospital, .toolsmith, .green, .flak, .missiles, .mortar, .laser, .radar, .searchlight] { if let s = b.places(k).first { b.buildings.append(Building(id: 70 + b.buildings.count, k, k == .green ? 8 : 3, at: s)) } } }
         return r
     }
+    /// Much land, a river with bridges, power in the fences, and everything there is to build, side by side on streets.
+    static func city() -> Realm {
+        var r = grown(6)
+        r.paint { b in
+            let l = b.land, old = l.lowerBound + 18
+            func put(_ g: Ground, _ x: Int, _ y: Int) { let s = Spot(x, y); if b.isLand(s), !b.walls.contains(s), b.building(at: s) == nil { b.ground[s] = g } }
+            b.live = b.walls
+            // South of the old village: a river, and streets on both banks
+            func bed(_ x: Int) -> Int { 36 + Int((sin(Double(x) * 0.4) * 1.3).rounded()) }
+            for x in l { for d in 0..<3 { put(.water, x, bed(x) + d) } }
+            for x in [0, 13, 24] { for y in 31..<l.upperBound { let isWet = b.ground[Spot(x, y)] == .water; put(x == 24 ? (isWet ? .railBridge : .rail) : isWet ? .bridge : .road, x, y) } }
+            for x in l where x < 24 { put(.road, x, 33); put(.road, x, 42) }
+            _ = old
+            var level = 1
+            for round in 0..<2 {
+                for k in Kind.world where !k.isWall && (round == 0 || !k.isSingle) {
+                    let free = b.places(k)
+                    // Beside a street first, then anywhere outside
+                    func near(_ s: Spot) -> Int { var best = 99; for x in s.x - 2...s.x + k.size + 1 { for y in s.y - 2...s.y + k.size + 1 where b.ground[Spot(x, y)]?.isRoad == true { best = min(best, max(0, s.x - x, x - s.x - k.size + 1, s.y - y, y - s.y - k.size + 1)) } }; return best }
+                    guard let at = free.min(by: { (near($0), abs($0.x - 12) + abs($0.y - 38)) < (near($1), abs($1.x - 12) + abs($1.y - 38)) }) else { continue }
+                    b.buildings.append(Building(id: 400 + b.buildings.count, k, level, at: at)); level = level % 8 + 1
+                }
+            }
+        }
+        return r
+    }
     static func modern() -> Realm {
         var r = schools()
         for t in Troop.allCases { try? r.train(t) }
@@ -152,7 +178,9 @@ import KeepCore
     }
     /// `shots`: a battle stopped while each kind of shot is in the air, to the right and to the left, seen from near. Only the field is drawn, so no time passes before the picture.
     private static func shots(_ scene: String, _ m: AppModel, to path: String) async {
-        let kinds: [Battle.Shot.Kind] = [.arrow, .boulder, .lance, .stone, .bullet, .rocket, .shell, .spark, .storm, .flak, .missile, .bomb, .ray]
+        let all: [Battle.Shot.Kind] = [.arrow, .boulder, .lance, .stone, .bullet, .rocket, .shell, .spark, .storm, .flak, .missile, .bomb, .ray]
+        // `shots=ray,bomb`: only these
+        let only = scene.split(separator: "=").dropFirst().first.map { $0.split(separator: "+").map(String.init) }, kinds = all.filter { only?.contains("\($0)") ?? true }
         m.settings.light = scene.hasSuffix(":dark") ? .dark : .light
         for k in kinds { for isLeft in [false, true] {
             clear(m)
@@ -263,6 +291,10 @@ import KeepCore
             }
             m.set(r)
             if parts[0] == "town" { m.field.zoom(by: 2.2); m.field.look(at: 6, 24) }
+        case "city", "citynear", "citybridge", "cityfence", "citywest":
+            m.set(Demo.city())
+            let at: (Double, Double, Double) = switch parts[0] { case "citynear": (2, 6, 30); case "citybridge": (3.2, 12, 37); case "cityfence": (3, 16, 9); case "citywest": (2, -2, 8); default: (0.01, 16, 16) }
+            m.field.zoom(by: at.0); if at.0 > 1 { m.field.look(at: at.1, at.2) }
         case "far": m.set(Demo.realm(6)); m.field.zoom(by: 0.01)
         case "farmost": m.set(Demo.grown(4)); m.field.zoom(by: 0.01)
         case "corner": m.set(Demo.realm(6)); m.field.zoom(by: 1.6); m.field.look(at: 29, 3)
