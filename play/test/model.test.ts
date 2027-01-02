@@ -62,7 +62,7 @@ class Place {
         const note = (what: string) => () => { calls.push(what) }
         const field = {
             field: { get isFighting() { return isFighting }, begin: () => { isFighting = true }, end: () => { isFighting = false }, draw() {}, happen() {}, showBorder() {}, isCalm: () => false, onFrame: undefined, onDressed: undefined },
-            isWide: false, isBusy: false, isAlive: false, show: (l: FieldLook) => { looks.push(l) }, fit: note("fit"), zoom() {}, look() {}, reveal: note("reveal"), viewPoint: (x: number, y: number) => Iso.point(x, y), drawAhead: note("drawAhead"), check() {}, rest() {}, takeKeys() {},
+            isWide: false, isBusy: false, isAlive: false, show: (l: FieldLook) => { looks.push(l) }, fit: note("fit"), zoom() {}, look() {}, reveal: note("reveal"), give: () => {}, viewPoint: (x: number, y: number) => Iso.point(x, y), drawAhead: note("drawAhead"), check() {}, rest() {}, takeKeys() {},
             takesRows: () => false, places: () => [], title: () => "",
         } as unknown as FieldView
         const player = { touched() {}, front: (is: boolean) => { fronts.push(is) }, prepare: async () => {}, play: (s: Sound) => { asked.push(s) } }
@@ -209,6 +209,14 @@ test("a raid from the target to its result", async () => {
     assert.ok(m.fight!.isDone); assert.deepEqual(m.fight!.battle.outcome, r.outcome); assert.equal(JSON.stringify(m.realm), after)
     m.close(); assert.equal(m.fight, undefined)
     await settle(); assert.equal((await p.model()).m.chronicle.entries.length, 1)
+})
+test("nobody is asked for a troop when all have landed, and what was told in a battle goes when it ends", async () => {
+    const a = await new Place().model(armed), { m } = a
+    m.scout({ is: "village", n: 1 }); m.fight!.choice = undefined; m.order(2, 2); assert.match(m.notice!, /Choose a troop/)
+    while (m.fight!.battle.left.count > 0) { if (!m.fight!.choice) m.chooseFighter({ is: "troop", troop: Troop.allCases.find(t => m.fight!.battle.left.get(t) > 0)! }); land(a) }
+    m.fight!.choice = undefined; m.order(2, 2); assert.doesNotMatch(m.notice!, /Choose/)
+    while (!m.fight!.isDone) { m.say("Something"); a.run(1) }
+    assert.equal(m.notice, undefined)
 })
 test("a raid ends the same when the app is ended by force again and again", async () => {
     const p = new Place(); let a = await p.model(armed)

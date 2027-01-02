@@ -7,7 +7,7 @@ import { Kind } from '../core/Rules.ts'
 import { Ground } from '../core/Traits.ts'
 import { Turn } from '../view/View.ts'
 import { ActionStyle, Board, Carved, GameButton, Glyph, RoundButton, type GlyphKind } from './GameUI.tsx'
-import { barOf, hasRail, layoutOf, lettersOf, type Layout } from './Layout.ts'
+import { barOf, hasRail, layoutOf, lettersOf, roomOf, type Layout } from './Layout.ts'
 import { menuKey } from './Keys.ts'
 import { useModel } from './observe.ts'
 import type { FieldView, Page, Sight } from './Ports.ts'
@@ -53,6 +53,22 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
         look(); see.observe(safe.current!); see.observe(low.current!)
         return () => { cancelAnimationFrame(frame); see.disconnect() }
     }, [])
+    // The view keeps to what the bars and cards leave free. Notices come and go over it, and behind a panel it rests.
+    const seen = useRef<{ room?: string; focus?: unknown }>({}), shape = `${layout} ${size.width} ${size.height} ${model.fight !== undefined} ${model.plan !== undefined}`
+    useLayoutEffect(() => {
+        const r = root.current!, was = seen.current
+        if (page || panel && (layout === 'narrow' || layout === 'wide')) return
+        let frame = 0
+        const look = () => {
+            const f = r.querySelector('.shell-field')!.getBoundingClientRect(), covers = [...r.querySelectorAll<HTMLElement>('[data-covers]')].map(e => ({ side: e.dataset['covers'] as 'top' | 'bottom', box: e.getBoundingClientRect() }))
+            const room = roomOf(f, covers), now = JSON.stringify(room), { picked, hand } = model, focus = picked ?? hand, isNew = focus !== was.focus
+            if (now !== was.room) { was.room = now; model.field.give(room, focus !== undefined) } else if (!isNew) return
+            was.focus = focus
+            if (picked) { const b = model.pickedBuilding; if (b) model.field.reveal(b.at, Kind.size(b.kind)); else if (picked.is === 'wall') model.field.reveal(picked.at) } else if (hand && isNew && model.cursor) model.field.reveal(model.cursor)
+        }, see = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(look) })
+        look(); see.observe(r.querySelector('.shell-field')!); for (const e of r.querySelectorAll('[data-covers]')) see.observe(e)
+        return () => { cancelAnimationFrame(frame); see.disconnect() }
+    }, [shape, !!page, !!panel, model.picked, model.hand, !!foot, model.areRaidersNear, model.showsWelcome])
     // A place that had the focus may stand elsewhere now
     useLayoutEffect(() => {
         const was = held.current, now = document.activeElement
@@ -92,10 +108,10 @@ export function GameShell({ top, actions, field, panel, page, foot }: ShellSlots
             {rest.length > 0 && <span class="more" data-place="more"><ActionStyle token="more" title="More" letters={12} {...(rest.includes(on) ? { isCurrent: true } : {})} work={() => { model.showsMore = !model.showsMore }} /></span>}</nav>
         <div class="shell-field">{field}</div>
         {top && <div class="shell-top">{top}</div>}
-        {actions && <div class="shell-actions">{actions}</div>}
+        {actions && <div class="shell-actions" data-covers="bottom">{actions}</div>}
         {page && <main key={on.page} class="shell-page">{page}</main>}
         {panel && <div class="shell-panel">{panel}</div>}
-        <div ref={low} class="shell-low"><Notice />{foot && <div class="shell-foot">{foot}</div>}{model.troubles[0] !== undefined && <TroubleBar text={model.troubles[0]} close={() => model.closeTrouble()} />}</div>
+        <div ref={low} class="shell-low"><Notice />{foot && <div class="shell-foot" data-covers="bottom">{foot}</div>}{model.troubles[0] !== undefined && <TroubleBar text={model.troubles[0]} close={() => model.closeTrouble()} />}</div>
         {showsMore && <><div class="shell-veil" onClick={() => { model.showsMore = false }} /><div ref={more} class="shell-more" role="group" aria-label="More places"><Board>{rest.map(entry)}</Board></div></>}
     </div>
 }
@@ -119,7 +135,7 @@ export function TroubleBar({ text, close }: { text: string; close: () => void })
     return <div role="alert" class="trouble"><Board><Glyph kind="warning" size={20} /><p>{text}</p><GameButton rank="primary" work={close}>OK</GameButton></Board></div>
 }
 /** A place in a corner of the field. The lower ones stay above the foot. */
-export function Corner({ at, children }: { at: 'upper-left' | 'upper' | 'upper-right' | 'lower-left'; children?: ComponentChildren }) { return <div class={`corner ${at}`}>{children}</div> }
+export function Corner({ at, children }: { at: 'upper-left' | 'upper' | 'upper-right' | 'lower-left'; children?: ComponentChildren }) { return <div class={`corner ${at}`} data-covers={at === 'lower-left' ? undefined : 'top'}>{children}</div> }
 /** Zoom buttons for the corner of the field. Two fingers do the same, so phones show only what fingers do not. */
 export function ZoomButtons({ field }: { field: FieldView }) {
     const one = (name: string, glyph: GlyphKind, work: () => void, more?: string) => <RoundButton label={name} work={work} {...(more ? { class: more } : {})}><Glyph kind={glyph} /></RoundButton>

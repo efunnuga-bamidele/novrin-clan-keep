@@ -58,7 +58,7 @@ async function open() {
     let time = 1_800_000_000
     const files = new Map<string, string>()
     const shell = { kind: 'desktop', version: '1', insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: true, on: {}, read: async (n: string) => files.get(n) ?? null, write: async (n: string, t: string) => { files.set(n, t) }, list: async () => [...files.keys()], setAside: async () => null }
-    const field = { field: { isFighting: false, begin: no, end: no, draw: no, happen: no, showBorder: no, isCalm: () => true }, show: no, fit: no, zoom: no, look: no, reveal: no, viewPoint: (x: number, y: number) => ({ x, y }), drawAhead: no, check: no, rest: no, takeKeys: no, takesRows: () => false, places: () => [] }
+    const field = { field: { isFighting: false, begin: no, end: no, draw: no, happen: no, showBorder: no, isCalm: () => true }, show: no, fit: no, zoom: no, look: no, reveal: no, give: () => {}, viewPoint: (x: number, y: number) => ({ x, y }), drawAhead: no, check: no, rest: no, takeKeys: no, takesRows: () => false, places: () => [] }
     const m: Model = await ui.AppModel.open({ shell, field, fights: { live: ui.Fight.live, replayed: ui.Fight.again }, player: { touched: no, front: no, prepare: async () => {}, play: no }, now: () => time++, beat: () => performance.now(), start: () => 7n } as never)
     const r = new ui.Realm(); r.base = ui.Campaign.villages[17]!.base.copy(); r.battles = 1
     for (const k of ['smithy', 'hut', 'green', 'drill'] as const) { const s = r.base.places(k)[0]; if (s && r.base.count(k) === 0) { r.stone = 1e6; r.honey = 1e6; if (!r.whyNotBuild(k)) r.build(k, s) } }

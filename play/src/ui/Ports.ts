@@ -5,6 +5,7 @@ import type { Report, Target } from "../core/Realm.ts"
 import type { Army, Help, Kind, Troop } from "../core/Rules.ts"
 import type { Entry, Settings } from "../core/Settings.ts"
 import type { Sound } from "../core/Sounds.ts"
+import type { Room } from "../view/Camera.ts"
 import type { Point, Turn } from "../view/View.ts"
 
 // What the model needs of the field, the battle and the sounds, with the names of the Swift members.
@@ -53,7 +54,9 @@ export interface FieldView {
     fit(): void
     zoom(by: number, at?: Point): void
     look(x: number, y: number): void
-    reveal(s: Spot): void
+    reveal(s: Spot, size?: number): void
+    /** The room between the bars and cards over the field; `isQuiet` leaves the view where it is. */
+    give(room: Room, isQuiet?: boolean): void
     viewPoint(x: number, y: number, z?: number): Point
     drawAhead(land: Land): void
     check(): void

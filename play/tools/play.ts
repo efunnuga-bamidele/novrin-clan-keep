@@ -1,16 +1,16 @@
-// Plays the whole game (`dist/web`, after `node tools/build.ts`) with real fingers, mouse and keys, in windows that are never shown: `node tools/play.ts <folder> [shots|hands]`.
+// Plays the whole game (`dist/web`, after `node tools/build.ts`) with real fingers, mouse and keys, in windows that are never shown: `node tools/play.ts <folder> [shots [names]|hands]`.
 // It looks only at the page and at the files that the page wrote, never into the model. Pictures of every `window.demo` go to the folder.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 
-const root = join(import.meta.dirname, '..'), out = join(root, '.build/play'), [, , folder, only = ''] = process.argv
-if (!folder) throw new Error('node tools/play.ts <folder> [shots|hands]')
+const root = join(import.meta.dirname, '..'), out = join(root, '.build/play'), [, , folder, only = '', names = ''] = process.argv
+if (!folder) throw new Error('node tools/play.ts <folder> [shots [names]|hands]')
 mkdirSync(out, { recursive: true }); mkdirSync(folder, { recursive: true })
 writeFileSync(join(out, 'main.cjs'), `
 const { app, BrowserWindow } = require('electron'), http = require('node:http'), fs = require('node:fs'), path = require('node:path')
-const web = ${JSON.stringify(join(root, 'dist/web'))}, demo = ${JSON.stringify(join(root, 'test/demo'))}, folder = ${JSON.stringify(resolve(folder))}, only = ${JSON.stringify(only)}, kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' }
+const web = ${JSON.stringify(join(root, 'dist/web'))}, demo = ${JSON.stringify(join(root, 'test/demo'))}, folder = ${JSON.stringify(resolve(folder))}, only = ${JSON.stringify(only)}, names = ${JSON.stringify(names)}, kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' }
 console.log = t => fs.writeSync(1, t + "\\n"); app.setPath('userData', ${JSON.stringify(join(out, 'profile'))}); app.dock?.hide(); app.on('window-all-closed', () => {}); setTimeout(() => { console.log('FAULT too slow'); app.exit(2) }, 100000)
 // The shell, in the memory of the page
 const shell = 'window.files = new Map(); window.novrinShell = { call(id, method, name, text) { const info = { kind: innerWidth < 900 ? "android" : "desktop", version: "test", insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: true, isTest: true }; const a = { info: () => info, read: () => files.get(name) ?? null, write: () => { files.set(name, text); return null }, list: () => [...files.keys()], setAside: () => null }[method]; setTimeout(() => novrinAnswer(id, true, a ? a() : null)) } }'
@@ -19,14 +19,15 @@ app.whenReady().then(async () => {
     await new Promise(go => s.listen(0, '127.0.0.1', go))
     let faults = 0
     const wait = ms => new Promise(go => setTimeout(go, ms)), check = (name, ok, more = '') => { if (!ok) faults++; console.log((ok ? 'ok ' : 'FAULT ') + name + (ok ? '' : ': ' + more)) }
-    const open = async (w, h) => {
+    const open = async (w, h, letters = 1) => {
         const win = new BrowserWindow({ show: false, width: w, height: h, useContentSize: true, webPreferences: { backgroundThrottling: false, offscreen: true } }), c = win.webContents, js = t => c.executeJavaScript(t), send = (m, p) => c.debugger.sendCommand(m, p), isTouch = w < 900
         c.setAudioMuted(true); c.on('console-message', e => { if (e.level === 'error') check('no error', false, e.message) }); c.debugger.attach('1.3')
         await c.loadURL('about:blank'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: shell }); await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+        
         if (isTouch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
         await c.loadURL('http://127.0.0.1:' + s.address().port + '/')
         const until = async (q, ms = 4000) => { for (const end = Date.now() + ms; ;) { const v = await js(q); if (v || Date.now() > end) return v; await wait(40) } }
-        const said = () => js('document.body.innerText.slice(0, 200)'); if (!await until('!!window.demo && !!document.querySelector(".shell")', 12000)) check('the game starts', false, await said())
+        if (letters !== 1) await js('document.documentElement.style.fontSize = "' + letters * 100 + '%"'); const said = () => js('document.body.innerText.slice(0, 200)'); if (!await until('!!window.demo && !!document.querySelector(".shell")', 12000)) check('the game starts', false, await said())
         const mouse = (type, x, y, buttons = 0) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 })
         const fingers = (type, ...p) => send('Input.dispatchTouchEvent', { type, touchPoints: p.map(([x, y], id) => ({ x, y, id })) })
         const down = (x, y) => isTouch ? fingers('touchStart', [x, y]) : mouse('mouseMoved', x, y).then(() => mouse('mousePressed', x, y, 1)), move = (x, y) => isTouch ? fingers('touchMove', [x, y]) : mouse('mouseMoved', x, y, 1), up = (x, y) => isTouch ? fingers('touchEnd') : mouse('mouseReleased', x, y)
@@ -42,8 +43,9 @@ app.whenReady().then(async () => {
         return { win, js, until, tap, drag, key, press, places, show, down, move, up, fingers, mouse, send, isTouch, spot, text: q => js('document.querySelector(' + JSON.stringify(q) + ')?.textContent ?? ""'), is: q => js('!!document.querySelector(' + JSON.stringify(q) + ')'), back: () => js('novrinEvent("back")').then(async v => { await wait(150); return v }) }
     }
     if (only !== 'hands') {
-        const all = ['city', 'evening', 'clash', 'build', 'army', 'smithy', 'raids', 'trade', 'settings', 'won'], few = ['city', 'clash', 'build']
-        await Promise.all([[1280, 800, all], [360, 780, all], [780, 360, few], [840, 932, few]].map(async ([w, h, names]) => { const g = await open(w, h); for (const n of names) { await g.show(n); fs.writeFileSync(path.join(folder, w + 'x' + h + '-' + n + '.png'), (await g.win.webContents.capturePage()).toPNG()) } check(w + 'x' + h + ' pictures', true); g.win.destroy() }))
+        const all = names ? names.split(',') : ['city', 'evening', 'clash', 'build', 'army', 'smithy', 'card', 'hand', 'raids', 'trade', 'country', 'battles', 'learn', 'festivals', 'settings', 'won'], few = all.filter(n => ['city', 'clash', 'won'].includes(n))
+        const sizes = [[1280, 800, all], [360, 780, all], [780, 360, all], [840, 932, all], [900, 700, few], [360, 780, few, 1.3], [780, 360, few, 1.3], [840, 932, few, 1.3], [900, 700, few, 1.3], [1280, 800, few, 1.3]]
+        for (let i = 0; i < sizes.length; i += 5) await Promise.all(sizes.slice(i, i + 5).map(async ([w, h, names, letters]) => { const g = await open(w, h, letters); for (const n of names) { await g.show(n); fs.writeFileSync(path.join(folder, w + 'x' + h + (letters ? '-large' : '') + '-' + n + '.png'), (await g.win.webContents.capturePage()).toPNG()) } check(w + 'x' + h + (letters ? ' with large letters' : '') + ' pictures', true); g.win.destroy() }))
     }
     if (only !== 'shots') await Promise.all([[360, 780], [1280, 800]].map(async ([w, h]) => {
         const at = w + ': ', outer = check

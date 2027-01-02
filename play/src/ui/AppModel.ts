@@ -750,7 +750,7 @@ export class AppModel extends Observed {
         const f = this.shownBattle
         if (!f?.isLive || f.isDone || this.question) return
         const c = f.choice
-        if (!c) { this.say("Choose a troop below first.", "no"); return }
+        if (!c) { if (f.battle.left.count > 0) this.say("Choose a troop below first.", "no"); else this.say("Everybody has landed.", "no"); return }
         // A click on a covered field only goes on
         if (f.isPaused) { this.pause(); return }
         const px = Math.trunc(x * 1000), py = Math.trunc(y * 1000), isFirst = !f.isBegun
@@ -854,6 +854,7 @@ export class AppModel extends Observed {
         }
         f.isDone = true
         f.isPaused = false
+        this.closeNotice()
         f.look()
         this.question = undefined
         const o = f.battle.outcome, isHome = k.is === "defence" || (k.is === "replay" && k.entry.target.is === "home")

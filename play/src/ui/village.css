@@ -12,7 +12,7 @@
 @media (max-width: 1099.98px) { .shell[data-page="village"][data-layout="wide"] { --aside: 58px; } }
 .defence { position: relative; } .defence-menu { position: absolute; z-index: 8; right: 0; top: calc(100% + 8px); width: max-content; max-width: min(290px, 70vw); display: grid; gap: 8px; }
 .defence-menu > span { font-size: calc(12px * var(--letters)); font-weight: 600; color: var(--paper); }
-.shell[data-layout="narrow"] .defence-menu { top: auto; bottom: 0; right: calc(100% + 10px); }
+.shell[data-layout="narrow"] .defence-menu { top: auto; bottom: calc(100% + 8px); }
 
 /* The bar of a plan */
 .shell-top > .plan-bar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 7px; padding: 6px 14px 11px; }

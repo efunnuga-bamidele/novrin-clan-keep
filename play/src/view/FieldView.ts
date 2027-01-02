@@ -2,7 +2,7 @@
 import 'pixi.js/unsafe-eval'
 import { Application, RenderTexture, Sprite } from 'pixi.js'
 import { share, type Art } from './Art.ts'
-import { Camera } from './Camera.ts'
+import { Camera, type Room } from './Camera.ts'
 import { Field, type FieldLook } from './Field.ts'
 import { Hands, wheel } from './Hands.ts'
 import type { Point } from './View.ts'
@@ -163,7 +163,9 @@ export class FieldView {
     zoom(f: number, at?: Point): void { this.#move(() => this.camera.zoomBy(f, at)) }
     /** Brings a place of the land to the middle. */
     lookAt(x: number, y: number): void { this.#move(() => this.camera.look(x, y)) }
-    reveal(s: Point): void { this.#move(() => this.camera.reveal(s)) }
+    reveal(s: Point, size = 1): void { this.#move(() => this.camera.reveal(s, size)) }
+    /** What lies over the field. A view that the player did not choose takes the room that is left, unless `isQuiet`. */
+    give(room: Room, isQuiet = false): void { this.#move(() => { this.camera.room = room; if (!isQuiet && !this.camera.hasOwnView) this.camera.fit() }) }
     /** Draws the ground of a battle that may come next, as sharp as the whole field needs it. */
     drawAhead(land: Land): void { this.field.drawAhead(land, Camera.sharpness(this.camera.fitZoom(true, 0), this.#app.renderer.resolution)) }
     /** Shows this from now on. Another turn is shown when all its pictures are there, or after half a second. */

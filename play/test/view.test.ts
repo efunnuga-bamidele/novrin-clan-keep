@@ -5,7 +5,9 @@ import { test } from 'node:test'
 import { bytesOf, cutOf, shrinkFor, type Shrink } from '../src/view/Cut.ts'
 import { Art, artSets, strikeFrame, type Pose } from '../src/view/Art.ts'
 import { settle, turf, type Order, nextOrder } from '../src/view/Kitchen.ts'
+import { Camera } from '../src/view/Camera.ts'
 import { Iso, Turn } from '../src/view/View.ts'
+import { roomOf } from '../src/ui/Layout.ts'
 import type { ArtIndex } from '../src/view/types.ts'
 
 const lists = () => Object.fromEntries(artSets.map(s => [s, JSON.parse(readFileSync(join(import.meta.dirname, `../assets/art/${s}.json`), 'utf8')) as ArtIndex]))
@@ -77,4 +79,29 @@ test('a turn and its way back, places and neighbours', () => {
         for (let m = 0; m < 256; m++) { assert.equal(t.back.eight(t.eight(m)), m); if (m < 16) assert.equal(t.back.four(t.four(m)), m) }
     }
     assert.equal(new Turn(1).four(1), 4); assert.deepEqual(Iso.ground(Iso.point(4, 9)), { x: 4, y: 9 }); assert.equal(Iso.point(0, 0, 1).y, -32)
+})
+
+/** Where the corners of the land are in the window. */
+const corners = (c: Camera) => { const h = (c.isWide ? 2048 : 1536) / 2 / 32 / 2, a = 16 - h, b = 16 + h; return [[a, a], [b, a], [b, b], [a, b]].map(([x, y]) => c.view(x!, y!)) }
+const sides = (top: number, right = 0, bottom = 0, left = 0) => ({ top, right, bottom, left })
+test('the whole field, the first view and a picked building lie in the part that bars and cards leave free', () => {
+    for (const [width, height] of [[360, 640], [700, 308], [840, 700], [1184, 714]] as const) for (const isWide of [false, true]) for (const r of [sides(0), sides(100, 0, 140), sides(20, 70, 60, 50)]) {
+        const c = new Camera(); c.isWide = isWide; c.room = { whole: r, one: r }; c.resize(width, height)
+        const isIn = (p: { x: number; y: number }, air = 0) => p.x >= r.left + air - 0.01 && p.x <= width - r.right - air + 0.01 && p.y >= r.top + air - 0.01 && p.y <= height - r.bottom - air + 0.01
+        if (c.zoom > 0.1) for (const p of corners(c)) assert.ok(isIn(p), `${width}x${height} ${isWide} ${JSON.stringify([r, p])}`)
+        c.zoomBy(3)
+        for (const [x, y] of [[4, 4], [26, 4], [26, 26], [4, 26]] as const) { c.look(40 - x, 40 - y); c.reveal({ x, y }, 3); assert.ok(isIn(c.view(x + 1.5, y + 1.5), 5), `${width}x${height} ${x} ${y}`) }
+        c.fit(); assert.ok(!c.hasOwnView)
+    }
+})
+test('bars do not hold the player: every corner comes to the middle, and a place that is seen is left alone', () => {
+    const c = new Camera(); c.isWide = false; const r = sides(100, 0, 200); c.room = { whole: r, one: r }; c.resize(360, 640); c.zoomBy(4)
+    for (const [x, y] of [[4, 4], [28, 4], [28, 28], [4, 28]] as const) { c.look(x, y); const p = c.view(x, y); assert.ok(Math.hypot(p.x - 180, p.y - 320) < 0.01) }
+    c.fit(); const was = c.middle; c.reveal({ x: 16, y: 16 }); assert.deepEqual(c.middle, was); assert.ok(!c.hasOwnView)
+})
+test('what covers only a corner takes nothing from the diamond of the land', () => {
+    const field = { left: 80, top: 52, right: 780, bottom: 360 }, box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom })
+    const room = roomOf(field, [{ side: 'top', box: box(88, 60, 258, 116) }, { side: 'bottom', box: box(560, 290, 772, 350) }, { side: 'bottom', box: box(0, 400, 360, 460) }, { side: 'top', box: box(0, 0, 0, 0) }])
+    assert.deepEqual(room, { whole: sides(0, 0, 5), one: sides(64, 0, 70) })
+    assert.deepEqual(roomOf(field, [{ side: 'bottom', box: box(200, 260, 700, 350) }]).whole, sides(0, 0, 100))
 })

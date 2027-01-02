@@ -2,6 +2,7 @@
 import type { Battle, Event } from '../core/Battle.ts'
 import { Action } from '../view/Action.ts'
 import { Crowd } from '../view/Crowd.ts'
+import type { Room } from '../view/Camera.ts'
 import { fieldLook, type FieldLook as Shown } from '../view/Field.ts'
 import { FieldView as View, type FieldKey } from '../view/FieldView.ts'
 import { Pictures } from '../view/Stage.ts'
@@ -131,7 +132,8 @@ export class Stagehand implements FieldView {
     fit(): void { this.view.fit() }
     zoom(by: number, at?: Point): void { this.view.zoom(by, at) }
     look(x: number, y: number): void { this.view.lookAt(x, y) }
-    reveal(s: Spot): void { this.view.reveal(s) }
+    reveal(s: Spot, size = 1): void { this.view.reveal(s, size) }
+    give(room: Room, isQuiet = false): void { this.view.give(room, isQuiet) }
     viewPoint(x: number, y: number, z = 0): Point { return this.view.camera.view(x, y, z) }
     drawAhead(land: Land): void { this.view.drawAhead(land) }
     /** Once a second: a battle that stands still is drawn again when its pictures come. */

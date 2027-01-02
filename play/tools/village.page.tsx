@@ -14,7 +14,7 @@ import { Art } from '../src/view/Art.ts'
 
 const files = new Map<string, string>(), none = () => {}
 const shell = { kind: 'desktop', version: '1', insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: true, on: {}, read: async (n: string) => files.get(n) ?? null, write: async (n: string, t: string) => { files.set(n, t) }, list: async () => [...files.keys()], setAside: async () => null, exportFile: async () => true, importFile: async () => null, leaveFullScreen: async () => false } as unknown as Shell
-const field = { field: { isFighting: false, begin: none, end: none, draw: none, happen: none, showBorder: none, isCalm: () => true }, show: none, fit: none, zoom: none, look: none, reveal: none, viewPoint: (x: number, y: number) => ({ x, y }), drawAhead: none, check: none, rest: none, takeKeys: none, takesRows: () => false, places: () => [] } as unknown as Parts['field']
+const field = { field: { isFighting: false, begin: none, end: none, draw: none, happen: none, showBorder: none, isCalm: () => true }, show: none, fit: none, zoom: none, look: none, reveal: none, give: none, viewPoint: (x: number, y: number) => ({ x, y }), drawAhead: none, check: none, rest: none, takeKeys: none, takesRows: () => false, places: () => [] } as unknown as Parts['field']
 const r = new Realm(), big = Campaign.villages[17]!.base.copy()
 /** A grown village with an army, half its stores and no time to wait. */
 if (!location.hash.includes('new')) {
