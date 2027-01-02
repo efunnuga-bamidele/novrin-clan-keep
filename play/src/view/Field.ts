@@ -6,7 +6,7 @@ import { Ground } from '../core/Traits.ts'
 import { Doll } from './Stage.ts'
 import { tier, type Art, type Picture as Drawn } from './Art.ts'
 import { Iso, Turn, type Point } from './View.ts'
-import { country, groundTurn, picture as thing, places } from './ground/GroundArt.ts'
+import { country, groundTurn, picture as thing, places, type Place } from './ground/GroundArt.ts'
 import { coarse, groundScale, type Grounds } from './ground/Grounds.ts'
 import { look as colors } from './ground/Look.ts'
 import type { Picture } from './ground/Painter.ts'
@@ -61,6 +61,8 @@ class Own {
     clear(): void { for (const n of [...this.children]) n.destroy() }
 }
 
+/** The same numbers, the ones whose places are nearest to the middle of the sight at the end. */
+export const nearest = (all: readonly number[], places: readonly Point[], { x, y }: Point): number[] => { const far = places.map(p => Math.hypot(p.x - x, (p.y - y) * 2)); return [...all].sort((a, b) => far[b]! - far[a]!) }
 /** The ground to paint next: first a coarse one of what is shown, then one for a turn, unless the land is there in any sharpness; then the fine ones in the same order, and last one that may come. */
 export function nextGround({ now, turned, ahead }: { now?: GroundKey; turned?: GroundKey; ahead?: GroundKey }, has: (k: GroundKey) => boolean, hasAny: (k: GroundKey) => boolean): GroundKey | undefined {
     const quick = [now, turned].find(k => k && !has(k) && !hasAny(k))
@@ -166,12 +168,14 @@ export class Field {
     focus(sharpness: number, { x, y, width, height }: { x: number; y: number; width: number; height: number }): void {
         // The largest picture reaches this far from its place
         const far = 380, seen: Texture[] = []
+        this.#sight = { x: x + width / 2, y: y + height / 2 }
         for (const n of this.action.children) if ((n instanceof Piece || n instanceof Doll) && n.visible && n.x > x - far && n.y > y - far && n.x < x + width + far && n.y < y + height + far) seen.push(n.texture)
         this.art.look(sharpness, seen)
     }
     onFrame(fn: (seconds: number) => void): void { this.#frames.push(fn) }
     frame(seconds: number): void {
         if (this.isAlive && !this.#isBattle) { const old = Math.trunc(this.clock); this.clock += seconds; if (Math.trunc(this.clock) !== old) this.#ripen() }
+        this.#sow()
         if (this.#veil) { this.#veilNode.alpha -= Math.min(seconds, 0.05) / 0.25; if (this.#veilNode.alpha <= 0.01) this.#unveil(); this.onDrawn() }
         for (const f of this.#frames) f(seconds)
     }
@@ -199,7 +203,7 @@ export class Field {
         if (isNew) { const like = old.find(o => o && this.#pictures.has(o)); if (like) n.wear(this.#pictures.get(like)!) }
         void this.#ask(name)
     }
-    get isFinished(): boolean { return this.#pending.size === 0 && !this.#turning }
+    get isFinished(): boolean { return this.#pending.size === 0 && !this.#turning && this.#sown.length === 0 }
     #ask(name: string): Promise<void> {
         const now = this.#pending.get(name)
         if (now) return now
@@ -223,6 +227,7 @@ export class Field {
         if (this.#pending.size > 0) return
         const all = new Set<string>()
         for (const n of this.#pieces()) if (this.art.has(n.wants)) all.add(n.wants)
+        for (const i of this.#sown) { const p = this.#places[i]!; all.add(thing(p.thing, p.kind, this.look.land)) }
         for (const names of this.#also.values()) for (const n of names) all.add(n)
         if (this.#coming) for (const name of this.#missing(this.#coming, false).names) all.add(name)
         for (const name of this.#pictures.keys()) if (!all.has(name)) this.#pictures.delete(name)
@@ -324,22 +329,40 @@ export class Field {
         if (e) this.#earth.wear(e.picture)
         else { const g = this.look.base.grid; this.#earth.wear({ texture: Texture.EMPTY, box: { x: 0, y: 0, width: 1, height: 1 } }); this.#flat.clear().poly(this.#diamond(g.low, g.low, g.side, g.side)).fill(this.#plain(colors(this.look.land).ground)) }
     }
-    /** What stands on the land now: for another light it only gets other pictures. */
+    /** What grows on the land now. For another light it only gets other pictures, and for another side or size of the field other places. */
     #plant(): void {
-        const { land, turn, base: { grown, grid } } = this.look, way = `${land} ${grown} ${turn.n}`
+        const { land, turn, base: { grown } } = this.look, way = `${land} ${grown} ${turn.n}`
         if (way === this.#planted) return
+        const isOther = this.#planted.split(' ')[0] !== land
         this.#planted = way
-        this.#plants.clear()
-        const more = 2 * grown, move = (v: number) => v < 0 ? v - more : v > 32 ? v + more : v, t = groundTurn(land, turn), all = places(land, 1, grown)
-        const far = land === 'vale' ? country().map(p => ({ ...p, x: move(p.x), y: move(p.y) })) : [], high = grid.low + grid.side
-        for (const p of [...all.inside, ...all.outside, ...far]) {
-            const [x, y] = t.point(p.x, p.y), n = new Piece(), at = Iso.point(x, y), isInside = x > grid.low && y > grid.low && x < high && y < high
-            this.dress(n, thing(p.thing, p.kind, land))
-            n.position.set(at.x, at.y); n.scale.set(p.size)
-            n.zIndex = isInside ? -850 + (x + y) * 0.1 : (x + y) * 10
-            if (isInside && land !== 'vale') n.alpha = 0.85
-            this.#plants.addChild(n)
+        const more = 2 * grown, move = (v: number) => v < 0 ? v - more : v > 32 ? v + more : v, all = places(land, 1, grown)
+        this.#places = [...all.inside, ...all.outside, ...land === 'vale' ? country().map(p => ({ ...p, x: move(p.x), y: move(p.y) })) : []]
+        if (isOther) { this.#plants.clear(); this.#grown = []; this.#sown = this.#places.map((_, n) => n) }
+        // A land has the same plants at every size, in the same order, so those that are there only move
+        for (const [i, n] of this.#grown.entries()) if (n) this.#root(n, this.#places[i]!)
+        if (this.#sown.length > 0) { const { x, y } = this.#sight; this.#sown = nearest(this.#sown, this.#places.map(p => this.#rootOf(p)), { x, y }) }
+    }
+    #places: Place[] = []; #grown: (Piece | undefined)[] = []
+    /** What is still to be planted, the next one last. */
+    #sown: number[] = []
+    /** The middle of what is seen. */
+    #sight: Point = { x: 0, y: 500 }
+    #rootOf(p: Place): Point { const [x, y] = groundTurn(this.look.land, this.look.turn).point(p.x, p.y); return Iso.point(x, y) }
+    #root(n: Piece, p: Place): void {
+        const { land, turn, base: { grid } } = this.look, [x, y] = groundTurn(land, turn).point(p.x, p.y), at = Iso.point(x, y), high = grid.low + grid.side, isInside = x > grid.low && y > grid.low && x < high && y < high
+        n.position.set(at.x, at.y); n.scale.set(p.size)
+        n.zIndex = isInside ? -850 + (x + y) * 0.1 : (x + y) * 10
+        n.alpha = isInside && land !== 'vale' ? 0.85 : 1
+    }
+    /** Plants for some milliseconds, and the rest in the next frames. */
+    #sow(ms = 4): void {
+        if (this.#sown.length === 0) return
+        const t = performance.now()
+        while (this.#sown.length > 0 && performance.now() - t < ms) for (const i of this.#sown.splice(-20).reverse()) {
+            const n = new Piece(), p = this.#places[i]!
+            this.dress(n, thing(p.thing, p.kind, this.look.land)); this.#root(n, p); this.#grown[i] = n; this.#plants.addChild(n)
         }
+        this.onDrawn()
     }
     #house(kind: Kind, level: number): [string, (string | null)[]] {
         const a = this.art, foe = this.look.isFoe, size = Kind.size(kind), lower = Array.from({ length: Math.max(0, level - 1) }, (_, n) => a.building(kind, level - 1 - n, foe))
