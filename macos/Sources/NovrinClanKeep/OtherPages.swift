@@ -47,7 +47,9 @@ struct LearnPage: View {
     let model: AppModel
     private static let rules = ["Troops land on the grass outside the white line.", "They choose their target themselves: the nearest building, or what they like best.", "Walkers go round walls when the way round is short. Otherwise they break through.", "A star each for the Keep, for all defences and for everything. One star is a win.", "It lasts at most two and a half minutes. Whoever still stands comes home.", "Leave in the middle, and the raid waits for you."]
     private static let village = ["Quarries bring stone, hives bring honey, also while the app is closed, for up to eight hours.", "Raids bring more. What finds no room in your stores is left there.", "Two crews raise buildings. In Settings, waiting can be switched off.", "Build as many of a kind as you can pay for. Beyond what your Keep provides for, each one costs more.", "Selling brings back half the plain price, a wall all of it. “Land” buys more room.", "Moving costs nothing. “Plan” lets you try a whole layout first.", "Raiders come only while you play, and only from Keep level 2.", "Nothing is ever lost because you were away."]
-    private static let keys = [("Arrows, Return", "Move a place over the field; choose, put or land there"), ("Tab", "The next building"), ("1 to 9, 0, -", "Choose a troop, in the order of the bar"), ("D, F, G", "Choose Balm, Ward, Roots"), ("Space, X, H", "Pause and go on; speed; call home"), ("B, T, S, L", "Build, troops, Smithy, plan. In a list: arrows, Return, Delete"), ("R, M, Delete", "Raise, move or sell the chosen building"), ("N", "More land"), ("E", "Follow the Elder’s advice"), ("+, _", "Larger, smaller. Two fingers move the field, a pinch makes it larger"), ("Esc", "Put away, close, leave")]
+    private static let life = ["Houses bring people. People do the work, eat and like it pleasant: food of many kinds, water, parks, a school and a hospital.", "Glad people work faster, and so do power, tools and schooling. Nobody starves and nobody leaves.", "Materials go from one place to the next: clay to bricks, iron and coal to steel, wool to cloth.", "With enough people and the right buildings your fortress becomes a village, a town, a city and a country. Each age brings coins and room for one more law.", "V shows life in your village: what is missing, and your laws."]
+    private static let trade = ["Draw water, roads and rails with the mouse: Build, Water and roads. Over water a road becomes a bridge.", "A Depot, a Harbour and a Station need their way to the edge of the land. An Airfield needs none.", "At the Market you sell and buy for coins. The more at once, the worse the price.", "Send carts, boats, trains or aircraft to villages you have beaten: they pay well for what they lack.", "On the Country page you found six more places. Joined to your village, they send what they make."]
+    private static let keys = [("Arrows, Return", "Move a place over the field; choose, put or land there"), ("Tab", "The next building"), ("1 to 9, 0, -", "Choose a troop, in the order of the bar"), ("D, F, G", "Choose Balm, Ward, Roots"), ("Space, X, H", "Pause and go on; speed; call home"), ("B, T, S, V, L", "Build, troops, Smithy, village life, plan. In a list: arrows, Return, Delete"), ("R, M, Delete", "Raise, move or sell the chosen building"), ("N", "More land"), ("E", "Follow the Elder’s advice"), ("+, _", "Larger, smaller. Two fingers move the field, a pinch makes it larger"), ("Esc", "Put away, close, leave")]
     var body: some View {
         GamePage(title: "How to Play", note: "Four short battles show everything. They cost nothing.") {
             SteadyScroll(margin: 14) { width in
@@ -58,9 +60,14 @@ struct LearnPage: View {
                         Niche(title: "Your village") { ForEach(Self.village, id: \.self) { line($0) } }
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 12) {
+                        Niche(title: "People and materials") { ForEach(Self.life, id: \.self) { line($0) } }
+                        Niche(title: "Ways, trade and country") { ForEach(Self.trade, id: \.self) { line($0) } }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                     Niche(title: "Troops") { pairs(Troop.allCases) { t in fact(Thumbs.troop(t), t.school == .works ? .clay : .teal, t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)", zoom: 1.4) } }
                     Niche(title: "Helps") { pairs(Help.allCases) { h in fact(Thumbs.help(h), .honey, h.name, h.about, nil) } }
-                    Niche(title: "Defences") { pairs(Kind.allCases.filter(\.isDefence) + [.wall]) { k in fact(Thumbs.building(k, 3), .of(k), k.name, k.about, nil) } }
+                    Niche(title: "Defences") { pairs(Kind.allCases.filter(\.isDefence) + [.wall, .fence, .mine].filter { !$0.isDefence }) { k in fact(Thumbs.building(k, 3), .of(k), k.name, k.about, nil) } }
                     Niche(title: "Keys") { ForEach(Self.keys, id: \.0) { key($0.0, $0.1) } }
                 }
                 .padding(.top, 2).frame(width: min(1120, width))
