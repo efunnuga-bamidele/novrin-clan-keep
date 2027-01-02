@@ -5,7 +5,7 @@ import { Kind } from '../core/Rules.ts'
 import { Ground } from '../core/Traits.ts'
 import { Doll } from './Stage.ts'
 import { tier, type Art, type Picture as Drawn } from './Art.ts'
-import { Iso, Turn, type Point } from './View.ts'
+import { Iso, Turn, type Point, dashedRing } from './View.ts'
 import { country, groundTurn, picture as thing, places, type Place } from './ground/GroundArt.ts'
 import { coarse, groundScale, type Grounds } from './ground/Grounds.ts'
 import { look as colors } from './ground/Look.ts'
@@ -173,9 +173,9 @@ export class Field {
         this.art.look(sharpness, seen)
     }
     onFrame(fn: (seconds: number) => void): void { this.#frames.push(fn) }
-    frame(seconds: number): void {
+    frame(seconds: number, ms = 3): void {
         if (this.isAlive && !this.#isBattle) { const old = Math.trunc(this.clock); this.clock += seconds; if (Math.trunc(this.clock) !== old) this.#ripen() }
-        this.#sow()
+        this.#sow(ms + 1)
         if (this.#veil) { this.#veilNode.alpha -= Math.min(seconds, 0.05) / 0.25; if (this.#veilNode.alpha <= 0.01) this.#unveil(); this.onDrawn() }
         for (const f of this.#frames) f(seconds)
     }
@@ -470,12 +470,7 @@ export class Field {
     #circle(x: number, y: number, r: number, isDashed: boolean): (g: Graphics) => void {
         const m = this.#seen(x, y), w = Iso.round(r)
         if (!isDashed) return g => void g.ellipse(m.x, m.y, w, w / 2)
-        // 14 drawn and 10 left out, along the line
-        return g => {
-            const at = (a: number): Point => ({ x: m.x + Math.cos(a) * w, y: m.y + Math.sin(a) * w / 2 }), steps = Math.ceil(w * 2)
-            let way = 0, last = at(0), isOn = false
-            for (let n = 1; n <= steps; n++) { const p = at(n / steps * 2 * Math.PI), on = way % 24 < 14; if (on) { if (!isOn) g.moveTo(last.x, last.y); g.lineTo(p.x, p.y) } isOn = on; way += Math.hypot(p.x - last.x, p.y - last.y); last = p }
-        }
+        return g => dashedRing(w, (a, b) => void g.moveTo(m.x + a, m.y + b), (a, b) => void g.lineTo(m.x + a, m.y + b))
     }
     #reach(k: Kind, at: Spot, isStrong: boolean): void {
         const r = Kind.reach(k), h = Kind.size(k) / 2, blind = Kind.blind(k), color = k === 'kite' ? 0x8CCCFF : 0xFFDB73, alpha = k === 'kite' ? isStrong ? 0.95 : 0.6 : isStrong ? 0.95 : 0.55

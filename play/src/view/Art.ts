@@ -25,6 +25,8 @@ export function strikeFrame(since: number, beat: number): number | null {
     return since >= 0 && since < after ? 2 + Math.trunc(since * 3 / after) : null
 }
 
+/** Milliseconds for bringing in pictures and planting, by how long frames take. */
+export const share = (seconds: number): number => seconds > 0.05 ? seconds * 400 : 3
 /** The names, without any picture. */
 export class ArtNames {
     readonly #home = new Map<string, { index: ArtIndex; sprite: Sprite }>()
