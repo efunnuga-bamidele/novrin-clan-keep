@@ -523,19 +523,25 @@ import KeepCore
         m.settings.light = .cycle
         let start = m.now(), began = CACurrentMediaTime()
         var from = began, quick = 0.0
-        m.now = { start + (CACurrentMediaTime() - from) * quick }
+        m.now = { start }
         m.set(Demo.city(at: .noon, 300, now: start))
         print("\(m.realm.base.buildings.count) buildings")
         try? await Task.sleep(for: .seconds(5))
-        for isTurning in [false, true] {
-            from = CACurrentMediaTime(); quick = isTurning ? 60 / seconds : 0
+        func own() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e9 }
+        // The pictures change in the middle of `dusk`
+        for (name, way) in [("noon", 0.0), ("first half of dusk", 29), ("the pictures change", 2), ("second half of dusk", 29), ("evening", 0), ("noon again", 0)] {
+            if name == "noon again" { m.settings.light = .light; for _ in 0..<400 where !m.field.field.isFinished { try? await Task.sleep(for: .milliseconds(50)) } }
+            // What was gone through stays gone through
+            let gone = m.now() - start
+            from = CACurrentMediaTime(); quick = way / seconds
+            m.now = { start + gone + (CACurrentMediaTime() - from) * quick }
             var gaps: [Double] = [], last = from, work = 0.0
             m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); work += CACurrentMediaTime() - a; gaps.append(a - last); last = a }
-            let before = used()
+            let before = used(), mine = own(), pictures = m.field.field.drawn
             for _ in 0..<Int(seconds) { m.tick(); try? await Task.sleep(for: .seconds(1)) }
-            let n = Double(max(1, gaps.count)), cost = (used() - before) / n * 1000
+            let n = Double(max(1, gaps.count)), cost = (used() - before) / n * 1000, main = (own() - mine) / n * 1000
             gaps.sort()
-            print(String(format: "%@: %d frames, %.2f ms of processor a frame, own work %.3f ms, middle gap %.1f ms, 99th %.1f ms, longest %.1f ms, day pictures %@", isTurning ? "evening comes" : "noon", gaps.count, cost, work / n * 1000, gaps[gaps.count / 2] * 1000, gaps[gaps.count * 99 / 100] * 1000, gaps.last! * 1000, m.field.field.isSeenLight ? "yes" : "no"))
+            print(String(format: "%@: %d frames, %.2f ms of processor a frame, %.2f of them on the main thread, own work %.3f ms, middle gap %.1f ms, 99th %.1f ms, longest %.1f ms, %d pictures beside and %d on the main thread, %@", name, gaps.count, cost, main, work / n * 1000, gaps[gaps.count / 2] * 1000, gaps[gaps.count * 99 / 100] * 1000, gaps.last! * 1000, m.field.field.drawn.beside - pictures.beside, m.field.field.drawn.here - pictures.here, m.field.field.isFinished ? "all there" : "some to come"))
         }
     }
     static func runIfAsked(_ app: AppDelegate) -> Bool {
