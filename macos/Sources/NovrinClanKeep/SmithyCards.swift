@@ -31,9 +31,9 @@ struct SmithyShelf: View {
             let width = min(1240, g.size.width), card = TroopRows.width(width), high = min(210, max(140, (g.size.height - 180) / 2))
             GamePanel(title: "Smithy", close: { model.panel = nil }) {
                 VStack(spacing: 8) {
-                    group("Drill Yard", TroopRows.old, card, high)
+                    HStack(alignment: .top, spacing: BuildShelf.gap) { ForEach(TroopRows.first, id: \.self) { group($0.name, TroopRows.of($0), card, high) } }
                     HStack(alignment: .top, spacing: BuildShelf.gap) {
-                        group("Iron Works", TroopRows.new, card, high)
+                        ForEach(TroopRows.second, id: \.self) { group($0.name, TroopRows.of($0), card, high) }
                         VStack(alignment: .leading, spacing: 4) { GroupTitle(text: "Smithy level \(r.level(.smithy))"); anvil.frame(height: high) }
                     }
                     detail
@@ -50,22 +50,22 @@ struct SmithyShelf: View {
         }
         .fixedSize(horizontal: true, vertical: false).accessibilityElement(children: .contain).accessibilityLabel(name)
     }
-    private static func sign(_ t: Troop) -> String { t == .herb ? "cross.fill" : t == .ram ? "hammer.fill" : "bolt.fill" }
+    private static func sign(_ t: Troop) -> String { t.heals ? "cross.fill" : t == .ram ? "hammer.fill" : "bolt.fill" }
     /// From the rank now to the next, in words.
     private func gain(_ t: Troop) -> String {
-        let n = r.ranks[t.number], what = t == .herb ? "heals" : t == .ram ? "one blow" : "harm", end = t == .ram ? "." : " a second."
+        let n = r.ranks[t.number], what = t.heals ? "heals" : t == .ram ? "one blow" : "harm", end = t == .ram ? "." : " a second."
         return n < Rules.top ? "Rank \(n) → \(n + 1): strength \(t.health(n)) → \(t.health(n + 1)), \(what) \(t.harm(n)) → \(t.harm(n + 1))\(end)" : "Rank \(n): strength \(t.health(n)), \(what) \(t.harm(n))\(end)"
     }
     private func card(_ t: Troop, _ width: Double) -> some View {
         let state = RankState.of(t, r), n = r.ranks[t.number], isTop = n >= Rules.top, price = Troop.rankPrice(n + 1), isNarrow = width < 118
         return Button { model.raise(t) } label: {
-            GameCard(image: Thumbs.troop(t), stuff: t.school == .works ? .clay : .teal, badge: state.isLocked ? nil : isTop ? "\(n)" : "\(n) → \(n + 1)", isReady: state == .ready || state == .atWork, isLocked: state.isLocked, isQuiet: state.tag != nil, isChosen: model.row(in: .smithy) == t.number, zoom: 1.5) {
+            GameCard(image: Thumbs.troop(t), stuff: .of(t), badge: state.isLocked ? nil : isTop ? "\(n)" : "\(n) → \(n + 1)", isReady: state == .ready || state == .atWork, isLocked: state.isLocked, isQuiet: state.tag != nil, isChosen: model.row(in: .smithy) == TroopRows.place(t), zoom: 1.5) {
                 VStack(spacing: 1) {
                     Text(t.name).font(Craft.font(12.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).frame(height: 17)
                     if !state.isLocked {
-                        HStack(spacing: isNarrow ? 4 : 7) {
-                            value("heart.fill", isTop ? "\(t.health(n))" : "+\(t.health(n + 1) - t.health(n))")
-                            value(Self.sign(t), isTop ? "\(t.harm(n))" : "+\(t.harm(n + 1) - t.harm(n))")
+                        HStack(spacing: width < 90 ? 3 : isNarrow ? 4 : 7) {
+                            value("heart.fill", isTop ? "\(t.health(n))" : "+\(t.health(n + 1) - t.health(n))", width)
+                            value(Self.sign(t), isTop ? "\(t.harm(n))" : "+\(t.harm(n + 1) - t.harm(n))", width)
                         }
                         .frame(height: 17)
                     }
@@ -80,15 +80,15 @@ struct SmithyShelf: View {
                 .padding(.horizontal, 3).padding(.top, 2).padding(.bottom, 3)
             }
         }
-        .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: t.number, in: .smithy) } }.help(gain(t))
+        .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: TroopRows.place(t), in: .smithy) } }.help(gain(t))
         .accessibilityLabel("\(t.name). \(gain(t)) \(words(t, state, price))")
     }
     private func words(_ t: Troop, _ s: RankState, _ p: Kind.Price) -> String {
         if s == .atWork { return "At work now." }
         return (s.tag == nil ? "\(p.honey) honey\(model.settings.hasTimes ? ", \(p.time) seconds" : ""). " : "") + (r.whyNotRaise(t)?.text ?? "Make \(t.name) better")
     }
-    private func value(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 2) { Image(systemName: icon).font(.system(size: 9.5, weight: .bold)); Text(text).font(Craft.font(11.5)).monospacedDigit() }.foregroundStyle(Craft.faded).fixedSize()
+    private func value(_ icon: String, _ text: String, _ width: Double) -> some View {
+        HStack(spacing: width < 90 ? 1 : 2) { Image(systemName: icon).font(.system(size: width < 90 ? 7.5 : 9.5, weight: .bold)); Text(text).font(Craft.font(width < 90 ? 9.5 : 11.5)).monospacedDigit() }.foregroundStyle(Craft.faded).fixedSize()
     }
     private func left(_ j: Realm.Job) -> String { GoodsLine.time(max(1, Int(j.left.rounded(.up)))) }
     private func work(_ j: Realm.Job) -> some View {
@@ -116,7 +116,7 @@ struct SmithyShelf: View {
         .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).background(Craft.ink.opacity(0.55), in: .rect(cornerRadius: 14)).accessibilityElement(children: .combine)
     }
     private var detail: some View {
-        let t = model.row(in: .smithy).map { Troop.allCases[$0] }, why = t.flatMap { r.troopJob?.troop == $0 ? nil : r.whyNotRaise($0) }
+        let t = model.row(in: .smithy).map { TroopRows.all[$0] }, why = t.flatMap { r.troopJob?.troop == $0 ? nil : r.whyNotRaise($0) }
         return DetailLine(name: t?.name, text: t.map(gain) ?? "Click a card to make that troop better. The heart marks strength, the bolt harm.", warning: why?.text)
     }
 }

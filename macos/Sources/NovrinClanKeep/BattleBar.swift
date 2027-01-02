@@ -25,6 +25,8 @@ struct BattleBar: View {
     }
     static let gap = 3.0, split = 8.0, high = 76.0
     static func width(_ room: Double, _ n: Int) -> Double { min(86, (room - split - gap * Double(n)) / Double(max(1, n))) }
+    /// With very many kinds of troops there is only room for their pictures.
+    static func hasNames(_ width: Double) -> Bool { width >= 58 }
     static func letters(_ width: Double) -> Double { width < 70 ? 10 : 11.5 }
 
     let model: AppModel, fight: Fight
@@ -46,7 +48,7 @@ struct BattleBar: View {
     private func slot(_ s: Slot, _ n: Int, _ w: Double) -> some View {
         let isOn = fight.choice == s.choice, corner = 11.0
         let (image, stuff, about): (CGImage, Craft.Stuff, String) = switch s.choice {
-        case .troop(let t): (Thumbs.troop(t), t.school == .works ? .clay : .teal, "\(t.goesFor). \(t.strong)")
+        case .troop(let t): (Thumbs.troop(t), .of(t), "\(t.goesFor). \(t.strong)")
         case .help(let h): (Thumbs.help(h), .honey, h.about)
         }
         let tones = (n > 0 ? stuff : .slate).tones
@@ -58,7 +60,7 @@ struct BattleBar: View {
                     Thumb(image: image).scaleEffect(stuff == .honey ? 1 : 1.25).padding(.top, 7).padding(.bottom, 2).saturation(n > 0 ? 1 : 0).opacity(n > 0 ? 1 : 0.5)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
-                Text(s.name).font(Craft.font(Self.letters(w), .bold)).foregroundStyle(n > 0 ? .white : Craft.faded).lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity).frame(height: 18).background(isOn ? Color(hex: 0x07504B) : Color(hex: 0x2E1A0E))
+                if Self.hasNames(w) { Text(s.name).font(Craft.font(Self.letters(w), .bold)).foregroundStyle(n > 0 ? .white : Craft.faded).lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity).frame(height: 18).background(isOn ? Color(hex: 0x07504B) : Color(hex: 0x2E1A0E)) }
             }
             .overlay(alignment: .topLeading) {
                 if let k = s.key { Text(k).font(Craft.font(11)).foregroundStyle(Craft.ink).frame(width: 16, height: 16).background(Craft.paper, in: .rect(cornerRadius: 5)).overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Craft.ink, lineWidth: 1)).padding(3) }

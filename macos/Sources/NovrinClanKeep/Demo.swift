@@ -47,8 +47,14 @@ import KeepCore
         return r
     }
     /// Keep level 8 with all troops and helps, every kind in the army.
-    static func modern() -> Realm {
+    /// Keep level 8 with every school there is, and room for one of each.
+    static func schools() -> Realm {
         var r = realm(8, hasWorks: true)
+        r.paint { b in for k in [Kind.hangar, .hospital, .toolsmith, .green] { if let s = b.places(k).first { b.buildings.append(Building(id: 70 + b.buildings.count, k, k == .green ? 8 : 3, at: s)) } } }
+        return r
+    }
+    static func modern() -> Realm {
+        var r = schools()
         for t in Troop.allCases { try? r.train(t) }
         for h in Help.allCases { try? r.train(h) }
         for t in [Troop.spear, .gunner, .slinger] { for _ in 0..<12 { try? r.train(t) } }
