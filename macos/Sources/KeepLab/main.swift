@@ -90,5 +90,6 @@ case "golden":
     try Golden.write(to: folder)
     try Villages.write(to: folder)
 case "check": try Villages.check(words.dropFirst().first ?? "realms.json")
-default: print("golden <folder> | check <file> | show | speed | crowd | win | drops | need | endless | world [villages]")
+case "told" where words.count == 4: try Villages.tell(words[1], Int(words[2]) ?? -1, in: words[3])
+default: print("golden <folder> | check <file> | told <village> <action> <folder> | show | speed | crowd | win | drops | need | endless | world [villages]")
 }

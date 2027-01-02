@@ -217,6 +217,14 @@ enum Villages {
         try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("realms.json"))
         print(out.count, "villages", data.count / 1000, "kB")
     }
+    /// What a village answers after an action, in full: for finding what differs when a fingerprint does.
+    static func tell(_ name: String, _ action: Int, in folder: String) throws {
+        let list = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: folder).appendingPathComponent("realms.json"))) as! [[String: Any]]
+        guard let v = list.first(where: { $0["name"] as? String == name }), let steps = v["steps"] as? [[String: Any]], steps.indices.contains(action) else { return print("no such village or action") }
+        var r = realm(v["start"] as! [String: Any]), now = 1_799_000_000.0
+        for s in steps[...action] { _ = act(&r, &now, s["act"] as! String) }
+        print(told(r))
+    }
     /// Reads villages that TypeScript wrote, one after another in a list, and writes each again: it must hold the same.
     static func check(_ file: String) throws {
         let list = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as! [[String: Any]]
