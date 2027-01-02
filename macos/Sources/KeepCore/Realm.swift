@@ -19,6 +19,10 @@ public struct Realm: Codable, Equatable, Sendable {
     private struct Hands: Codable, Equatable, Sendable { var hired = 0, works = 0 }
     @Ranks public private(set) var ranks = Troop.allCases.map { _ in 1 }
     public private(set) var army = Army(), last = Army()
+    /// Written only when the army stays out of it.
+    private var armyRests: Bool?
+    /// The army fights beside the towers when raiders come. Nobody is lost by it.
+    public var doesArmyDefend: Bool { get { armyRests != true } set { armyRests = newValue ? nil : true } }
     /// For each village of the campaign: 1 the Keep, 2 all defences, 4 everything.
     public private(set) var stars: [Int] = []
     public private(set) var raid: Raid?
@@ -450,10 +454,10 @@ public struct Realm: Codable, Equatable, Sendable {
         case .home: Purse()
         }
     }
-    /// A battle with the army as it stands. Against the own village it is practice.
+    /// A battle with the army as it stands. Against the own village it is practice, and only its machines guard it.
     public func setup(_ target: Target) -> Setup? {
         guard let b = base(of: target) else { return nil }
-        return Setup(base: b, army: army, ranks: ranks, helpLevel: max(1, level(.hut)), loot: Self.loot(target))
+        return Setup(base: b, army: army, ranks: ranks, helpLevel: max(1, level(.hut)), loot: Self.loot(target), guards: target == .home ? b.machines : [])
     }
     /// The first troop has landed: now the army is away. From here on the raid is saved.
     @discardableResult public mutating func begin(_ target: Target, _ battle: Battle) -> Bool {
@@ -519,15 +523,15 @@ public struct Realm: Codable, Equatable, Sendable {
     private mutating func planAttack(_ dice: inout Dice) { untilAttack = Double(480 + dice.below(300)) }
     public mutating func sendRaidersAway(_ start: UInt64) { var d = Dice(start); planAttack(&d) }
     /// The whole attack is worked out here; the player watches it.
-    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, _ start: UInt64) -> Battle {
+    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], _ start: UInt64) -> Battle {
         var d = Dice(start)
         let f = Force(keep: base.keepLevel, isModern: true), mix = d.below(f.mixes.count)
-        let s = Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: heat)
+        let s = Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: heat, guards: guards)
         return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
     }
     public mutating func beginAttack(_ start: UInt64) -> Replay? {
         guard raid == nil else { return nil }
-        let b = Self.attack(on: base, stone: stone, honey: honey, heat: heat, start)
+        let b = Self.attack(on: base, stone: stone, honey: honey, heat: heat, guards: guards, start)
         var d = Dice(start &+ 1)
         planAttack(&d)
         battles = min(Self.most, battles + 1)
@@ -540,6 +544,7 @@ public struct Realm: Codable, Equatable, Sendable {
     }
     /// The whole attack that is going on, from its start.
     public var attack: Replay? { guard let r = raid, r.target == .home else { return nil }; var w = r.replay; w.step = Rules.longest; return w }
+    /// Raiders grow with every time a village holds, whoever held it. With a guard they grow half as fast, so that a guard pays for good.
     /// How strong raiders may become, in hundredths, when a village holds again and again.
     static let mostHeat = 220
     public mutating func settleAttack() -> Report? {
@@ -556,7 +561,7 @@ public struct Realm: Codable, Equatable, Sendable {
             honey -= report.lost.honey
         } else {
             held = min(Self.most, held + 1)
-            heat = min(Self.mostHeat, heat + 6)
+            heat = min(Self.mostHeat, heat + (r.replay.setup.guards == nil ? Rules.bolder : Rules.warier))
             let l = Village.loot(level)
             report.gift = Purse(stone: l.stone / 4, honey: l.honey / 4)
             giveBack(stone: report.gift.stone, honey: report.gift.honey)

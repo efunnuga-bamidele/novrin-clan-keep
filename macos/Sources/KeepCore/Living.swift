@@ -46,13 +46,13 @@ extension Kind {
     /// How many people have work here.
     public func places(_ level: Int) -> Int {
         if recipe != nil { return 2 + level / 2 }
-        return switch self { case .market, .depot, .harbour, .station, .airfield, .school, .hospital, .powerhouse: 2 + level; case .firehouse, .townhall, .warehouse: 1 + level / 2; default: 0 }
+        return switch self { case .market, .depot, .harbour, .station, .airfield, .school, .hospital, .powerhouse, .motorpool: 2 + level; case .firehouse, .townhall, .warehouse: 1 + level / 2; default: 0 }
     }
     /// How many people it is enough for.
     public func serves(_ level: Int) -> Int { switch self { case .well: 30 * level; case .park: 30 * level; case .school: 60 * level; case .hospital: 90 * level; default: 0 } }
     public func power(_ level: Int) -> Int { switch self { case .turbine: 6 * level; case .solar: 9 * level; case .powerhouse: 30 * level; default: 0 } }
     /// Power that would be used well here.
-    public func draws(_ level: Int) -> Int { recipe != nil ? 2 + level : [.hospital, .school, .market, .station, .airfield].contains(self) ? 3 + level : 0 }
+    public func draws(_ level: Int) -> Int { recipe != nil ? 2 + level : [.hospital, .school, .market, .station, .airfield, .motorpool].contains(self) ? 3 + level : 0 }
 }
 
 /// Everything of a village that only changes when something is built, added up once.

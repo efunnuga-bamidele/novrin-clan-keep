@@ -91,14 +91,15 @@ enum Art {
     }
 
     static func has(_ name: String) -> Bool { home[name] != nil }
-    static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\(k.rawValue)\(BuildingArt.tier(level))", isFoe) }
+    /// The Motor Pool looks like the Depot, and the Armed Car like the Tank, until their own pictures come.
+    static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\((k == .motorpool ? Kind.depot : k).rawValue)\(BuildingArt.tier(level))", isFoe) }
     static func wall(_ level: Int, _ mask: Int, isLive: Bool = false) -> String? { (isLive ? named("fence\(BuildingArt.tier(level)).\(mask)", false) : nil) ?? named("wall\(BuildingArt.tier(level)).\(mask)", false) }
     /// `isAlong`: it runs along x.
     static func bridge(_ tier: Int, isRail: Bool, isAlong: Bool) -> String? { named("\(isRail ? "railbridge" : "bridge\(tier)").\(isAlong ? "x" : "y")", false) }
     /// Every moment of these is rendered.
     static let troops = Swift.Set(Troop.allCases.filter { troop($0, "stand", isAway: false, isFoe: false) != nil })
     /// Until the newest troops have pictures of their own, they borrow the nearest ones.
-    static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(t.rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
+    static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\((t == .car ? Troop.tank : t).rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
     private static func named(_ n: String, _ isFoe: Bool) -> String? { (isFoe ? [n + ".foe", n] : [n]).first { home[$0] != nil } }
 
     /// The picture in another land: its grass takes the colour of the field there, and its plot ends softly, so that the land shows.

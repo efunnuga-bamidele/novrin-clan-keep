@@ -87,3 +87,31 @@ case "overlap":
     for v in villages { for a in v.base.buildings { for b in v.base.buildings where a.id < b.id && a.spots.contains(where: b.covers) { print(v.id, a, b) } } }
 default: print("show | speed | crowd | win | drops | need | endless | world [villages]")
 }
+// How often villages hold against raiders at home, without and with a guard, at the same strength and when raiders learn; and the time of a step
+if CommandLine.arguments.contains("guard") {
+    for k in [3, 5, 8] {
+        let f = Force(keep: k)
+        for (name, parts) in [("nobody", ""), ("army", "a"), ("Air Base", "h"), ("Motor Pool", "m"), ("all", "ahm")] {
+            var line = "Keep \(k) \(name):"
+            func attack(_ n: Int, _ heat: Int) -> Bool {
+                let b = Endless.base(n % 40 + 1, strength: k), from = b.buildings[0].id
+                var g: [Post] = []
+                if parts.contains("a") { let a = f.army(n % 11); for t in Troop.allCases where a[t] > 0 { g.append(Post(t, rank: k, count: a[t], from: b.buildings.first { $0.kind == .green }?.id ?? from)) } }
+                for (c, kind) in [("h", Kind.hangar), ("m", .motorpool)] where parts.contains(c) { for (t, n) in kind.sends(kind.top(keep: k)) { g.append(Post(t, rank: k, count: n, from: from)) } }
+                return !Realm.attack(on: b, stone: 0, honey: 0, heat: heat, guards: g, UInt64(n)).outcome.keep
+            }
+            for heat in [55, 100, 150, 220] { line += " \(heat): \((0..<100).count { attack($0, heat) })%" }
+            var heat = 55, held = 0
+            for n in 0..<200 { if attack(n, heat) { held += 1; heat = min(220, heat + (parts.isEmpty ? 6 : 3)) } else { heat = max(25, heat - 12) } }
+            print(line, "learning: \(held / 2)%, strength at the end \(heat)")
+        }
+    }
+    var b = Endless.base(7, strength: 8)
+    b = Base(buildings: b.buildings, walls: b.walls, wallLevel: 8, grown: Base.mostGrown)
+    let keep = b.buildings[0].id, ranks = Troop.allCases.map { _ in 8 }
+    let s = Setup(base: b, army: Army([.gunner: 120, .bull: 40, .copter: 20, .tank: 20]), ranks: ranks, helpLevel: 8, might: 300, guards: [Post(.gunner, rank: 8, count: 50, from: keep), Post(.car, rank: 8, count: 30, from: keep), Post(.jet, rank: 8, count: 20, from: keep)])
+    var fight = Battle(s), captain = Captain(.init(side: 3, width: 6), army: s.army, on: fight), worst = Duration.zero
+    let clock = ContinuousClock()
+    let whole = clock.measure { while !fight.isOver { captain.lead(&fight); let t = clock.measure { fight.advance() }; worst = max(worst, t) } }
+    print("200 raiders, 100 guards:", fight.step, "steps,", whole / max(1, fight.step), "a step, slowest", worst)
+}
