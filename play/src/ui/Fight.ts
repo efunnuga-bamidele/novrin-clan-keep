@@ -2,9 +2,8 @@
 import { Player, Replay, type Battle, type Event, type Outcome, type Refusal, type What } from '../core/Battle.ts'
 import type { Report, Target } from '../core/Realm.ts'
 import { Rules, Troop, type Army, type Help } from '../core/Rules.ts'
+import type { Entry } from '../core/Settings.ts'
 
-/** What is needed of `Chronicle.Entry` in `Settings.ts`. */
-export interface Entry { readonly id: number; readonly target: Target; readonly replay: Replay; readonly outcome: Outcome }
 export type FightKind = { is: 'raid'; target: Target } | { is: 'practice' } | { is: 'defence' } | { is: 'lesson'; n: number } | { is: 'replay'; entry: Entry }
 export type Choice = { is: 'troop'; troop: Troop } | { is: 'help'; help: Help }
 /** What the bar beside the field shows. It changes a few times a second, not with every frame. */
