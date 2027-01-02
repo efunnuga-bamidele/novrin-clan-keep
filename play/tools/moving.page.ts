@@ -17,7 +17,7 @@ export async function moving([what, one = '0', two = '0', three = '0', calm = ''
     let base = setup.base
     if (isMany) for (const t of Troop.allCases) setup.army.add(t, (t === 'spear' ? 400 - 20 * (Troop.allCases.length - 1) : 20) - setup.army.get(t))
     if (!isBattle) {
-        base = new Base([new Building(1, 'keep', 8, Spot.at(14, 14)), new Building(2, 'depot', 8, Spot.at(7, 7)), new Building(3, 'harbour', 2, Spot.at(21, 7)), new Building(4, 'henhouse', 9, Spot.at(7, 13)), new Building(5, 'airfield', 3, Spot.at(21, 20)), new Building(6, 'station', 5, Spot.at(12, 21)), new Building(7, 'cowshed', 8, Spot.at(7, 17)), new Building(8, 'sheepfold', 9, Spot.at(14, 7))], new Set(), 1, 1)
+        base = new Base([new Building(1, 'keep', 8, Spot.at(14, 14)), new Building(2, 'depot', 8, Spot.at(7, 8)), new Building(3, 'harbour', 2, Spot.at(21, 7)), new Building(4, 'henhouse', 9, Spot.at(7, 13)), new Building(5, 'airfield', 3, Spot.at(21, 20)), new Building(6, 'station', 5, Spot.at(12, 21)), new Building(7, 'cowshed', 8, Spot.at(7, 17)), new Building(8, 'sheepfold', 9, Spot.at(14, 7))], new Set(), 1, 1)
         const l = base.land
         for (let n = l.low; n < l.high; n++) { base.ground.set(Spot.keyAt(20, n), n === 11 ? 'bridge' : n === 25 ? 'railBridge' : 'water'); if (n !== 20) { base.ground.set(Spot.keyAt(n, 11), 'road'); base.ground.set(Spot.keyAt(n, 25), 'rail') } }
     }
@@ -41,7 +41,7 @@ export async function moving([what, one = '0', two = '0', three = '0', calm = ''
         for (let n = isMany ? 60 : Number(two); b.step < n && !b.isOver;) { while (!isMany && given < orders.length && orders[given]!.step === b.step) { const o = orders[given++]!; b.give(o.what, o.x, o.y) } step(); a.draw(b, before, 0.5) }
         await ready(); a.draw(b, before, 0.5)
         console.log(`step ${b.step}, ${b.fighters.filter(f => f.isUp).length} troops, ${a.blasts.shown} bits, ${field.children.length} nodes`)
-        if (isMany) { let n = 0; const draw = () => { if (n++ % 3 === 0) step(); a.draw(b, before, n % 3 / 3) }; console.log('drawing with the rules: ' + time(draw)); console.log('with PixiJS: ' + time(() => { draw(); app.render() })) }
+        if (isMany) { let n = 0; const draw = () => { if (n++ % 3 === 0) step(); a.draw(b, before, n % 3 / 3) }; console.log('rules, drawing and PixiJS: ' + time(() => { draw(); app.render() })); console.log(`then step ${b.step}, over: ${b.isOver}, ${b.fighters.filter(f => f.isUp).length} troops`) }
     } else {
         const c = new Crowd(field, n => art.has(n), pictures)
         pictures.ahead(Crowd.names(n => art.has(n))); await ready()
