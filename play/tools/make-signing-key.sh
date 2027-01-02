@@ -25,7 +25,11 @@ if [ ! -e "$FILE" ]; then
   chmod 600 "$FILE"
 fi
 "$KEYTOOL" -list -keystore "$FILE" -alias novrin-clan-keep -storepass:env CLANKEEP_PASS >/dev/null || { echo "Wrong password."; exit 1; }
-base64 < "$FILE" | tr -d '\n' | gh secret set CLANKEEP_KEYSTORE_B64 -R "$REPO"
-printf %s "$CLANKEEP_PASS" | gh secret set CLANKEEP_KEYSTORE_PASSWORD -R "$REPO"
+# Only a run on the main branch may read the two secrets
+echo '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' | gh api -X PUT "repos/$REPO/environments/release" --input - >/dev/null
+gh api "repos/$REPO/environments/release/deployment-branch-policies" --jq '.branch_policies[].name' | grep -qx main \
+  || gh api -X POST "repos/$REPO/environments/release/deployment-branch-policies" -f name=main >/dev/null
+base64 < "$FILE" | tr -d '\n' | gh secret set CLANKEEP_KEYSTORE_B64 --env release -R "$REPO"
+printf %s "$CLANKEEP_PASS" | gh secret set CLANKEEP_KEYSTORE_PASSWORD --env release -R "$REPO"
 echo
 echo "Done. Put a copy of this file and its password somewhere safe: $FILE"

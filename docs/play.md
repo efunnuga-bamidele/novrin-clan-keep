@@ -39,3 +39,7 @@ Windows: mouse, wheel, keyboard as on the Mac. Android: one finger moves the fie
 2. Field: village, crowd, battle, blasts, turning, zoom, build by touch and mouse.
 3. Pages, sounds, saving, VoiceOver's counterpart (labels for TalkBack and Narrator).
 4. Self-test on Windows and on the Android emulator at GitHub, review, release as further files of the same version, store.
+
+## Copies by the system
+
+The game sends nothing itself. On Android the system's own backup (`allowBackup`) may keep the village in the player's account, so that a new phone has it again. No text may promise that a village never leaves the device.

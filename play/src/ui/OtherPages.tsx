@@ -90,7 +90,7 @@ export function SettingsPage() {
 function About() {
     const m = useModel(), [text, setText] = useState('')
     const show = async () => { if (text) { setText(''); return } const r = await fetch('/licences.txt'); setText(r.ok ? await r.text() : 'The list could not be read.') }
-    return <Niche title="About"><Setting name={`Novrin Clan Keep ${m.shell.version}`} note="Everything stays on this device. The drawing and the pages use open-source parts of others."><GameButton work={() => void show()}>{text ? 'Close the list' : 'Show their licences'}</GameButton></Setting>
+    return <Niche title="About"><Setting name={`Novrin Clan Keep ${m.shell.version}`} note="The game sends nothing to anybody, and plays without the internet. The drawing and the pages use open-source parts of others."><GameButton work={() => void show()}>{text ? 'Close the list' : 'Show their licences'}</GameButton></Setting>
         {text && <pre class="pg-licences" tabIndex={0}>{text}</pre>}</Niche>
 }
 const Setting = ({ name, note, children }: { name: string; note?: string; children: ComponentChildren }) => <div class="pg-setting"><div class="pg-grow"><strong style={Craft.font(14)}>{name}</strong>{note && <p class="pg-small">{note}</p>}</div>{children}</div>
