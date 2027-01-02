@@ -26,6 +26,8 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
     case motorpool
     /// Where heroes live, see Heroes.swift.
     case guildhall
+    /// Where tamed beasts live, see Companions.swift.
+    case beastyard
 
     /// The fortress, as it was from the start.
     public static let fortress: [Kind] = [.keep, .quarry, .hive, .stoneyard, .cellar, .green, .drill, .works, .smithy, .hut, .nest, .thrower, .bramble, .sunglass, .kite, .gunpost, .rockets, .shock]
@@ -72,7 +74,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .stoneyard, .cellar, .green, .drill, .works, .smithy, .hut: 3
         case .wall, .mine, .fence, .well: 1
         case .flak, .missiles, .radar, .searchlight, .mortar, .laser, .house, .park, .monument, .henhouse, .pigsty, .fishery, .mill, .bakery, .woodcutter, .claypit, .ironmine, .coalmine, .toolsmith, .weaver, .turbine: 2
-        case .hangar, .school, .hospital, .firehouse, .townhall, .farm, .orchard, .sheepfold, .cowshed, .stable, .brickworks, .foundry, .warehouse, .solar, .powerhouse, .market, .depot, .harbour, .motorpool, .guildhall: 3
+        case .hangar, .school, .hospital, .firehouse, .townhall, .farm, .orchard, .sheepfold, .cowshed, .stable, .brickworks, .foundry, .warehouse, .solar, .powerhouse, .market, .depot, .harbour, .motorpool, .guildhall, .beastyard: 3
         case .station, .airfield: 4
         }
     }
@@ -125,6 +127,7 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .mine, .well: level <= 8 ? min(level, 4) : level - 4
         case .hangar: min(max(1, level - 2), 4)
         case .guildhall: max(1, level - 4)
+        case .beastyard: min(max(1, level - 6), Rules.mostCompanions)
         default: level
         }
     }

@@ -160,3 +160,31 @@ if words == ["beasts", "time"] {
     let clock = ContinuousClock(), whole = clock.measure { while !fight.isOver { let t = clock.measure { fight.advance() }; worst = max(worst, t) } }
     print("60 beasts, 60 guards:", fight.step, "steps,", whole / max(1, fight.step), "a step, slowest", worst)
 }
+// heroes Keep [fights a cell]: what each hero of that level is worth, in housing room of troops, on a raid and at home.
+// A band of 60 room, half of it at home, and a village with as many defences as such a band would find. The hero is measured beside it against more of the same troops: what share of the health of all buildings is lost.
+if words.first == "heroes", words.last != "time" {
+    let k = Int(words[1])!, cell = words.count > 2 ? Int(words[2])! : 80, f = Force(keep: k), mixes = [0, 1, 3, 4, 6, 7, 8]
+    @Sendable func band(_ m: Int, _ room: Int) -> Army { var g = Force(room: room, yard: f.yard, works: f.works, rank: k, helps: 0, helpLevel: f.helpLevel); g.isModern = false; return g.army(mixes[m % mixes.count]) }
+    @Sendable func lost(_ n: Int, _ isHome: Bool, _ more: Int, _ h: Troop?) -> Int {
+        var v = Endless.base(n % 40 + 1, strength: k), seen = 0
+        let all = v.buildings.count { $0.kind.isDefence }, most = max(2, all * 60 / f.room)
+        v.buildings.removeAll { guard $0.kind.isDefence else { return false }; seen += 1; return seen * most / all == (seen - 1) * most / all }
+        let from = v.buildings[0].id, own = band(n, isHome ? 30 + more : 60 + more)
+        var g: [Post] = []
+        if isHome { g = Troop.allCases.filter { own[$0] > 0 }.map { Post($0, rank: k, count: own[$0], from: from) }; if let h { g.append(Post(h, rank: k, count: 1, from: from)) } }
+        var s = Setup(base: v, army: isHome ? band(n / 7 + 2, 90) : own, ranks: f.ranks, helpLevel: f.helpLevel, guards: g)
+        if !isHome, let h { s.heroes = [Called(h, rank: k)] }
+        let b = Captain.fight(s, .init(side: n * 5 % 16, width: 3)), p = b.pieces.filter { $0.kind != .wall && $0.kind != .mine }
+        return p.reduce(0) { $0 + ($1.most - $1.health) * 1000 / $1.most } / p.count
+    }
+    for isHome in [false, true] {
+        func mean(_ more: Int, _ h: Troop?) async -> Double { Double(await both(Array(0..<cell), { lost($0, isHome, more, h) }).reduce(0, +)) / Double(cell) }
+        // A straight line through 0, 6, 12, 18 and 24 more room
+        var y: [Double] = []
+        for x in [0, 6, 12, 18, 24] { y.append(await mean(x, nil)) }
+        let middle = y.reduce(0, +) / 5, slope = zip([-12.0, -6, 0, 6, 12], y).reduce(0) { $0 + $1.0 * $1.1 } / 360
+        var s = "Keep \(k) \(isHome ? "at home" : "raid") (\(y.map { Int($0) })):"
+        for h in Troop.heroes { s += " \(h) \(String(format: "%.1f", 12 + (await mean(0, h) - middle) / slope))" }
+        print(s)
+    }
+}

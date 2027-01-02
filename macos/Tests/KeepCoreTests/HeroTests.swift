@@ -147,3 +147,16 @@ private func village() -> Realm {
         #expect(!Order(step: 0, .power(.bull)).isSound && !Order(step: 0, .land(.shade)).isSound)
     }
 }
+
+@Suite struct HeroCaptainTests {
+    /// The automatic player lands heroes and starts their powers by orders, so the battle can be fought again from them.
+    @Test func theCaptainLeadsHeroes() {
+        var s = Setup(base: base([(.nest, 5, 10, 10), (.quarry, 5, 20, 20)]), army: Army([.bull: 4]), ranks: Troop.allCases.map { _ in 5 }, helpLevel: 1)
+        s.heroes = [Called(.witch, rank: 5), Called(.knight, rank: 5)]
+        let b = Captain.fight(s, .init(side: 10, width: 3))
+        #expect(b.orders.count { $0.what == .land(.witch) || $0.what == .land(.knight) } == 2)
+        #expect(b.orders.contains { $0.what == .power(.witch) } && b.orders.contains { $0.what == .power(.knight) })
+        let again = Replay(b).battle(at: b.step)
+        #expect(again.outcome == b.outcome && again.fighters.map(\.health) == b.fighters.map(\.health))
+    }
+}

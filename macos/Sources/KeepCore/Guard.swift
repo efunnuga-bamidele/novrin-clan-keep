@@ -289,5 +289,5 @@ extension Realm {
         return min(1000, heat * (100 + share * part * part / 10_000) / 100)
     }
     /// Everybody who would come out against raiders now.
-    public var guards: [Post] { (doesArmyDefend ? base.posts(army, ranks: ranks) : []) + base.machines + heroPosts }
+    public var guards: [Post] { (doesArmyDefend ? base.posts(army, ranks: ranks) : []) + base.machines + heroPosts + companionPosts }
 }

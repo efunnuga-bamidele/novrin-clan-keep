@@ -141,6 +141,8 @@ extension Realm {
         var fright = 0, owed = 0
         /// How often they were driven off, and how often not.
         public internal(set) var driven = 0, suffered = 0
+        /// Which kinds the Tamer may choose from, see Companions.swift.
+        var beaten: [Troop]?
         var isSound: Bool { until.isFinite && (0...1e6).contains(until) && (0...Rules.frightened).contains(fright) && (0...100_000).contains(owed) && (0...Realm.most).contains(driven) && (0...Realm.most).contains(suffered) }
     }
     /// What beasts that were driven off left behind. The coins are what the hides and horns brought, and something for the courage.
@@ -210,6 +212,8 @@ extension Realm {
             for f in end.fighters where !f.isUp { s.hides += f.troop.hides; s.horns += f.troop.horns }
             s.coins = (s.hides * 2 + s.horns * 3) * (4 + beasts.rank) / 5 + 5 * beasts.rank
             grant(coins: s.coins)
+            let down = Troop.tamed.filter { t in end.fighters.contains { $0.troop == t && !$0.isUp } }
+            w.beaten = down.isEmpty ? nil : down
         }
         wild = w
         report.spoils = s

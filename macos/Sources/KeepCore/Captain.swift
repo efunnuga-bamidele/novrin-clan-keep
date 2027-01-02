@@ -99,6 +99,8 @@ public struct Captain: Sendable {
         row(.medic, army[.medic], from: 50, every: 6, width: max(1, w / 2))
         row(.ram, army[.ram] / 2, from: 150, every: 14, width: max(1, w / 2))
         row(.magpie, army[.magpie], from: 260, every: 2, side: (plan.side + 8) % 16, width: w)
+        // Heroes go behind the first row
+        for (n, c) in battle.waiting.enumerated() { row(c.troop, 1, from: 70 + n * 4, every: 1, width: 1) }
         waiting.sort { ($0.step, $0.troop.number) < ($1.step, $1.troop.number) }
     }
     /// The landing place nearest to the village in a direction, some way to the side.
@@ -121,6 +123,7 @@ public struct Captain: Sendable {
     /// Gives the orders for this moment.
     public mutating func lead(_ b: inout Battle) {
         while let w = waiting.first, w.step <= b.step { b.give(.land(w.troop), x: w.place.0, y: w.place.1); waiting.removeFirst() }
+        if b.setup.heroes != nil, b.step % 10 == 0 { for n in b.fighters.indices where b.isTime(n) { b.give(.power(b.fighters[n].troop)) } }
         guard b.step >= nextLook, b.left.helpRoom > 0 else { return }
         nextLook = b.step + 10
         let walkers = b.fighters.filter { $0.isUp && !$0.troop.flies }, all = b.fighters.filter(\.isUp)
