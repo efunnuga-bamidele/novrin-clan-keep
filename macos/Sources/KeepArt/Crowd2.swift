@@ -292,25 +292,26 @@ enum Engineer {
             p.aim = V(0.34 + 0.05 * s, -0.26, 1); p.sway = 0.05 - 0.02 * up
         case .strike(let n):
             p.feet = [Foot(x: 0.12, y: 0.11), Foot(x: -0.12, y: -0.11)]; p.cover.x = 1
+            // The right hand is the higher one, so that the viewer looks into the open jaws
             switch n {
-            case 0: p.lean = -3; p.hands = [V(0.16, 0.16, 0.2), V(0.16, -0.16, 0.2)]; p.aim = V(1, 0, 0.75)
-            case 1: p.hip = V(-0.03, 0, -0.01); p.lean = -4; p.hands = [V(0.14, 0.25, 0.2), V(0.14, -0.25, 0.2)]; p.aim = V(1, 0, 0.35); p.sway = -0.03
-            case 2: p.hip = V(0.07, 0, -0.035); p.lean = 15; p.hands = [V(0.24, 0.06, 0.18), V(0.24, -0.06, 0.18)]; p.aim = V(1, 0, 0.1); p.hit = 1; p.sway = 0.08
-            case 3: p.hip = V(0.06, 0, -0.035); p.lean = 16; p.hands = [V(0.23, 0.07, 0.16), V(0.23, -0.07, 0.16)]; p.aim = V(1, 0, 0.05); p.hit = 0.5; p.sway = 0.02
-            default: p.hip = V(0.02, 0, -0.01); p.lean = 6; p.hands = [V(0.19, 0.12, 0.18), V(0.19, -0.12, 0.18)]; p.aim = V(1, 0, 0.55)
+            case 0: p.lean = -3; p.hands = [V(0.16, 0.13, 0.13), V(0.16, -0.13, 0.28)]; p.aim = V(1, 0, 0.75)
+            case 1: p.hip = V(-0.03, 0, -0.01); p.lean = -4; p.hands = [V(0.14, 0.18, 0.07), V(0.14, -0.18, 0.31)]; p.aim = V(1, 0, 0.35); p.sway = -0.03
+            case 2: p.hip = V(0.07, 0, -0.035); p.lean = 15; p.hands = [V(0.24, 0.045, 0.14), V(0.24, -0.045, 0.21)]; p.aim = V(1, 0, 0.1); p.hit = 1; p.sway = 0.08
+            case 3: p.hip = V(0.06, 0, -0.035); p.lean = 16; p.hands = [V(0.23, 0.05, 0.12), V(0.23, -0.05, 0.2)]; p.aim = V(1, 0, 0.05); p.hit = 0.5; p.sway = 0.02
+            default: p.hip = V(0.02, 0, -0.01); p.lean = 6; p.hands = [V(0.19, 0.09, 0.13), V(0.19, -0.09, 0.24)]; p.aim = V(1, 0, 0.55)
             }
         }
         return p
     }
 
-    /// The cutters: `bolt` is where the arms cross, `d` points to the jaws, `s` to the side, `a` is half of the angle between the grips.
-    private static func cutters(_ m: Model, _ bolt: V, _ d: V, _ s: V, _ a: Float, _ big: Float, _ grip: Mat) {
+    /// The cutters: `bolt` is where the arms cross, `d` points to the jaws, `s` to the side, `a` is half of the angle between the grips, `jaw` half of that between the jaws.
+    private static func cutters(_ m: Model, _ bolt: V, _ d: V, _ s: V, _ a: Float, jaw j: Float, _ big: Float, _ grip: Mat) {
         let steel = Troops.steel, flat = simd_cross(d, s)
         for k in [Float(1), -1] {
             let back = -d * cos(a) + s * k * sin(a), e = bolt + back * 0.42
             m.rod(bolt, e, 0.03, 0.03, Modern.steel); m.rod(bolt + back * 0.2, e + back * 0.07, 0.044, 0.05, grip); m.ball(e + back * 0.07, 0.054, grip); m.rod(bolt + back * 0.185, bolt + back * 0.215, 0.052, nil, Modern.brass)
             // Each jaw lies across from its grip, bent like a beak
-            let c = (d * cos(a) - s * k * sin(a)) * big, o = simd_normalize(-s * k * cos(a) - d * sin(a)) * big
+            let c = (d * cos(j) - s * k * sin(j)) * big, o = (-s * k * cos(j) - d * sin(j)) * big
             m.melt(0.025) { m.rod(bolt, bolt + c * 0.11 + o * 0.075, 0.052 * big, 0.058 * big, steel); m.rod(bolt + c * 0.11 + o * 0.075, bolt + c * 0.21 + o * 0.06, 0.058 * big, 0.044 * big, steel); m.rod(bolt + c * 0.21 + o * 0.06, bolt + c * 0.3 + o * 0.016, 0.044 * big, 0.014, steel) }
         }
         m.rod(bolt - flat * 0.055, bolt + flat * 0.055, 0.05, nil, Modern.brass); m.rod(bolt - flat * 0.07, bolt + flat * 0.07, 0.025, nil, Modern.steel)
@@ -353,7 +354,7 @@ enum Engineer {
             let l = f.hand(0), q = f.hand(1), aim = simd_normalize(f.inChest(p.aim))
             if p.cover.x > 0 {
                 let s = simd_normalize(l - q), d = simd_normalize(aim - s * simd_dot(aim, s)), a = asin(min(0.95, simd_length(l - q) / 2 / 0.38)), bolt = (l + q) / 2 + d * 0.38 * cos(a)
-                cutters(m, bolt, d, s, a, 1.3, clan)
+                cutters(m, bolt, d, s, a, jaw: a - 0.2, 1.3, clan)
                 if p.hit > 0 {
                     let spark = Mat(color: rgb(0xFFD75A), stuff: .glow), at = bolt + d * 0.42
                     for k in 0..<7 { let b = Float(k) / 7 * 2 * .pi, u = simd_normalize(d * 0.55 + s * cos(b) + simd_cross(d, s) * sin(b)), far: Float = p.hit > 0.6 ? 0.07 : 0.14; m.rod(at + u * far, at + u * (far + 0.11 * p.hit), 0.02 * p.hit + 0.004, 0.005, spark) }
@@ -361,7 +362,7 @@ enum Engineer {
                 }
             } else {
                 // Carried upright, its flat side to the viewer
-                cutters(m, q + aim * 0.3, aim, simd_normalize(simd_cross(aim, f.inChest(f.eye))), 0.2, 1.3, clan)
+                cutters(m, q + aim * 0.3, aim, simd_normalize(simd_cross(aim, f.inChest(f.eye))), 0.2, jaw: 0.2, 1.3, clan)
                 for i in 0..<3 { m.ball(q + aim * Float(i - 1) * 0.044 + simd_normalize(f.inChest(f.eye)) * 0.07, V(0.045, 0.045, 0.026), leather) }
             }
         }
