@@ -2,6 +2,7 @@
 import 'pixi.js/unsafe-eval'
 import { Application, RenderTexture, Sprite } from 'pixi.js'
 import { share, type Art } from './Art.ts'
+import { Awake } from './Awake.ts'
 import { Camera } from './Camera.ts'
 import { Field, type FieldLook } from './Field.ts'
 import { Hands, wheel } from './Hands.ts'
@@ -39,7 +40,7 @@ export class FieldView {
 
     readonly #app: Application; readonly #host: HTMLElement; readonly #list = document.createElement('div'); readonly #buttons = new Map<string, HTMLButtonElement>()
     readonly #hands: Hands; readonly #end = new AbortController(); readonly #sizes: ResizeObserver
-    #isBusy = false; #awakeUntil = 0; #asked = 0; #last = 0
+    #isBusy = false; readonly #awake = new Awake(); #asked = 0; #last = 0
     #awaited: FieldLook | null = null; #isLate = false; #waiting = 0
     /** Graphics memory for everything together, and what the screen itself takes of it for a pixel. */
     readonly #bound: number; readonly #screen: number; readonly #finest: number; #focused = 0
@@ -97,13 +98,13 @@ export class FieldView {
     set isAlive(v: boolean) { this.field.isAlive = v; this.wake() }
     /** Draws for a moment. After that nothing is drawn until the next change. */
     wake(seconds = 0.25): void {
-        this.#awakeUntil = Math.max(this.#awakeUntil, now() + seconds)
+        this.#awake.wake(now(), seconds)
         if (this.#asked === 0 && !document.hidden) { this.#last = 0; this.#asked = requestAnimationFrame(t => this.#frame(t / 1000)) }
     }
     #before = 0
     get isResting(): boolean { return this.#asked === 0 }
     #frame(t: number): void {
-        const isQuick = this.#isBusy || now() < this.#awakeUntil || this.#cover !== null
+        const isQuick = this.#awake.takes(now()) || this.#isBusy || this.#cover !== null
         if (!isQuick && !this.isAlive) { this.#asked = 0; this.#focus(); return }
         this.#asked = requestAnimationFrame(t => this.#frame(t / 1000))
         if (!isQuick && this.#last > 0 && t - this.#last < 1 / 33) return
