@@ -5,7 +5,7 @@ import simd
 extension Industry {
     static var second: [Look] {
         func four(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int) -> Model) -> [Look] { (0..<4).map { t in Look("\(kind)\(t)", squares: n, up: up) { work(t) } } }
-        return four("toolsmith", 2, up: 110, toolsmith)
+        return four("toolsmith", 2, up: 110, toolsmith) + four("weaver", 2, up: 110, weaver)
     }
 
     // MARK: Parts of the second row
@@ -104,6 +104,79 @@ extension Industry {
         // A box of finished tools
         m.put(V(1.66, 1.66, 0.04), z: 8) { for (i, q) in [Tool.shovel, .hammer, .shovel].enumerated() { tool(m, q, V(-0.06 + Float(i) * 0.07, Float(i % 2) * 0.09 - 0.04, 0.33), 0.5, tilt: Float(i - 1) * 9, metal, grips[i]) }; crate(m, .zero, V(0.14, 0.14, 0.12), t == 3 ? People.teal : Kit.pale, t == 3 ? Kit.gold : t == 2 ? People.red : Kit.wood) }
         if t > 0 { People.street(m, V(0.2, 1.84, 0.03), t) }
+        return m
+    }
+
+    // MARK: Weaver
+
+    static let rose = Mat(color: rgb(0xD9486E), stuff: .cloth, shine: 0.1), sun = Mat(color: rgb(0xFFC22E), stuff: .cloth, shine: 0.1), azure = Mat(color: rgb(0x2F7FD0), stuff: .cloth, shine: 0.1), cream = Mat(color: rgb(0xFFF3DC), stuff: .cloth, shine: 0.1), violet = Mat(color: rgb(0x8B55C4), stuff: .cloth, shine: 0.1), mint = Mat(color: rgb(0x35B58C), stuff: .cloth, shine: 0.1)
+    static let wools = [rose, sun, azure, violet, mint, cream]
+    static func glossy(_ k: Mat) -> Mat { var k = k; k.stuff = .gloss; k.shine = 0.4; return k }
+    /// A ball of yarn, wound in three directions.
+    static func yarn(_ m: Model, _ p: V, _ r: Float, _ k: Mat, turns: Int = 5) {
+        m.ball(p, r, Kit.tone(k, 0.72)); let w = r * 1.75 / Float(turns)
+        for (j, a) in [V(20, 0, 70), V(75, 40, 20), V(-50, 65, 0)].enumerated() {
+            m.put(p, z: a.z, y: a.y, x: a.x) { let n = j == 0 ? turns : max(2, turns * (4 - j) / 9); for i in 0..<n { let d = (Float(i) - Float(n - 1) / 2) * w * 0.98, q = r * (1 + Float(j) * 0.045); m.ring(V(0, 0, d), (q * q - d * d).squareRoot() - w * 0.3, w * 0.5, Kit.tone(k, (i + j) % 2 == 0 ? 1.08 : 0.94)) } }
+        }
+    }
+    static func basket(_ m: Model, _ p: V, _ r: Float, _ h: Float, _ k: Mat, _ rim: Mat, _ load: [Mat]) {
+        m.lathe(p, [SIMD2(0, 0), SIMD2(r * 0.78, 0), SIMD2(r * 0.94, h), SIMD2(0, h)], Kit.tone(k, 0.7))
+        for i in 0..<4 { let f = (Float(i) + 0.5) / 4; m.ring(p + V(0, 0, h * f), r * (0.78 + 0.16 * f), h * 0.14, Kit.tone(k, i % 2 == 0 ? 1.05 : 0.88)) }; m.ring(p + V(0, 0, h), r * 0.96, h * 0.13, rim)
+        for i in 0..<load.count { let a = Float(i) * 2 * .pi / Float(max(1, load.count - 1)) + 0.5, d: Float = i == load.count - 1 ? 0 : r * 0.52; yarn(m, p + V(cos(a) * d, sin(a) * d, h + (d == 0 ? r * 0.62 : r * 0.2)), r * 0.47, load[i], turns: 5) }
+    }
+    /// A strip of cloth with stripes along a line of y and z.
+    static func runner(_ m: Model, _ line: [SIMD2<Float>], _ w: Float, _ stripe: Float, _ ks: [Mat]) {
+        var n = 0
+        for i in 1..<line.count {
+            let a = line[i - 1], d = line[i] - a, l = simd_length(d), c = max(1, Int((l / stripe).rounded()))
+            for j in 0..<c { let q = a + d * (Float(j) + 0.5) / Float(c); m.put(V(0, q.x, q.y), x: atan2(d.y, d.x) * 180 / .pi) { m.box(.zero, V(w, l / Float(c) / 2 + 0.004, 0.016), ks[n % ks.count], r: 0.01) }; n += 1 }
+        }
+    }
+    static func loom(_ m: Model, _ p: V, turn: Float, _ s: Float, _ t: Int, _ ks: [Mat]) {
+        let k = [Kit.wood, Kit.oak, People.red, People.white][t], g = [Kit.pale, Kit.pale, Kit.pale, Kit.gold][t]
+        m.put(p, z: turn, scale: s) {
+            for e: Float in [-1, 1] { m.box(V(e * 0.4, 0, 0.46), V(0.04, 0.05, 0.46), k, r: 0.02); m.box(V(e * 0.4, 0.02, 0.045), V(0.05, 0.26, 0.045), k, r: 0.02); m.rod(V(e * 0.4, -0.22, 0.06), V(e * 0.4, 0, 0.55), 0.03, nil, k); m.ball(V(e * 0.4, 0, 0.95), 0.055, g) }
+            m.rod(V(-0.47, 0.03, 0.84), V(0.47, 0.03, 0.84), 0.05, nil, g); m.rod(V(-0.31, 0.03, 0.84), V(0.31, 0.03, 0.84), 0.075, nil, cream); m.rod(V(-0.46, 0.06, 0.24), V(0.46, 0.06, 0.24), 0.055, nil, g)
+            for i in 0..<11 { m.rod(V(-0.3 + Float(i) * 0.06, 0.09, 0.84), V(-0.3 + Float(i) * 0.06, 0.1, 0.5), 0.011, nil, cream) }
+            m.box(V(0, 0.1, 0.68), V(0.38, 0.03, 0.028), k, r: 0.01); m.box(V(0, 0.1, 0.555), V(0.36, 0.035, 0.022), g, r: 0.01)
+            runner(m, [SIMD2(0.1, 0.53), SIMD2(0.125, 0.25), SIMD2(0.24, 0.1), SIMD2(0.36, 0.045), SIMD2(0.6, 0.035)], 0.31, 0.085, ks)
+            // The shuttle with its thread
+            m.ball(V(0.14, 0.13, 0.53), V(0.12, 0.035, 0.035), Kit.tone(Kit.oak, 0.8)); m.ball(V(0.14, 0.15, 0.545), V(0.06, 0.03, 0.03), rose)
+        }
+    }
+    static func weaver(_ t: Int) -> Model {
+        let m = Model(); m.luck = Luck(520 + t); ground(m, 2, [Kit.tone(Kit.earth, 0.95), Kit.tone(Kit.stone, 0.85), Kit.tone(People.road, 1.2), Kit.tone(People.road, 1.35)][t])
+        let c = V(0.72, 0.6, 0), hx: Float = 0.54, hy: Float = 0.42, h: Float = [0.74, 0.82, 1.0, 1.1][t], roof = [People.thatch, Mat(color: rgb(0x7C5BB0), stuff: .stone, shine: 0.25), Mat(color: rgb(0x2F8F9E), stuff: .stone, shine: 0.3)], rise: Float = [0.42, 0.44, 0.48, 0][t]
+        People.block(m, c, hx, hy, h, t)
+        People.side(m, c, 0) {
+            if t < 3 { People.door(m, V(-0.3, hy + 0.03, 0.04), 0.12, 0.48, [Kit.wood, rose, People.teal][t], People.trim(t)); People.window(m, V(0.2, hy + 0.02, 0.38), 0.15, 0.26, [Kit.oak, People.white, People.stone(2)][t], isRound: t == 2, shutters: t == 1 ? violet : nil) }
+            else { m.box(V(0, hy + 0.01, 0.46), V(0.44, 0.05, 0.4), Kit.gold, r: 0.02); m.box(V(0, hy + 0.03, 0.46), V(0.41, 0.05, 0.37), Kit.lamp, r: 0.01); for i in 0..<4 { let r = wools[i]; m.rod(V(-0.3 + Float(i) * 0.2, hy + 0.1, 0.62), V(-0.3 + Float(i) * 0.2, hy + 0.1, 0.82), 0.07, nil, r) } }
+            if t > 1 { for i in 0..<7 { m.put(V((Float(i) - 3) * 0.14, hy + 0.15, h - 0.1), x: -24) { m.box(.zero, V(0.07, 0.16, 0.022), i % 2 == 0 ? glossy(rose) : People.white, r: 0.01) } } }
+            glow(m, V(0, hy + 0.4, 0.5), 1.2)
+        }
+        if t < 3 { People.row(m, c, hx, hy, 1, 0.32, 0.3, t); People.roof(m, c + V(0, 0, h), hx, hy, rise, t, roof[t], [People.clay, Kit.stone, People.brick][t]) } else { m.box(c + V(0, 0, h + 0.05), V(hx + 0.1, hy + 0.1, 0.06), People.white); m.box(c + V(0, 0, h + 0.05), V(hx + 0.113, hy + 0.113, 0.016), Kit.gold, r: 0.012) }
+        // The giant ball of wool, its loose end runs down the roof
+        let r: Float = [0.27, 0.32, 0.36, 0.42][t], top = c + V(0, 0.02, h + rise + (t == 3 ? 0.1 : -0.02) + r * 0.86), ball = t == 3 ? glossy(rose) : rose
+        if t == 3 { m.lathe(c + V(0, 0, h + 0.1), [SIMD2(0, 0), SIMD2(0.32, 0), SIMD2(0.26, 0.09), SIMD2(0, 0.09)], Kit.gold) }
+        yarn(m, top, r, ball, turns: 10)
+        m.put(top, z: -45) { for e: Float in t == 0 ? [1] : [-1, 1] { let d = V(e * 0.62, 0, 0.78), f = t == 3 ? Kit.gold : Kit.pale; m.rod(d * -r * 1.35 + V(0, -r * 0.3, 0), d * r * 1.75 + V(0, -r * 0.3, 0), 0.03, nil, f); m.ball(d * r * 1.8 + V(0, -r * 0.3, 0), 0.065, t == 3 ? People.teal : t == 2 ? sun : Kit.oak) } }
+        if t < 3 { let a = top + V(0.2, r * 0.7, -r * 0.6), s = rise / hy; var q = a; for i in 1...8 { let f = Float(i) / 8, y = c.y + 0.16 + f * 0.42, p = V(a.x + sin(f * 7) * 0.07, y, h + rise + 0.2 - (y - c.y) * s); m.rod(q, p, 0.028, nil, rose); q = p }; m.rod(q, q + V(0.02, 0.02, -0.22), 0.028, nil, rose) }
+        loom(m, V(0.58, 1.4, 0.05), turn: -8, [0.95, 1, 1.05, 1.08][t], t, t == 0 ? [cream, rose, cream, azure] : [rose, sun, azure, cream, violet, mint])
+        // Dyed cloth on the line
+        m.put(V(1.6, 0.74, 0.04), z: -45) {
+            let k = People.post(t), w: Float = 0.42, z: Float = 0.92
+            for e: Float in [-1, 1] { m.rod(V(e * w, 0, 0), V(e * w, 0, z + 0.04), 0.034, nil, k); m.ball(V(e * w, 0, z + 0.06), 0.045, t == 3 ? Kit.gold : k) }; m.rod(V(-w, 0, z), V(w, 0, z), 0.014, nil, Kit.rope)
+            let ks = [[azure, sun], [rose, sun, azure], [violet, sun, mint], [azure, sun, rose]][t], n = Float(ks.count), a = w * 0.9 / n
+            for (i, q) in ks.enumerated() { let x = -w * 0.9 + a * (Float(i) * 2 + 1), l = 0.26 + Float((i * 2 + 1) % 3) * 0.05
+                for j in 0..<5 { m.box(V(x + (Float(j) - 2) * a * 0.37, 0.02 + (j % 2 == 0 ? 0.014 : 0), z - l), V(a * 0.23, 0.018, l), Kit.tone(q, j % 2 == 0 ? 1.04 : 0.9), r: 0.012) }
+                if t > 0 { m.box(V(x, 0.045, z - l * 1.75), V(a * 0.86, 0.012, 0.025), cream, r: 0.008) }
+                for e: Float in [-0.6, 0.6] { m.box(V(x + e * a, 0.03, z), V(0.014, 0.03, 0.035), Kit.pale, r: 0.006) }
+            }
+        }
+        let bk = t == 3 ? People.white : Kit.tone(Kit.straw, 0.85), br = t == 3 ? Kit.gold : Kit.wood
+        basket(m, V(1.28, 1.56, 0.05), 0.21, 0.17, bk, br, [sun, azure, rose, mint]); if t > 0 { basket(m, V(1.69, 1.36, 0.05), 0.18, 0.15, bk, br, [violet, cream, sun, azure]) }
+        yarn(m, V(1.6, 1.74, 0.13), 0.09, t == 0 ? cream : rose, turns: 5); m.rod(V(1.6, 1.8, 0.07), V(1.4, 1.84, 0.065), 0.014, nil, t == 0 ? cream : rose)
+        if t > 1 { People.street(m, V(0.18, 1.84, 0.03), t) }
         return m
     }
 }
