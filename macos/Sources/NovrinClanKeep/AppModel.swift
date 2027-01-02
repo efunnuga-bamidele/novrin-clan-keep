@@ -1,5 +1,6 @@
 import AppKit
 import KeepCore
+import KeepView
 import Observation
 
 typealias Settings = KeepCore.Settings
@@ -74,7 +75,7 @@ typealias Settings = KeepCore.Settings
     @ObservationIgnored private var isUnsaved = false
     @ObservationIgnored private var isChronicleUnsaved = false
     @ObservationIgnored private var spot: Spot?
-    @ObservationIgnored private var cursor: Spot?
+    @ObservationIgnored private(set) var cursor: Spot?
     @ObservationIgnored private var isDragging = false
     @ObservationIgnored private var isLaying = false
     @ObservationIgnored private var isTaking = false
@@ -133,9 +134,15 @@ typealias Settings = KeepCore.Settings
     var pickedBuilding: Building? { if case .building(let id)? = picked { realm.base.building(id) } else { nil } }
     private var isVillageShown: Bool { page == .village && shownBattle == nil }
 
+    /// How the field is turned, in the village and in battles.
+    var turn: Turn { Turn(settings.turn ?? 0) }
+    /// 1 is a quarter clockwise.
+    func turnView(_ d: Int) { let t = turn.adding(d); settings.turn = t.n == 0 ? nil : t.n }
+    func faceNorth() { settings.turn = nil }
     /// Every change of what the field shows comes through here.
     func refresh() {
         var l = FieldLook()
+        l.turn = turn
         l.isLight = isLight
         field.isWide = shownBattle != nil
         if let f = shownBattle {
@@ -201,7 +208,7 @@ typealias Settings = KeepCore.Settings
     private func settingsChanged(_ old: Settings) {
         settingShelf.save(settings)
         if !settings.hasTimes, old.hasTimes, !realm.jobs.isEmpty { done(realm.finishJobs()); saveSoon() }
-        if settings.light != old.light || settings.showsReach != old.showsReach { refresh() }
+        if settings.light != old.light || settings.showsReach != old.showsReach || settings.turn != old.turn { refresh() }
     }
 
     // MARK: Saving
@@ -770,6 +777,8 @@ typealias Settings = KeepCore.Settings
         field.field.onFrame = { [weak self] in self?.frame($0) }
         field.field.onDressed = { [weak self] in if let self, let f = self.shownBattle { self.field.field.draw(f.battle, before: f.before, part: f.part) } }
         field.onCalm = { [weak self] in self?.refresh() }
+        field.onTurn = { [weak self] in self?.turnView($0) }
+        field.takesRows = { [weak self] in self?.arrowsGoThroughRows ?? false }
         field.onSight = { [weak self] s in if let self, self.sight != s { DispatchQueue.main.async { self.sight = s } } }
         field.onPress = { [weak self] in self?.press($0, $1) ?? .pan }
         field.onDrag = { [weak self] in self?.drag($0, $1) }
@@ -845,6 +854,10 @@ typealias Settings = KeepCore.Settings
         let text = base.building(at: s).map { "\($0.kind.name), level \($0.level)" } ?? (base.live.contains(s) ? "Electric Fence, level \(base.wallLevel)" : base.walls.contains(s) ? "Wall, level \(base.wallLevel)" : base.ground[s].map { switch $0 { case .water: "Water"; case .road: "Road"; case .rail: "Rails"; case .bridge, .railBridge: "Bridge" } })
         if text != hover { hover = text }
     }
+    private var arrowsGoThroughRows: Bool {
+        if let f = shownBattle { if case .replay = f.kind { return true } else { return false } }
+        return panel != nil && plan == nil
+    }
     private func key(_ k: FieldView.Key) -> Bool {
         if question != nil { if case .escape = k { question = nil; return true }; return false }
         let f = shownBattle
@@ -876,7 +889,9 @@ typealias Settings = KeepCore.Settings
             if let b = realm.base.building(at: c) { if picked == .building(b.id) { startMoving(b.id) } else { pick(.building(b.id)) } } else if realm.base.walls.contains(c) { pick(.wall(c)) }
         case .tab(let d):
             guard f == nil else { return false }
-            let all = (plan?.base ?? realm.base).buildings.sorted { ($0.at.x + $0.at.y, $0.at.x) < ($1.at.x + $1.at.y, $1.at.x) }, now = all.firstIndex { $0.at == cursor } ?? (d > 0 ? -1 : 0), b = all[(now + d + all.count) % all.count]
+            // As they are seen: from the top down, and from left to right
+            func seen(_ b: Building) -> (Int, Int) { let s = turn.spot(b.at, size: b.kind.size); return (s.x + s.y, s.x) }
+            let all = (plan?.base ?? realm.base).buildings.sorted { seen($0) < seen($1) }, now = all.firstIndex { $0.at == cursor } ?? (d > 0 ? -1 : 0), b = all[(now + d + all.count) % all.count]
             guard hand == nil else { return true }
             cursor = b.at; field.reveal(b.at); refresh(); announce("\(b.kind.name), level \(b.level)")
         case .number(let n):
@@ -893,6 +908,7 @@ typealias Settings = KeepCore.Settings
 
     // MARK: VoiceOver
 
+    private func side(_ x: Double, _ y: Double) -> String { let p = turn.point(x, y); return Self.side(p.0, p.1) }
     /// Where something lies, seen from the middle.
     static func side(_ x: Double, _ y: Double) -> String {
         let p = Iso.point(x - 16, y - 16)
@@ -909,23 +925,23 @@ typealias Settings = KeepCore.Settings
             guard f.isLive, !f.isDone, let c = f.choice else { return [] }
             if case .help(let h) = c {
                 guard let m = crowd(f.battle) else { return [] }
-                return [FieldPlace(id: "help", words: "Use \(h.name) on the largest group, \(Self.side(m.0, m.1))", x: m.0, y: m.1, size: 2)]
+                return [FieldPlace(id: "help", words: "Use \(h.name) on the largest group, \(side(m.0, m.1))", x: m.0, y: m.1, size: 2)]
             }
             guard case .troop(let t) = c else { return [] }
-            return stride(from: 0, to: 16, by: 2).compactMap { d in Captain.spot(f.battle.setup.base, d).map { let x = Double($0.0) / 1000, y = Double($0.1) / 1000; return FieldPlace(id: "land \(d)", words: "Land \(t.name), \(Self.side(x, y))", x: x, y: y, size: 1.5) } }
+            return stride(from: 0, to: 16, by: 2).compactMap { d in Captain.spot(f.battle.setup.base, d).map { let x = Double($0.0) / 1000, y = Double($0.1) / 1000; return FieldPlace(id: "land \(d)", words: "Land \(t.name), \(side(x, y))", x: x, y: y, size: 1.5) } }
         }
         let base = plan?.base ?? realm.base
         if let k = handKind() {
             var id: Int?
             if case .moving(let n)? = hand { id = n }
             var seen: [String: Spot] = [:], order: [String] = []
-            for s in freePlaces(k, without: id) { let w = Self.side(Double(s.x) + Double(k.size) / 2, Double(s.y) + Double(k.size) / 2); if seen[w] == nil { seen[w] = s; order.append(w); if order.count == 9 { break } } }
+            for s in freePlaces(k, without: id) { let w = side(Double(s.x) + Double(k.size) / 2, Double(s.y) + Double(k.size) / 2); if seen[w] == nil { seen[w] = s; order.append(w); if order.count == 9 { break } } }
             return order.map { w in let s = seen[w]!; return FieldPlace(id: "put \(s.x) \(s.y)", words: "Put the \(k.name) here, \(w)", x: Double(s.x) + Double(k.size) / 2, y: Double(s.y) + Double(k.size) / 2, size: Double(k.size)) }
         }
         if case .laying(let g)? = hand { return groundPlaces(g) }
         return base.buildings.map { b in
             let x = Double(b.at.x) + Double(b.kind.size) / 2, y = Double(b.at.y) + Double(b.kind.size) / 2
-            return FieldPlace(id: "building \(b.id)", words: "\(b.kind.name), level \(b.level), \(Self.side(x, y))" + (plan == nil && realm.job(b.id) != nil ? ", being raised" : "") + (picked == .building(b.id) ? ", chosen" : ""), x: x, y: y, size: Double(b.kind.size))
+            return FieldPlace(id: "building \(b.id)", words: "\(b.kind.name), level \(b.level), \(side(x, y))" + (plan == nil && realm.job(b.id) != nil ? ", being raised" : "") + (picked == .building(b.id) ? ", chosen" : ""), x: x, y: y, size: Double(b.kind.size))
         }
     }
     /// The four squares round the one where the last was laid, so that a way can be led on, and one in each direction to begin.
@@ -934,7 +950,7 @@ typealias Settings = KeepCore.Settings
         let what = g.map { "Lay \($0.name.lowercased())" } ?? "Take up what lies"
         func place(_ s: Spot, _ where_: String) -> FieldPlace { FieldPlace(id: "ground \(s.x) \(s.y)", words: "\(what) \(where_)", x: Double(s.x) + 0.5, y: Double(s.y) + 0.5, size: 1) }
         let c = cursor ?? drawn
-        var all: [FieldPlace] = c.map { c in [(0, 0, "here"), (1, 0, "next to it, lower right"), (0, 1, "next to it, lower left"), (-1, 0, "next to it, upper left"), (0, -1, "next to it, upper right")].compactMap { (dx, dy, w) -> FieldPlace? in let s = Spot(c.x + dx, c.y + dy); return can(s) ? place(s, w) : nil } } ?? []
+        var all: [FieldPlace] = c.map { c in [(0, 0, "here"), (1, 0, "next to it, lower right"), (0, 1, "next to it, lower left"), (-1, 0, "next to it, upper left"), (0, -1, "next to it, upper right")].map { let d = turn.back.direction($0.0, $0.1); return (d.0, d.1, $0.2) }.compactMap { (dx, dy, w) -> FieldPlace? in let s = Spot(c.x + dx, c.y + dy); return can(s) ? place(s, w) : nil } } ?? []
         var seen = Set<String>()
         for y in realm.base.land { for x in realm.base.land where seen.count < 9 {
             let s = Spot(x, y), w = Self.side(Double(x) + 0.5, Double(y) + 0.5)

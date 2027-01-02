@@ -1,4 +1,5 @@
 import KeepCore
+import KeepView
 import NovrinUI
 import SwiftUI
 
@@ -7,6 +8,7 @@ struct FieldCompass: View {
     let base: Base
     /// In the scene.
     var view = CGRect.zero
+    var turn = Turn()
     var go: (Double, Double) -> Void = { _, _ in }
     private static let size = CGSize(width: 132, height: 75)
     private var unit: Double { min(Self.size.width / 64, Self.size.height / 32) * 0.92 * 32 / Double(base.grid.side) }
@@ -18,8 +20,9 @@ struct FieldCompass: View {
                 Canvas { c, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2)
                     let s = unit
-                    func p(_ x: Double, _ y: Double) -> CGPoint {
-                        CGPoint(x: center.x + (x - y) * s, y: center.y + (x + y - 32) * s / 2)
+                    func p(_ a: Double, _ b: Double) -> CGPoint {
+                        let (x, y) = turn.point(a, b)
+                        return CGPoint(x: center.x + (x - y) * s, y: center.y + (x + y - 32) * s / 2)
                     }
                     func footprint(_ x: Double, _ y: Double, _ n: Double) -> Path {
                         Path { q in
@@ -42,6 +45,8 @@ struct FieldCompass: View {
                         c.fill(shape, with: .color(tint))
                         c.stroke(shape, with: .color(.black.opacity(0.5)), lineWidth: 0.7)
                     }
+                    let high = Double(base.land.upperBound), north = p(low, low), from = p(high, high), long = hypot(north.x - from.x, north.y - from.y)
+                    c.draw(Text("N").font(.system(size: 10, weight: .black)).foregroundStyle(Color(hex: 0xFFE2A0)), at: CGPoint(x: north.x + (from.x - north.x) / long * 9, y: north.y + (from.y - north.y) / long * 9))
                     // The scene is counted from the corner of the field, 32 points a square to each side
                     let k = s / 32, seen = CGRect(x: center.x + view.minX * k, y: center.y - view.maxY * k - 16 * s, width: view.width * k, height: view.height * k)
                     if !view.isEmpty { c.stroke(Path(roundedRect: seen.intersection(CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)), cornerRadius: 2), with: .color(.white.opacity(0.9)), lineWidth: 1.2) }
@@ -49,7 +54,8 @@ struct FieldCompass: View {
                 .frame(width: Self.size.width, height: Self.size.height).allowsHitTesting(false)
                 .overlay(MapPad { p in
                     let a = (p.x - Self.size.width / 2) / unit, b = (p.y - Self.size.height / 2) / unit * 2 + 32
-                    go((a + b) / 2, (b - a) / 2)
+                    let g = turn.back.point((a + b) / 2, (b - a) / 2)
+                    go(g.0, g.1)
                 }.help("Click or drag to go there"))
             }
             .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 12).background(Carved(stuff: .dark, corner: 15, isGilded: true).allowsHitTesting(false))

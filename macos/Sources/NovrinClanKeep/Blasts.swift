@@ -1,10 +1,14 @@
 import KeepCore
+import KeepView
 import SpriteKit
 
 /// Flashes, smoke, dust and flying stones of a battle. Each picture follows from the battle's step alone, so pause, speed and replays need nothing of their own.
 @MainActor final class Blasts {
     enum What: Equatable { case hit, beaten, blast(Battle.Shot.Kind?), fall(Kind), muzzle, bolt, thorns(Double) }
-    struct Effect { let what: What, x: Double, y: Double, z: Double, toX: Double, toY: Double, toZ: Double, born: Double, lasts: Double, flashes: Bool }
+    struct Effect { let what: What, x: Double, y: Double, z: Double, toX: Double, toY: Double, toZ: Double, born: Double, lasts: Double, flashes: Bool
+        func seen(_ t: Turn) -> Effect { let a = t.point(x, y), b = t.point(toX, toY); return Effect(what: what, x: a.0, y: a.1, z: z, toX: b.0, toY: b.1, toZ: toZ, born: born, lasts: lasts, flashes: flashes) }
+    }
+    var turn = Turn()
     /// One small picture at a moment. `tint`: nil leaves its own colours.
     struct Bit { var name: String, at: CGPoint, z: Double, size = 1.0, wide = 1.0, turn = 0.0, alpha = 1.0, tint: UInt32? }
     /// Never more pictures than this, and never more effects waiting for one.
@@ -149,6 +153,7 @@ import SpriteKit
         effects.removeAll { now - $0.born >= $0.lasts }
         var used = 0
         func lay(_ e: Effect) {
+            let e = e.seen(turn)
             for bit in Self.bits(e, age: now - e.born, isCalm: isCalm) where bit.alpha > 0.01 {
                 guard used < Self.most else { return }
                 if used == nodes.count { let n = SKSpriteNode(); layer.addChild(n); nodes.append(n) }

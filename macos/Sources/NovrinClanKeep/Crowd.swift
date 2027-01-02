@@ -1,5 +1,6 @@
 import Foundation
 import KeepCore
+import KeepView
 import SpriteKit
 
 /// People, animals, carts, boats, trains and aircraft of the own village. They only show what goes on: nothing in the rules depends on them.
@@ -48,12 +49,14 @@ import SpriteKit
     }
     private struct Walker {
         let name: String, home: Int?, node: SKSpriteNode, speed: Double, aside: CGPoint
-        var at: Spot, to: Spot, from: Spot? = nil, part = 0.0, rest = 0.0, walked = 0.0, pose = "", isAway = false
+        var at: Spot, to: Spot, from: Spot? = nil, part = 0.0, rest = 0.0, walked = 0.0, pose = "", face = (x: 1, y: 0)
     }
     private struct Ride {
-        let id: Int, vehicle: Vehicle, way: [Spot], nodes: [SKSpriteNode]
-        /// The height in the picture of the building it belongs to, and how many squares the way goes on over the land.
-        let house: Double, edge: Double
+        let id: Int, vehicle: Vehicle, nodes: [SKSpriteNode]
+        var way: [Spot]
+        /// The building it belongs to, and how many squares the way goes on over the land.
+        let house: Building
+        var edge: Double
         /// Squares from the building, and whether it is coming home.
         var gone = 0.0, isHome = false, wait = 0.0, poses: [String]
     }
@@ -112,13 +115,21 @@ import SpriteKit
             guard let v = Vehicle(h.kind, h.level), has("\(v.rawValue)-front"), let w = way(h) else { continue }
             let nodes = (0..<(v == .train ? 4 : 1)).map { _ in SKSpriteNode() }
             nodes.forEach { $0.isHidden = true; layer.addChild($0) }
-            rides.append(Ride(id: h.id, vehicle: v, way: w, nodes: nodes, house: FieldScene.z(h.kind, h.at), edge: Double(w.firstIndex { !b.isLand($0) } ?? w.count) - 0.5, wait: chance() * 3, poses: nodes.map { _ in "" }))
+            rides.append(Ride(id: h.id, vehicle: v, nodes: nodes, way: w, house: h, edge: edge(w), wait: chance() * 3, poses: nodes.map { _ in "" }))
         }
     }
+    /// The view was turned. An aircraft starts along the runway of its picture, which stays as it is; all others keep their way over the land.
+    var turn = Turn() { didSet {
+        guard turn != oldValue else { return }
+        for i in rides.indices where rides[i].vehicle == .plane { if let w = way(rides[i].house) { rides[i].way = w; rides[i].edge = edge(w) } }
+        move(0)
+    } }
+    private func edge(_ w: [Spot]) -> Double { Double(w.firstIndex { !base.isLand($0) } ?? w.count) - 0.5 }
     private func way(_ h: Building) -> [Spot]? {
         guard let l = h.kind.way else { return nil }
         // Over the roofs and away
-        return l == .air ? (0...34).map { Spot(h.at.x + 1, h.at.y + 1 - $0) } : Map.way(base, h, l)
+        let at = turn.spot(h.at, size: h.kind.size)
+        return l == .air ? (0...34).map { turn.back.spot(Spot(at.x + 1, at.y + 1 - $0)) } : Map.way(base, h, l)
     }
     /// The animals that graze round a building.
     private static func herd(_ h: Building) -> (String, Int)? {
@@ -158,11 +169,13 @@ import SpriteKit
         }
         let x = Double(w.at.x) + Double(w.to.x - w.at.x) * w.part + w.aside.x, y = Double(w.at.y) + Double(w.to.y - w.at.y) * w.part + w.aside.y
         let dx = w.to.x - w.at.x, dy = w.to.y - w.at.y, isStep = w.rest <= 0 && w.at != w.to
-        if isStep { w.isAway = dx + dy < 0; w.node.xScale = dx - dy < 0 ? -1 : 1 }
-        let frames = w.home == nil ? 8.0 : 4, pose = "\(w.name)-\(w.isAway ? "back" : "front")-\(isStep ? "walk\(Int(w.walked / (w.home == nil ? 0.5 : 0.4) * frames) % Int(frames))" : "stand")"
+        if isStep { w.face = (dx, dy) }
+        let face = turn.direction(w.face.x, w.face.y), isAway = face.0 + face.1 < 0, at = turn.point(x, y)
+        w.node.xScale = face.0 - face.1 < 0 ? -1 : 1
+        let frames = w.home == nil ? 8.0 : 4, pose = "\(w.name)-\(isAway ? "back" : "front")-\(isStep ? "walk\(Int(w.walked / (w.home == nil ? 0.5 : 0.4) * frames) % Int(frames))" : "stand")"
         if pose != w.pose, isReady(pose) { dress(w.node, pose); w.pose = pose }
-        w.node.position = Iso.point(x, y)
-        w.node.zPosition = 5 + (x + y) * 10
+        w.node.position = Iso.point(at.0, at.1)
+        w.node.zPosition = 5 + (at.0 + at.1) * 10
     }
     private func ride(_ i: Int, _ t: Double) {
         var r = rides[i]
@@ -185,16 +198,16 @@ import SpriteKit
             let d = r.gone - Double(k) * 0.98 * (r.isHome ? -1 : 1), a = min(end, max(0, d)), q = min(r.way.count - 2, Int(a)), f = a - Double(q), one = r.way[q], two = r.way[q + 1]
             n.isHidden = d < 0 || d > end
             guard !n.isHidden else { continue }
-            let x = Double(one.x) + Double(two.x - one.x) * f + 0.5, y = Double(one.y) + Double(two.y - one.y) * f + 0.5, s = r.isHome ? -1 : 1, dx = (two.x - one.x) * s, dy = (two.y - one.y) * s
+            let (x, y) = turn.point(Double(one.x) + Double(two.x - one.x) * f + 0.5, Double(one.y) + Double(two.y - one.y) * f + 0.5), s = r.isHome ? -1 : 1, (dx, dy) = turn.direction((two.x - one.x) * s, (two.y - one.y) * s)
             let high = isAir ? max(0, a - 4) * 0.42 : 0, pose = "\(k == 0 ? r.vehicle.rawValue : "waggon")-\(dx + dy < 0 ? "back" : "front")"
             if r.poses[k] != pose, isReady(pose) { dress(n, pose); r.poses[k] = pose }
             n.xScale = dx - dy < 0 ? -1 : 1
             n.position = Iso.point(x, y, high)
             var z = 6 + (x + y) * 10
             // The runway lies on the picture of its own airfield
-            if isAir { z = high > 0 ? 4600 : max(z, r.house + 2) }
+            if isAir { z = high > 0 ? 4600 : max(z, FieldScene.z(r.house.kind, turn.spot(r.house.at, size: r.house.kind.size)) + 2) }
             // A boat goes through below a bridge, with its bow and stern too
-            if r.vehicle == .boat || r.vehicle == .ship { for m in max(0, q - 1)...min(r.way.count - 1, q + 2) where abs(Double(m) - a) < 1.6 && [.bridge, .railBridge].contains(base.ground[r.way[m]]) { z = min(z, FieldScene.bridge(r.way[m]) - 0.5) } }
+            if r.vehicle == .boat || r.vehicle == .ship { for m in max(0, q - 1)...min(r.way.count - 1, q + 2) where abs(Double(m) - a) < 1.6 && [.bridge, .railBridge].contains(base.ground[r.way[m]]) { z = min(z, FieldScene.bridge(turn.spot(r.way[m])) - 0.5) } }
             n.zPosition = z
             // It comes out of the distance and goes into it: on the ground at the edge of the land, in the air beyond it
             n.alpha = min(1, max(0, isAir ? (r.edge + 4 - a) / 4 : (r.edge - a) / 2.5))

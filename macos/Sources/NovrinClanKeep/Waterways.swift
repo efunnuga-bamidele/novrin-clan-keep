@@ -26,7 +26,7 @@ enum Waterways {
     }
 
     /// The eight around it: bit n for (dx, dy) in rows, without the middle.
-    static let around = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
+    static let around = Turn.around
     static func mask(_ s: Spot, _ isIt: (Spot) -> Bool) -> Int { around.enumerated().reduce(0) { isIt(Spot(s.x + $1.element.0, s.y + $1.element.1)) ? $0 | 1 << $1.offset : $0 } }
 
     /// How deep a place lies inside the squares of its kind: 0 at their edge, about half a square in the middle. Corners are round, outside and inside.
@@ -147,4 +147,9 @@ enum Waterways {
         }
         return (c, smooth(0.08, 0.17, d))
     }
+}
+
+extension Turn {
+    /// The square that is the furthest away of a footprint, as it is seen.
+    func spot(_ s: Spot, size: Int = 1) -> Spot { let c = corner(s.x, s.y, size: size); return Spot(c.0, c.1) }
 }

@@ -89,7 +89,7 @@ public struct Battle: Sendable {
     public enum Event: Sendable { case landed(Int), fell(Int), beaten(Int), shot(Kind, Int), blow(Int), burst(Shot.Kind?, x: Int, y: Int), hit(Shot.Kind, x: Int, y: Int, flies: Bool), help(Help, x: Int, y: Int), heal(Int) }
 
     public let setup: Setup
-    public private(set) var pieces: [Piece], fighters: [Fighter] = [], shots: [Shot] = [], circles: [Circle] = []
+    public internal(set) var pieces: [Piece], fighters: [Fighter] = [], shots: [Shot] = [], circles: [Circle] = []
     public private(set) var step = 0, left: Army
     public private(set) var orders: [Order] = []
     public private(set) var isOver = false, outcome = Outcome()

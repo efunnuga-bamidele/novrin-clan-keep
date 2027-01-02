@@ -1,5 +1,6 @@
 import CoreGraphics
 import KeepCore
+import KeepView
 
 /// The five lands: their ground, what lies round the field, and what grows there.
 enum GroundArt {
@@ -19,16 +20,18 @@ enum GroundArt {
     static func box(_ grown: Int) -> CGRect { CGRect(x: -1500, y: -1420, width: 3000, height: 1820).insetBy(dx: -128 * Double(grown), dy: -64 * Double(grown)) }
 
     /// `grown`: how often the land of the player's village was enlarged. It lies in the vale; all other lands keep their size.
-    static func ground(_ l: Land, grown: Int = 0, scale: Double, isNight: Bool) -> Picture {
+    /// The cliffs end in front in a wall that is only painted from there, so their ground stays; all others turn with the view.
+    static func turn(_ l: Land, _ t: Turn) -> Turn { l == .cliffs ? Turn() : t }
+    static func ground(_ l: Land, grown: Int = 0, turn: Turn = Turn(), scale: Double, isNight: Bool) -> Picture {
         let grown = l == .vale ? grown : 0, box = box(grown)
         let k = look(l)
         let paint = LandGround.paints[l]
         if l == .vale || paint != nil {
-            let image = paint.map { LandGround.picture(box, $0, l, scale: scale, isNight: isNight) } ?? ValeGround.picture(box, scale: scale, isNight: isNight, around: k.around, grown: grown), stones = paint == nil ? ValeGround.stones(grown: grown) : LandGround.stones(l)
+            let image = paint.map { LandGround.picture(box, $0, l, turn: turn, scale: scale, isNight: isNight) } ?? ValeGround.picture(box, scale: scale, isNight: isNight, around: k.around, grown: grown, turn: turn), stones = paint == nil ? ValeGround.stones(grown: grown, turn: turn) : LandGround.stones(l, turn: turn)
             return Picture.draw(box, scale: scale, isNight: isNight) { g in
                 g.c.draw(image, in: CGRect(x: box.minX, y: box.minY, width: Double(image.width) / scale, height: Double(image.height) / scale))
                 let kinds = (0..<4).compactMap { Art.picture("\(l.rawValue).bank\($0)", scale: scale, isNight: isNight) }
-                if l == .fells { for (path, wide) in LandGround.cracks() { g.line(path, rgb(0xEAF6FC), wide, 0.75) } }
+                if l == .fells { for (path, wide) in LandGround.cracks(turn: turn) { g.line(path, rgb(0xEAF6FC), wide, 0.75) } }
                 guard kinds.count == 4 else { return }
                 for s in stones { let p = kinds[s.kind], w = p.size.width * s.size, h = p.size.height * s.size; g.c.draw(p.image, in: CGRect(x: s.at.x - p.anchor.x * w, y: s.at.y - p.anchor.y * h, width: w, height: h)) }
             }
@@ -329,7 +332,7 @@ enum LandGround {
         }
         return out
     }
-    static func picture(_ box: CGRect, _ k: Paint, _ l: Land, scale: Double, isNight: Bool) -> CGImage {
+    static func picture(_ box: CGRect, _ k: Paint, _ l: Land, turn: Turn = Turn(), scale: Double, isNight: Bool) -> CGImage {
         let w = Int((box.width * scale).rounded(.up)), h = Int((box.height * scale).rounded(.up)), cell: Float = 8, left = Float(box.minX), top = Float(box.maxY), cols = Int(Float(box.width) / cell) + 2, rows = Int(Float(box.height) / cell) + 2
         // The coarse net: colour, distance to the crest, light on the slope, share of mown grass, water, blades of grass
         var net = [SIMD8<Float>](repeating: .zero, count: cols * rows)
@@ -337,7 +340,7 @@ enum LandGround {
         net.withUnsafeMutableBufferPointer { b in
             nonisolated(unsafe) let n = b.baseAddress!
             DispatchQueue.concurrentPerform(iterations: rows) { j in for i in 0..<cols {
-                let x = left + Float(i) * cell, y = top - Float(j) * cell, a = x / 32, b = -y / 16, gx = (a + b) / 2, gy = (b - a) / 2, (d, out) = edge(l, gx, gy), wet = water(l, gx, gy, d)
+                let x = left + Float(i) * cell, y = top - Float(j) * cell, a = x / 32, b = -y / 16, (gx, gy) = turn.back.point((a + b) / 2, (b - a) / 2), (d, way) = edge(l, gx, gy), out = turn.direction(way.x, way.y), wet = water(l, gx, gy, d)
                 let t = smooth(0.28, 0.74, noise(gx * 0.13 + 220, gy * 0.13 + 220) * 0.65 + noise(gx * 0.31 + 270, gy * 0.31 + 270) * 0.35)
                 let inside = max(abs(gx - 16), abs(gy - 16)) + (noise(gx * 0.9 + 11, gy * 0.9 + 11) - 0.5) * 0.5, mown = 1 - smooth(12.9, 13.5, inside)
                 var c = blend(field.0, field.1, t) * (1 + (noise(gx * 0.8 + 30, gy * 0.8 + 30) - 0.5) * 0.1)
@@ -350,13 +353,13 @@ enum LandGround {
                 if l == .fells {
                     // Drifts: one side in blue shadow, the other in the light
                     func heap(_ x: Float, _ y: Float) -> Float { noise(x * 0.36 + 820, y * 0.36 + 820) + noise(x * 0.85 + 850, y * 0.85 + 850) * 0.3 }
-                    let tilt = heap(gx - 0.3, gy + 0.3) - heap(gx + 0.3, gy - 0.3)
+                    let s = turn.back.direction(Float(-0.3), Float(0.3)), tilt = heap(gx + s.0, gy + s.1) - heap(gx - s.0, gy - s.1)
                     o = blend(o, tilt < 0 ? tint(0xF0F5FA) : tint(0x6389C6), min(0.82, abs(tilt) * 2)); c *= 1 - tilt * 0.1
                 }
                 let outside = isSea ? smooth(-1.3, 0.5, d + (noise(gx * 0.7 + 730, gy * 0.7 + 730) - 0.5) * 2.2) : smooth(0.35, 1.3, d)
                 c = blend(c, o, outside)
-                if !isSea { c = blend(c, around, smooth(0.78, 1, max(abs(x) / 1500, abs(y + 510) / 910))) }
-                n[j * cols + i] = SIMD8(c.x, c.y, c.z, d, out.x * -0.5 + out.y * 0.866, mown, wet, k.lawn + (k.blades + (isSea ? green * 0.1 : 0) - k.lawn) * outside - k.lawn * 0.35 * mown)
+                if !isSea || turn.n != 0 { c = blend(c, around, smooth(0.78, 1, max(abs(x) / 1500, abs(y + 510) / 910))) }
+                n[j * cols + i] = SIMD8(c.x, c.y, c.z, d, out.0 * -0.5 + out.1 * 0.866, mown, wet, k.lawn + (k.blades + (isSea ? green * 0.1 : 0) - k.lawn) * outside - k.lawn * 0.35 * mown)
             } }
         }
         let steps = 1024, shallow = tint(k.shallow), middle = tint(k.middle), deep = tint(k.deep)
@@ -432,25 +435,25 @@ enum LandGround {
         return c.makeImage()!
     }
     /// Cracks in the frozen ponds: from one place a few crooked lines outwards, each with a branch.
-    static func cracks() -> [([CGPoint], Double)] {
+    static func cracks(turn view: Turn = Turn()) -> [([CGPoint], Double)] {
         var d = Dice(977), out: [([CGPoint], Double)] = []
         func f(_ a: Double, _ b: Double) -> Double { a + (b - a) * Double(d.below(1000)) / 1000 }
         func run(_ x: Double, _ y: Double, _ turn: Double, _ long: Double, _ wide: Double) {
-            var x = x, y = y, turn = turn, line = [Iso.point(x, y)]
-            for k in 0..<5 { turn += f(-0.5, 0.5); x += cos(turn) * long / 5; y += sin(turn) * long / 5; line.append(Iso.point(x, y)); if k == 2, wide > 1.5 { run(x, y, turn + (d.below(2) == 0 ? 0.9 : -0.9), long * 0.4, wide * 0.6) } }
+            var x = x, y = y, turn = turn, line = [view.screen(x, y)]
+            for k in 0..<5 { turn += f(-0.5, 0.5); x += cos(turn) * long / 5; y += sin(turn) * long / 5; line.append(view.screen(x, y)); if k == 2, wide > 1.5 { run(x, y, turn + (d.below(2) == 0 ? 0.9 : -0.9), long * 0.4, wide * 0.6) } }
             out.append((line, wide))
         }
         for p in frozen { let x = Double(p.x) + f(-0.4, 0.4), y = Double(p.y) + f(-0.4, 0.4), first = f(0, 6.2), n = p.z > 2 ? 5 : 3; for k in 0..<n { run(x, y, first + Double(k) * 6.28 / Double(n) + f(-0.3, 0.3), Double(p.z) * f(0.5, 0.78), 2.2) } }
         return out
     }
     /// Where stones lie along the bank, the furthest first: two or three close together, then a gap.
-    static func stones(_ l: Land) -> [(at: CGPoint, kind: Int, size: Double)] {
+    static func stones(_ l: Land, turn view: Turn = Turn()) -> [(at: CGPoint, kind: Int, size: Double)] {
         let isCalm = l == .cliffs || l == .fells
         var d = Dice(l == .shore ? 131 : l == .moor ? 177 : l == .cliffs ? 211 : 263), out: [(at: CGPoint, kind: Int, size: Double)] = [], turn = 0.0
         while turn < 2 * .pi {
             var near = 8.0, away = 30.0
             for _ in 0..<14 { let m = (near + away) / 2; if edge(l, Float(16 + cos(turn) * m), Float(16 + sin(turn) * m)).0 < 0.3 { near = m } else { away = m } }
-            out.append((at: Iso.point(16 + cos(turn) * near, 16 + sin(turn) * near), kind: d.below(4), size: isCalm ? 0.85 + Double(d.below(40)) / 100 : d.below(4) == 0 ? 1.15 : 0.55 + Double(d.below(35)) / 100))
+            out.append((at: view.screen(16 + cos(turn) * near, 16 + sin(turn) * near), kind: d.below(4), size: isCalm ? 0.85 + Double(d.below(40)) / 100 : d.below(4) == 0 ? 1.15 : 0.55 + Double(d.below(35)) / 100))
             turn += isCalm ? 0.13 + Double(d.below(26)) / 100 : d.below(5) < 3 ? 0.06 : 0.2 + Double(d.below(14)) / 100
         }
         return out.sorted { $0.at.y > $1.at.y }

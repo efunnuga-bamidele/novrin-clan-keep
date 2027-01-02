@@ -146,8 +146,12 @@ import KeepCore
             hide(w, size: e["NOVRIN_SIZE"])
             m.start = { 20 }
             m.now = { 1_798_545_600 }
-            for one in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
+            for asked in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
+                // `city@1` is the city with the view turned once
+                let bits = asked.split(separator: "@").map(String.init), one = bits[0]
+                defer { m.settings.turn = nil }
                 if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
+                if bits.count > 1, let n = Int(bits[1]), one.hasPrefix("blasts") || one.hasPrefix("shots") { m.turnView(n) }
                 if one.hasPrefix("blasts") { await blasts(one, m, to: path); continue }
                 if one.hasPrefix("shots") { await shots(one, m, to: path); continue }
                 // Scenes and pictures are made on the main thread, which cannot watch itself
@@ -156,14 +160,19 @@ import KeepCore
                 defer { limit.cancel() }
                 let page = m.page
                 if !one.hasPrefix("saved") { set(one, m) }
+                if bits.count > 1, let n = Int(bits[1]) { m.turnView(n) }
+                // Everybody in the battle stands as the turn wants it
+                if let f = m.fight { m.field.field.draw(f.battle, before: f.before, part: f.part) }
                 // Another page takes a while to come
                 if m.page != page { try? await Task.sleep(for: .seconds(3)) }
                 try? await Task.sleep(for: .seconds(0.9))
                 if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card
                 if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
+                for _ in 0..<100 where m.field.field.isCovered { try? await Task.sleep(for: .milliseconds(30)) }
+                if m.field.field.isCovered { print("\(asked) is still covered by the old turn") }
                 m.field.display()
-                write(w, m, to: path + "/" + one.replacingOccurrences(of: ":", with: "-") + ".png")
+                write(w, m, to: path + "/" + asked.replacingOccurrences(of: ":", with: "-") + ".png")
             }
             Demo.cleanUp()
             exit(0)
@@ -198,12 +207,12 @@ import KeepCore
             m.practise()
             guard let f = m.fight, await isGrounded(m) else { continue }
             func wanted(_ b: Battle) -> Battle.Shot? { b.shots.first { s in
-                let way = (s.toX - s.fromX) - (s.toY - s.fromY), part = Double(b.step - s.start) / Double(max(1, s.end - s.start))
+                let d = m.turn.direction(s.toX - s.fromX, s.toY - s.fromY), way = d.0 - d.1, part = Double(b.step - s.start) / Double(max(1, s.end - s.start))
                 return s.kind == k && (isLeft ? way < -700 : way > 700) && part > 0.25 && part < 0.8
             } }
             for side in [2, 10, 6, 14] where wanted(f.battle) == nil { Demo.lead(m, side: side, seconds: 25) { wanted($0) != nil } }
             guard let s = wanted(f.battle) else { print("no \(k) to the \(isLeft ? "left" : "right")"); continue }
-            let v = m.field, part = Double(f.battle.step - s.start) / Double(max(1, s.end - s.start)), at = Iso.point((Double(s.fromX) + Double(s.toX - s.fromX) * part) / 1000, (Double(s.fromY) + Double(s.toY - s.fromY) * part) / 1000, 1)
+            let v = m.field, part = Double(f.battle.step - s.start) / Double(max(1, s.end - s.start)), at = m.turn.screen((Double(s.fromX) + Double(s.toX - s.fromX) * part) / 1000, (Double(s.fromY) + Double(s.toY - s.fromY) * part) / 1000, 1)
             v.zoom(by: 2.2 / v.field.zoom)
             v.field.middle = CGPoint(x: at.x, y: at.y + (k == .boulder || k == .bomb ? sin(part * .pi) * 100 : 0))
             v.field.draw(f.battle, before: f.before, part: f.part)
@@ -229,7 +238,7 @@ import KeepCore
             func found() -> Blasts.Effect? { v.field.blasts.effects.last { isWanted($0.what) && ($0.flashes || name == "store") } }
             for side in [2, 10, 6, 14] where found() == nil { Demo.lead(m, side: side, seconds: 40) { _ in found() != nil } }
             guard let e = found() else { print("no \(name)"); continue }
-            let at = Iso.point(e.x, e.y, 1)
+            let at = m.turn.screen(e.x, e.y, 1)
             v.zoom(by: 2 / v.field.zoom)
             for age in ages {
                 while !f.isDone, Double(f.battle.step) < e.born + Double(age) { Demo.run(m, seconds: 1.0 / 30) }
@@ -252,6 +261,8 @@ import KeepCore
         if let f = m.fight { if m.isRaidOn { if f.isPaused { m.pause() }; m.page = f.page; m.callHome(isSure: true) }; m.close() }
         m.panel = nil; m.hidesWelcome = true; m.page = .village; m.letGo(); m.letGo(); m.closeNotice()
         m.sendRaidersAway(); m.closeNotice()
+        // What a scene before looked at is forgotten, or each would begin where the last one ended
+        m.field.fit()
     }
     private static func set(_ text: String, _ m: AppModel) {
         let parts = text.split(separator: ":").map(String.init)
@@ -343,6 +354,15 @@ import KeepCore
             m.set(Demo.realm(min(8, Campaign.villages[n - 1].level + 1), army: parts[0] == "raid" ? 1 : 0)); m.scout(.village(n)); Demo.lead(m, side: 2, seconds: parts[0] == "raid30" ? 22 : 14)
         // A robot army with gunners, early and late in the fight
         case "modern", "modern2": m.set(Demo.modern()); m.scout(.village(16)); Demo.lead(m, side: 2, seconds: parts[0] == "modern" ? 9 : 15)
+        // Troops come from all four sides of the own village, seen from near; `clashwest` and others are the sides
+        case "clash", "clashwest", "clasheast", "clashnorth", "clashsouth":
+            m.set(Demo.modern()); m.practise()
+            if let f = m.fight {
+                for side in [0, 4, 8, 12] { if let p = Captain.spot(f.battle.setup.base, side) { for t in Troop.allCases { for _ in 0..<2 where f.battle.left[t] > 0 { m.choose(.troop(t)); m.order(Double(p.0) / 1000, Double(p.1) / 1000) } } } }
+                Demo.run(m, seconds: 4)
+                let at = ["clashnorth": 0, "clasheast": 4, "clashsouth": 8, "clashwest": 12][parts[0]].flatMap { Captain.spot(f.battle.setup.base, $0) }.map { (Double($0.0) / 1000, Double($0.1) / 1000) } ?? (16, 16)
+                m.field.zoom(by: parts[0] == "clash" ? 1.3 : 2.4); m.field.look(at: at.0 + (16 - at.0) * 0.2, at.1 + (16 - at.1) * 0.2)
+            }
         case "paused": m.set(Demo.realm(5, army: 6)); m.scout(.village(12)); Demo.lead(m, side: 6, seconds: 10); m.pause()
         case "won": m.set(Demo.realm(8, army: 1)); m.scout(.village(10)); Demo.lead(m, side: 4, seconds: 160)
         case "lost": m.set(Demo.realm(3, army: 0)); m.scout(.village(16)); Demo.lead(m, side: 4, seconds: 160)
@@ -387,6 +407,29 @@ import KeepCore
 /// `NOVRIN_MEASURE=<seconds>` with `NOVRIN_DEMO=1`: how much of one processor core the app needs. `NOVRIN_SCENE` is `rest`, `battle` or `stalls`.
 @MainActor enum Measure {
     static func used() -> Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
+    /// `turn`: how long a turn of the largest city takes to come, and the longest time in which the main thread did nothing else.
+    private static func turn(_ m: AppModel) async {
+        m.field.field.isPatient = true
+        m.set(Demo.city())
+        m.field.zoom(by: 1.8)
+        try? await Task.sleep(for: .seconds(4))
+        var last = CACurrentMediaTime(), longest = 0.0
+        let t = Timer(timeInterval: 0.001, repeats: true) { _ in MainActor.assumeIsolated { let now = CACurrentMediaTime(); longest = max(longest, now - last); last = now } }
+        RunLoop.main.add(t, forMode: .common)
+        try? await Task.sleep(for: .seconds(2))
+        print(String(format: "at rest: longest block %.1f ms", longest * 1000))
+        for n in 1...5 {
+            last = CACurrentMediaTime(); longest = 0
+            let began = last, here = m.field.field.drawn.here
+            m.turnView(1)
+            let asked = CACurrentMediaTime() - began
+            while m.field.field.look.turn != m.turn, CACurrentMediaTime() - began < 20 { try? await Task.sleep(for: .milliseconds(1)) }
+            let came = CACurrentMediaTime() - began
+            try? await Task.sleep(for: .seconds(1.5))
+            print(String(format: "turn %d: asked for in %.1f ms, seen after %.0f ms, longest block %.1f ms, %d pictures on the main thread", n, asked * 1000, came * 1000, longest * 1000, m.field.field.drawn.here - here))
+        }
+        t.invalidate()
+    }
     static func runIfAsked(_ app: AppDelegate) -> Bool {
         let e = ProcessInfo.processInfo.environment
         guard Demo.root != nil, let seconds = e["NOVRIN_MEASURE"].flatMap(Double.init) else { return false }
@@ -397,6 +440,7 @@ import KeepCore
             if scene == "stalls" { m.isWatched = true; await Stalls.play(m, seconds: seconds); Demo.cleanUp(); exit(0) }
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
+            if scene == "turn" { await turn(m); Demo.cleanUp(); exit(0) }
             if scene == "battle" { m.scout(.village(24)) }
             try? await Task.sleep(for: .seconds(3))
             if scene == "battle" {
