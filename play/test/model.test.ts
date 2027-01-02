@@ -182,7 +182,8 @@ test("directions are told as they are seen", () => assert.deepEqual([[30, 2], [2
 test("words fit the pointer and the device", async () => {
     const p = new Place(), { m } = await p.model(rich)
     m.choose("wall"); assert.equal(m.notice, "Click or draw to set walls. Esc ends it.")
-    m.touched("touch"); m.choose("wall"); assert.equal(m.notice, "Tap or draw to set walls. Esc ends it.")
+    m.touched("touch"); m.choose("wall"); assert.equal(m.notice, "Tap or draw to set walls. “Done” ends it.")
+    m.choose("nest"); assert.match(m.notice!, /^Tap where the .* shall stand\. Or choose “Put away”\.$/)
     p.kind = "android"
     const { m: n } = await p.model(rich); n.choose("wall"); assert.equal(n.notice, "Tap or draw to set walls. Back ends it.")
 })

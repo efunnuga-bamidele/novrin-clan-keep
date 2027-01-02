@@ -280,7 +280,9 @@ export class AppModel extends Observed {
     /** Words written for a mouse and a keyboard, as they are right for the pointer and the device in use. */
     worded(text: string): string {
         if (this.isTouch) text = text.replace(/hold the button down/g, "hold your finger down").replace(/\bClick/g, "Tap").replace(/\bclick/g, "tap")
-        return this.shell.kind === "android" ? text.replace(/\bEsc\b/g, "Back") : text
+        if (this.shell.kind === "android") return text.replace(/\bEsc\b/g, "Back")
+        // A touch screen without a back gesture: the buttons of the bar below
+        return this.isTouch ? text.replace("Esc ends it.", "“Done” ends it.").replace(/Esc (?:puts it away|leaves it)\./, "Or choose “Put away”.") : text
     }
     /** Every press of a pointer on the page, with its `pointerType`, and every key, without. Browsers allow sounds only after it. */
     touched(pointer?: string): void { this.player.touched(); if (pointer !== undefined) this.isTouch = pointer !== "mouse" }
