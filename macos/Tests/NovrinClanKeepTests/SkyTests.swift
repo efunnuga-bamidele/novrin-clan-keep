@@ -50,5 +50,19 @@ import Testing
         #expect(steps == 1 && !f.isSeenLight && f.paths !== paths && f.tone == f.sky.light.tint(on: false))
         #expect(Set(f.houseTextures.map(ObjectIdentifier.init)).isDisjoint(with: old.map(ObjectIdentifier.init)))
     }
+    @Test func theGroundTurnsWithTheSeason() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false) { 1000 }
+        m.settings.hasRaiders = false
+        var r = Realm(); r.pass(to: 999); r.pass(to: 1000)
+        var d = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as? [String: Any])
+        d["sky"] = ["clock": Sky.season - 5, "number": 7]
+        m.set(try JSONDecoder().decode(Realm.self, from: JSONSerialization.data(withJSONObject: d)))
+        let wasLight = m.isLight
+        #expect(m.field.field.look.season == .spring)
+        m.now = { 1010 }; m.tick()
+        #expect(m.isLight == wasLight && m.sky.season == .summer && m.field.field.look.season == .summer)
+    }
     @Test func theSignIsSpoken() { #expect(SkySign.words(Sky()) == "Spring, morning. Animals give 10% more.") }
 }

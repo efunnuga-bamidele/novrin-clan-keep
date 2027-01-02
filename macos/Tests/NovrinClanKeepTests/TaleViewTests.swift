@@ -54,6 +54,27 @@ import Testing
         m.close()
         #expect(m.panel == .tale && m.told?.tale == .wolfWager)
     }
+    @Test func whoeverLeavesTheFightHearsNoOldEnding() async throws {
+        let place = Place(), m = place.model()
+        func fought() async throws {
+            waits(.wolfWager, m)
+            m.hearTale(); m.takeWay(0)
+            for _ in 0..<600 where m.fight == nil { try await Task.sleep(for: .milliseconds(50)) }
+            m.callHome()
+            #expect(m.fight?.isDone == true && !m.isRaidOn && m.told != nil)
+        }
+        // To another page instead of closing the report
+        try await fought()
+        m.page = .raids; m.page = .village
+        #expect(m.fight == nil && m.told == nil)
+        waits(.weatherWife, m); m.hearTale()
+        #expect(m.panel == .tale && m.told == nil)
+        m.panel = nil
+        // To another battle, out of the menu
+        try await fought()
+        m.startLesson(1); m.close()
+        #expect(m.fight == nil && m.told == nil && m.panel == nil)
+    }
     @Test func everyTaleHasAPicture() { for t in Tale.allCases { #expect(!TaleScene.props(t).isEmpty && TaleScene.props(t).allSatisfy { $0.image.width > 20 }, "\(t)") } }
     @Test func aGiftOfTheFeastIsCollectedOnce() throws {
         let place = Place(), m = place.model()

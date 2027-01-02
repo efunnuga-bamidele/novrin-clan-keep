@@ -307,9 +307,10 @@ typealias Settings = KeepCore.Settings
     }
     private func passTime() {
         if realm.syncFestival(at: now()) { saveSoon() }
-        let wasLight = isLight, p = realm.pass(to: now())
+        let was = sky, p = realm.pass(to: now())
         if realm.syncFeast() { saveSoon() }
-        if isLight != wasLight { refresh() } else { field.show(sky) }
+        // The season turns a little after it has become light
+        if isLight != was.light.isLight || sky.season != was.season { refresh() } else { field.show(sky) }
         if !p.done.isEmpty { done(p.done) }
         // What the quarries bring is worked out from the time anyway, so it need not be written every second
         if p.stone + p.honey + p.coins > 0 || !p.goods.isEmpty { isUnsaved = true }
@@ -345,7 +346,7 @@ typealias Settings = KeepCore.Settings
             if f.isRunning { f.isPaused = true }
             noteRaid()
             // Nothing is lost with these
-            if !isRaidOn { fight = nil }
+            if !isRaidOn { fight = nil; told = nil }
             save()
         }
         refresh()
@@ -577,6 +578,8 @@ typealias Settings = KeepCore.Settings
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
     func open(_ f: Fight) {
         fight = f; isGuardOut = false
+        // A tale ends after its own fight, or after that was watched again, and not after any other
+        if f.isLive { told = nil }
         closeNotice()
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; areBeastsNear = false; areBeastsAwaited = false; question = nil
         page = f.page

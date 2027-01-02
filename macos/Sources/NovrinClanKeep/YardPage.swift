@@ -113,8 +113,10 @@ struct YardAsk: View {
     let model: AppModel, n: Int, troop: Troop
     var body: some View {
         GameDialog(title: "Let the \(troop.name) go?", text: "It goes back to the woods, and you get nothing for it. To have one again, you must beat and tame another.", width: 440) {
-            Button("Keep it") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
-            Button("Let it go") { model.letGo(n) }.buttonStyle(GameButton(rank: .danger, size: 14)).keyboardShortcut(.defaultAction)
+            // Return opens this question, so a second Return must not lose the companion. A button has one key only: Escape has its own
+            Button("Keep it") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.defaultAction)
+                .background { Button("") { model.question = nil }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) }
+            Button("Let it go") { model.letGo(n) }.buttonStyle(GameButton(rank: .danger, size: 14))
         }
     }
 }
