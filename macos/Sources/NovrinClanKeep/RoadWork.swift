@@ -5,11 +5,11 @@ import SwiftUI
 extension AppModel {
     /// The Elder speaks of roads once; then he goes on as ever.
     var advisesRoads: Bool { !settings.hasHeardOfRoads && realm.wantsRoads }
-    static let roadAdvice = "Your village has no roads yet. Carts, cars and lorries only drive where there are some. Shall I show you a plan?"
+    static let roadAdvice = "No roads here yet. Carts, cars and lorries need them. Shall I plan some?"
     func followAdvice() { if advisesRoads { showRoads() } else { follow(realm.advice.what) } }
     func showRoads() {
         settings.hasHeardOfRoads = true
-        openTab(Self.buildGroups.count - 1); panel = .build
+        openTab(Self.buildGroups.count - 1); panel = .build; point(at: 0, in: .build)
     }
     /// How many roads there will be, and for how much.
     static func roadWords(_ p: RoadPlan, _ r: Realm) -> String {
