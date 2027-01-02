@@ -290,7 +290,7 @@ export class Field {
     }
     #paint(way: string): Promise<Drawn | null> {
         const [links, land, grown, light, turn] = JSON.parse(way) as [Link[], Land, number, boolean, number]
-        const p = this.#lane.then(() => links.length > 0 && (way === this.#pathWay || way === this.#turning) ? this.#grounds.paths(links, land, grown, light, new Turn(turn)) : null).catch(() => null).then(p => p && textureOf(p))
+        const p = this.#lane.then(() => links.length > 0 && (way === this.#pathWay || way === this.#turning) ? this.#grounds.paths(links, land, grown, light, new Turn(turn), isDrawnSoftly) : null).catch(() => null).then(p => p && textureOf(p))
         this.#lane = p
         return p
     }

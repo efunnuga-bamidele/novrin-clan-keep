@@ -61,12 +61,12 @@ export class Painter {
         for (const s of land === 'vale' ? ValeGround.stones(grown, turn) : LandGround.stones(land, turn)) { const p = ready[s.kind]!; c.drawImage(p.image, s.at.x - p.x * s.size, s.at.y + (p.y - p.h) * s.size, p.w * s.size, p.h * s.size) }
         return finished(c, box, scale)
     }
-    paths(links: readonly Link[], land: Land, grown: number, isLight: boolean, turned: number): Picture | null {
+    paths(links: readonly Link[], land: Land, grown: number, isLight: boolean, turned: number, most = largest): Picture | null {
         if (links.length === 0) return null
-        const box = pathBox(grown), c = ValeGround.paths(VillagePaths.curves(links, new Turn(turned)), land, grown, !isLight), k = largest / box.width
+        const box = pathBox(grown), c = ValeGround.paths(VillagePaths.curves(links, new Turn(turned)), land, grown, !isLight), k = most / box.width
         if (k >= 1) return finished(c, box, 1)
-        const small = canvas(largest, pixels(box.height * k))
-        small.imageSmoothingQuality = 'high'; small.drawImage(c.canvas, 0, small.canvas.height - box.height * k, largest, box.height * k)
+        const small = canvas(most, pixels(box.height * k))
+        small.imageSmoothingQuality = 'high'; small.drawImage(c.canvas, 0, small.canvas.height - box.height * k, most, box.height * k)
         return finished(small, box, k)
     }
     water(key: Key, scale: number): Picture {
