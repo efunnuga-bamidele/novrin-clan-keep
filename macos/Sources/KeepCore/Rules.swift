@@ -13,6 +13,10 @@ public enum Rules {
     static let wading = 40
     /// What an electric fence gives back for each blow at level 1, and from how near a blow must come.
     static let fenceHarm = 12, fenceReach = 1500
+    /// How much harder an Engineer strikes walls and fences.
+    static let tools = 8
+    /// How far behind its target a Fighter Jet turns.
+    static let pass = 14_000
 }
 
 public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentable {
@@ -215,12 +219,14 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
     case spear, slinger, magpie, ram, bull, herb, owl, storm
     // New ones only at the end: files hold troops by their number
     case gunner, robot, drone, tank
+    case copter, jet, medic, engineer
 
     public var name: String {
         switch self {
         case .spear: "Spearfolk"; case .slinger: "Slinger"; case .magpie: "Magpie"; case .ram: "Ram Crew"
         case .bull: "Bullhide"; case .herb: "Herbalist"; case .owl: "Owl Rider"; case .storm: "Stormcaller"
         case .gunner: "Gunner"; case .robot: "Robot"; case .drone: "Drone"; case .tank: "Tank"
+        case .copter: "Helicopter"; case .jet: "Fighter Jet"; case .medic: "Ambulance"; case .engineer: "Engineer"
         }
     }
     public var strong: String {
@@ -237,6 +243,10 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .robot: "Very tough, and hits defences hard."
         case .drone: "Flies over walls and shoots from a distance."
         case .tank: "Shoots farther than all others, and its shells hit several things."
+        case .copter: "Flies to the defences and shoots at them from a distance, in short bursts."
+        case .jet: "Faster than all others. One hard strike in each pass, first at what shoots at flyers."
+        case .medic: "Heals people and machines around it, more than a Herbalist."
+        case .engineer: "Opens walls and fences quickly and stays. Fences and mines do nothing to it."
         }
     }
     public var weak: String {
@@ -253,6 +263,10 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .robot: "Takes much room. The Sunglass melts it."
         case .drone: "Falls quickly. The Kite Lance and the Machine Gun."
         case .tank: "Very slow, and takes the most room and honey. Less tough than a Robot."
+        case .copter: "The Flak Gun, the Missile Battery and the Kite Lance."
+        case .jet: "Thin skin, and a long time from one strike to the next."
+        case .medic: "Cannot fight, and is easily beaten for its size."
+        case .engineer: "Does little to buildings, and falls quickly."
         }
     }
     public var goesFor: String {
@@ -260,31 +274,47 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .spear, .slinger, .owl, .storm, .gunner, .drone, .tank: "The nearest building"
         case .magpie: "Stores, quarries and hives first"
         case .ram: "The first wall on the way to the nearest building"
-        case .bull, .robot: "Defences first"
-        case .herb: "Follows the nearest friend who fights"
+        case .bull, .robot, .copter: "Defences first"
+        case .jet: "What shoots at flyers first, then other defences"
+        case .engineer: "Walls and fences first"
+        case .herb, .medic: "Follows the nearest friend who fights"
         }
     }
-    public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 4; case .robot: 9; case .tank: 19 } }
+    public var room: Int { switch self { case .spear, .slinger, .magpie, .gunner: 1; case .ram: 2; case .bull: 5; case .herb, .owl, .storm: 4; case .drone: 4; case .robot: 9; case .tank: 19; case .copter: 8; case .jet: 12; case .medic: 6; case .engineer: 2 } }
     /// Honey. The same at each rank.
-    public var price: Int { switch self { case .spear: 4; case .slinger, .magpie: 5; case .ram: 10; case .bull: 24; case .herb: 22; case .owl: 26; case .storm: 28; case .gunner: 6; case .drone: 20; case .robot: 46; case .tank: 110 } }
+    public var price: Int { switch self { case .spear: 4; case .slinger, .magpie: 5; case .ram: 10; case .bull: 24; case .herb: 22; case .owl: 26; case .storm: 28; case .gunner: 6; case .drone: 20; case .robot: 46; case .tank: 110; case .copter: 42; case .jet: 66; case .medic: 34; case .engineer: 11 } }
     public var number: Int { Self.allCases.firstIndex(of: self)! }
     /// What brings it, and the level it needs.
-    public var school: Kind { switch self { case .gunner, .robot, .drone, .tank: .works; default: .drill } }
-    public var yard: Int { school == .works ? number - Self.gunner.number + 1 : max(1, number) }
-    /// Files up to 0.3.0 hold only the first eight troops. The missing ones are filled in.
-    static func filled(_ list: [Int], with n: Int) -> [Int] { list.count == 8 ? list + allCases.dropFirst(8).map { _ in n } : list }
+    public var school: Kind { switch self { case .gunner, .robot, .drone, .tank: .works; case .copter, .jet: .hangar; case .medic: .hospital; case .engineer: .toolsmith; default: .drill } }
+    public var yard: Int {
+        switch self {
+        case .gunner, .robot, .drone, .tank: number - Self.gunner.number + 1
+        case .copter, .medic, .engineer: 1
+        case .jet: 3
+        default: max(1, number)
+        }
+    }
+    /// How many troops there were in files up to 0.3.0, and in those up to 0.5.0. The missing ones are filled in.
+    private static let olds = [8, 12]
+    static func filled(_ list: [Int], with n: Int) -> [Int] { olds.contains(list.count) ? list + allCases.dropFirst(list.count).map { _ in n } : list }
+    /// Written as before while there is nothing to say of the later troops. So a village without them stays readable for 0.5.0.
+    static func written(_ list: [Int], without n: Int) -> [Int] { list.count == allCases.count && list.dropFirst(olds.last!).allSatisfy { $0 == n } ? Array(list.prefix(olds.last!)) : list }
     /// Honey for the next rank, and the seconds it takes.
     public static func rankPrice(_ rank: Int) -> Kind.Price {
         let n = min(max(rank, 1), Rules.top) - 1
         return .init(honey: Kind.steps[n] * 6, time: Kind.times[n])
     }
-    public var flies: Bool { self == .owl || self == .drone }
+    public var flies: Bool { self == .owl || self == .drone || self == .copter || self == .jet }
+    /// Has no weapon and stays near a friend.
+    public var heals: Bool { self == .herb || self == .medic }
 
     struct Arms: Sendable {
         var health: Int, harm: Int, every: Int, reach: Int
         /// Thousandths of a square in a step.
         var pace: Int
         var splash = 0, flight = 0
+        /// Shots in a burst.
+        var salvo = 1
     }
     /// Steps from one blow to the next.
     public var beat: Int { arms.every }
@@ -302,11 +332,15 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
         case .robot: Arms(health: 840, harm: 40, every: 30, reach: 1100, pace: 70)
         case .drone: Arms(health: 88, harm: 6, every: 10, reach: 2700, pace: 130, flight: 3)
         case .tank: Arms(health: 675, harm: 110, every: 80, reach: 4600, pace: 46, splash: 1300, flight: 10)
+        case .copter: Arms(health: 220, harm: 15, every: 50, reach: 3000, pace: 110, flight: 3, salvo: 4)
+        case .jet: Arms(health: 210, harm: 230, every: 120, reach: 1200, pace: 260, flight: 4)
+        case .medic: Arms(health: 150, harm: 14, every: 14, reach: 2900, pace: 85)
+        case .engineer: Arms(health: 110, harm: 10, every: 20, reach: 1100, pace: 90)
         }
     }
     public func health(_ rank: Int) -> Int { Rules.grown(arms.health, rank) }
-    /// Harm a second (the Herbalist: healing a second; the Ram Crew: its one blow at a wall).
-    public func harm(_ rank: Int) -> Int { self == .ram ? Rules.grown(arms.harm, rank) : Rules.grown(arms.harm * 10, rank) * Rules.second / arms.every / 10 }
+    /// Harm a second (Herbalist and Ambulance: healing a second; the Ram Crew: its one blow at a wall).
+    public func harm(_ rank: Int) -> Int { self == .ram ? Rules.grown(arms.harm, rank) : Rules.grown(arms.harm * arms.salvo * 10, rank) * Rules.second / arms.every / 10 }
     /// Squares.
     public var reach: Double { Double(arms.reach) / 1000 }
     /// Squares a second.
@@ -337,7 +371,7 @@ public enum Help: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
     public var wrappedValue: [Int]
     public init(wrappedValue: [Int]) { self.wrappedValue = wrappedValue }
     public init(from d: any Decoder) throws { wrappedValue = Troop.filled(try d.singleValueContainer().decode([Int].self), with: 1) }
-    public func encode(to e: any Encoder) throws { var c = e.singleValueContainer(); try c.encode(wrappedValue) }
+    public func encode(to e: any Encoder) throws { var c = e.singleValueContainer(); try c.encode(Troop.written(wrappedValue, without: 1)) }
 }
 
 /// So many of each troop and help. Never less than none.
@@ -352,6 +386,12 @@ public struct Army: Codable, Equatable, Sendable {
         troops = Troop.filled(try c.decode([Int].self, forKey: .troops), with: 0)
         helps = try c.decode([Int].self, forKey: .helps)
     }
+    public func encode(to e: any Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(Troop.written(troops, without: 0), forKey: .troops)
+        try c.encode(helps, forKey: .helps)
+    }
+    private enum CodingKeys: CodingKey { case troops, helps }
     public subscript(_ t: Troop) -> Int { get { troops[t.number] } set { troops[t.number] = max(0, newValue) } }
     public subscript(_ h: Help) -> Int { get { helps[h.number] } set { helps[h.number] = max(0, newValue) } }
     public var room: Int { Troop.allCases.reduce(0) { $0 + $1.room * self[$1] } }
@@ -359,7 +399,7 @@ public struct Army: Codable, Equatable, Sendable {
     public var count: Int { troops.reduce(0, +) }
     public var price: Int { Troop.allCases.reduce(0) { $0 + $1.price * self[$1] } + Help.allCases.reduce(0) { $0 + $1.price * self[$1] } }
     public var isEmpty: Bool { count == 0 && helpRoom == 0 }
-    public var canFight: Bool { Troop.allCases.contains { $0 != .herb && self[$0] > 0 } }
+    public var canFight: Bool { Troop.allCases.contains { !$0.heals && self[$0] > 0 } }
     public var isSound: Bool { troops.count == Troop.allCases.count && helps.count == Help.allCases.count && (troops + helps).allSatisfy { (0...1000).contains($0) } }
     public static func + (a: Army, b: Army) -> Army { var c = a; for t in Troop.allCases { c[t] += b[t] }; for h in Help.allCases { c[h] += b[h] }; return c }
 }

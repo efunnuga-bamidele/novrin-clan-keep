@@ -41,7 +41,7 @@ import SpriteKit
             case .hit(_, let x, let y, let flies): hit(squares(x), squares(y), flies ? 1.1 : 0.5)
             case .blow(let n):
                 let f = b.fighters[n]
-                guard ![.ram, .slinger, .storm, .gunner, .drone, .tank].contains(f.troop) else { break }
+                guard ![.ram, .slinger, .storm, .gunner, .drone, .tank, .copter, .jet].contains(f.troop) else { break }
                 let x = squares(f.x), y = squares(f.y), dx = squares(f.lookX) - x, dy = squares(f.lookY) - y, far = max(0.01, hypot(dx, dy)), part = min(1, 0.75 / far)
                 hit(x + dx * part, y + dy * part, 0.6)
             case .beaten(let n): let f = b.fighters[n]; add(.beaten, squares(f.x), squares(f.y), f.troop.flies ? 1 : 0.2, at: now, lasts: 14)

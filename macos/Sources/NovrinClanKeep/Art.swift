@@ -74,7 +74,9 @@ enum Art {
     static func wall(_ level: Int, _ mask: Int) -> String? { named("wall\(BuildingArt.tier(level)).\(mask)", false) }
     /// Every moment of these is rendered.
     static let troops = Swift.Set(Troop.allCases.filter { troop($0, "stand", isAway: false, isFoe: false) != nil })
-    static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(t.rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
+    /// Until the newest troops have pictures of their own, they borrow the nearest ones.
+    private static func drawn(_ t: Troop) -> Troop { switch t { case .copter, .jet: .drone; case .medic: .tank; case .engineer: .spear; default: t } }
+    static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(drawn(t).rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
     private static func named(_ n: String, _ isFoe: Bool) -> String? { (isFoe ? [n + ".foe", n] : [n]).first { home[$0] != nil } }
 
     /// The picture in another land: its grass takes the colour of the field there, and its plot ends softly, so that the land shows.

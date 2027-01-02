@@ -107,7 +107,7 @@ public struct Realm: Codable, Equatable, Sendable {
     }
     public func knows(_ t: Troop) -> Bool { level(t.school) >= t.yard }
     /// What is missing for a troop nobody can train yet.
-    public static func missing(_ t: Troop) -> Refusal { t.school == .works ? .works(t.yard) : .yard(t.yard) }
+    public static func missing(_ t: Troop) -> Refusal { switch t.school { case .drill: .yard(t.yard); case .works: .works(t.yard); default: .build(t.school, t.yard) } }
     public var topRank: Int { level(.smithy) + 1 }
     public func job(_ id: Int) -> Job? { jobs.first { $0.what == .building(id) } }
     public var troopJob: (troop: Troop, job: Job)? { for j in jobs { if case .troop(let t) = j.what { return (t, j) } }; return nil }
@@ -139,7 +139,7 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore, coins(Int), market, laws, routes, way(Lane), town
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), build(Kind, Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore, coins(Int), market, laws, routes, way(Lane), town
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
@@ -161,6 +161,7 @@ public struct Realm: Codable, Equatable, Sendable {
             case .keep(let n): "This needs a Keep of level \(n)."
             case .yard(let n): "This needs a Drill Yard of level \(n)."
             case .works(let n): "This needs Iron Works of level \(n)."
+            case .build(let k, let n): "This needs \("AEIOU".contains(k.name.first!) ? "an" : "a") \(k.name) of level \(n)."
             case .forge(let n): "This needs a Smithy of level \(n)."
             case .top: "This is as good as it gets."
             case .place: "There is no room here."
@@ -176,7 +177,7 @@ public struct Realm: Codable, Equatable, Sendable {
             case .ranks: "Your troops owe their ranks to the Smithy."
             case .land: "All the land is yours already."
             case .army: "An army cannot be larger than this."
-            case .school: "Some of your army comes from the Iron Works. Send those troops home first."
+            case .school: "Some of your army comes from here. Send those troops home first."
             case .forging: "The Smithy is at work. Wait until that is done."
             }
         }
@@ -257,13 +258,15 @@ public struct Realm: Codable, Equatable, Sendable {
         guard job(id) == nil else { return .work }
         switch b.kind {
         case .green where army.room > allRoom(.green, without: id), .hut where army.helpRoom > allRoom(.hut, without: id): return .home
-        case .works:
-            if let t = troopJob?.troop, t.school == .works { return .forging }
-            if Troop.allCases.contains(where: { $0.school == .works && army[$0] > 0 }) { return .school }
         case .smithy:
             if troopJob != nil { return .forging }
             if ranks.contains(where: { $0 > 1 }) { return .ranks }
-        default: break
+        default:
+            // Another one of the same kind may be as good a school
+            let other = base.buildings.reduce(0) { $1.kind == b.kind && $1.id != id ? max($0, $1.level) : $0 }
+            func isLost(_ t: Troop) -> Bool { t.school == b.kind && t.yard > other }
+            if let t = troopJob?.troop, isLost(t) { return .forging }
+            if Troop.allCases.contains(where: { isLost($0) && army[$0] > 0 }) { return .school }
         }
         return nil
     }
@@ -537,6 +540,8 @@ public struct Realm: Codable, Equatable, Sendable {
     }
     /// The whole attack that is going on, from its start.
     public var attack: Replay? { guard let r = raid, r.target == .home else { return nil }; var w = r.replay; w.step = Rules.longest; return w }
+    /// How strong raiders may become, in hundredths, when a village holds again and again.
+    static let mostHeat = 220
     public mutating func settleAttack() -> Report? {
         guard let r = raid, let whole = attack, r.replay.isCurrent else { return nil }
         raid = nil
@@ -551,7 +556,7 @@ public struct Realm: Codable, Equatable, Sendable {
             honey -= report.lost.honey
         } else {
             held += 1
-            heat = min(140, heat + 6)
+            heat = min(Self.mostHeat, heat + 6)
             let l = Village.loot(level)
             report.gift = Purse(stone: l.stone / 4, honey: l.honey / 4)
             giveBack(stone: report.gift.stone, honey: report.gift.honey)
@@ -572,7 +577,7 @@ public struct Realm: Codable, Equatable, Sendable {
         guard base.isSound, base.isLevel(keep: level), Kind.allCases.allSatisfy({ !$0.isSingle || base.count($0) <= 1 }), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
               stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,
               ranks.count == Troop.allCases.count, ranks.allSatisfy({ (1...max(1, topRank)).contains($0) }), army.isSound, last.isSound, army.room <= troopRoom, army.helpRoom <= helpRoom,
-              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...140).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true, life?.isSound ?? true
+              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...Self.mostHeat).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true, life?.isSound ?? true
         else { return false }
         // Troops that nobody can train yet
         guard Troop.allCases.allSatisfy({ army[$0] == 0 || knows($0) }) else { return false }
