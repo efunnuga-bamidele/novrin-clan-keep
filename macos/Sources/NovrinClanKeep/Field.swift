@@ -480,10 +480,10 @@ struct FieldLook: Equatable {
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
             switch k {
             case .arrow, .bullet: g.line([at(-9, 0), at(8, 0)], rgb(0x5A4028), 1.8); g.fill([at(7, 2.6), at(13, 0), at(7, -2.6)], rgb(0xE8ECF0)); g.fill([at(-11, 2.6), at(-6, 0), at(-11, -2.6)], rgb(0xF4EDDC))
-            case .boulder, .shell: g.oval(at(0, 0), 9, 8.6, rgb(0xAFA99C)); g.oval(at(-2.6, 2.6), 4, 3.2, rgb(0xDCD8CE))
-            case .lance, .rocket: g.line([at(-19, 0), at(12, 0)], rgb(0x5A4028), 3.4); g.fill([at(10, 5), at(21, 0), at(10, -5)], rgb(0xE8ECF0)); g.fill([at(-21, 5), at(-13, 0), at(-21, -5)], BuildingArt.clan)
+            case .boulder, .shell, .flak, .bomb, .mine: g.oval(at(0, 0), 9, 8.6, rgb(0xAFA99C)); g.oval(at(-2.6, 2.6), 4, 3.2, rgb(0xDCD8CE))
+            case .lance, .rocket, .missile: g.line([at(-19, 0), at(12, 0)], rgb(0x5A4028), 3.4); g.fill([at(10, 5), at(21, 0), at(10, -5)], rgb(0xE8ECF0)); g.fill([at(-21, 5), at(-13, 0), at(-21, -5)], BuildingArt.clan)
             case .stone: g.oval(at(0, 0), 3.4, 3.2, rgb(0x8A857A))
-            case .storm, .spark: g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], rgb(0xFFF5A8), 3.2, lit: true); g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], RGB(1, 1, 1), 1.2, lit: true)
+            case .storm, .spark, .ray: g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], rgb(0xFFF5A8), 3.2, lit: true); g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], RGB(1, 1, 1), 1.2, lit: true)
             }
         }
     }

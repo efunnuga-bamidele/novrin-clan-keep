@@ -30,6 +30,11 @@ case "show":
 case "speed":
     let c = ContinuousClock()
     for v in villages { let t = c.measure { _ = Captain.fight(Campaign.setup(v, Force(keep: v.level), mix: 0), .init(side: 3, width: 4)) }; print(v.id, t) }
+case "crowd":
+    // The largest army there can be, against the last village
+    let army = Army([.spear: 120, .slinger: 120, .gunner: 80, .magpie: 40, .owl: 20, .drone: 20]), c = ContinuousClock()
+    let s = Setup(base: Campaign.villages[29].base, army: army, ranks: Force(keep: 8).ranks, helpLevel: 1, might: 400)
+    for _ in 0..<5 { var n = 0; let t = c.measure { n = Captain.fight(s, .init(side: 3, width: 6)).step }; print(army.count, "troops", n, "steps", t / n, "a step") }
 case "win": for r in await both(villages, { report($0) }) { print(r) }
 case "drops":
     // Wins by mix, and which mixes win in one heap; much faster than "win"
@@ -53,9 +58,30 @@ case "endless":
     })
     for s in 1...8 { let one = r.filter { $0.0 == s }; print("strength \(s): wins of \(plans.count)", one.map(\.1).sorted(), "buildings", one.map(\.2).min()!, one.map(\.2).max()!) }
     print(Endless.base(37, strength: 4).text); print(); print(Endless.base(74, strength: 8).text)
+case "world":
+    // Endless villages as they are, and with one of each new defence and four mines as near to the Keep as there is room
+    @Sendable func more(_ b: Base, _ level: Int, _ kinds: [Kind]) -> Base {
+        var b = b, id = 1000
+        let k = b.buildings[0].at
+        for kind in kinds {
+            guard let at = b.places(kind).min(by: { max(abs($0.x - k.x), abs($0.y - k.y)) < max(abs($1.x - k.x), abs($1.y - k.y)) }) else { continue }
+            b.buildings.append(Building(id: id, kind, kind.top(keep: level), at: at)); id += 1
+        }
+        return b
+    }
+    for s in 5...8 {
+        let f = Force(keep: s)
+        let r = await both((1...12).map { $0 * 37 }, { (n: Int) -> [[Int]] in
+            let b = Endless.base(n, strength: s)
+            return [b, more(b, s, [.flak, .missiles, .radar, .searchlight, .mortar, .laser, .mine, .mine, .mine, .mine]), more(b, s, [.kite, .rockets, .nest, .gunpost, .thrower, .shock])].map { v in Force.mixes.indices.map { m in plans.count { $0.mix == m && Captain.fight(Setup(base: v, army: f.army(m), ranks: f.ranks, helpLevel: f.helpLevel), $0.plan).outcome.isWin } } }
+        })
+        let air = [2, 5, 9]
+        func share(_ which: Int, _ isAir: Bool) -> Int { let m = Force.mixes.indices.filter { air.contains($0) == isAir }; return r.reduce(0) { a, v in a + m.reduce(0) { $0 + v[which][$1] } } * 100 / (r.count * m.count * 8) }
+        print("strength \(s): on foot \(share(0, false)) -> \(share(1, false)) % (six plain ones \(share(2, false)) %), by air \(share(0, true)) -> \(share(1, true)) % (\(share(2, true)) %)")
+    }
 case "lesson":
     for l in Lesson.all { print(l.id, l.setup.base.isSound, plans.filter { $0.mix == 0 }.map { Captain.fight(l.setup, $0.plan).outcome.stars }, (0..<16).map { d in Captain.spot(l.setup.base, d).map { Captain.drop(l.setup, x: $0.0, y: $0.1).outcome.stars } ?? -1 }) }
 case "overlap":
     for v in villages { for a in v.base.buildings { for b in v.base.buildings where a.id < b.id && a.spots.contains(where: b.covers) { print(v.id, a, b) } } }
-default: print("show | speed | win | drops | need | endless [villages]")
+default: print("show | speed | crowd | win | drops | need | endless | world [villages]")
 }

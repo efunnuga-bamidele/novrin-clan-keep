@@ -78,6 +78,39 @@ Training is done at once and costs honey. A troop can be sent home again for the
 - **Replay**: the start and the list of orders with their steps. The same start and orders give the same battle on every Mac. Each has the number of the rules it was
   fought by; a version with other rules does not show it wrongly but says that it is too old. A test holds the fingerprint of known battles, so the rules cannot change unnoticed.
 
+### Air defence, rays, fences and water
+
+| Defence | In a fight |
+|---|---|
+| Flak Gun | Flyers only. Fast, and each shell bursts among them |
+| Missile Battery | Flyers only, one at a time. Follows its target, very hard, very far, slow |
+| Radar | Does not shoot. Defences within 6 squares reach a fifth farther; a second one adds nothing |
+| Searchlight | Does not shoot. Whoever is within 7 squares takes a quarter more harm from everything; a second one adds nothing |
+| Mine | Goes off once under walkers. Stops nobody, is no target, and counts for no star and no share. Landing places do not give it away |
+| Mortar | Walkers only, from 4 to 14 squares, over walls |
+| Laser Tower | Everybody near the line from the tower through its target, as far as it reaches |
+| Electric Fence | A wall. Each blow from close by brings a stroke back. Flyers, shooters and Ram Crews feel nothing |
+
+All but the mine and the fence are defences: Bullhides and Robots go for them, and the star for the defences needs them, too.
+
+Nobody lands on water. Walkers wade at two fifths of their pace, and the way counts it as two and a half times as long, so they take a bridge or go round when that is not much longer.
+Roads and bridges change nothing. Flyers do not care. Since water never closes a way, nobody can be stuck.
+
+A fight without any of this goes step for step as before, so `Rules.version` is still 2.
+
+Measured with `KeepLab world`: raids won by the automatic player at equal levels, on twelve endless villages of each strength. First as they are, then with one of each new
+defence and four mines beside the Keep, then with six more of the older defences instead (Kite Lance, Rocket Battery, Arrow Nest, Machine Gun, Stone Thrower, Shock Tower).
+
+| Strength | On foot: as it is | new ones | six older ones | By air: as it is | new ones | six older ones |
+|---|---|---|---|---|---|---|
+| 5 | 51 % | 9 % | 7 % | 20 % | 0 % | 0 % |
+| 6 | 58 % | 19 % | 18 % | 27 % | 1 % | 1 % |
+| 7 | 59 % | 22 % | 21 % | 27 % | 0 % | 1 % |
+| 8 | 47 % | 16 % | 16 % | 17 % | 0 % | 0 % |
+
+So the new ones are as good as the older ones and no better; six more of any kind make a village much harder. Villages made by the game should get them in place of others, not on top.
+The largest army (400 troops, `KeepLab crowd`) took 29 millionths of a second a step before and 31 after.
+
 ### Leaving in the middle of a battle
 
 A battle waits whenever its page is left, the window is hidden or another app comes to the front. Nothing is lost and nothing is won by it. Start, orders and step are saved, and the raid goes on, paused, at the same step the next time. Looking at a village before the first troop lands costs nothing.

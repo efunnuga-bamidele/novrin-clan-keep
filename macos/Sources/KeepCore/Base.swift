@@ -116,11 +116,12 @@ public struct Base: Codable, Equatable, Sendable {
     /// What a Keep of this level provides for, and no more. Other clans keep to it; the player may pay for more.
     public func isAllowed(keep level: Int) -> Bool { Kind.allCases.allSatisfy { count($0) <= $0.count(keep: level) } && isLevel(keep: level) }
 
-    /// Squares where attackers may land: free, and not next to a building or wall.
+    /// Squares where attackers may land: free, not next to a building or wall, and not in water. Nobody sees a mine, so it gives nothing away.
     public var landing: [Bool] {
         let g = grid, all = g.squares
         var free = Array(repeating: true, count: g.side * g.side)
-        for s in buildings.flatMap(\.spots) + walls { for y in max(all.lowerBound, s.y - 1)...min(all.upperBound - 1, s.y + 1) { for x in max(all.lowerBound, s.x - 1)...min(all.upperBound - 1, s.x + 1) { free[g.index(Spot(x, y))] = false } } }
+        for s in buildings.filter({ $0.kind != .mine }).flatMap(\.spots) + walls { for y in max(all.lowerBound, s.y - 1)...min(all.upperBound - 1, s.y + 1) { for x in max(all.lowerBound, s.x - 1)...min(all.upperBound - 1, s.x + 1) { free[g.index(Spot(x, y))] = false } } }
+        for (s, what) in ground where what.isWet { free[g.index(s)] = false }
         return free
     }
     /// For looking at a village in text.
