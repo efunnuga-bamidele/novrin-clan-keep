@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0
+
+- **Four seasons and a whole day.** Morning, noon, evening and night follow each other while you play, and spring, summer, autumn and winter after them, with blossom, high corn, red leaves and snow, with rain, mist, snowfall and storms. Each season gives a little more of something and never takes anything. In Settings you can also keep one light all the time.
+- **Wild beasts** come out of the woods now and then from Keep 3 on, more often at night and in winter: wolves, boars, bears, great bats, giant spiders and trolls, and as great events the Frost Wyrm and the Ember Dragon. You are warned, may send them away at no cost, and can switch them off.
+- **Twelve heroes** live in the new **Guild Hall**, from Keep 5 on: Knight, Mage, Frost Mage, Witch, Hunter, Tamer, Druid, Paladin, Rogue, Necromancer, Smith and Bard. Each has a power of its own. They fight beside your guard at home, and up to three go on a raid with you. Who falls rests and comes back.
+- **Companions:** the Tamer can tame beaten beasts. Up to three live in the new **Beast Yard**, from Keep 7 on, and help to defend your village.
+- **Tales and feasts:** travellers come to the gate with nineteen tales in which you choose how it goes on, and every season has a feast with three tasks. Some tales leave a keepsake before your village.
+- Raiders of other clans bring heroes, too, when your Keep is high enough.
+- Battles fought before this version cannot be watched any more, as the rules have changed. Your village stays as it was. If raiders, or a raid of yours, were on the way at that moment, they are called off and your troops come home.
+- Once this version has saved your village, older versions cannot read it any more. They would set the file aside and go on from an older copy.
+
 ## 1.2.1
 
 - The game no longer quits when you change to another list while the Build panel is open. It happened when the pointer had been on a card that the new list is too short for.

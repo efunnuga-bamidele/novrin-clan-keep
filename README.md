@@ -11,6 +11,10 @@ A world-building strategy game for the Mac. Raise a fortress into a village, a t
 - **Thirty villages to raid** in five lands, each made by hand, and villages without end: the same number gives the same village on every Mac.
 - **See every battle again**, at one, two or four times the speed, from any moment.
 - **Raiders come to you**, now and then, only while you play. You may send them away. Your army, the aircraft of the Air Base, and the cars and tanks of the Motor Pool go out to meet them, and nobody is lost by it.
+- **Four seasons, day and night:** blossom, high corn, red leaves and snow, with weather to look at. Each season gives a little more of something and takes nothing.
+- **Wild beasts** come out of the woods, from wolves to trolls, a Frost Wyrm and an Ember Dragon. You may send them away, or switch them off.
+- **Twelve heroes** in the Guild Hall, each with a power of its own, and tamed beasts in the Beast Yard. They defend your village, and three heroes come along on a raid.
+- **Tales and feasts:** travellers with nineteen tales in which you choose the way, and a feast in every season.
 - **Weekly festivals** offer three objectives for raids, new stars and successful defences. Collect each gift once before the next Monday UTC.
 - **Fair:** no advertising, no purchases, no account. Raising a building takes seconds or a few minutes, or no time at all if you like. Nothing is ever lost because you were away.
 - **For everybody:** mouse, trackpad or keyboard alone, VoiceOver, day and evening, and four short lessons.
@@ -32,6 +36,7 @@ All rules are in [docs/design.md](docs/design.md).
 | Tab, ⇧ Tab | next, previous building |
 | 1 to 9, 0, - | in a battle: choose the first eleven troops in the bar, from left to right |
 | D, F, G | in a battle: choose Balm, Ward, Roots |
+| C, Y, Z | in a battle: the three heroes, first to land them, then for their power |
 | Space or P | pause, go on |
 | B, T, S, N, L | build, troops, Smithy, more land, plan the layout |
 | in a list | arrows choose, ↩ builds, trains or makes better, Delete sends a troop home |
