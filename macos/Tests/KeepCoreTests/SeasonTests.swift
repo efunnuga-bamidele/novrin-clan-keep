@@ -104,6 +104,45 @@ import Testing
         #expect(first(.night, Spot(18, 18)) == first(nil, Spot(18, 18)), "lit")
         #expect(first(.night, Spot(28, 4)) == first(.night, nil), "too far away")
     }
+    /// The same as at version 1.3.0 before reaches were kept: sixty nights with Radars and Searchlights, some of which fall.
+    @Test func nightsWithLightsGoAsTheyAlwaysDid() {
+        var all: UInt64 = 0xCBF2_9CE4_8422_2325, seen: Set<String> = [], fallen = 0
+        for n in 0..<60 {
+            var d = Dice(UInt64(n) + 1)
+            var base = Base(buildings: [Building(id: 1, .keep, 6, at: Spot(14, 14))])
+            for y in stride(from: 5, to: 27, by: 3) {
+                for x in stride(from: 5, to: 27, by: 3) where !(12...17).contains(x) || !(12...17).contains(y) {
+                    let k: Kind? = switch d.below(9) { case 0: .searchlight; case 1: .radar; case 2: .nest; case 3: .flak; case 4: .mortar; case 5: .laser; default: nil }
+                    if let k { base.buildings.append(Building(id: 10 + base.buildings.count, k, 1 + d.below(3), at: Spot(x, y))) }
+                }
+            }
+            var s = night(base, .night)
+            s.army = Army([.spear: 30, .owl: 6, .bull: 4, .copter: 3]); s.might = 250
+            let b = Captain.fight(s, .init(side: d.below(16), width: 4))
+            fallen += b.pieces.count { [.radar, .searchlight].contains($0.kind) && !$0.isUp }
+            seen.insert("\(b.print)")
+            for c in "\(b.print)".utf8 { all = (all ^ UInt64(c)) &* 0x100_0000_01B3 }
+        }
+        #expect(seen.count > 55 && fallen > 60, "\(seen.count) \(fallen)")
+        #expect(all == 10_388_050_413_309_776_076)
+    }
+    /// Many towers, Searchlights and Radars that do not reach each other: the night is no slower than the day by more than a little.
+    @Test func aNightStepIsNotSlow() {
+        func cost(_ time: DayTime) -> UInt64 {
+            var base = Base(buildings: [Building(id: 1, .keep, 1, at: Spot(24, 24))])
+            for n in 0..<80 {
+                for (i, k) in [Kind.nest, .searchlight, .radar].enumerated() { base.buildings.append(Building(id: 10 + n * 3 + i, k, 1, at: Spot(n % 10 * 2 + [-22, 26, -22][i], n / 10 * 2 + [-22, -22, 26][i]))) }
+            }
+            base.grown = 12
+            var b = Battle(night(base, time))
+            let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+            for _ in 0..<10 { b.advance() }
+            return clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start
+        }
+        _ = cost(.noon)
+        let day = cost(.noon), dark = cost(.night)
+        #expect(dark < 5 * day, "\(day) \(dark)")
+    }
     @Test func aBattleTakesTheTimeOfTheVillage() throws {
         let r = try village(at: Sky.season * 3 + 1100), s = try #require(r.setup(.village(1)))
         #expect(s.time == .night && s.season == .winter)
