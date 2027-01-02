@@ -33,6 +33,8 @@ public struct Order: Codable, Equatable, Sendable {
     public enum What: Codable, Equatable, Sendable { case land(Troop), help(Help), home }
     /// Done before the step after this one.
     public var step: Int, what: What, x: Int, y: Int
+    /// The Armed Car only defends: nobody trains it or sends it out.
+    var isSound: Bool { if case .land(let t) = what { t.isTrained } else { true } }
     public init(step: Int, _ what: What, x: Int = 0, y: Int = 0) { self.step = step; self.what = what; self.x = x; self.y = y }
 }
 
@@ -652,7 +654,7 @@ public struct Replay: Codable, Equatable, Sendable {
     public var step: Int
     public init(_ b: Battle) { rules = Rules.version; setup = b.setup; orders = b.orders; step = b.step }
     public var isCurrent: Bool { rules == Rules.version }
-    public var isSound: Bool { setup.isSound && (0...Rules.longest).contains(step) && orders.count <= 2000 && orders.allSatisfy { (0...step).contains($0.step) } && zip(orders, orders.dropFirst()).allSatisfy { $0.step <= $1.step } }
+    public var isSound: Bool { setup.isSound && (0...Rules.longest).contains(step) && orders.count <= 2000 && orders.allSatisfy { (0...step).contains($0.step) && $0.isSound } && zip(orders, orders.dropFirst()).allSatisfy { $0.step <= $1.step } }
     /// The battle at a step, worked out from the start.
     public func battle(at step: Int) -> Battle { var p = Player(self); p.go(to: step); return p.battle }
 

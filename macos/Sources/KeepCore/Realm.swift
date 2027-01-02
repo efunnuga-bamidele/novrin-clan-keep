@@ -610,7 +610,7 @@ public struct Realm: Codable, Equatable, Sendable {
             guard isTime(j.whole), j.left.isFinite, j.left <= j.whole else { return false }
             switch j.what {
             case .building(let id): guard let b = base.building(id), busy.insert(id).inserted, b.level < (b.kind == .keep ? Rules.top : b.kind.top(keep: level)) else { return false }
-            case .troop(let t): troops += 1; guard knows(t), ranks[t.number] < topRank else { return false }
+            case .troop(let t): troops += 1; guard t.isTrained, knows(t), ranks[t.number] < topRank else { return false }
             }
         }
         guard (0...Self.mostCrews - 2).contains(hands?.hired ?? 0), (0...Self.most).contains(worksDone), busy.count <= crews, troops <= 1 else { return false }

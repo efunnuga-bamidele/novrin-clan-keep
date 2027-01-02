@@ -22,6 +22,17 @@ private func run(_ b: inout Battle, _ steps: Int, _ each: (Battle) -> Void = { _
         t.guards = [Post(.car, rank: 2, count: Rules.mostGuards + 1, from: 1)]
         #expect(!t.isSound)
     }
+    /// A damaged file may name the Armed Car where only trained troops belong.
+    @Test func nobodyTrainsOrSendsTheArmedCar() {
+        let s = Setup(base: base(), army: Army([.spear: 3]), ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1)
+        #expect(Replay(setup: s, orders: [Order(step: 0, .land(.spear), x: 16_500, y: 8_500)], step: 5).isSound)
+        #expect(!Replay(setup: s, orders: [Order(step: 0, .land(.car), x: 16_500, y: 8_500)], step: 5).isSound)
+        var r = Realm()
+        r.base = base([(.motorpool, 1, 20, 20)])
+        #expect(r.isSound)
+        r.jobs = [Job(.troop(.car), 60)]
+        #expect(!r.isSound)
+    }
     @Test func aGuardComesOutStrikesAndGoesHome() {
         var b = battle(base(), Army([.spear: 1]), [Post(.bull, rank: 3, count: 2, from: 1)]), seen = Set<String>()
         let home = b.guards.map { [$0.x, $0.y] }

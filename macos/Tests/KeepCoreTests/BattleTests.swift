@@ -286,7 +286,7 @@ private extension Spot { var index: Int { Grid().index(self) } }
             // Its walls may be longer than a player's
             if !b.isSound || b != Endless.base(n, strength: s) || !isFair(b, s) { return "\(n) at \(s) is not sound" }
             return Captain.plans.count { m, p in Captain.fight(Setup(base: b, army: f.army(m), ranks: f.ranks, helpLevel: f.helpLevel), p).outcome.isWin } >= 8 ? nil : "\(n) at \(s) is too hard"
-        }) { #expect(r == nil) }
+        }) { #expect(r == nil, "\(r ?? "")") }
         for n in 1...3000 { let b = Endless.base(n, strength: n % 8 + 1); #expect(b.isSound && b.buildings.count >= 7) }
     }
     @Test func lessonsCanBeWonAndTheThirdNotInOneHeap() {

@@ -228,6 +228,9 @@ public enum Troop: String, Codable, CaseIterable, Sendable, CodingKeyRepresentab
     /// What an army is made of.
     public static let allCases: [Troop] = [.spear, .slinger, .magpie, .ram, .bull, .herb, .owl, .storm, .gunner, .robot, .drone, .tank, .copter, .jet, .medic, .engineer]
 
+    /// It can be trained and sent out.
+    public var isTrained: Bool { Self.allCases.contains(self) }
+
     public var name: String {
         switch self {
         case .spear: "Spearfolk"; case .slinger: "Slinger"; case .magpie: "Magpie"; case .ram: "Ram Crew"
