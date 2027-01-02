@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import KeepCore
+import KeepView
 
 /// The grass, the bank round the field and the forest floor of the vale, and its paths: soft patches on a coarse net, blades of grass pixel by pixel.
 enum ValeGround {
@@ -54,7 +55,7 @@ enum ValeGround {
         return c.makeImage()!
     }
 
-    static func picture(_ box: CGRect, scale: Double, isNight: Bool, around: RGB, grown: Int = 0) -> CGImage {
+    static func picture(_ box: CGRect, scale: Double, isNight: Bool, around: RGB, grown: Int = 0, turn: Turn = Turn()) -> CGImage {
         let more = Float(2 * grown), halfWide = Float(box.width) / 2, halfHigh = Float(box.height) / 2
         let w = Int((box.width * scale).rounded(.up)), h = Int((box.height * scale).rounded(.up)), cell: Float = 8, left = Float(box.minX), top = Float(box.maxY)
         let cols = Int(Float(box.width) / cell) + 2, rows = Int(Float(box.height) / cell) + 2
@@ -65,7 +66,7 @@ enum ValeGround {
             nonisolated(unsafe) let n = b.baseAddress!
             DispatchQueue.concurrentPerform(iterations: rows) { j in
                 for i in 0..<cols {
-                    let x = left + Float(i) * cell, y = top - Float(j) * cell, a = x / 32, b = -y / 16, gx = (a + b) / 2, gy = (b - a) / 2, (d, out) = edge(gx, gy, more)
+                    let x = left + Float(i) * cell, y = top - Float(j) * cell, a = x / 32, b = -y / 16, (gx, gy) = turn.back.point((a + b) / 2, (b - a) / 2), (d, way) = edge(gx, gy, more), out = turn.direction(way.x, way.y)
                     let big = noise(gx * 0.13 + 20, gy * 0.13 + 20) * 0.65 + noise(gx * 0.31 + 70, gy * 0.31 + 70) * 0.35, t = smooth(0.28, 0.74, big)
                     var c = blend(rgb3(0x74A635), rgb3(0x9DC84A), t)
                     c = c * (1 + (noise(gx * 0.8 + 30, gy * 0.8 + 30) - 0.5) * 0.1)
@@ -77,7 +78,7 @@ enum ValeGround {
                     var wood = blend(rgb3(0x4B7A2E), rgb3(0x648F38), deep); wood = blend(wood, rgb3(0x77703A), leaves * 0.5) * (1 - 0.2 * smooth(3, 10, d))
                     c = blend(c, wood, smooth(0.35, 1.3, d))
                     c = blend(c, far, smooth(0.78, 1, max(abs(x) / halfWide, abs(y + 510) / halfHigh)))
-                    n[j * cols + i] = SIMD8(c.x, c.y, c.z, d, out.x * -0.5 + out.y * 0.866, mown, 0, 0)
+                    n[j * cols + i] = SIMD8(c.x, c.y, c.z, d, out.0 * -0.5 + out.1 * 0.866, mown, 0, 0)
                 }
             }
         }
@@ -108,12 +109,12 @@ enum ValeGround {
         }
     }
     /// Where stones lie along the bank, the furthest first.
-    static func stones(grown: Int = 0) -> [(at: CGPoint, kind: Int, size: Double)] {
+    static func stones(grown: Int = 0, turn view: Turn = Turn()) -> [(at: CGPoint, kind: Int, size: Double)] {
         var d = Dice(99), out: [(CGPoint, Int, Double)] = [], turn = 0.0
         while turn < 2 * .pi {
             var near = 8.0, away = 30.0 + 4 * Double(grown)
             for _ in 0..<14 { let m = (near + away) / 2; if edge(Float(16 + cos(turn) * m), Float(16 + sin(turn) * m), Float(2 * grown)).0 < 0.3 { near = m } else { away = m } }
-            out.append((Iso.point(16 + cos(turn) * near, 16 + sin(turn) * near), d.below(4), d.below(4) == 0 ? 1.2 : 0.55 + Double(d.below(35)) / 100))
+            out.append((view.screen(16 + cos(turn) * near, 16 + sin(turn) * near), d.below(4), d.below(4) == 0 ? 1.2 : 0.55 + Double(d.below(35)) / 100))
             // Two or three close together, then a gap
             turn += d.below(5) < 3 ? 0.06 : 0.2 + Double(d.below(14)) / 100
         }

@@ -60,7 +60,7 @@ import SwiftUI
     private static func command(_ h: Help) -> Command { switch h { case .balm: .balm; case .ward: .ward; case .roots: .roots } }
     private static func help(_ c: Command?) -> Help? { Help.allCases.first { command($0) == c } }
 
-    enum Command: Int { case build, army, land, hire, sell, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message, balm, ward, roots, life }
+    enum Command: Int { case build, army, land, hire, sell, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message, balm, ward, roots, life, turnLeft, turnRight, north }
     func menu() -> NSMenu {
         func item(_ c: Command, _ title: String, _ key: String, _ flags: NSEvent.ModifierFlags = []) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: #selector(command(_:)), keyEquivalent: key)
@@ -76,7 +76,7 @@ import SwiftUI
         }
         let full = NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         full.keyEquivalentModifierMask = [.command, .control]
-        for i in [item(.larger, "Larger", "+", .command), item(.smaller, "Smaller", "-", .command), item(.fit, "Show Everything", "0", .command), .separator(), full] { view.addItem(i) }
+        for i in [item(.larger, "Larger", "+", .command), item(.smaller, "Smaller", "-", .command), item(.fit, "Show Everything", "0", .command), .separator(), item(.turnLeft, "Turn Left", ","), item(.turnRight, "Turn Right", "."), item(.north, "Face North", ""), .separator(), full] { view.addItem(i) }
         let main = MainMenu.make(app: "Novrin Clan Keep", extra: [game, fight, go, view].map { m in let h = NSMenuItem(); h.submenu = m; return h })
         if let e = main.items.first(where: { $0.submenu?.title == "Edit" })?.submenu {
             // Text fields still want copy and paste
@@ -102,6 +102,9 @@ import SwiftUI
         case .larger: model.field.zoom(by: 1.3)
         case .smaller: model.field.zoom(by: 1 / 1.3)
         case .fit: model.field.fit()
+        case .turnLeft: model.turnView(-1)
+        case .turnRight: model.turnView(1)
+        case .north: model.faceNorth()
         case .smithy: model.panel = model.panel == .smithy ? nil : .smithy
         case .life: model.panel = model.panel == .life ? nil : .life
         case .raise: model.raisePicked()
@@ -149,7 +152,7 @@ import SwiftUI
             case .practise, .raiders: return isHome && !model.isRaidOn
             case .pause: item.title = f?.isPaused == true ? "Go On" : "Pause"; return model.canPause
             case .home: return f != nil && f?.isDone == false && model.question == nil
-            case .larger, .smaller, .fit: return model.page == .village || f != nil
+            case .larger, .smaller, .fit, .turnLeft, .turnRight, .north: return model.page == .village || f != nil
             case nil: return false
             }
         default: return true

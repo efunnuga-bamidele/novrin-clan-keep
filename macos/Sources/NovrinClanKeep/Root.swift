@@ -107,6 +107,7 @@ struct ZoomButtons: View {
     var body: some View {
         VStack(spacing: 7) {
             one("Larger", .plus) { field.zoom(by: 1.3) }; one("Smaller", .minus) { field.zoom(by: 1 / 1.3) }; one("Show everything", .wide) { field.fit() }
+            one("Turn left", .turnLeft) { field.onTurn?(-1) }; one("Turn right", .turnRight) { field.onTurn?(1) }
         }
     }
     private func one(_ name: String, _ glyph: Glyph.Kind, _ work: @escaping () -> Void) -> some View {

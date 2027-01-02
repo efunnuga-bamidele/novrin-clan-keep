@@ -1,5 +1,6 @@
 import AppKit
 import KeepCore
+import KeepView
 import SpriteKit
 
 /// Ground decoration connecting the village buildings.
@@ -42,9 +43,9 @@ import SpriteKit
         return links(centers).filter { !(on.contains([$0.from.x, $0.from.y]) && on.contains([$0.to.x, $0.to.y])) }
     }
     /// May be drawn beside the main thread.
-    nonisolated static func picture(_ links: [Link], land: Land, grown: Int, light: Bool) -> CGImage? {
+    nonisolated static func picture(_ links: [Link], land: Land, grown: Int, light: Bool, turn: Turn = Turn()) -> CGImage? {
         guard !links.isEmpty else { return nil }
-        func screen(_ p: CGPoint) -> CGPoint { Iso.point(p.x, p.y) }
+        func screen(_ p: CGPoint) -> CGPoint { turn.screen(p.x, p.y) }
         let path = CGMutablePath()
         for link in links {
             path.move(to: screen(link.from)); path.addQuadCurve(to: screen(link.to), control: screen(link.control))

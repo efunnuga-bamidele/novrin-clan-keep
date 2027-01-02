@@ -146,7 +146,10 @@ import KeepCore
             hide(w, size: e["NOVRIN_SIZE"])
             m.start = { 20 }
             m.now = { 1_798_545_600 }
-            for one in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
+            for asked in (e["NOVRIN_SCENE"] ?? "start").split(separator: ",").map(String.init) {
+                // `city@1` is the city with the view turned once
+                let bits = asked.split(separator: "@").map(String.init), one = bits[0]
+                defer { m.settings.turn = nil }
                 if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
                 if one.hasPrefix("blasts") { await blasts(one, m, to: path); continue }
                 if one.hasPrefix("shots") { await shots(one, m, to: path); continue }
@@ -156,6 +159,7 @@ import KeepCore
                 defer { limit.cancel() }
                 let page = m.page
                 if !one.hasPrefix("saved") { set(one, m) }
+                if bits.count > 1, let n = Int(bits[1]) { m.turnView(n) }
                 // Another page takes a while to come
                 if m.page != page { try? await Task.sleep(for: .seconds(3)) }
                 try? await Task.sleep(for: .seconds(0.9))
@@ -163,7 +167,7 @@ import KeepCore
                 // Hidden windows pause a raid; these scenes show it without the card
                 if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 m.field.display()
-                write(w, m, to: path + "/" + one.replacingOccurrences(of: ":", with: "-") + ".png")
+                write(w, m, to: path + "/" + asked.replacingOccurrences(of: ":", with: "-") + ".png")
             }
             Demo.cleanUp()
             exit(0)

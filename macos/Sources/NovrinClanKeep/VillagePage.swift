@@ -35,7 +35,7 @@ struct VillagePage: View {
             .overlay(alignment: .topTrailing) {
                 if model.panel == nil && !isAsked {
                     GeometryReader { g in
-                        if FieldCompass.hasRoom(g.size) { FieldCompass(base: r.base, view: model.sight) { model.field.look(at: $0, $1) }.padding(12).frame(maxWidth: .infinity, alignment: .trailing) }
+                        if FieldCompass.hasRoom(g.size) { FieldCompass(base: r.base, view: model.sight, turn: model.turn) { model.field.look(at: $0, $1) }.padding(12).frame(maxWidth: .infinity, alignment: .trailing) }
                     }
                 }
             }
