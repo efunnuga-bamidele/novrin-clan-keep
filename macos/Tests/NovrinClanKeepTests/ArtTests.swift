@@ -217,6 +217,16 @@ struct TroopArtTests {
             } }
         } }
     }
+    /// The colours of `solid`, by place.
+    private func painted(_ name: String) throws -> [SIMD2<Int>: SIMD3<Int>] {
+        let p = try #require(Art.picture(name, scale: 3, isNight: false), "\(name)"), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
+        let ax = Int((p.anchor.x * Double(w)).rounded()), ay = Int((p.anchor.y * Double(h)).rounded())
+        var all: [SIMD2<Int>: SIMD3<Int>] = [:]
+        for y in 0..<h { for x in 0..<w { let i = y * p.image.bytesPerRow + x * 4; if px[i + 3] > 235 { all[SIMD2(x - ax, h - 1 - y - ay)] = SIMD3(Int(px[i]), Int(px[i + 1]), Int(px[i + 2])) } } }
+        return all
+    }
+    /// Heroes are told apart by outline and colour together: a place counts as the same only if its colour is too. Their outlines alone
+    /// share more than those of the troops (up to 0.73 upright, 0.78 fallen), as all six are tall people.
     /// The heroes: every moment and the card are there, each stands on its ground point, and none looks like another.
     @Test func heroesAreWholeAndDiffer() throws {
         let all = Heroes.first, moments = Frame.all.map(\.name) + ["fallen"]
@@ -224,10 +234,11 @@ struct TroopArtTests {
         let names = all.flatMap { h in (h.hasFoe ? ["", "-foe"] : [""]).flatMap { foe in ["\(h.folk.name)-portrait\(foe)"] + Side.allCases.flatMap { side in moments.map { "\(h.folk.name)-\(side.rawValue)-\($0)\(foe)" } } } }
         #expect(Set(try #require(Art.indexes["heroes1"]).sprites.keys) == Set(names))
         for side in Side.allCases { for moment in moments {
-            let shapes = try all.map { try solid("\($0.folk.name)-\(side.rawValue)-\(moment)") }
+            let shapes = try all.map { try painted("\($0.folk.name)-\(side.rawValue)-\(moment)") }
             for a in all.indices { for b in all.indices where a < b {
-                let same = Double(shapes[a].intersection(shapes[b]).count) / Double(shapes[a].union(shapes[b]).count)
-                #expect(same < (moment == "fallen" ? 0.7 : 0.6), "\(all[a].folk.name) and \(all[b].folk.name), \(side) \(moment): \(same)")
+                let both = shapes[a].filter { shapes[b][$0.key] != nil }, alike = both.filter { { let d = $0 &- $1; return max(abs(d.x), abs(d.y), abs(d.z)) < 48 }($0.value, shapes[b][$0.key]!) }
+                let same = Double(alike.count) / Double(shapes[a].count + shapes[b].count - both.count)
+                #expect(same < 0.6, "\(all[a].folk.name) and \(all[b].folk.name), \(side) \(moment): \(same)")
             } }
         } }
         for h in all { for side in Side.allCases { for frame in Frame.all {

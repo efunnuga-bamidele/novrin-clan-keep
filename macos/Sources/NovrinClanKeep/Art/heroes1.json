@@ -1,0 +1,4356 @@
+{
+  "glows" : {
+    "frost-back-fallen" : {
+      "ax" : 33,
+      "ay" : 18,
+      "h" : 44,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 45,
+      "x" : 324,
+      "y" : 210
+    },
+    "frost-back-stand" : {
+      "ax" : 14,
+      "ay" : -42,
+      "h" : 25,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 27,
+      "x" : 562,
+      "y" : 257
+    },
+    "frost-back-strike0" : {
+      "ax" : 9,
+      "ay" : -31,
+      "h" : 37,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 25,
+      "x" : 164,
+      "y" : 257
+    },
+    "frost-back-strike1" : {
+      "ax" : 21,
+      "ay" : -37,
+      "h" : 32,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 304,
+      "y" : 257
+    },
+    "frost-back-strike2" : {
+      "ax" : 5,
+      "ay" : -3,
+      "h" : 69,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 55,
+      "x" : 1076,
+      "y" : 0
+    },
+    "frost-back-strike3" : {
+      "ax" : 6,
+      "ay" : -13,
+      "h" : 57,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 47,
+      "x" : 244,
+      "y" : 145
+    },
+    "frost-back-strike4" : {
+      "ax" : 9,
+      "ay" : -32,
+      "h" : 36,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 191,
+      "y" : 257
+    },
+    "frost-back-walk0" : {
+      "ax" : 9,
+      "ay" : -51,
+      "h" : 17,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 23,
+      "x" : 622,
+      "y" : 257
+    },
+    "frost-back-walk1" : {
+      "ax" : 12,
+      "ay" : -43,
+      "h" : 26,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 27,
+      "x" : 335,
+      "y" : 257
+    },
+    "frost-back-walk2" : {
+      "ax" : 13,
+      "ay" : -44,
+      "h" : 26,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 364,
+      "y" : 257
+    },
+    "frost-back-walk3" : {
+      "ax" : 12,
+      "ay" : -43,
+      "h" : 26,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 395,
+      "y" : 257
+    },
+    "frost-back-walk4" : {
+      "ax" : 11,
+      "ay" : -48,
+      "h" : 20,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 591,
+      "y" : 257
+    },
+    "frost-back-walk5" : {
+      "ax" : 12,
+      "ay" : -43,
+      "h" : 26,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 427,
+      "y" : 257
+    },
+    "frost-back-walk6" : {
+      "ax" : 13,
+      "ay" : -44,
+      "h" : 26,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 459,
+      "y" : 257
+    },
+    "frost-back-walk7" : {
+      "ax" : 12,
+      "ay" : -43,
+      "h" : 26,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 27,
+      "x" : 490,
+      "y" : 257
+    },
+    "frost-front-fallen" : {
+      "ax" : 33,
+      "ay" : -2,
+      "h" : 26,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 41,
+      "x" : 519,
+      "y" : 257
+    },
+    "frost-front-stand" : {
+      "ax" : 13,
+      "ay" : -26,
+      "h" : 42,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 36,
+      "x" : 652,
+      "y" : 210
+    },
+    "frost-front-strike0" : {
+      "ax" : 11,
+      "ay" : -13,
+      "h" : 54,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 27,
+      "x" : 627,
+      "y" : 145
+    },
+    "frost-front-strike1" : {
+      "ax" : 17,
+      "ay" : -35,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 36,
+      "x" : 1262,
+      "y" : 210
+    },
+    "frost-front-strike2" : {
+      "ax" : 13,
+      "ay" : 25,
+      "h" : 89,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 55,
+      "x" : 837,
+      "y" : 0
+    },
+    "frost-front-strike3" : {
+      "ax" : 13,
+      "ay" : 4,
+      "h" : 68,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 47,
+      "x" : 1170,
+      "y" : 0
+    },
+    "frost-front-strike4" : {
+      "ax" : 12,
+      "ay" : -17,
+      "h" : 50,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 35,
+      "x" : 1621,
+      "y" : 145
+    },
+    "frost-front-walk0" : {
+      "ax" : 8,
+      "ay" : -25,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1300,
+      "y" : 210
+    },
+    "frost-front-walk1" : {
+      "ax" : 9,
+      "ay" : -26,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1336,
+      "y" : 210
+    },
+    "frost-front-walk2" : {
+      "ax" : 11,
+      "ay" : -27,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1372,
+      "y" : 210
+    },
+    "frost-front-walk3" : {
+      "ax" : 12,
+      "ay" : -25,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 876,
+      "y" : 210
+    },
+    "frost-front-walk4" : {
+      "ax" : 12,
+      "ay" : -21,
+      "h" : 44,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 33,
+      "x" : 371,
+      "y" : 210
+    },
+    "frost-front-walk5" : {
+      "ax" : 12,
+      "ay" : -25,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 912,
+      "y" : 210
+    },
+    "frost-front-walk6" : {
+      "ax" : 11,
+      "ay" : -27,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1408,
+      "y" : 210
+    },
+    "frost-front-walk7" : {
+      "ax" : 9,
+      "ay" : -26,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1444,
+      "y" : 210
+    },
+    "frost-portrait" : {
+      "ax" : 33,
+      "ay" : -86,
+      "h" : 100,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 91,
+      "x" : 440,
+      "y" : 0
+    },
+    "mage-back-fallen" : {
+      "ax" : 58,
+      "ay" : 28,
+      "h" : 50,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 59,
+      "x" : 1658,
+      "y" : 145
+    },
+    "mage-back-fallen-foe" : {
+      "ax" : 58,
+      "ay" : 28,
+      "h" : 50,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 61,
+      "x" : 1719,
+      "y" : 145
+    },
+    "mage-back-stand" : {
+      "ax" : 18,
+      "ay" : -25,
+      "h" : 58,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 70,
+      "y" : 145
+    },
+    "mage-back-stand-foe" : {
+      "ax" : 18,
+      "ay" : -25,
+      "h" : 58,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 112,
+      "y" : 145
+    },
+    "mage-back-strike0" : {
+      "ax" : 21,
+      "ay" : -31,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1974,
+      "y" : 145
+    },
+    "mage-back-strike0-foe" : {
+      "ax" : 21,
+      "ay" : -31,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 0,
+      "y" : 210
+    },
+    "mage-back-strike1" : {
+      "ax" : 27,
+      "ay" : -37,
+      "h" : 51,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 48,
+      "x" : 1449,
+      "y" : 145
+    },
+    "mage-back-strike1-foe" : {
+      "ax" : 27,
+      "ay" : -37,
+      "h" : 51,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 48,
+      "x" : 1499,
+      "y" : 145
+    },
+    "mage-back-strike2" : {
+      "ax" : 9,
+      "ay" : -32,
+      "h" : 74,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 52,
+      "x" : 968,
+      "y" : 0
+    },
+    "mage-back-strike2-foe" : {
+      "ax" : 9,
+      "ay" : -32,
+      "h" : 74,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 52,
+      "x" : 1022,
+      "y" : 0
+    },
+    "mage-back-strike3" : {
+      "ax" : 9,
+      "ay" : -28,
+      "h" : 67,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 37,
+      "x" : 1219,
+      "y" : 0
+    },
+    "mage-back-strike3-foe" : {
+      "ax" : 10,
+      "ay" : -28,
+      "h" : 67,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1258,
+      "y" : 0
+    },
+    "mage-back-strike4" : {
+      "ax" : 12,
+      "ay" : -31,
+      "h" : 55,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 33,
+      "x" : 411,
+      "y" : 145
+    },
+    "mage-back-strike4-foe" : {
+      "ax" : 14,
+      "ay" : -31,
+      "h" : 55,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 35,
+      "x" : 446,
+      "y" : 145
+    },
+    "mage-back-walk0" : {
+      "ax" : 15,
+      "ay" : -42,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1815,
+      "y" : 210
+    },
+    "mage-back-walk0-foe" : {
+      "ax" : 15,
+      "ay" : -41,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1480,
+      "y" : 210
+    },
+    "mage-back-walk1" : {
+      "ax" : 15,
+      "ay" : -43,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1511,
+      "y" : 210
+    },
+    "mage-back-walk1-foe" : {
+      "ax" : 15,
+      "ay" : -42,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 948,
+      "y" : 210
+    },
+    "mage-back-walk2" : {
+      "ax" : 15,
+      "ay" : -30,
+      "h" : 55,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 483,
+      "y" : 145
+    },
+    "mage-back-walk2-foe" : {
+      "ax" : 15,
+      "ay" : -30,
+      "h" : 55,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 519,
+      "y" : 145
+    },
+    "mage-back-walk3" : {
+      "ax" : 16,
+      "ay" : -29,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 37,
+      "x" : 746,
+      "y" : 145
+    },
+    "mage-back-walk3-foe" : {
+      "ax" : 17,
+      "ay" : -29,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 785,
+      "y" : 145
+    },
+    "mage-back-walk4" : {
+      "ax" : 17,
+      "ay" : -28,
+      "h" : 52,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1188,
+      "y" : 145
+    },
+    "mage-back-walk4-foe" : {
+      "ax" : 18,
+      "ay" : -28,
+      "h" : 52,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1229,
+      "y" : 145
+    },
+    "mage-back-walk5" : {
+      "ax" : 16,
+      "ay" : -29,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 37,
+      "x" : 825,
+      "y" : 145
+    },
+    "mage-back-walk5-foe" : {
+      "ax" : 17,
+      "ay" : -29,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 864,
+      "y" : 145
+    },
+    "mage-back-walk6" : {
+      "ax" : 15,
+      "ay" : -30,
+      "h" : 55,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 555,
+      "y" : 145
+    },
+    "mage-back-walk6-foe" : {
+      "ax" : 15,
+      "ay" : -30,
+      "h" : 55,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 591,
+      "y" : 145
+    },
+    "mage-back-walk7" : {
+      "ax" : 15,
+      "ay" : -43,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1542,
+      "y" : 210
+    },
+    "mage-back-walk7-foe" : {
+      "ax" : 15,
+      "ay" : -42,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 979,
+      "y" : 210
+    },
+    "mage-front-fallen" : {
+      "ax" : 48,
+      "ay" : -1,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 52,
+      "x" : 1846,
+      "y" : 210
+    },
+    "mage-front-fallen-foe" : {
+      "ax" : 48,
+      "ay" : -1,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 52,
+      "x" : 1900,
+      "y" : 210
+    },
+    "mage-front-stand" : {
+      "ax" : 15,
+      "ay" : -18,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 50,
+      "x" : 904,
+      "y" : 145
+    },
+    "mage-front-stand-foe" : {
+      "ax" : 15,
+      "ay" : -18,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 50,
+      "x" : 956,
+      "y" : 145
+    },
+    "mage-front-strike0" : {
+      "ax" : 5,
+      "ay" : -21,
+      "h" : 51,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1549,
+      "y" : 145
+    },
+    "mage-front-strike0-foe" : {
+      "ax" : 5,
+      "ay" : -21,
+      "h" : 51,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1585,
+      "y" : 145
+    },
+    "mage-front-strike1" : {
+      "ax" : 19,
+      "ay" : -4,
+      "h" : 91,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 755,
+      "y" : 0
+    },
+    "mage-front-strike1-foe" : {
+      "ax" : 19,
+      "ay" : -4,
+      "h" : 91,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 796,
+      "y" : 0
+    },
+    "mage-front-strike2" : {
+      "ax" : 22,
+      "ay" : -17,
+      "h" : 52,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 87,
+      "x" : 1271,
+      "y" : 145
+    },
+    "mage-front-strike2-foe" : {
+      "ax" : 22,
+      "ay" : -17,
+      "h" : 52,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 87,
+      "x" : 1360,
+      "y" : 145
+    },
+    "mage-front-strike3" : {
+      "ax" : 20,
+      "ay" : -20,
+      "h" : 44,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 74,
+      "x" : 406,
+      "y" : 210
+    },
+    "mage-front-strike3-foe" : {
+      "ax" : 20,
+      "ay" : -20,
+      "h" : 44,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 74,
+      "x" : 482,
+      "y" : 210
+    },
+    "mage-front-strike4" : {
+      "ax" : 12,
+      "ay" : -23,
+      "h" : 44,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 45,
+      "x" : 558,
+      "y" : 210
+    },
+    "mage-front-strike4-foe" : {
+      "ax" : 12,
+      "ay" : -23,
+      "h" : 44,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 45,
+      "x" : 605,
+      "y" : 210
+    },
+    "mage-front-walk0" : {
+      "ax" : 9,
+      "ay" : -23,
+      "h" : 42,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 49,
+      "x" : 690,
+      "y" : 210
+    },
+    "mage-front-walk0-foe" : {
+      "ax" : 9,
+      "ay" : -23,
+      "h" : 42,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 49,
+      "x" : 741,
+      "y" : 210
+    },
+    "mage-front-walk1" : {
+      "ax" : 10,
+      "ay" : -22,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 49,
+      "x" : 42,
+      "y" : 210
+    },
+    "mage-front-walk1-foe" : {
+      "ax" : 10,
+      "ay" : -22,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 49,
+      "x" : 93,
+      "y" : 210
+    },
+    "mage-front-walk2" : {
+      "ax" : 9,
+      "ay" : -21,
+      "h" : 49,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 46,
+      "x" : 1782,
+      "y" : 145
+    },
+    "mage-front-walk2-foe" : {
+      "ax" : 9,
+      "ay" : -21,
+      "h" : 49,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 46,
+      "x" : 1830,
+      "y" : 145
+    },
+    "mage-front-walk3" : {
+      "ax" : 8,
+      "ay" : -17,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 1008,
+      "y" : 145
+    },
+    "mage-front-walk3-foe" : {
+      "ax" : 8,
+      "ay" : -17,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 1053,
+      "y" : 145
+    },
+    "mage-front-walk4" : {
+      "ax" : 8,
+      "ay" : -15,
+      "h" : 54,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 656,
+      "y" : 145
+    },
+    "mage-front-walk4-foe" : {
+      "ax" : 8,
+      "ay" : -15,
+      "h" : 54,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 701,
+      "y" : 145
+    },
+    "mage-front-walk5" : {
+      "ax" : 8,
+      "ay" : -17,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 1098,
+      "y" : 145
+    },
+    "mage-front-walk5-foe" : {
+      "ax" : 8,
+      "ay" : -17,
+      "h" : 53,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 1143,
+      "y" : 145
+    },
+    "mage-front-walk6" : {
+      "ax" : 9,
+      "ay" : -21,
+      "h" : 49,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 46,
+      "x" : 1878,
+      "y" : 145
+    },
+    "mage-front-walk6-foe" : {
+      "ax" : 9,
+      "ay" : -21,
+      "h" : 49,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 46,
+      "x" : 1926,
+      "y" : 145
+    },
+    "mage-front-walk7" : {
+      "ax" : 10,
+      "ay" : -22,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 49,
+      "x" : 144,
+      "y" : 210
+    },
+    "mage-front-walk7-foe" : {
+      "ax" : 10,
+      "ay" : -22,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 49,
+      "x" : 195,
+      "y" : 210
+    },
+    "mage-portrait" : {
+      "ax" : 50,
+      "ay" : -60,
+      "h" : 126,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 143,
+      "x" : 150,
+      "y" : 0
+    },
+    "mage-portrait-foe" : {
+      "ax" : 50,
+      "ay" : -60,
+      "h" : 126,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 143,
+      "x" : 295,
+      "y" : 0
+    },
+    "witch-back-fallen" : {
+      "ax" : 29,
+      "ay" : -29,
+      "h" : 6,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 5,
+      "x" : 647,
+      "y" : 257
+    },
+    "witch-back-fallen-foe" : {
+      "ax" : 29,
+      "ay" : -29,
+      "h" : 6,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 5,
+      "x" : 654,
+      "y" : 257
+    },
+    "witch-back-stand" : {
+      "ax" : 7,
+      "ay" : -13,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1573,
+      "y" : 210
+    },
+    "witch-back-stand-foe" : {
+      "ax" : 7,
+      "ay" : -13,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 1614,
+      "y" : 210
+    },
+    "witch-back-strike0" : {
+      "ax" : 5,
+      "ay" : 5,
+      "h" : 58,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 154,
+      "y" : 145
+    },
+    "witch-back-strike0-foe" : {
+      "ax" : 5,
+      "ay" : 5,
+      "h" : 58,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 43,
+      "x" : 199,
+      "y" : 145
+    },
+    "witch-back-strike1" : {
+      "ax" : 12,
+      "ay" : -11,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1954,
+      "y" : 210
+    },
+    "witch-back-strike1-foe" : {
+      "ax" : 12,
+      "ay" : -11,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 34,
+      "x" : 1990,
+      "y" : 210
+    },
+    "witch-back-strike2" : {
+      "ax" : 8,
+      "ay" : 0,
+      "h" : 65,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 62,
+      "x" : 1587,
+      "y" : 0
+    },
+    "witch-back-strike2-foe" : {
+      "ax" : 8,
+      "ay" : 0,
+      "h" : 65,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 62,
+      "x" : 1651,
+      "y" : 0
+    },
+    "witch-back-strike3" : {
+      "ax" : 6,
+      "ay" : 1,
+      "h" : 56,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 57,
+      "x" : 293,
+      "y" : 145
+    },
+    "witch-back-strike3-foe" : {
+      "ax" : 6,
+      "ay" : 1,
+      "h" : 56,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 57,
+      "x" : 352,
+      "y" : 145
+    },
+    "witch-back-strike4" : {
+      "ax" : 6,
+      "ay" : -17,
+      "h" : 36,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 222,
+      "y" : 257
+    },
+    "witch-back-strike4-foe" : {
+      "ax" : 6,
+      "ay" : -17,
+      "h" : 36,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 263,
+      "y" : 257
+    },
+    "witch-back-walk0" : {
+      "ax" : 9,
+      "ay" : -11,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1010,
+      "y" : 210
+    },
+    "witch-back-walk0-foe" : {
+      "ax" : 9,
+      "ay" : -11,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1052,
+      "y" : 210
+    },
+    "witch-back-walk1" : {
+      "ax" : 8,
+      "ay" : -13,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 0,
+      "y" : 257
+    },
+    "witch-back-walk1-foe" : {
+      "ax" : 8,
+      "ay" : -13,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 41,
+      "y" : 257
+    },
+    "witch-back-walk2" : {
+      "ax" : 6,
+      "ay" : -13,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1655,
+      "y" : 210
+    },
+    "witch-back-walk2-foe" : {
+      "ax" : 6,
+      "ay" : -13,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1695,
+      "y" : 210
+    },
+    "witch-back-walk3" : {
+      "ax" : 6,
+      "ay" : -10,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1094,
+      "y" : 210
+    },
+    "witch-back-walk3-foe" : {
+      "ax" : 6,
+      "ay" : -10,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1136,
+      "y" : 210
+    },
+    "witch-back-walk4" : {
+      "ax" : 6,
+      "ay" : -7,
+      "h" : 42,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 792,
+      "y" : 210
+    },
+    "witch-back-walk4-foe" : {
+      "ax" : 6,
+      "ay" : -7,
+      "h" : 42,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 834,
+      "y" : 210
+    },
+    "witch-back-walk5" : {
+      "ax" : 6,
+      "ay" : -10,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1178,
+      "y" : 210
+    },
+    "witch-back-walk5-foe" : {
+      "ax" : 6,
+      "ay" : -10,
+      "h" : 41,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 40,
+      "x" : 1220,
+      "y" : 210
+    },
+    "witch-back-walk6" : {
+      "ax" : 6,
+      "ay" : -13,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1735,
+      "y" : 210
+    },
+    "witch-back-walk6-foe" : {
+      "ax" : 6,
+      "ay" : -13,
+      "h" : 40,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 1775,
+      "y" : 210
+    },
+    "witch-back-walk7" : {
+      "ax" : 8,
+      "ay" : -13,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 82,
+      "y" : 257
+    },
+    "witch-back-walk7-foe" : {
+      "ax" : 8,
+      "ay" : -13,
+      "h" : 39,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 39,
+      "x" : 123,
+      "y" : 257
+    },
+    "witch-front-fallen" : {
+      "ax" : 11,
+      "ay" : 20,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 36,
+      "x" : 246,
+      "y" : 210
+    },
+    "witch-front-fallen-foe" : {
+      "ax" : 11,
+      "ay" : 20,
+      "h" : 45,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 38,
+      "x" : 284,
+      "y" : 210
+    },
+    "witch-front-stand" : {
+      "ax" : 21,
+      "ay" : -3,
+      "h" : 65,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 1715,
+      "y" : 0
+    },
+    "witch-front-stand-foe" : {
+      "ax" : 21,
+      "ay" : -3,
+      "h" : 65,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 1747,
+      "y" : 0
+    },
+    "witch-front-strike0" : {
+      "ax" : 24,
+      "ay" : 17,
+      "h" : 82,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 35,
+      "x" : 894,
+      "y" : 0
+    },
+    "witch-front-strike0-foe" : {
+      "ax" : 24,
+      "ay" : 17,
+      "h" : 82,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 35,
+      "x" : 931,
+      "y" : 0
+    },
+    "witch-front-strike1" : {
+      "ax" : 29,
+      "ay" : -4,
+      "h" : 67,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 35,
+      "x" : 1298,
+      "y" : 0
+    },
+    "witch-front-strike1-foe" : {
+      "ax" : 29,
+      "ay" : -2,
+      "h" : 69,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 35,
+      "x" : 1133,
+      "y" : 0
+    },
+    "witch-front-strike2" : {
+      "ax" : 18,
+      "ay" : 31,
+      "h" : 97,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 57,
+      "x" : 533,
+      "y" : 0
+    },
+    "witch-front-strike2-foe" : {
+      "ax" : 18,
+      "ay" : 31,
+      "h" : 97,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 57,
+      "x" : 592,
+      "y" : 0
+    },
+    "witch-front-strike3" : {
+      "ax" : 19,
+      "ay" : 28,
+      "h" : 93,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 50,
+      "x" : 651,
+      "y" : 0
+    },
+    "witch-front-strike3-foe" : {
+      "ax" : 19,
+      "ay" : 28,
+      "h" : 93,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 50,
+      "x" : 703,
+      "y" : 0
+    },
+    "witch-front-strike4" : {
+      "ax" : 21,
+      "ay" : -4,
+      "h" : 63,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 33,
+      "x" : 0,
+      "y" : 145
+    },
+    "witch-front-strike4-foe" : {
+      "ax" : 21,
+      "ay" : -4,
+      "h" : 63,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 33,
+      "x" : 35,
+      "y" : 145
+    },
+    "witch-front-walk0" : {
+      "ax" : 19,
+      "ay" : -1,
+      "h" : 66,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 31,
+      "x" : 1397,
+      "y" : 0
+    },
+    "witch-front-walk0-foe" : {
+      "ax" : 19,
+      "ay" : -1,
+      "h" : 66,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 31,
+      "x" : 1430,
+      "y" : 0
+    },
+    "witch-front-walk1" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 31,
+      "x" : 1779,
+      "y" : 0
+    },
+    "witch-front-walk1-foe" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 31,
+      "x" : 1812,
+      "y" : 0
+    },
+    "witch-front-walk2" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 1845,
+      "y" : 0
+    },
+    "witch-front-walk2-foe" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 1877,
+      "y" : 0
+    },
+    "witch-front-walk3" : {
+      "ax" : 21,
+      "ay" : 0,
+      "h" : 66,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1463,
+      "y" : 0
+    },
+    "witch-front-walk3-foe" : {
+      "ax" : 21,
+      "ay" : 0,
+      "h" : 66,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1494,
+      "y" : 0
+    },
+    "witch-front-walk4" : {
+      "ax" : 22,
+      "ay" : 2,
+      "h" : 67,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1335,
+      "y" : 0
+    },
+    "witch-front-walk4-foe" : {
+      "ax" : 22,
+      "ay" : 2,
+      "h" : 67,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1366,
+      "y" : 0
+    },
+    "witch-front-walk5" : {
+      "ax" : 21,
+      "ay" : 0,
+      "h" : 66,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1525,
+      "y" : 0
+    },
+    "witch-front-walk5-foe" : {
+      "ax" : 21,
+      "ay" : 0,
+      "h" : 66,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 29,
+      "x" : 1556,
+      "y" : 0
+    },
+    "witch-front-walk6" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 1909,
+      "y" : 0
+    },
+    "witch-front-walk6-foe" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 30,
+      "x" : 1941,
+      "y" : 0
+    },
+    "witch-front-walk7" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 31,
+      "x" : 1973,
+      "y" : 0
+    },
+    "witch-front-walk7-foe" : {
+      "ax" : 20,
+      "ay" : -3,
+      "h" : 64,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 31,
+      "x" : 2006,
+      "y" : 0
+    },
+    "witch-portrait" : {
+      "ax" : 58,
+      "ay" : -50,
+      "h" : 143,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 73,
+      "x" : 0,
+      "y" : 0
+    },
+    "witch-portrait-foe" : {
+      "ax" : 58,
+      "ay" : -50,
+      "h" : 143,
+      "sheet" : 6,
+      "size" : 0,
+      "w" : 73,
+      "x" : 75,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "heroes10.heic",
+    "heroes11.heic",
+    "heroes12.heic",
+    "heroes13.heic",
+    "heroes14.heic",
+    "heroes15.heic",
+    "heroes1-glow0.heic"
+  ],
+  "sprites" : {
+    "frost-back-fallen" : {
+      "ax" : 156,
+      "ay" : 62,
+      "h" : 146,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 335,
+      "x" : 1621,
+      "y" : 420
+    },
+    "frost-back-stand" : {
+      "ax" : 94,
+      "ay" : 51,
+      "h" : 279,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 185,
+      "x" : 255,
+      "y" : 1142
+    },
+    "frost-back-strike0" : {
+      "ax" : 102,
+      "ay" : 53,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 293,
+      "y" : 287
+    },
+    "frost-back-strike1" : {
+      "ax" : 98,
+      "ay" : 50,
+      "h" : 268,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 189,
+      "x" : 520,
+      "y" : 822
+    },
+    "frost-back-strike2" : {
+      "ax" : 119,
+      "ay" : 68,
+      "h" : 304,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 282,
+      "x" : 1696,
+      "y" : 1563
+    },
+    "frost-back-strike3" : {
+      "ax" : 111,
+      "ay" : 62,
+      "h" : 297,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 251,
+      "x" : 407,
+      "y" : 608
+    },
+    "frost-back-strike4" : {
+      "ax" : 102,
+      "ay" : 53,
+      "h" : 282,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 194,
+      "x" : 1361,
+      "y" : 573
+    },
+    "frost-back-walk0" : {
+      "ax" : 115,
+      "ay" : 68,
+      "h" : 298,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 210,
+      "x" : 1694,
+      "y" : 306
+    },
+    "frost-back-walk1" : {
+      "ax" : 110,
+      "ay" : 65,
+      "h" : 298,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 201,
+      "x" : 0,
+      "y" : 608
+    },
+    "frost-back-walk2" : {
+      "ax" : 110,
+      "ay" : 59,
+      "h" : 294,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 197,
+      "x" : 1156,
+      "y" : 608
+    },
+    "frost-back-walk3" : {
+      "ax" : 118,
+      "ay" : 61,
+      "h" : 290,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 216,
+      "x" : 273,
+      "y" : 1203
+    },
+    "frost-back-walk4" : {
+      "ax" : 127,
+      "ay" : 64,
+      "h" : 288,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 225,
+      "x" : 1749,
+      "y" : 1203
+    },
+    "frost-back-walk5" : {
+      "ax" : 118,
+      "ay" : 61,
+      "h" : 290,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 216,
+      "x" : 491,
+      "y" : 1203
+    },
+    "frost-back-walk6" : {
+      "ax" : 110,
+      "ay" : 59,
+      "h" : 294,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 197,
+      "x" : 1355,
+      "y" : 608
+    },
+    "frost-back-walk7" : {
+      "ax" : 110,
+      "ay" : 65,
+      "h" : 298,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 202,
+      "x" : 203,
+      "y" : 608
+    },
+    "frost-front-fallen" : {
+      "ax" : 149,
+      "ay" : 57,
+      "h" : 143,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 325,
+      "x" : 0,
+      "y" : 594
+    },
+    "frost-front-stand" : {
+      "ax" : 95,
+      "ay" : 45,
+      "h" : 261,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 193,
+      "x" : 678,
+      "y" : 1629
+    },
+    "frost-front-strike0" : {
+      "ax" : 100,
+      "ay" : 47,
+      "h" : 260,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 194,
+      "x" : 1615,
+      "y" : 1629
+    },
+    "frost-front-strike1" : {
+      "ax" : 99,
+      "ay" : 45,
+      "h" : 271,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 193,
+      "x" : 1532,
+      "y" : 275
+    },
+    "frost-front-strike2" : {
+      "ax" : 114,
+      "ay" : 120,
+      "h" : 322,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 255,
+      "x" : 1174,
+      "y" : 1225
+    },
+    "frost-front-strike3" : {
+      "ax" : 110,
+      "ay" : 99,
+      "h" : 303,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 230,
+      "x" : 1332,
+      "y" : 0
+    },
+    "frost-front-strike4" : {
+      "ax" : 100,
+      "ay" : 47,
+      "h" : 261,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 194,
+      "x" : 873,
+      "y" : 1629
+    },
+    "frost-front-walk0" : {
+      "ax" : 123,
+      "ay" : 46,
+      "h" : 252,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 226,
+      "x" : 630,
+      "y" : 782
+    },
+    "frost-front-walk1" : {
+      "ax" : 117,
+      "ay" : 45,
+      "h" : 255,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 216,
+      "x" : 1161,
+      "y" : 522
+    },
+    "frost-front-walk2" : {
+      "ax" : 104,
+      "ay" : 45,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 197,
+      "x" : 1377,
+      "y" : 0
+    },
+    "frost-front-walk3" : {
+      "ax" : 106,
+      "ay" : 47,
+      "h" : 255,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 199,
+      "x" : 1379,
+      "y" : 522
+    },
+    "frost-front-walk4" : {
+      "ax" : 109,
+      "ay" : 48,
+      "h" : 252,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 202,
+      "x" : 858,
+      "y" : 782
+    },
+    "frost-front-walk5" : {
+      "ax" : 104,
+      "ay" : 47,
+      "h" : 255,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 195,
+      "x" : 1580,
+      "y" : 522
+    },
+    "frost-front-walk6" : {
+      "ax" : 104,
+      "ay" : 47,
+      "h" : 260,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 197,
+      "x" : 1811,
+      "y" : 1629
+    },
+    "frost-front-walk7" : {
+      "ax" : 117,
+      "ay" : 45,
+      "h" : 255,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 216,
+      "x" : 1777,
+      "y" : 522
+    },
+    "frost-portrait" : {
+      "ax" : 151,
+      "ay" : -180,
+      "h" : 412,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 323,
+      "x" : 0,
+      "y" : 437
+    },
+    "hunter-back-fallen" : {
+      "ax" : 148,
+      "ay" : 60,
+      "h" : 152,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 327,
+      "x" : 968,
+      "y" : 420
+    },
+    "hunter-back-stand" : {
+      "ax" : 95,
+      "ay" : 46,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 213,
+      "x" : 1576,
+      "y" : 0
+    },
+    "hunter-back-strike0" : {
+      "ax" : 98,
+      "ay" : 44,
+      "h" : 255,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 233,
+      "x" : 0,
+      "y" : 782
+    },
+    "hunter-back-strike1" : {
+      "ax" : 98,
+      "ay" : 46,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 214,
+      "x" : 1791,
+      "y" : 0
+    },
+    "hunter-back-strike2" : {
+      "ax" : 99,
+      "ay" : 44,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 274,
+      "x" : 0,
+      "y" : 262
+    },
+    "hunter-back-strike3" : {
+      "ax" : 99,
+      "ay" : 44,
+      "h" : 257,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 224,
+      "x" : 243,
+      "y" : 522
+    },
+    "hunter-back-strike4" : {
+      "ax" : 98,
+      "ay" : 44,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 208,
+      "x" : 276,
+      "y" : 262
+    },
+    "hunter-back-walk0" : {
+      "ax" : 102,
+      "ay" : 48,
+      "h" : 262,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 227,
+      "x" : 1445,
+      "y" : 1363
+    },
+    "hunter-back-walk1" : {
+      "ax" : 92,
+      "ay" : 47,
+      "h" : 263,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 217,
+      "x" : 217,
+      "y" : 1363
+    },
+    "hunter-back-walk2" : {
+      "ax" : 90,
+      "ay" : 47,
+      "h" : 265,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 215,
+      "x" : 964,
+      "y" : 1093
+    },
+    "hunter-back-walk3" : {
+      "ax" : 90,
+      "ay" : 48,
+      "h" : 263,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 219,
+      "x" : 436,
+      "y" : 1363
+    },
+    "hunter-back-walk4" : {
+      "ax" : 93,
+      "ay" : 51,
+      "h" : 264,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 220,
+      "x" : 1691,
+      "y" : 1093
+    },
+    "hunter-back-walk5" : {
+      "ax" : 90,
+      "ay" : 47,
+      "h" : 262,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 219,
+      "x" : 1674,
+      "y" : 1363
+    },
+    "hunter-back-walk6" : {
+      "ax" : 90,
+      "ay" : 46,
+      "h" : 264,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 215,
+      "x" : 0,
+      "y" : 1363
+    },
+    "hunter-back-walk7" : {
+      "ax" : 95,
+      "ay" : 47,
+      "h" : 263,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 220,
+      "x" : 657,
+      "y" : 1363
+    },
+    "hunter-front-fallen" : {
+      "ax" : 141,
+      "ay" : 68,
+      "h" : 152,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 322,
+      "x" : 1297,
+      "y" : 420
+    },
+    "hunter-front-stand" : {
+      "ax" : 95,
+      "ay" : 54,
+      "h" : 262,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 190,
+      "x" : 0,
+      "y" : 1629
+    },
+    "hunter-front-strike0" : {
+      "ax" : 90,
+      "ay" : 72,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 181,
+      "x" : 489,
+      "y" : 287
+    },
+    "hunter-front-strike1" : {
+      "ax" : 91,
+      "ay" : 60,
+      "h" : 277,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 179,
+      "x" : 1336,
+      "y" : 1142
+    },
+    "hunter-front-strike2" : {
+      "ax" : 90,
+      "ay" : 112,
+      "h" : 319,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 182,
+      "x" : 1431,
+      "y" : 1225
+    },
+    "hunter-front-strike3" : {
+      "ax" : 90,
+      "ay" : 66,
+      "h" : 273,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 181,
+      "x" : 1474,
+      "y" : 1702
+    },
+    "hunter-front-strike4" : {
+      "ax" : 90,
+      "ay" : 59,
+      "h" : 263,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 181,
+      "x" : 879,
+      "y" : 1363
+    },
+    "hunter-front-walk0" : {
+      "ax" : 98,
+      "ay" : 60,
+      "h" : 257,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 196,
+      "x" : 469,
+      "y" : 522
+    },
+    "hunter-front-walk1" : {
+      "ax" : 97,
+      "ay" : 59,
+      "h" : 260,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 191,
+      "x" : 0,
+      "y" : 0
+    },
+    "hunter-front-walk2" : {
+      "ax" : 97,
+      "ay" : 59,
+      "h" : 263,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 190,
+      "x" : 1062,
+      "y" : 1363
+    },
+    "hunter-front-walk3" : {
+      "ax" : 100,
+      "ay" : 56,
+      "h" : 255,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 197,
+      "x" : 235,
+      "y" : 782
+    },
+    "hunter-front-walk4" : {
+      "ax" : 105,
+      "ay" : 57,
+      "h" : 251,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 206,
+      "x" : 237,
+      "y" : 1039
+    },
+    "hunter-front-walk5" : {
+      "ax" : 99,
+      "ay" : 56,
+      "h" : 255,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 194,
+      "x" : 434,
+      "y" : 782
+    },
+    "hunter-front-walk6" : {
+      "ax" : 97,
+      "ay" : 59,
+      "h" : 263,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 189,
+      "x" : 1254,
+      "y" : 1363
+    },
+    "hunter-front-walk7" : {
+      "ax" : 96,
+      "ay" : 59,
+      "h" : 260,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 190,
+      "x" : 193,
+      "y" : 0
+    },
+    "hunter-portrait" : {
+      "ax" : 193,
+      "ay" : -180,
+      "h" : 384,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 384,
+      "x" : 325,
+      "y" : 437
+    },
+    "knight-back-fallen" : {
+      "ax" : 164,
+      "ay" : 78,
+      "h" : 172,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 343,
+      "x" : 1016,
+      "y" : 233
+    },
+    "knight-back-fallen-foe" : {
+      "ax" : 164,
+      "ay" : 78,
+      "h" : 172,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 343,
+      "x" : 1361,
+      "y" : 233
+    },
+    "knight-back-stand" : {
+      "ax" : 100,
+      "ay" : 55,
+      "h" : 280,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 235,
+      "x" : 1275,
+      "y" : 858
+    },
+    "knight-back-stand-foe" : {
+      "ax" : 100,
+      "ay" : 55,
+      "h" : 280,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 235,
+      "x" : 1512,
+      "y" : 858
+    },
+    "knight-back-strike0" : {
+      "ax" : 131,
+      "ay" : 51,
+      "h" : 282,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 261,
+      "x" : 1557,
+      "y" : 573
+    },
+    "knight-back-strike0-foe" : {
+      "ax" : 131,
+      "ay" : 51,
+      "h" : 282,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 261,
+      "x" : 0,
+      "y" : 858
+    },
+    "knight-back-strike1" : {
+      "ax" : 168,
+      "ay" : 57,
+      "h" : 252,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 289,
+      "x" : 1062,
+      "y" : 782
+    },
+    "knight-back-strike1-foe" : {
+      "ax" : 168,
+      "ay" : 57,
+      "h" : 252,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 289,
+      "x" : 1353,
+      "y" : 782
+    },
+    "knight-back-strike2" : {
+      "ax" : 118,
+      "ay" : 52,
+      "h" : 261,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 271,
+      "x" : 1069,
+      "y" : 1629
+    },
+    "knight-back-strike2-foe" : {
+      "ax" : 118,
+      "ay" : 52,
+      "h" : 261,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 271,
+      "x" : 1342,
+      "y" : 1629
+    },
+    "knight-back-strike3" : {
+      "ax" : 112,
+      "ay" : 56,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 304,
+      "x" : 486,
+      "y" : 262
+    },
+    "knight-back-strike3-foe" : {
+      "ax" : 112,
+      "ay" : 56,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 304,
+      "x" : 792,
+      "y" : 262
+    },
+    "knight-back-strike4" : {
+      "ax" : 107,
+      "ay" : 52,
+      "h" : 268,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 240,
+      "x" : 711,
+      "y" : 822
+    },
+    "knight-back-strike4-foe" : {
+      "ax" : 107,
+      "ay" : 52,
+      "h" : 268,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 240,
+      "x" : 953,
+      "y" : 822
+    },
+    "knight-back-walk0" : {
+      "ax" : 112,
+      "ay" : 64,
+      "h" : 281,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 246,
+      "x" : 779,
+      "y" : 858
+    },
+    "knight-back-walk0-foe" : {
+      "ax" : 112,
+      "ay" : 64,
+      "h" : 281,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 246,
+      "x" : 1027,
+      "y" : 858
+    },
+    "knight-back-walk1" : {
+      "ax" : 107,
+      "ay" : 60,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 238,
+      "x" : 672,
+      "y" : 287
+    },
+    "knight-back-walk1-foe" : {
+      "ax" : 107,
+      "ay" : 60,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 238,
+      "x" : 912,
+      "y" : 287
+    },
+    "knight-back-walk2" : {
+      "ax" : 102,
+      "ay" : 54,
+      "h" : 284,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 233,
+      "x" : 756,
+      "y" : 0
+    },
+    "knight-back-walk2-foe" : {
+      "ax" : 102,
+      "ay" : 54,
+      "h" : 284,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 233,
+      "x" : 991,
+      "y" : 0
+    },
+    "knight-back-walk3" : {
+      "ax" : 108,
+      "ay" : 60,
+      "h" : 285,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 250,
+      "x" : 1564,
+      "y" : 1496
+    },
+    "knight-back-walk3-foe" : {
+      "ax" : 108,
+      "ay" : 60,
+      "h" : 285,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 250,
+      "x" : 0,
+      "y" : 0
+    },
+    "knight-back-walk4" : {
+      "ax" : 118,
+      "ay" : 63,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 262,
+      "x" : 1152,
+      "y" : 287
+    },
+    "knight-back-walk4-foe" : {
+      "ax" : 118,
+      "ay" : 63,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 262,
+      "x" : 1416,
+      "y" : 287
+    },
+    "knight-back-walk5" : {
+      "ax" : 108,
+      "ay" : 60,
+      "h" : 285,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 250,
+      "x" : 252,
+      "y" : 0
+    },
+    "knight-back-walk5-foe" : {
+      "ax" : 108,
+      "ay" : 60,
+      "h" : 285,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 250,
+      "x" : 504,
+      "y" : 0
+    },
+    "knight-back-walk6" : {
+      "ax" : 101,
+      "ay" : 54,
+      "h" : 284,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 232,
+      "x" : 1226,
+      "y" : 0
+    },
+    "knight-back-walk6-foe" : {
+      "ax" : 101,
+      "ay" : 54,
+      "h" : 284,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 232,
+      "x" : 1460,
+      "y" : 0
+    },
+    "knight-back-walk7" : {
+      "ax" : 108,
+      "ay" : 60,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 235,
+      "x" : 1680,
+      "y" : 287
+    },
+    "knight-back-walk7-foe" : {
+      "ax" : 108,
+      "ay" : 60,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 235,
+      "x" : 0,
+      "y" : 573
+    },
+    "knight-front-fallen" : {
+      "ax" : 164,
+      "ay" : 76,
+      "h" : 184,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 345,
+      "x" : 322,
+      "y" : 233
+    },
+    "knight-front-fallen-foe" : {
+      "ax" : 164,
+      "ay" : 76,
+      "h" : 184,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 345,
+      "x" : 669,
+      "y" : 233
+    },
+    "knight-front-stand" : {
+      "ax" : 108,
+      "ay" : 62,
+      "h" : 278,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 236,
+      "x" : 442,
+      "y" : 1142
+    },
+    "knight-front-stand-foe" : {
+      "ax" : 108,
+      "ay" : 62,
+      "h" : 278,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 236,
+      "x" : 680,
+      "y" : 1142
+    },
+    "knight-front-strike0" : {
+      "ax" : 99,
+      "ay" : 66,
+      "h" : 314,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 209,
+      "x" : 1615,
+      "y" : 1225
+    },
+    "knight-front-strike0-foe" : {
+      "ax" : 99,
+      "ay" : 66,
+      "h" : 314,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 209,
+      "x" : 1826,
+      "y" : 1225
+    },
+    "knight-front-strike1" : {
+      "ax" : 95,
+      "ay" : 61,
+      "h" : 358,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 182,
+      "x" : 605,
+      "y" : 851
+    },
+    "knight-front-strike1-foe" : {
+      "ax" : 95,
+      "ay" : 61,
+      "h" : 358,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 182,
+      "x" : 789,
+      "y" : 851
+    },
+    "knight-front-strike2" : {
+      "ax" : 128,
+      "ay" : 106,
+      "h" : 297,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 246,
+      "x" : 660,
+      "y" : 608
+    },
+    "knight-front-strike2-foe" : {
+      "ax" : 128,
+      "ay" : 106,
+      "h" : 297,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 246,
+      "x" : 908,
+      "y" : 608
+    },
+    "knight-front-strike3" : {
+      "ax" : 130,
+      "ay" : 109,
+      "h" : 288,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 235,
+      "x" : 0,
+      "y" : 1496
+    },
+    "knight-front-strike3-foe" : {
+      "ax" : 130,
+      "ay" : 109,
+      "h" : 288,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 235,
+      "x" : 237,
+      "y" : 1496
+    },
+    "knight-front-strike4" : {
+      "ax" : 110,
+      "ay" : 60,
+      "h" : 268,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 259,
+      "x" : 1195,
+      "y" : 822
+    },
+    "knight-front-strike4-foe" : {
+      "ax" : 110,
+      "ay" : 60,
+      "h" : 268,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 259,
+      "x" : 1456,
+      "y" : 822
+    },
+    "knight-front-walk0" : {
+      "ax" : 115,
+      "ay" : 62,
+      "h" : 273,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 257,
+      "x" : 1657,
+      "y" : 1702
+    },
+    "knight-front-walk0-foe" : {
+      "ax" : 115,
+      "ay" : 62,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 257,
+      "x" : 0,
+      "y" : 0
+    },
+    "knight-front-walk1" : {
+      "ax" : 111,
+      "ay" : 62,
+      "h" : 274,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 251,
+      "x" : 0,
+      "y" : 1702
+    },
+    "knight-front-walk1-foe" : {
+      "ax" : 111,
+      "ay" : 62,
+      "h" : 274,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 251,
+      "x" : 253,
+      "y" : 1702
+    },
+    "knight-front-walk2" : {
+      "ax" : 105,
+      "ay" : 61,
+      "h" : 274,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 241,
+      "x" : 506,
+      "y" : 1702
+    },
+    "knight-front-walk2-foe" : {
+      "ax" : 105,
+      "ay" : 61,
+      "h" : 274,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 241,
+      "x" : 749,
+      "y" : 1702
+    },
+    "knight-front-walk3" : {
+      "ax" : 108,
+      "ay" : 63,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 241,
+      "x" : 259,
+      "y" : 0
+    },
+    "knight-front-walk3-foe" : {
+      "ax" : 108,
+      "ay" : 63,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 241,
+      "x" : 502,
+      "y" : 0
+    },
+    "knight-front-walk4" : {
+      "ax" : 111,
+      "ay" : 66,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 244,
+      "x" : 745,
+      "y" : 0
+    },
+    "knight-front-walk4-foe" : {
+      "ax" : 111,
+      "ay" : 66,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 244,
+      "x" : 991,
+      "y" : 0
+    },
+    "knight-front-walk5" : {
+      "ax" : 108,
+      "ay" : 63,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 241,
+      "x" : 1237,
+      "y" : 0
+    },
+    "knight-front-walk5-foe" : {
+      "ax" : 108,
+      "ay" : 63,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 241,
+      "x" : 1480,
+      "y" : 0
+    },
+    "knight-front-walk6" : {
+      "ax" : 103,
+      "ay" : 61,
+      "h" : 274,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 239,
+      "x" : 992,
+      "y" : 1702
+    },
+    "knight-front-walk6-foe" : {
+      "ax" : 103,
+      "ay" : 61,
+      "h" : 274,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 239,
+      "x" : 1233,
+      "y" : 1702
+    },
+    "knight-front-walk7" : {
+      "ax" : 109,
+      "ay" : 61,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 249,
+      "x" : 1723,
+      "y" : 0
+    },
+    "knight-front-walk7-foe" : {
+      "ax" : 109,
+      "ay" : 61,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 249,
+      "x" : 0,
+      "y" : 275
+    },
+    "knight-portrait" : {
+      "ax" : 247,
+      "ay" : -180,
+      "h" : 426,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 513,
+      "x" : 1000,
+      "y" : 0
+    },
+    "knight-portrait-foe" : {
+      "ax" : 247,
+      "ay" : -180,
+      "h" : 426,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 513,
+      "x" : 1515,
+      "y" : 0
+    },
+    "mage-back-fallen" : {
+      "ax" : 149,
+      "ay" : 82,
+      "h" : 172,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 328,
+      "x" : 1706,
+      "y" : 233
+    },
+    "mage-back-fallen-foe" : {
+      "ax" : 149,
+      "ay" : 82,
+      "h" : 172,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 328,
+      "x" : 0,
+      "y" : 420
+    },
+    "mage-back-stand" : {
+      "ax" : 102,
+      "ay" : 51,
+      "h" : 299,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 210,
+      "x" : 852,
+      "y" : 306
+    },
+    "mage-back-stand-foe" : {
+      "ax" : 102,
+      "ay" : 51,
+      "h" : 299,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 210,
+      "x" : 1064,
+      "y" : 306
+    },
+    "mage-back-strike0" : {
+      "ax" : 102,
+      "ay" : 51,
+      "h" : 278,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 207,
+      "x" : 918,
+      "y" : 1142
+    },
+    "mage-back-strike0-foe" : {
+      "ax" : 102,
+      "ay" : 51,
+      "h" : 278,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 207,
+      "x" : 1127,
+      "y" : 1142
+    },
+    "mage-back-strike1" : {
+      "ax" : 123,
+      "ay" : 48,
+      "h" : 312,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 228,
+      "x" : 0,
+      "y" : 1563
+    },
+    "mage-back-strike1-foe" : {
+      "ax" : 123,
+      "ay" : 48,
+      "h" : 312,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 228,
+      "x" : 230,
+      "y" : 1563
+    },
+    "mage-back-strike2" : {
+      "ax" : 102,
+      "ay" : 54,
+      "h" : 372,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 254,
+      "x" : 1661,
+      "y" : 437
+    },
+    "mage-back-strike2-foe" : {
+      "ax" : 102,
+      "ay" : 54,
+      "h" : 372,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 254,
+      "x" : 0,
+      "y" : 851
+    },
+    "mage-back-strike3" : {
+      "ax" : 102,
+      "ay" : 52,
+      "h" : 337,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 211,
+      "x" : 973,
+      "y" : 851
+    },
+    "mage-back-strike3-foe" : {
+      "ax" : 102,
+      "ay" : 52,
+      "h" : 337,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 211,
+      "x" : 1186,
+      "y" : 851
+    },
+    "mage-back-strike4" : {
+      "ax" : 102,
+      "ay" : 51,
+      "h" : 308,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 207,
+      "x" : 460,
+      "y" : 1563
+    },
+    "mage-back-strike4-foe" : {
+      "ax" : 102,
+      "ay" : 51,
+      "h" : 308,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 207,
+      "x" : 669,
+      "y" : 1563
+    },
+    "mage-back-walk0" : {
+      "ax" : 106,
+      "ay" : 56,
+      "h" : 299,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 207,
+      "x" : 1276,
+      "y" : 306
+    },
+    "mage-back-walk0-foe" : {
+      "ax" : 106,
+      "ay" : 56,
+      "h" : 299,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 207,
+      "x" : 1485,
+      "y" : 306
+    },
+    "mage-back-walk1" : {
+      "ax" : 102,
+      "ay" : 55,
+      "h" : 304,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 203,
+      "x" : 0,
+      "y" : 0
+    },
+    "mage-back-walk1-foe" : {
+      "ax" : 102,
+      "ay" : 55,
+      "h" : 304,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 203,
+      "x" : 205,
+      "y" : 0
+    },
+    "mage-back-walk2" : {
+      "ax" : 101,
+      "ay" : 52,
+      "h" : 305,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 202,
+      "x" : 878,
+      "y" : 1563
+    },
+    "mage-back-walk2-foe" : {
+      "ax" : 101,
+      "ay" : 52,
+      "h" : 305,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 202,
+      "x" : 1082,
+      "y" : 1563
+    },
+    "mage-back-walk3" : {
+      "ax" : 106,
+      "ay" : 54,
+      "h" : 300,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 211,
+      "x" : 0,
+      "y" : 306
+    },
+    "mage-back-walk3-foe" : {
+      "ax" : 106,
+      "ay" : 54,
+      "h" : 300,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 211,
+      "x" : 213,
+      "y" : 306
+    },
+    "mage-back-walk4" : {
+      "ax" : 107,
+      "ay" : 54,
+      "h" : 293,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 211,
+      "x" : 1554,
+      "y" : 608
+    },
+    "mage-back-walk4-foe" : {
+      "ax" : 107,
+      "ay" : 54,
+      "h" : 293,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 211,
+      "x" : 1767,
+      "y" : 608
+    },
+    "mage-back-walk5" : {
+      "ax" : 106,
+      "ay" : 54,
+      "h" : 300,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 211,
+      "x" : 426,
+      "y" : 306
+    },
+    "mage-back-walk5-foe" : {
+      "ax" : 106,
+      "ay" : 54,
+      "h" : 300,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 211,
+      "x" : 639,
+      "y" : 306
+    },
+    "mage-back-walk6" : {
+      "ax" : 102,
+      "ay" : 52,
+      "h" : 305,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 203,
+      "x" : 1286,
+      "y" : 1563
+    },
+    "mage-back-walk6-foe" : {
+      "ax" : 102,
+      "ay" : 52,
+      "h" : 305,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 203,
+      "x" : 1491,
+      "y" : 1563
+    },
+    "mage-back-walk7" : {
+      "ax" : 106,
+      "ay" : 55,
+      "h" : 304,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 207,
+      "x" : 410,
+      "y" : 0
+    },
+    "mage-back-walk7-foe" : {
+      "ax" : 106,
+      "ay" : 55,
+      "h" : 304,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 207,
+      "x" : 619,
+      "y" : 0
+    },
+    "mage-front-fallen" : {
+      "ax" : 143,
+      "ay" : 65,
+      "h" : 185,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 320,
+      "x" : 1610,
+      "y" : 0
+    },
+    "mage-front-fallen-foe" : {
+      "ax" : 143,
+      "ay" : 65,
+      "h" : 185,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 320,
+      "x" : 0,
+      "y" : 233
+    },
+    "mage-front-stand" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 262,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 241,
+      "x" : 192,
+      "y" : 1629
+    },
+    "mage-front-stand-foe" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 262,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 241,
+      "x" : 435,
+      "y" : 1629
+    },
+    "mage-front-strike0" : {
+      "ax" : 100,
+      "ay" : 52,
+      "h" : 267,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 220,
+      "x" : 274,
+      "y" : 1093
+    },
+    "mage-front-strike0-foe" : {
+      "ax" : 100,
+      "ay" : 52,
+      "h" : 267,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 220,
+      "x" : 496,
+      "y" : 1093
+    },
+    "mage-front-strike1" : {
+      "ax" : 100,
+      "ay" : 53,
+      "h" : 337,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 201,
+      "x" : 1399,
+      "y" : 851
+    },
+    "mage-front-strike1-foe" : {
+      "ax" : 100,
+      "ay" : 53,
+      "h" : 337,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 201,
+      "x" : 1602,
+      "y" : 851
+    },
+    "mage-front-strike2" : {
+      "ax" : 106,
+      "ay" : 123,
+      "h" : 329,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 326,
+      "x" : 518,
+      "y" : 1225
+    },
+    "mage-front-strike2-foe" : {
+      "ax" : 106,
+      "ay" : 123,
+      "h" : 329,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 326,
+      "x" : 846,
+      "y" : 1225
+    },
+    "mage-front-strike3" : {
+      "ax" : 101,
+      "ay" : 92,
+      "h" : 284,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 291,
+      "x" : 1694,
+      "y" : 0
+    },
+    "mage-front-strike3-foe" : {
+      "ax" : 101,
+      "ay" : 92,
+      "h" : 284,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 291,
+      "x" : 0,
+      "y" : 287
+    },
+    "mage-front-strike4" : {
+      "ax" : 102,
+      "ay" : 52,
+      "h" : 252,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 235,
+      "x" : 1644,
+      "y" : 782
+    },
+    "mage-front-strike4-foe" : {
+      "ax" : 102,
+      "ay" : 52,
+      "h" : 252,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 235,
+      "x" : 0,
+      "y" : 1039
+    },
+    "mage-front-walk0" : {
+      "ax" : 106,
+      "ay" : 52,
+      "h" : 247,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 259,
+      "x" : 1465,
+      "y" : 1039
+    },
+    "mage-front-walk0-foe" : {
+      "ax" : 106,
+      "ay" : 52,
+      "h" : 247,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 259,
+      "x" : 1726,
+      "y" : 1039
+    },
+    "mage-front-walk1" : {
+      "ax" : 104,
+      "ay" : 48,
+      "h" : 249,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 253,
+      "x" : 445,
+      "y" : 1039
+    },
+    "mage-front-walk1-foe" : {
+      "ax" : 104,
+      "ay" : 48,
+      "h" : 249,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 253,
+      "x" : 700,
+      "y" : 1039
+    },
+    "mage-front-walk2" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 245,
+      "x" : 1098,
+      "y" : 262
+    },
+    "mage-front-walk2-foe" : {
+      "ax" : 100,
+      "ay" : 50,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 245,
+      "x" : 1345,
+      "y" : 262
+    },
+    "mage-front-walk3" : {
+      "ax" : 105,
+      "ay" : 51,
+      "h" : 260,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 247,
+      "x" : 385,
+      "y" : 0
+    },
+    "mage-front-walk3-foe" : {
+      "ax" : 105,
+      "ay" : 51,
+      "h" : 260,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 247,
+      "x" : 634,
+      "y" : 0
+    },
+    "mage-front-walk4" : {
+      "ax" : 105,
+      "ay" : 51,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 241,
+      "x" : 1592,
+      "y" : 262
+    },
+    "mage-front-walk4-foe" : {
+      "ax" : 105,
+      "ay" : 51,
+      "h" : 258,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 241,
+      "x" : 0,
+      "y" : 522
+    },
+    "mage-front-walk5" : {
+      "ax" : 103,
+      "ay" : 50,
+      "h" : 259,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 245,
+      "x" : 883,
+      "y" : 0
+    },
+    "mage-front-walk5-foe" : {
+      "ax" : 103,
+      "ay" : 50,
+      "h" : 259,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 245,
+      "x" : 1130,
+      "y" : 0
+    },
+    "mage-front-walk6" : {
+      "ax" : 100,
+      "ay" : 49,
+      "h" : 257,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 245,
+      "x" : 667,
+      "y" : 522
+    },
+    "mage-front-walk6-foe" : {
+      "ax" : 100,
+      "ay" : 49,
+      "h" : 257,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 245,
+      "x" : 914,
+      "y" : 522
+    },
+    "mage-front-walk7" : {
+      "ax" : 104,
+      "ay" : 48,
+      "h" : 249,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 253,
+      "x" : 955,
+      "y" : 1039
+    },
+    "mage-front-walk7-foe" : {
+      "ax" : 104,
+      "ay" : 48,
+      "h" : 249,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 253,
+      "x" : 1210,
+      "y" : 1039
+    },
+    "mage-portrait" : {
+      "ax" : 182,
+      "ay" : -180,
+      "h" : 378,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 473,
+      "x" : 711,
+      "y" : 437
+    },
+    "mage-portrait-foe" : {
+      "ax" : 182,
+      "ay" : -180,
+      "h" : 378,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 473,
+      "x" : 1186,
+      "y" : 437
+    },
+    "tamer-back-fallen" : {
+      "ax" : 136,
+      "ay" : 76,
+      "h" : 162,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 311,
+      "x" : 655,
+      "y" : 420
+    },
+    "tamer-back-stand" : {
+      "ax" : 92,
+      "ay" : 65,
+      "h" : 240,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 237,
+      "x" : 502,
+      "y" : 1788
+    },
+    "tamer-back-strike0" : {
+      "ax" : 92,
+      "ay" : 65,
+      "h" : 240,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 241,
+      "x" : 741,
+      "y" : 1788
+    },
+    "tamer-back-strike1" : {
+      "ax" : 118,
+      "ay" : 65,
+      "h" : 237,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 265,
+      "x" : 1240,
+      "y" : 1788
+    },
+    "tamer-back-strike2" : {
+      "ax" : 89,
+      "ay" : 48,
+      "h" : 231,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 252,
+      "x" : 0,
+      "y" : 0
+    },
+    "tamer-back-strike3" : {
+      "ax" : 89,
+      "ay" : 54,
+      "h" : 237,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 248,
+      "x" : 1507,
+      "y" : 1788
+    },
+    "tamer-back-strike4" : {
+      "ax" : 91,
+      "ay" : 65,
+      "h" : 242,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 240,
+      "x" : 744,
+      "y" : 1542
+    },
+    "tamer-back-walk0" : {
+      "ax" : 99,
+      "ay" : 65,
+      "h" : 242,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 246,
+      "x" : 986,
+      "y" : 1542
+    },
+    "tamer-back-walk1" : {
+      "ax" : 94,
+      "ay" : 65,
+      "h" : 244,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 243,
+      "x" : 966,
+      "y" : 1293
+    },
+    "tamer-back-walk2" : {
+      "ax" : 93,
+      "ay" : 65,
+      "h" : 247,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 238,
+      "x" : 0,
+      "y" : 1293
+    },
+    "tamer-back-walk3" : {
+      "ax" : 93,
+      "ay" : 65,
+      "h" : 244,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 243,
+      "x" : 1211,
+      "y" : 1293
+    },
+    "tamer-back-walk4" : {
+      "ax" : 94,
+      "ay" : 65,
+      "h" : 241,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 243,
+      "x" : 1736,
+      "y" : 1542
+    },
+    "tamer-back-walk5" : {
+      "ax" : 93,
+      "ay" : 65,
+      "h" : 244,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 243,
+      "x" : 1456,
+      "y" : 1293
+    },
+    "tamer-back-walk6" : {
+      "ax" : 92,
+      "ay" : 65,
+      "h" : 247,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 237,
+      "x" : 240,
+      "y" : 1293
+    },
+    "tamer-back-walk7" : {
+      "ax" : 92,
+      "ay" : 65,
+      "h" : 244,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 241,
+      "x" : 1701,
+      "y" : 1293
+    },
+    "tamer-front-fallen" : {
+      "ax" : 149,
+      "ay" : 79,
+      "h" : 166,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 323,
+      "x" : 330,
+      "y" : 420
+    },
+    "tamer-front-stand" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 246,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 250,
+      "x" : 479,
+      "y" : 1293
+    },
+    "tamer-front-strike0" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 246,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 233,
+      "x" : 731,
+      "y" : 1293
+    },
+    "tamer-front-strike1" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 273,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 235,
+      "x" : 251,
+      "y" : 275
+    },
+    "tamer-front-strike2" : {
+      "ax" : 124,
+      "ay" : 112,
+      "h" : 275,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 262,
+      "x" : 506,
+      "y" : 1424
+    },
+    "tamer-front-strike3" : {
+      "ax" : 129,
+      "ay" : 104,
+      "h" : 266,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 244,
+      "x" : 718,
+      "y" : 1093
+    },
+    "tamer-front-strike4" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 244,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 245,
+      "x" : 0,
+      "y" : 1542
+    },
+    "tamer-front-walk0" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 240,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 254,
+      "x" : 984,
+      "y" : 1788
+    },
+    "tamer-front-walk1" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 242,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 249,
+      "x" : 1234,
+      "y" : 1542
+    },
+    "tamer-front-walk2" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 244,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 247,
+      "x" : 247,
+      "y" : 1542
+    },
+    "tamer-front-walk3" : {
+      "ax" : 146,
+      "ay" : 69,
+      "h" : 241,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 248,
+      "x" : 0,
+      "y" : 1788
+    },
+    "tamer-front-walk4" : {
+      "ax" : 144,
+      "ay" : 69,
+      "h" : 237,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 248,
+      "x" : 1757,
+      "y" : 1788
+    },
+    "tamer-front-walk5" : {
+      "ax" : 146,
+      "ay" : 69,
+      "h" : 241,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 250,
+      "x" : 250,
+      "y" : 1788
+    },
+    "tamer-front-walk6" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 244,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 246,
+      "x" : 496,
+      "y" : 1542
+    },
+    "tamer-front-walk7" : {
+      "ax" : 146,
+      "ay" : 68,
+      "h" : 242,
+      "sheet" : 4,
+      "size" : 0,
+      "w" : 249,
+      "x" : 1485,
+      "y" : 1542
+    },
+    "tamer-portrait" : {
+      "ax" : 165,
+      "ay" : -150,
+      "h" : 370,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 347,
+      "x" : 256,
+      "y" : 851
+    },
+    "witch-back-fallen" : {
+      "ax" : 156,
+      "ay" : 83,
+      "h" : 189,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 336,
+      "x" : 934,
+      "y" : 0
+    },
+    "witch-back-fallen-foe" : {
+      "ax" : 156,
+      "ay" : 83,
+      "h" : 189,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 336,
+      "x" : 1272,
+      "y" : 0
+    },
+    "witch-back-stand" : {
+      "ax" : 113,
+      "ay" : 55,
+      "h" : 282,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 256,
+      "x" : 263,
+      "y" : 858
+    },
+    "witch-back-stand-foe" : {
+      "ax" : 113,
+      "ay" : 55,
+      "h" : 282,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 256,
+      "x" : 521,
+      "y" : 858
+    },
+    "witch-back-strike0" : {
+      "ax" : 110,
+      "ay" : 56,
+      "h" : 277,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 250,
+      "x" : 1517,
+      "y" : 1142
+    },
+    "witch-back-strike0-foe" : {
+      "ax" : 110,
+      "ay" : 56,
+      "h" : 277,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 250,
+      "x" : 1769,
+      "y" : 1142
+    },
+    "witch-back-strike1" : {
+      "ax" : 107,
+      "ay" : 59,
+      "h" : 303,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 221,
+      "x" : 1564,
+      "y" : 0
+    },
+    "witch-back-strike1-foe" : {
+      "ax" : 107,
+      "ay" : 59,
+      "h" : 303,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 221,
+      "x" : 1787,
+      "y" : 0
+    },
+    "witch-back-strike2" : {
+      "ax" : 146,
+      "ay" : 63,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 293,
+      "x" : 237,
+      "y" : 573
+    },
+    "witch-back-strike2-foe" : {
+      "ax" : 146,
+      "ay" : 63,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 293,
+      "x" : 532,
+      "y" : 573
+    },
+    "witch-back-strike3" : {
+      "ax" : 114,
+      "ay" : 57,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 265,
+      "x" : 827,
+      "y" : 573
+    },
+    "witch-back-strike3-foe" : {
+      "ax" : 114,
+      "ay" : 57,
+      "h" : 283,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 265,
+      "x" : 1094,
+      "y" : 573
+    },
+    "witch-back-strike4" : {
+      "ax" : 112,
+      "ay" : 54,
+      "h" : 280,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 253,
+      "x" : 1749,
+      "y" : 858
+    },
+    "witch-back-strike4-foe" : {
+      "ax" : 112,
+      "ay" : 54,
+      "h" : 280,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 253,
+      "x" : 0,
+      "y" : 1142
+    },
+    "witch-back-walk0" : {
+      "ax" : 117,
+      "ay" : 65,
+      "h" : 288,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 260,
+      "x" : 474,
+      "y" : 1496
+    },
+    "witch-back-walk0-foe" : {
+      "ax" : 117,
+      "ay" : 65,
+      "h" : 288,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 260,
+      "x" : 736,
+      "y" : 1496
+    },
+    "witch-back-walk1" : {
+      "ax" : 115,
+      "ay" : 61,
+      "h" : 290,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 258,
+      "x" : 709,
+      "y" : 1203
+    },
+    "witch-back-walk1-foe" : {
+      "ax" : 115,
+      "ay" : 61,
+      "h" : 290,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 258,
+      "x" : 969,
+      "y" : 1203
+    },
+    "witch-back-walk2" : {
+      "ax" : 115,
+      "ay" : 57,
+      "h" : 293,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 258,
+      "x" : 0,
+      "y" : 908
+    },
+    "witch-back-walk2-foe" : {
+      "ax" : 115,
+      "ay" : 57,
+      "h" : 293,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 258,
+      "x" : 260,
+      "y" : 908
+    },
+    "witch-back-walk3" : {
+      "ax" : 121,
+      "ay" : 60,
+      "h" : 291,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 271,
+      "x" : 1038,
+      "y" : 908
+    },
+    "witch-back-walk3-foe" : {
+      "ax" : 121,
+      "ay" : 60,
+      "h" : 291,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 271,
+      "x" : 1311,
+      "y" : 908
+    },
+    "witch-back-walk4" : {
+      "ax" : 124,
+      "ay" : 63,
+      "h" : 288,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 281,
+      "x" : 998,
+      "y" : 1496
+    },
+    "witch-back-walk4-foe" : {
+      "ax" : 124,
+      "ay" : 63,
+      "h" : 288,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 281,
+      "x" : 1281,
+      "y" : 1496
+    },
+    "witch-back-walk5" : {
+      "ax" : 121,
+      "ay" : 60,
+      "h" : 291,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 271,
+      "x" : 1584,
+      "y" : 908
+    },
+    "witch-back-walk5-foe" : {
+      "ax" : 121,
+      "ay" : 60,
+      "h" : 291,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 271,
+      "x" : 0,
+      "y" : 1203
+    },
+    "witch-back-walk6" : {
+      "ax" : 114,
+      "ay" : 57,
+      "h" : 293,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 257,
+      "x" : 520,
+      "y" : 908
+    },
+    "witch-back-walk6-foe" : {
+      "ax" : 114,
+      "ay" : 57,
+      "h" : 293,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 257,
+      "x" : 779,
+      "y" : 908
+    },
+    "witch-back-walk7" : {
+      "ax" : 115,
+      "ay" : 61,
+      "h" : 290,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 258,
+      "x" : 1229,
+      "y" : 1203
+    },
+    "witch-back-walk7-foe" : {
+      "ax" : 115,
+      "ay" : 61,
+      "h" : 290,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 258,
+      "x" : 1489,
+      "y" : 1203
+    },
+    "witch-front-fallen" : {
+      "ax" : 159,
+      "ay" : 71,
+      "h" : 197,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 338,
+      "x" : 254,
+      "y" : 0
+    },
+    "witch-front-fallen-foe" : {
+      "ax" : 159,
+      "ay" : 71,
+      "h" : 197,
+      "sheet" : 5,
+      "size" : 0,
+      "w" : 338,
+      "x" : 594,
+      "y" : 0
+    },
+    "witch-front-stand" : {
+      "ax" : 114,
+      "ay" : 67,
+      "h" : 276,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 251,
+      "x" : 0,
+      "y" : 1424
+    },
+    "witch-front-stand-foe" : {
+      "ax" : 114,
+      "ay" : 67,
+      "h" : 276,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 251,
+      "x" : 253,
+      "y" : 1424
+    },
+    "witch-front-strike0" : {
+      "ax" : 116,
+      "ay" : 66,
+      "h" : 265,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 253,
+      "x" : 1181,
+      "y" : 1093
+    },
+    "witch-front-strike0-foe" : {
+      "ax" : 116,
+      "ay" : 66,
+      "h" : 265,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 253,
+      "x" : 1436,
+      "y" : 1093
+    },
+    "witch-front-strike1" : {
+      "ax" : 130,
+      "ay" : 55,
+      "h" : 275,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 265,
+      "x" : 770,
+      "y" : 1424
+    },
+    "witch-front-strike1-foe" : {
+      "ax" : 130,
+      "ay" : 55,
+      "h" : 275,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 265,
+      "x" : 1037,
+      "y" : 1424
+    },
+    "witch-front-strike2" : {
+      "ax" : 124,
+      "ay" : 104,
+      "h" : 336,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 257,
+      "x" : 0,
+      "y" : 1225
+    },
+    "witch-front-strike2-foe" : {
+      "ax" : 124,
+      "ay" : 104,
+      "h" : 336,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 257,
+      "x" : 259,
+      "y" : 1225
+    },
+    "witch-front-strike3" : {
+      "ax" : 114,
+      "ay" : 91,
+      "h" : 304,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 250,
+      "x" : 828,
+      "y" : 0
+    },
+    "witch-front-strike3-foe" : {
+      "ax" : 114,
+      "ay" : 91,
+      "h" : 304,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 250,
+      "x" : 1080,
+      "y" : 0
+    },
+    "witch-front-strike4" : {
+      "ax" : 109,
+      "ay" : 68,
+      "h" : 275,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 246,
+      "x" : 1304,
+      "y" : 1424
+    },
+    "witch-front-strike4-foe" : {
+      "ax" : 109,
+      "ay" : 68,
+      "h" : 275,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 246,
+      "x" : 1552,
+      "y" : 1424
+    },
+    "witch-front-walk0" : {
+      "ax" : 124,
+      "ay" : 67,
+      "h" : 268,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 272,
+      "x" : 1717,
+      "y" : 822
+    },
+    "witch-front-walk0-foe" : {
+      "ax" : 124,
+      "ay" : 67,
+      "h" : 268,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 272,
+      "x" : 0,
+      "y" : 1093
+    },
+    "witch-front-walk1" : {
+      "ax" : 120,
+      "ay" : 67,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 267,
+      "x" : 1727,
+      "y" : 275
+    },
+    "witch-front-walk1-foe" : {
+      "ax" : 120,
+      "ay" : 67,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 267,
+      "x" : 0,
+      "y" : 550
+    },
+    "witch-front-walk2" : {
+      "ax" : 114,
+      "ay" : 68,
+      "h" : 272,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 259,
+      "x" : 488,
+      "y" : 275
+    },
+    "witch-front-walk2-foe" : {
+      "ax" : 114,
+      "ay" : 68,
+      "h" : 272,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 259,
+      "x" : 749,
+      "y" : 275
+    },
+    "witch-front-walk3" : {
+      "ax" : 117,
+      "ay" : 70,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 257,
+      "x" : 269,
+      "y" : 550
+    },
+    "witch-front-walk3-foe" : {
+      "ax" : 117,
+      "ay" : 70,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 257,
+      "x" : 528,
+      "y" : 550
+    },
+    "witch-front-walk4" : {
+      "ax" : 118,
+      "ay" : 72,
+      "h" : 269,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 258,
+      "x" : 0,
+      "y" : 822
+    },
+    "witch-front-walk4-foe" : {
+      "ax" : 118,
+      "ay" : 72,
+      "h" : 269,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 258,
+      "x" : 260,
+      "y" : 822
+    },
+    "witch-front-walk5" : {
+      "ax" : 117,
+      "ay" : 70,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 257,
+      "x" : 787,
+      "y" : 550
+    },
+    "witch-front-walk5-foe" : {
+      "ax" : 117,
+      "ay" : 70,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 257,
+      "x" : 1046,
+      "y" : 550
+    },
+    "witch-front-walk6" : {
+      "ax" : 114,
+      "ay" : 68,
+      "h" : 272,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 259,
+      "x" : 1010,
+      "y" : 275
+    },
+    "witch-front-walk6-foe" : {
+      "ax" : 114,
+      "ay" : 68,
+      "h" : 272,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 259,
+      "x" : 1271,
+      "y" : 275
+    },
+    "witch-front-walk7" : {
+      "ax" : 120,
+      "ay" : 67,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 267,
+      "x" : 1305,
+      "y" : 550
+    },
+    "witch-front-walk7-foe" : {
+      "ax" : 120,
+      "ay" : 67,
+      "h" : 270,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 267,
+      "x" : 1574,
+      "y" : 550
+    },
+    "witch-portrait" : {
+      "ax" : 203,
+      "ay" : -150,
+      "h" : 435,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 498,
+      "x" : 0,
+      "y" : 0
+    },
+    "witch-portrait-foe" : {
+      "ax" : 203,
+      "ay" : -150,
+      "h" : 435,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 498,
+      "x" : 500,
+      "y" : 0
+    }
+  }
+}
