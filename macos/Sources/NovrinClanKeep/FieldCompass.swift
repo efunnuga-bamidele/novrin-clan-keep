@@ -14,7 +14,7 @@ struct FieldCompass: View {
     static func hasRoom(_ field: CGSize) -> Bool { field.width >= 900 && field.height >= 480 }
     var body: some View {
             VStack(spacing: 3) {
-                Text("FIELD MAP").font(Craft.font(9.5)).tracking(1.4).foregroundStyle(Color(hex: 0xFFE2A0))
+                Text("FIELD MAP").font(Craft.font(9.5)).tracking(1.4).foregroundStyle(Color(hex: 0xFFE2A0)).allowsHitTesting(false)
                 Canvas { c, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2)
                     let s = unit
@@ -46,14 +46,14 @@ struct FieldCompass: View {
                     let k = s / 32, seen = CGRect(x: center.x + view.minX * k, y: center.y - view.maxY * k - 16 * s, width: view.width * k, height: view.height * k)
                     if !view.isEmpty { c.stroke(Path(roundedRect: seen.intersection(CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)), cornerRadius: 2), with: .color(.white.opacity(0.9)), lineWidth: 1.2) }
                 }
-                .frame(width: Self.size.width, height: Self.size.height).contentShape(.rect)
+                .frame(width: Self.size.width, height: Self.size.height).allowsHitTesting(false)
                 .overlay(MapPad { p in
                     let a = (p.x - Self.size.width / 2) / unit, b = (p.y - Self.size.height / 2) / unit * 2 + 32
                     go((a + b) / 2, (b - a) / 2)
-                })
+                }.help("Click or drag to go there"))
             }
-            .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 12).background(Carved(stuff: .dark, corner: 15, isGilded: true))
-            .help("Click or drag to go there").accessibilityHidden(true)
+            .padding(.horizontal, 12).padding(.top, 9).padding(.bottom, 12).background(Carved(stuff: .dark, corner: 15, isGilded: true).allowsHitTesting(false))
+            .accessibilityHidden(true)
     }
 }
 

@@ -111,7 +111,7 @@ import Testing
 
     // MARK: Over the field
 
-    /// Wherever the village lies, a click reaches it. Only the corner with the three zoom buttons and the Elder's line at the bottom are others'.
+    /// Wherever the village lies, a click reaches it, also through the wood round the field map. The map itself takes its clicks, to go there. Only the corner with the three zoom buttons and the Elder's line at the bottom are others'.
     @Test(arguments: [CGSize(width: 1400, height: 820), CGSize(width: 760, height: 540)]) func clicksGoThroughTheMap(_ size: CGSize) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-look-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -121,10 +121,15 @@ import Testing
         for _ in 0..<5 { h.layoutSubtreeIfNeeded(); try await Task.sleep(for: .milliseconds(30)) }
         #expect(m.field.window === w && m.field.bounds.width > 400)
         let f = m.field.bounds
+        func pads(_ v: NSView) -> [NSView] { (v is MapPad.Pad ? [v] : []) + v.subviews.flatMap(pads) }
+        let map = pads(h)
+        #expect(map.count == (size.width > 900 ? 1 : 0))
+        var onMap = 0, through = 0
         for x in stride(from: f.width - 170, to: f.width - 20, by: 15) { for y in stride(from: f.height - 120, to: f.height - 20, by: 15) {
-            let hit = h.hitTest(h.superview!.convert(m.field.convert(NSPoint(x: x, y: y), to: nil), from: nil))
-            #expect(hit === m.field || hit?.isDescendant(of: m.field) == true, "\(x) \(y)")
+            let at = m.field.convert(NSPoint(x: x, y: y), to: nil), hit = h.hitTest(h.superview!.convert(at, from: nil))
+            if let p = map.first, p.bounds.contains(p.convert(at, from: nil)) { onMap += 1; #expect(hit === p, "\(x) \(y)") } else { through += 1; #expect(hit === m.field || hit?.isDescendant(of: m.field) == true, "\(x) \(y)") }
         } }
+        #expect(through > 5 && (onMap > 5) == !map.isEmpty)
         #expect(!FieldCompass.hasRoom(CGSize(width: 760, height: 500)) && FieldCompass.hasRoom(CGSize(width: 1300, height: 740)))
     }
 
