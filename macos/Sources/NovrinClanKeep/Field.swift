@@ -153,7 +153,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     var onDressed: (() -> Void)?
     var isCalm: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     private var last: TimeInterval?
-    private(set) lazy var blasts = Blasts { [unowned self] name in let s = sharpness, night = isNight; return texture(name) { Art.picture(name, scale: s, isNight: night) ?? Picture.draw(CGRect(x: -1, y: -1, width: 2, height: 2), scale: 1, isNight: false) { _ in } } }
+    private(set) lazy var blasts = Blasts { [unowned self] name in let s = sharpness, night = isNight; return texture(name) { Art.picture(name, scale: s, isNight: night) ?? Powers.picture(name, scale: s) ?? Picture.draw(CGRect(x: -1, y: -1, width: 2, height: 2), scale: 1, isNight: false) { _ in } } }
 
     override convenience init() { self.init(grounds: Grounds()) }
     init(grounds: Grounds) {
@@ -732,6 +732,18 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         for size in Set(f.pieces.map(\.kind.size)).sorted() { want("rubble \(size)") { BuildingArt.rubble(size, scale: s, isNight: night) } }
         for k in [Battle.Shot.Kind.arrow, .boulder, .lance, .stone, .storm, .bullet, .rocket, .spark, .shell, .flak, .missile, .bomb, .ray, .mine] { want("shot \(k)") { Self.shot(k, scale: s, isNight: night) } }
         for name in ["fx.puff0", "fx.puff1", "fx.block", "fx.coin", "fx.flash", "fx.muzzle", "fx.ring", "fx.spark", "fx.stone", "shot.spark"] where Art.has(name) { want(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
+        if !HeroArt.cast(b).isEmpty { for name in Powers.names { want(name) { Powers.picture(name, scale: s) ?? .missing } } }
+    }
+    static let crownHigh = 82.0
+    /// How much higher each crown hangs, so that none covers another where heroes stand close. The first keeps its place.
+    static func lifts(_ feet: [CGPoint]) -> [Double] {
+        var placed: [CGPoint] = []
+        return feet.map { p in
+            var y = p.y
+            while let under = placed.filter({ abs($0.x - p.x) < 30 && abs($0.y - y) < 20 }).map(\.y).max() { y = under + 20 }
+            placed.append(CGPoint(x: p.x, y: y))
+            return y - p.y
+        }
     }
     /// A ring at the feet and a crown over the head, so that a hero is found at once in a crowd.
     private static func crown(_ node: SKSpriteNode, isFoe: Bool) {
@@ -744,7 +756,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         let p = CGMutablePath()
         p.addLines(between: [(-8, 0), (-9, 9), (-4, 5), (0, 11), (4, 5), (9, 9), (8, 0)].map { CGPoint(x: $0.0, y: $0.1) }); p.closeSubpath()
         let top = SKShapeNode(path: p)
-        top.fillColor = gold; top.strokeColor = ink; top.lineWidth = 1.5; top.lineJoin = .round; top.position = CGPoint(x: 0, y: 82); top.setScale(1.5)
+        top.fillColor = gold; top.strokeColor = ink; top.lineWidth = 1.5; top.lineJoin = .round; top.position = CGPoint(x: 0, y: crownHigh); top.setScale(1.5); top.name = "crown"
         // Seen over walls and houses, as the bars are
         top.zPosition = 5400
         node.addChild(top)
@@ -861,7 +873,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             if f.health != f.most { d.back.position = CGPoint(x: at.x, y: at.y + TroopArt.bar(f.troop).high); d.back.zPosition = 5400; d.bar.xScale = max(0.02, Double(f.health) / Double(f.most)) }
             fight!.fighters[n] = d
         }
-        blasts.draw(b, part: part, isCalm: isStill)
+        let crowned = fight!.fighters.compactMap { d in d.isGone ? nil : d.node.childNode(withName: "crown").map { (d.node.position, $0) } }
+        for ((_, top), lift) in zip(crowned, Self.lifts(crowned.map(\.0))) { top.position.y += (Self.crownHigh + lift - top.position.y) * (isStill ? 1 : 0.5) }
+        blasts.draw(b, before: before, part: part, isCalm: isStill)
         // What flies through the air
         for n in b.shots.indices {
             if n >= fight!.shots.count { let node = SKSpriteNode(); action.addChild(node); fight!.shots.append(node) }

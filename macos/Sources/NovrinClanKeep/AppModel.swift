@@ -296,8 +296,12 @@ typealias Settings = KeepCore.Settings
         guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !isWarned, !areRaidersAwaited, !areBeastsAwaited, !showsWelcome, realm.raid == nil else { return }
         // Not in the middle of a list or a choice: the next Return would let them in
         if settings.hasRaiders {
-            if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border."); return }
-        } else if realm.untilAttack < 120 { realm.sendRaidersAway(start()) } // Else beasts would wait for ever for raiders who never come
+            if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border\(HeroWords.with(raiderHeroes).map { " \($0)" } ?? "")."); return }
+        } else {
+            realm.recover(1)
+            // Else beasts would wait for ever for raiders who never come
+            if realm.untilAttack < 120 { realm.sendRaidersAway(start()) }
+        }
         roam()
         wander()
     }
@@ -652,6 +656,8 @@ typealias Settings = KeepCore.Settings
         coming = nil
         if planning == nil { planRaid() }
     }
+    /// The heroes of those who stand at the border. They hang on nothing but the start and the Keep, so the warning need not wait for the attack.
+    var raiderHeroes: [Troop] { areRaidersNear ? raidStart.flatMap { Called.raiders(keep: realm.base.keepLevel, $0) }?.map(\.troop) ?? [] : [] }
     private func planRaid() {
         planning?.cancel()
         let s = raidStart ?? start(), r = realm

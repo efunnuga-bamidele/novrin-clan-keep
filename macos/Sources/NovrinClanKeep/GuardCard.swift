@@ -23,8 +23,10 @@ enum GuardWords {
             return q.count > 0 ? q : nil
         }
         guard let who = who(out, b.setup.base) else { return b.guards.isEmpty ? nil : "Your guard stayed at its posts." }
-        let beaten = b.guards.count { !$0.isUp }
-        return "Your guard came out: \(who). " + (beaten == 0 ? "Nobody was beaten." : "\(beaten) \(beaten == 1 ? "was" : "were") beaten and \(beaten == 1 ? "is" : "are") well again. Nobody is lost.")
+        // Heroes rest; `HeroWords.beaten` tells of them. So do beasts of the yard
+        let beaten = b.guards.count { !$0.isUp && !$0.troop.isHero && !$0.troop.isTame }, tired = b.guards.count { !$0.isUp && $0.troop.isTame }
+        let rest = tired == 0 ? "" : " \(tired) \(tired == 1 ? "beast of your yard is" : "beasts of your yard are") tired and \(tired == 1 ? "rests" : "rest") a while."
+        return "Your guard came out: \(who). " + (beaten == 0 ? b.guards.contains { !$0.isUp } ? "None of your troops was beaten." : "Nobody was beaten." : "\(beaten) \(beaten == 1 ? "was" : "were") beaten and \(beaten == 1 ? "is" : "are") well again. Nobody is lost.") + rest
     }
     /// What a building sends out, and what its next level adds.
     static func sends(_ b: Building, _ next: Int?) -> String {

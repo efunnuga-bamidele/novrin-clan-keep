@@ -2,6 +2,32 @@ import Foundation
 import Testing
 @testable import KeepCore
 
+@Suite struct GuardLimitTests {
+    /// A full army, all machines, every hero and a full yard: a sound village may have them all.
+    @Test func everybodyWhoMayGuardAVillageFitsIntoASoundBattle() {
+        func setup(_ spears: Int) -> Setup {
+            Setup(base: Realm().base, army: Army([.spear: 5]), ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1, guards: [Post(.spear, rank: 1, count: spears, from: 1), Post(.tank, rank: 1, count: Rules.mostMachines, from: 1)]
+                + Troop.heroes.map { Post($0, rank: 1, count: 1, from: 1) } + [.wolf, .bear, .wolf].map { Post($0, rank: 1, count: 1, from: 1) })
+        }
+        #expect(setup(Realm.mostTroops).isSound && Rules.mostCompanions == 3)
+        #expect(!setup(Realm.mostTroops + 1).isSound)
+    }
+    /// What a file would be refused for never begins, and the next attack is planned all the same.
+    @Test func noBattleBeginsThatIsNotSound() {
+        var r = Realm()
+        r.paint { b in b.grown = 6; b.buildings[0].level = 8; b.buildings.append(Building(id: 90, .beastyard, 1, at: b.places(.beastyard)[0])) }
+        r.companions = [.init(troop: .troll)]
+        for _ in 0..<20 { _ = r.play(60) }
+        let raid = r.beginAttack(1)
+        #expect(raid == nil && r.raid == nil && r.untilAttack > 0)
+        let beasts = r.beginBeasts(.init(r, 1, season: 0, isNight: false))
+        #expect(beasts == nil && r.raid == nil)
+        r.companions = [.init(troop: .wolf)]
+        let sound = r.beginAttack(1)
+        #expect(sound != nil)
+    }
+}
+
 /// A village of Keep 8 with the Tamer, a Beast Yard, and a wolf and a bear that were just driven off.
 private func village(yard: Int = 2, hasTamer: Bool = true) throws -> Realm {
     var r = Realm()

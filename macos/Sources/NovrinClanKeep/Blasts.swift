@@ -15,13 +15,17 @@ import SpriteKit
     static let most = 260, mostEffects = 160
     let layer = SKNode()
     private(set) var effects: [Effect] = []
+    /// Powers of heroes that strike at once. Those that last are read from the battle.
+    private(set) var casts: [Powers.Cast] = []
     private var nodes: [SKSpriteNode] = [], tints: [UInt32: NSColor] = [:]
     /// A picture by its name, as the field keeps it.
     private let picture: (String) -> (SKTexture, CGSize, CGPoint)
     init(picture: @escaping (String) -> (SKTexture, CGSize, CGPoint)) { self.picture = picture }
 
+    /// How many of the pictures belong to powers.
+    private(set) var ofPowers = 0
     var shown: Int { nodes.count { !$0.isHidden } }
-    func clear() { effects = []; strip() }
+    func clear() { effects = []; casts = []; ofPowers = 0; strip() }
     /// The pictures are made anew, the effects go on.
     func strip() { layer.removeAllChildren(); nodes = [] }
 
@@ -40,8 +44,11 @@ import SpriteKit
         func hit(_ x: Double, _ y: Double, _ z: Double) { if !effects.contains(where: { $0.what == .hit && now - $0.born < 4 && hypot($0.x - x, $0.y - y) < 0.4 }) { add(.hit, x, y, z, at: now, lasts: 9) } }
         var hasJumped = false
         if b.step % 8 == 0 { for f in b.fighters where f.troop == .wyrm && f.isUp { add(.frost, squares(f.x), squares(f.y), at: now, lasts: 32) } }
-        for e in events {
+        for (n, e) in events.enumerated() {
             switch e {
+            case .power(let who, let isGuard): if let c = Powers.cast(who, isGuard: isGuard, next: events[(n + 1)...], b) { casts.append(c) }
+            // Rain of Fire has bursts of its own
+            case .burst(.bomb, _, _) where n > 0 && { if case .power = events[n - 1] { true } else { false } }(): break
             case .burst(let k, let x, let y): add(.blast(k), squares(x), squares(y), k == .lance ? 0.9 : k == .flak ? 1.1 : k == .missile ? 0.6 : 0.1, at: now, lasts: 30)
             case .hit(_, let x, let y, let flies): hit(squares(x), squares(y), flies ? 1.1 : 0.5)
             case .blow(let n), .guardBlow(let n):
@@ -85,6 +92,9 @@ import SpriteKit
     private static func luck(_ e: Effect, _ n: Int) -> Double { let v = sin(e.x * 12.99 + e.y * 78.23 + e.born * 3.7 + Double(n) * 37.72) * 43758.55; return v - v.rounded(.down) }
     static func size(_ k: Battle.Shot.Kind?) -> Double { switch k { case .boulder: 1.2; case .bomb: 1.25; case .shell: 1; case .rocket, .missile: 0.9; case .storm, .flak: 0.8; case .lance: 0.65; default: 1 } }
 
+    /// The flash of a small shot is nearly as large as that of a great one, or nobody sees it in the crowd.
+    static func flash(_ k: Battle.Shot.Kind?) -> Double { 0.5 + size(k) / 2 }
+
     /// The bits of an effect, `age` steps after it began. With `isCalm` nothing moves: a still flash and a puff that fades.
     static func bits(_ e: Effect, age: Double, isCalm: Bool) -> [Bit] {
         guard age >= 0, age < e.lasts else { return [] }
@@ -105,7 +115,7 @@ import SpriteKit
         case .beaten: for n in 0..<(isCalm ? 1 : 3) { puff(n, isCalm ? 0 : Double(n - 1) * (5 + 9 * t), isCalm ? 6 : 4 + Double(n % 2) * 6 + 12 * t, isCalm ? 0.6 : 0.34 + 0.3 * t, 0.95 * (1 - t), 0xFFFFFF, 5330) }
         case .blast(let k):
             let s = size(k), isStorm = k == .storm
-            if e.flashes, age < 5 { all.append(Bit(name: "fx.flash", at: CGPoint(x: p.x, y: p.y + 8 * s), z: 5380, size: isCalm ? s * 0.8 : s * (0.6 + age * 0.12), turn: luck(e, 3), alpha: isCalm ? 1 : min(1, (5 - age) / 2), tint: nil)) }
+            if e.flashes, age < 5 { all.append(Bit(name: "fx.flash", at: CGPoint(x: p.x, y: p.y + 8 * s), z: 5380, size: flash(k) * (isCalm ? 1 : 0.76 + age * 0.12), turn: luck(e, 3), alpha: isCalm ? 1 : min(1, (5 - age) / 2), tint: nil)) }
             if isCalm { puff(0, 0, 10 * s, s * 1.1, 0.85 * (1 - t), isStorm ? 0xF2EDDD : 0xB9AC9C, 5350); break }
             if k != .lance, k != .flak, age < 10 { all.append(Bit(name: "fx.ring", at: p, z: 5345, size: s * (0.5 + age * 0.14), alpha: (1 - age / 10) * 0.9, tint: nil)) }
             // Warm at first, then smoke
@@ -185,19 +195,21 @@ import SpriteKit
         return all
     }
     /// Everything at a moment of the battle. The great ones come first when there are too many.
-    func draw(_ b: Battle, part: Double, isCalm: Bool) {
+    func draw(_ b: Battle, before: [CGPoint] = [], part: Double, isCalm: Bool) {
         if b.isOver { clear(); return }
         let now = Double(b.step) + part
         effects.removeAll { now - $0.born >= $0.lasts }
         var used = 0
-        func lay(_ e: Effect) {
-            let e = e.seen(turn)
-            for bit in Self.bits(e, age: now - e.born, isCalm: isCalm) where bit.alpha > 0.01 {
-                guard used < Self.most else { return }
+        func lay(_ e: Effect) { let e = e.seen(turn); lay(Self.bits(e, age: now - e.born, isCalm: isCalm), most: Self.most) }
+        func lay(_ bits: [Bit], most: Int) {
+            for bit in bits where bit.alpha > 0.01 {
+                guard used < most else { return }
                 if used == nodes.count { let n = SKSpriteNode(); layer.addChild(n); nodes.append(n) }
                 let n = nodes[used], p = picture(bit.name)
                 used += 1
                 n.isHidden = false
+                // `size` counts the scale in, so what this node showed before must not stay in it
+                n.setScale(1)
                 n.texture = p.0; n.size = p.1; n.anchorPoint = p.2
                 n.position = bit.at; n.zPosition = bit.z; n.zRotation = bit.turn; n.alpha = bit.alpha
                 n.xScale = bit.size * bit.wide; n.yScale = bit.size
@@ -207,6 +219,9 @@ import SpriteKit
                 } else { n.colorBlendFactor = 0 }
             }
         }
+        casts.removeAll { now - $0.born >= $0.lasts }
+        for c in casts + (b.spells.isEmpty ? [] : Powers.lasting(b, before: before, part: part)) { lay(Powers.bits(c.seen(turn), age: now - c.born, isCalm: isCalm), most: Powers.most) }
+        ofPowers = used
         for e in effects.reversed() where e.what != .hit { lay(e) }
         for e in effects.reversed() where e.what == .hit { lay(e) }
         for n in used..<max(used, nodes.count) { nodes[n].isHidden = true }

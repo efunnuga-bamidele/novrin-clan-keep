@@ -68,13 +68,15 @@ extension Realm {
         /// Which season of the village it belongs to, and the Keep when it began: tasks and gifts stay as they were told.
         public let number: Int, keep: Int
         public internal(set) var done = [0, 0, 0], claimed = [false, false, false]
+        /// Troops who were sent home and counted for nothing any more: so many must be trained before new ones count, also in the feasts that follow. Nil: none.
+        var owed: Int?
         init(number: Int, keep: Int) { self.number = number; self.keep = keep }
         public var season: Season { Season.allCases[number % 4] }
         public var tasks: [Task] { season.tasks }
         public var goals: [Int] { tasks.map { $0.goal(keep) } }
         public var gifts: [Gift] { tasks.map { $0.gift(keep) } }
         func isSound(level: Int, sky: Sky?) -> Bool {
-            guard let sky, (0...sky.seasons).contains(number), (1...level).contains(keep), done.count == 3, claimed.count == 3 else { return false }
+            guard let sky, (0...sky.seasons).contains(number), (1...level).contains(keep), done.count == 3, claimed.count == 3, (1...Realm.mostTroops).contains(owed ?? 1) else { return false }
             return zip(done, goals).allSatisfy { (0...$1).contains($0) } && zip(claimed, zip(done, goals)).allSatisfy { !$0 || $1.0 == $1.1 }
         }
     }
@@ -87,7 +89,9 @@ extension Realm {
                 if f.done[n] == f.goals[n] { give(f.gifts[n]) } else if t.isBrought { give(t.deed == .stone ? Gift(stone: f.done[n]) : Gift(honey: f.done[n])) }
             }
         }
+        let owed = feast?.owed
         feast = Feast(number: sky.seasons, keep: level)
+        feast!.owed = owed
         return true
     }
     /// Brings as much as there is and as is still missing. Gives back how much that was.
@@ -111,8 +115,12 @@ extension Realm {
         f.done[n] = min(f.goals[n], max(0, change(f.done[n])))
         feast = f
     }
-    /// Whoever is sent home again was not trained for the feast.
-    mutating func celebrate(trained n: Int) { celebrate(.train) { $0 + n } }
+    /// One more, or one less. Whoever is sent home again was not trained for the feast, and who comes in the place of an old one is not new.
+    mutating func celebrate(trained n: Int) {
+        guard let f = feast else { return }
+        let owed = f.owed ?? 0, counts = f.tasks.indices.contains { f.tasks[$0].deed == .train && !f.claimed[$0] && f.done[$0] > 0 }
+        if n > 0 ? owed > 0 : !counts { feast!.owed = owed == n ? nil : owed - n } else { celebrate(.train) { $0 + n } }
+    }
     mutating func celebrate(_ o: Outcome) {
         if o.share > 0 { celebrate(.raids) { $0 + 1 } }
         celebrate(.share) { max($0, o.share) }

@@ -272,10 +272,12 @@ extension Realm {
         }
         return nil
     }
-    private mutating func beginBout(_ t: Troop, side: Int) -> Replay {
-        let pack = Beasts([.init(t, Beasts.count(t, keep: level, share: Rules.bout))], rank: level, season: Season.allCases.firstIndex(of: season)!, isNight: false, side: side)
+    private mutating func beginBout(_ t: Troop, side: Int) -> Replay? {
+        var pack = Beasts([.init(t, Beasts.count(t, keep: level, share: Rules.bout))], rank: level, season: Season.allCases.firstIndex(of: season)!, isNight: false, side: side)
+        pack.isBout = true
         // No loot: nothing is taken
         let b = Self.beasts(on: base, guards: guards, pack)
+        guard b.setup.isSound else { return nil }
         battles = min(Self.most, battles + 1)
         var whole = Replay(b)
         whole.step = 0

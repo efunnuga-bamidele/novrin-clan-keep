@@ -213,7 +213,7 @@ extension Realm {
     }
     var isLifeSound: Bool { life.map { l in l.people <= max(0, homes - Kind.homes(.keep, 1)) && l.laws.count <= lawRoom && l.routes.allSatisfy { r in base.building(r.from)?.kind.way != nil } } ?? true }
     /// Life goes on in steps of ten seconds, so that it comes out the same however often it is looked at.
-    mutating func live(_ seconds: Double, _ out: inout Passed) {
+    mutating func live(_ seconds: Double, _ out: inout Passed, isAway: Bool) {
         guard life != nil || base.buildings.contains(where: { $0.kind.isWorld }) else { return }
         let all = (life?.rest ?? 0) + seconds, beats = Int(all / Self.beat)
         change { $0.rest = max(0, min(Self.beat.nextDown, all - Double(beats) * Self.beat)) }
@@ -221,10 +221,10 @@ extension Realm {
         let c = Census(base)
         // Roads do not change on the way, so they are followed once
         let open = routes.isEmpty && towns.allSatisfy({ $0.way == nil }) ? [] : Set(base.buildings.filter { b in b.kind.way.map { base.leads(b, $0) } ?? false }.map(\.id))
-        for _ in 0..<beats { beat(c, open, &out) }
+        for _ in 0..<beats { beat(c, open, &out, isAway: isAway) }
         grow(&out)
     }
-    private mutating func beat(_ c: Census, _ open: Set<Int>, _ out: inout Passed) {
+    private mutating func beat(_ c: Census, _ open: Set<Int>, _ out: inout Passed, isAway: Bool) {
         let pace = pace(c), n = people, joy = joy(c)
         var l = life ?? Life()
         // Meals, from what there is most of
@@ -237,7 +237,7 @@ extension Realm {
         if c.steam > 0, l[.coal] > 0 { let rest = max(0, l[.coal] * 1000 + l[part: .coal] - c.steam * 6); l[.coal] = rest / 1000; l[part: .coal] = rest % 1000 }
         let calm = calm()
         for r in Recipe.all where c.makes[r.makes.rawValue] > 0 {
-            let g = r.makes, all = l[part: g] + c.makes[g.rawValue] * pace * 10 / 6 * bounty(g) / 100 * (g.isFromPens ? calm : 1), most = max(0, c.room - l[g]), made = min(all / 1000, r.uses.map { l[$0] }.min() ?? Self.most, most)
+            let g = r.makes, all = l[part: g] + c.makes[g.rawValue] * pace * 10 / 6 * (isAway ? 100 : bounty(g)) / 100 * (g.isFromPens ? calm : 1), most = max(0, c.room - l[g]), made = min(all / 1000, r.uses.map { l[$0] }.min() ?? Self.most, most)
             l[part: g] = made < all / 1000 ? 0 : all % 1000
             for u in r.uses { l[u] -= made }
             if made > 0 { l[g] += made; out.goods[g, default: 0] += made }

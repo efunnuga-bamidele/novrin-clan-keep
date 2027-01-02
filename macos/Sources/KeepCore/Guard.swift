@@ -13,8 +13,9 @@ public struct Post: Codable, Equatable, Sendable {
 }
 
 extension Rules {
-    /// The whole army, and what the buildings send.
-    static let mostGuards = 520, mostMachines = 120
+    static let mostMachines = 120
+    /// The whole army, what the buildings send, every hero and a full yard. See `Realm.guards`.
+    static let mostGuards = Realm.mostTroops + mostMachines + Troop.heroes.count + mostCompanions
     /// From farther away than this, in thousandths of a square, a guard walks to the part of the land where its raider is, and only then to the raider itself.
     static let sight = 6000
     /// The pace of an Armed Car on a road, in hundredths.

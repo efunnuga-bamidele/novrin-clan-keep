@@ -146,6 +146,7 @@ struct EndCard: View {
                         .accessibilityElement(children: .ignore).accessibilityLabel("\(o.keep ? "Keep ✓" : "Keep –")   \(o.defences ? "All defences ✓" : "All defences –")   \(o.share) %")
                 }
                 if isHome, let words = GuardWords.after(fight.battle) { Text(words).font(Craft.font(13.5, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+                if fight.report != nil, let words = HeroWords.beaten(fight.battle, isHome: isHome, model.realm) { Text(words).font(Craft.font(13.5, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
                 if let r = fight.report { report(r) }
                 if case .lesson(let n) = fight.kind { Text(o.isWin ? Lesson.all[n - 1].done : "It did not work out. Read the words again and try another way.").font(Craft.font(14, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
                 buttons.padding(.top, 3)

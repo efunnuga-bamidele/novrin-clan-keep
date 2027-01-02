@@ -149,6 +149,8 @@ public struct Battle: Sendable {
     /// Mines come last among the pieces, and count for nothing. `buildingCount` is without them.
     private let defenders: [Int], buildingCount: Int, defenceCount: Int
     private let radars: [Int], lights: [Int], mines: [Int]
+    /// How far everything reaches now, by its place in `pieces`. Empty when a Radar or a Searchlight fell: then `lookRound` works it out again.
+    private var reaches: [Int] = []
     /// Squares with water to wade through. Empty when there is none.
     let wet: [Bool]
     private let lootShare: [Kind: Int]
@@ -275,6 +277,7 @@ public struct Battle: Sendable {
         guard pieces[n].isUp, pieces[n].kind != .mine else { return }
         pieces[n].health = max(0, pieces[n].health - eased(harm, piece: n))
         guard !pieces[n].isUp else { return }
+        if pieces[n].kind == .radar || pieces[n].kind == .searchlight { reaches = [] }
         pieces[n].aims = nil
         let p = pieces[n]
         for s in Building.spots(p.kind, p.at) { solid[grid.index(s)] = -1 }
@@ -308,7 +311,8 @@ public struct Battle: Sendable {
         let harm = eased(harm, n, isGuard: false)
         var h = isStone(fighters[n].troop) ? max(1, harm * Rules.stoneHarm / 100) : harm
         // One light or many: a quarter more
-        if lights.contains(where: { pieces[$0].isUp && Self.square(fighters[n].x - pieces[$0].midX, fighters[n].y - pieces[$0].midY) <= Self.square(reach($0), 0) }) { h = h * 5 / 4 }
+        lookRound()
+        if lights.contains(where: { pieces[$0].isUp && Self.square(fighters[n].x - pieces[$0].midX, fighters[n].y - pieces[$0].midY) <= Self.square(reaches[$0], 0) }) { h = h * 5 / 4 }
         if circles.contains(where: { $0.help == .ward && Self.square(fighters[n].x - $0.x, fighters[n].y - $0.y) <= $0.help.reach * $0.help.reach }) { h = max(1, h / 3) }
         fighters[n].health = max(0, fighters[n].health - h)
         if !fighters[n].isUp { events.append(.beaten(n)) }
@@ -357,12 +361,15 @@ public struct Battle: Sendable {
     // MARK: Defences
 
     /// How far it reaches now: a fifth farther while a Radar stands near. A second one adds nothing. At night a tower sees a tenth less far, unless it stands in the light of a Searchlight.
-    private func reach(_ n: Int) -> Int {
-        setup.time == .night && pieces[n].kind.arms != nil && !lights.contains { pieces[$0].isUp && Self.square(pieces[$0].midX - pieces[n].midX, pieces[$0].midY - pieces[n].midY) <= Self.square(sight($0), 0) } ? sight(n) * 9 / 10 : sight(n)
-    }
-    private func sight(_ n: Int) -> Int {
-        let p = pieces[n], r = p.kind.arms?.reach ?? p.kind.aura ?? 0, near = Kind.radar.aura!
-        return radars.contains { $0 != n && pieces[$0].isUp && Self.square(pieces[$0].midX - p.midX, pieces[$0].midY - p.midY) <= near * near } ? r * 6 / 5 : r
+    private mutating func lookRound() {
+        guard reaches.isEmpty else { return }
+        let near = Kind.radar.aura!, masts = radars.filter { pieces[$0].isUp }, lit = lights.filter { pieces[$0].isUp }
+        var all = pieces.map { $0.kind.arms?.reach ?? $0.kind.aura ?? 0 }
+        func isNear(_ n: Int, _ m: Int, _ far: Int) -> Bool { Self.square(pieces[m].midX - pieces[n].midX, pieces[m].midY - pieces[n].midY) <= far * far }
+        for n in all.indices where all[n] > 0 && masts.contains(where: { $0 != n && isNear(n, $0, near) }) { all[n] = all[n] * 6 / 5 }
+        let sight = all
+        if setup.time == .night { for n in all.indices where all[n] > 0 && pieces[n].kind.arms != nil && !lit.contains(where: { isNear(n, $0, sight[$0]) }) { all[n] = sight[n] * 9 / 10 } }
+        reaches = all
     }
     /// A mine goes off under the first walker, once, and hits all walkers near.
     private mutating func lurk(_ n: Int) {
@@ -375,7 +382,8 @@ public struct Battle: Sendable {
     }
     /// The ray of the Laser Tower: from the tower through its target as far as it reaches. Everybody near the line is hit.
     private mutating func burn(_ n: Int, _ t: Int, _ a: Kind.Arms, _ harm: Int) {
-        let x = pieces[n].midX, y = pieces[n].midY, far = reach(n), dx = fighters[t].x - x, dy = fighters[t].y - y, long = Self.square(dx, dy), d = max(1, Int(Double(long).squareRoot()))
+        lookRound()
+        let x = pieces[n].midX, y = pieces[n].midY, far = reaches[n], dx = fighters[t].x - x, dy = fighters[t].y - y, long = Self.square(dx, dy), d = max(1, Int(Double(long).squareRoot()))
         events.append(.shot(.laser, n))
         // Only to be seen: it has done its harm already
         shots.append(Shot(kind: .ray, fromX: x, fromY: y, start: step, end: step + 4, toX: x + dx * far / d, toY: y + dy * far / d, target: -1, harm: 0, splash: 0, isAttack: false))
@@ -390,16 +398,17 @@ public struct Battle: Sendable {
         let p = pieces[n]
         // Radar and Searchlight do not shoot
         guard let a = p.kind.arms else { return }
-        let x = p.midX, y = p.midY, far = reach(n)
+        lookRound()
+        let x = p.midX, y = p.midY, far = reaches[n]
         if pieces[n].wait > 0, !isFrozen(x, y) { pieces[n].wait = max(0, pieces[n].wait - tempo(x, y, isGuard: true)) }
-        func reaches(_ f: Fighter) -> Bool {
+        func isInReach(_ f: Fighter) -> Bool {
             guard f.isUp, f.troop.flies ? a.air : a.ground else { return false }
             let d = Self.square(f.x - x, f.y - y)
             return d <= far * far && d >= a.blind * a.blind
         }
         if p.kind == .bramble {
             guard pieces[n].wait == 0 else { return }
-            let near = fighters.indices.filter { reaches(fighters[$0]) }
+            let near = fighters.indices.filter { isInReach(fighters[$0]) }
             guard !near.isEmpty else { return }
             pieces[n].wait = a.every
             events.append(.shot(.bramble, n))
@@ -407,10 +416,10 @@ public struct Battle: Sendable {
             return
         }
         // What is made against flyers lets go of a walker as soon as one of them comes
-        let isFlyer = a.walkers < 100 && fighters.contains { $0.troop.flies && reaches($0) }
-        if p.target < 0 || !reaches(fighters[p.target]) || (isFlyer && !fighters[p.target].troop.flies) {
+        let isFlyer = a.walkers < 100 && fighters.contains { $0.troop.flies && isInReach($0) }
+        if p.target < 0 || !isInReach(fighters[p.target]) || (isFlyer && !fighters[p.target].troop.flies) {
             var best = Int.max, found = -1
-            for f in fighters.indices where reaches(fighters[f]) && (!isFlyer || fighters[f].troop.flies) {
+            for f in fighters.indices where isInReach(fighters[f]) && (!isFlyer || fighters[f].troop.flies) {
                 let d = Self.square(fighters[f].x - x, fighters[f].y - y)
                 if d < best { best = d; found = f }
             }
