@@ -7,6 +7,7 @@ import { Doll } from './Stage.ts'
 import { tier, type Art, type Picture as Drawn } from './Art.ts'
 import { Iso, Turn, type Point, dashedRing } from './View.ts'
 import { country, groundTurn, picture as thing, places, type Place } from './ground/GroundArt.ts'
+import { isDrawnSoftly } from './Soft.ts'
 import { coarse, groundScale, type Grounds } from './ground/Grounds.ts'
 import { look as colors } from './ground/Look.ts'
 import type { Picture } from './ground/Painter.ts'
@@ -302,7 +303,7 @@ export class Field {
         if (p) { this.#pathNode.wear(p); if (!this.#pathNode.parent) this.#ground.addChild(this.#pathNode) } else this.#pathNode.wear({ texture: Texture.EMPTY, box: { x: 0, y: 0, width: 1, height: 1 } })
         if (old && old !== p) free(old)
     }
-    #groundKey(l: FieldLook, sharpness = this.sharpness, grown = l.base.grown): GroundKey { const g = l.land === 'vale' ? grown : 0; return { land: l.land, grown: g, turn: groundTurn(l.land, l.turn), scale: groundScale(l.land, g, sharpness), isNight: !l.isLight } }
+    #groundKey(l: FieldLook, sharpness = this.sharpness, grown = l.base.grown): GroundKey { const g = l.land === 'vale' ? grown : 0; return { land: l.land, grown: g, turn: groundTurn(l.land, l.turn), scale: groundScale(l.land, g, sharpness, isDrawnSoftly), isNight: !l.isLight } }
     /** Draws the ground of a battle that may come next. */
     drawAhead(land: Land, sharpness: number): void { this.#kept.drawAhead(this.#groundKey({ ...this.look, land }, sharpness, 0)) }
     /** The finished ground of this land, sharpness and light lies there. */

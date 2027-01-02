@@ -16,8 +16,10 @@ export function queued<T extends { wish: Wish }>(waiting: readonly T[], next: T)
 /** The coarse land is there in a moment; then small things: nobody should wait for a road because a land is painted. */
 export const first = <T extends { wish: Wish }>(waiting: readonly T[]): T | undefined => waiting.find(w => w.wish.lane === 'coarse') ?? waiting.find(w => w.wish.lane === 'water') ?? waiting.find(w => w.wish.lane === 'paths') ?? waiting[0]
 
+/** Without a graphics card handing over a fine ground takes seconds, in the midst of a battle too; this one has a quarter of its pixels. */
+export const softGround = 0.3
 /** Pixels to a point of a ground (`Grounds.Key`). A larger field is seen from further away, so its picture need not have more points. */
-export const groundScale = (land: Land, grown: number, sharpness: number): number => Math.min(1.25 * 3000 / (3000 + 256 * (land === 'vale' ? grown : 0)), Math.max(0.6, sharpness))
+export const groundScale = (land: Land, grown: number, sharpness: number, isSoft = false): number => isSoft ? softGround : Math.min(1.25 * 3000 / (3000 + 256 * (land === 'vale' ? grown : 0)), Math.max(0.6, sharpness))
 
 /** Pixels to a point of the ground that is shown until the fine one is painted: a twentieth of the work. */
 export const coarse = 0.15

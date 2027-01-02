@@ -57,6 +57,7 @@ test('a newer ground makes the waiting one needless, never a square of water', (
     const wish = (n: number, lane: Wish['lane']) => ({ n, wish: { lane } as Wish }), { kept, needless } = queued([wish(1, 'ground'), wish(2, 'water'), wish(3, 'paths')], wish(4, 'ground'))
     assert.deepEqual([kept.map(w => w.n), needless.map(w => w.n), first(kept)?.n], [[2, 3, 4], [1], 2])
     assert.equal(queued([wish(1, 'water')], wish(2, 'water')).needless.length, 0)
+    assert.ok(groundScale('vale', 8, 3, true) > coarse && groundScale('vale', 8, 3, true) <= groundScale('vale', 8, 0.1) / 2)
     for (let grown = 0; grown < 9; grown++) assert.ok((3000 + 256 * grown) * groundScale('vale', grown, 3) <= 3750.001)
 })
 test('a coarse ground comes before water, paths and the fine one, and only where the land is not there yet', async () => {
