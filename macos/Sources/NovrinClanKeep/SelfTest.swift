@@ -279,7 +279,14 @@ import OSLog
         // Rest, and the next start
         w.setContentSize(NSSize(width: 1200, height: 740))
         m.page = .village
-        await expect("a village at rest is not drawn again and again", within: 5) { f.isPaused }
+        m.isWatched = true
+        say("people move in a village that is looked at", f.isAlive && !f.isPaused)
+        m.isWatched = false
+        await rest(0.6)
+        // Before its first frame after a change a hidden window may not have paused: what counts is what is drawn
+        let drawn = f.frames
+        await rest(1)
+        say("a village nobody looks at is not drawn again and again", !f.isAlive && f.frames - drawn < 4)
         m.leave()
         say("a second start finds everything", { let n = AppModel(folder: data, isReal: false); return n.realm.base == m.realm.base && n.chronicle.entries.count == m.chronicle.entries.count && n.troubles.isEmpty }())
         try? Data("nonsense".utf8).write(to: data.appendingPathComponent("village.json"))

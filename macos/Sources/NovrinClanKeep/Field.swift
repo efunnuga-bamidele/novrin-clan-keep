@@ -673,8 +673,15 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         awakeUntil = max(awakeUntil, CACurrentMediaTime() + seconds)
         if isPaused { field.forgetTime(); isPaused = false }
     }
+    #if DEBUG
+    /// How many frames were drawn, for the self-test.
+    private(set) var frames = 0
+    #endif
     /// Asked in every frame.
     func rest() {
+        #if DEBUG
+        frames += 1
+        #endif
         let rate = isBusy || CACurrentMediaTime() < awakeUntil ? 60 : 30
         if preferredFramesPerSecond != rate { preferredFramesPerSecond = rate }
         if !isBusy, !isAlive, CACurrentMediaTime() > awakeUntil, !isPaused { DispatchQueue.main.async { [weak self] in guard let self, !self.isBusy, !self.isAlive, CACurrentMediaTime() > self.awakeUntil else { return }; self.isPaused = true } }

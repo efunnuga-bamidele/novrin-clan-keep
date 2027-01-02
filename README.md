@@ -94,5 +94,5 @@ For trying things out, in a debug build only:
 | `NOVRIN_DEMO=1` | keeps everything in a temporary folder of its own; no sound |
 | `NOVRIN_SNAPSHOT=<folder>` | draws the window into files there and quits; `NOVRIN_SCENE` is a list such as `village8,raid30:dark` (all names are in `Demo.swift`), `NOVRIN_SIZE` is `1200x740` |
 | `NOVRIN_SHEET=<file prefix>` | draws all buildings and troops into two files, day and evening |
-| `NOVRIN_SELFTEST=<empty folder>` | plays through the app’s own buttons, keys, menu and field, without sound, and ends with code 0 when all was right |
+| `NOVRIN_SELFTEST=<empty folder>` | plays through the app’s own buttons, keys, menu and field, without sound, and ends with code 0 when all was right. It has one minute, so build it with `swift build -c release -Xswiftc -DDEBUG --scratch-path .build/fast` |
 | `NOVRIN_MEASURE=<seconds>` | with `NOVRIN_DEMO=1`: how much processor time the app needs; `NOVRIN_SCENE` is `rest` or `battle` |
