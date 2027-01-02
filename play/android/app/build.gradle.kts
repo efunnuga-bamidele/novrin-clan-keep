@@ -25,6 +25,8 @@ android {
     }
     // A release comes out unsigned. The workflow signs it in a job of its own, so that no build script ever sees the key.
     buildTypes { release { isMinifyEnabled = false } }
+    // This one check, brought along by androidx.lifecycle, crashes in this version of the build tools. It looks at LiveData, which the app does not use.
+    lint { disable += "NullSafeMutableLiveData" }
     sourceSets["main"].assets.srcDir(web)
 
     compileOptions {

@@ -49,7 +49,6 @@
       "runAfterFinish": true,
       "createDesktopShortcut": true,
       "shortcutName": "Novrin Clan Keep"
-    },
-    "toolsets": { "nsis": "1.2.1" }
+    }
   }
 }
