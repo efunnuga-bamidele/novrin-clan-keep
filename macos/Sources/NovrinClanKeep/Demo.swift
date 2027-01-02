@@ -8,6 +8,8 @@ import KeepCore
     static func folder() -> URL? {
         let e = ProcessInfo.processInfo.environment
         if let test = SelfTest.folder { return test.appendingPathComponent("data") }
+        // A copy of a real village, looked at with the scene `saved`
+        if e["NOVRIN_DATA"] != nil, e["NOVRIN_SCENE"]?.hasPrefix("saved") == true { return nil }
         guard e["NOVRIN_DEMO"] != nil || e["NOVRIN_SNAPSHOT"] != nil else { return nil }
         root = FileManager.default.temporaryDirectory.appendingPathComponent("novrin-clan-keep-demo-\(getpid())")
         if e["NOVRIN_SCENE"]?.hasPrefix("damaged") == true, let root { try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true); try? Data("nonsense".utf8).write(to: root.appendingPathComponent("village.json")) }
@@ -153,7 +155,7 @@ import KeepCore
                 DispatchQueue.global().asyncAfter(deadline: .now() + 300, execute: limit)
                 defer { limit.cancel() }
                 let page = m.page
-                set(one, m)
+                if !one.hasPrefix("saved") { set(one, m) }
                 // Another page takes a while to come
                 if m.page != page { try? await Task.sleep(for: .seconds(3)) }
                 try? await Task.sleep(for: .seconds(0.9))
