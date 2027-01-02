@@ -31,7 +31,7 @@ public struct Base: Codable, Equatable, Sendable {
     public var buildings: [Building], walls: Set<Spot>, wallLevel: Int
     /// How often the land was enlarged.
     public internal(set) var grown = 0
-    public static let mostGrown = 12, mostBuildings = 900, mostWalls = 1600
+    public static let mostGrown = 12, mostBuildings = 600, mostWalls = 800
     /// Water, roads and rails.
     public var ground: [Spot: Ground] = [:]
     /// The walls that are electric fences.
