@@ -74,8 +74,8 @@ import Testing
             #expect(meadow > (k == .fishery ? 5 : 30), "\(k) \(level): \(meadow)")
             for land in Land.allCases where land != .vale {
                 let there = try green(BuildingArt.picture(k, level: level, land: land, scale: 2, isNight: false), on: GroundArt.look(land).field)
-                // Bushes that were planted stay green everywhere; the grass of the vale goes
-                #expect(planted.contains(k) ? there * 5 <= meadow * 4 : there * 20 <= meadow, "\(k) \(level), \(land): \(there) of \(meadow)")
+                // Bushes that were planted stay green everywhere; the grass of the vale goes. The Beast Yard has one small bush at the front corner
+                #expect(planted.contains(k) ? there * 5 <= meadow * 4 : k == .beastyard ? there * 6 <= meadow : there * 20 <= meadow, "\(k) \(level), \(land): \(there) of \(meadow)")
             }
         }
     }
