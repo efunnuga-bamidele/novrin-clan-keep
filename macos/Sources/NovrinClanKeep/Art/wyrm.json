@@ -1,0 +1,583 @@
+{
+  "glows" : {
+    "wyrm-back-stand" : {
+      "ax" : -46,
+      "ay" : -58,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 3,
+      "x" : 429,
+      "y" : 0
+    },
+    "wyrm-back-strike0" : {
+      "ax" : -32,
+      "ay" : -66,
+      "h" : 4,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 485,
+      "y" : 0
+    },
+    "wyrm-back-strike2" : {
+      "ax" : -36,
+      "ay" : 13,
+      "h" : 59,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 87,
+      "x" : 163,
+      "y" : 0
+    },
+    "wyrm-back-strike3" : {
+      "ax" : -41,
+      "ay" : 14,
+      "h" : 59,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 58,
+      "x" : 252,
+      "y" : 0
+    },
+    "wyrm-back-strike4" : {
+      "ax" : -49,
+      "ay" : -53,
+      "h" : 4,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 489,
+      "y" : 0
+    },
+    "wyrm-back-walk0" : {
+      "ax" : -53,
+      "ay" : -45,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 434,
+      "y" : 0
+    },
+    "wyrm-back-walk1" : {
+      "ax" : -52,
+      "ay" : -48,
+      "h" : 4,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 493,
+      "y" : 0
+    },
+    "wyrm-back-walk2" : {
+      "ax" : -52,
+      "ay" : -50,
+      "h" : 4,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 497,
+      "y" : 0
+    },
+    "wyrm-back-walk3" : {
+      "ax" : -52,
+      "ay" : -51,
+      "h" : 4,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 501,
+      "y" : 0
+    },
+    "wyrm-back-walk4" : {
+      "ax" : -53,
+      "ay" : -50,
+      "h" : 4,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 505,
+      "y" : 0
+    },
+    "wyrm-back-walk5" : {
+      "ax" : -54,
+      "ay" : -48,
+      "h" : 4,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 509,
+      "y" : 0
+    },
+    "wyrm-back-walk6" : {
+      "ax" : -54,
+      "ay" : -45,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 3,
+      "x" : 438,
+      "y" : 0
+    },
+    "wyrm-back-walk7" : {
+      "ax" : -54,
+      "ay" : -44,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 2,
+      "x" : 443,
+      "y" : 0
+    },
+    "wyrm-front-stand" : {
+      "ax" : -34,
+      "ay" : -30,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 12,
+      "x" : 325,
+      "y" : 0
+    },
+    "wyrm-front-strike0" : {
+      "ax" : -21,
+      "ay" : -47,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 339,
+      "y" : 0
+    },
+    "wyrm-front-strike1" : {
+      "ax" : -3,
+      "ay" : -61,
+      "h" : 7,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 312,
+      "y" : 0
+    },
+    "wyrm-front-strike2" : {
+      "ax" : -24,
+      "ay" : 68,
+      "h" : 97,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 90,
+      "x" : 0,
+      "y" : 0
+    },
+    "wyrm-front-strike3" : {
+      "ax" : -23,
+      "ay" : 52,
+      "h" : 82,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 69,
+      "x" : 92,
+      "y" : 0
+    },
+    "wyrm-front-strike4" : {
+      "ax" : -37,
+      "ay" : -23,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 352,
+      "y" : 0
+    },
+    "wyrm-front-walk0" : {
+      "ax" : -41,
+      "ay" : -13,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 447,
+      "y" : 0
+    },
+    "wyrm-front-walk1" : {
+      "ax" : -42,
+      "ay" : -15,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 365,
+      "y" : 0
+    },
+    "wyrm-front-walk2" : {
+      "ax" : -43,
+      "ay" : -17,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 10,
+      "x" : 378,
+      "y" : 0
+    },
+    "wyrm-front-walk3" : {
+      "ax" : -42,
+      "ay" : -18,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 390,
+      "y" : 0
+    },
+    "wyrm-front-walk4" : {
+      "ax" : -41,
+      "ay" : -17,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 403,
+      "y" : 0
+    },
+    "wyrm-front-walk5" : {
+      "ax" : -40,
+      "ay" : -15,
+      "h" : 6,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 416,
+      "y" : 0
+    },
+    "wyrm-front-walk6" : {
+      "ax" : -40,
+      "ay" : -13,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 10,
+      "x" : 460,
+      "y" : 0
+    },
+    "wyrm-front-walk7" : {
+      "ax" : -40,
+      "ay" : -12,
+      "h" : 5,
+      "sheet" : 3,
+      "size" : 0,
+      "w" : 11,
+      "x" : 472,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "wyrm0.heic",
+    "wyrm1.heic",
+    "wyrm2.heic",
+    "wyrm-glow0.heic"
+  ],
+  "sprites" : {
+    "wyrm-back-fallen" : {
+      "ax" : 176,
+      "ay" : 244,
+      "h" : 263,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 434,
+      "x" : 1099,
+      "y" : 0
+    },
+    "wyrm-back-stand" : {
+      "ax" : 304,
+      "ay" : 209,
+      "h" : 447,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 516,
+      "x" : 0,
+      "y" : 0
+    },
+    "wyrm-back-strike0" : {
+      "ax" : 314,
+      "ay" : 193,
+      "h" : 511,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 483,
+      "x" : 1031,
+      "y" : 0
+    },
+    "wyrm-back-strike1" : {
+      "ax" : 274,
+      "ay" : 214,
+      "h" : 543,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 392,
+      "x" : 0,
+      "y" : 0
+    },
+    "wyrm-back-strike2" : {
+      "ax" : 332,
+      "ay" : 164,
+      "h" : 473,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 741,
+      "x" : 1087,
+      "y" : 1056
+    },
+    "wyrm-back-strike3" : {
+      "ax" : 330,
+      "ay" : 198,
+      "h" : 404,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 667,
+      "x" : 559,
+      "y" : 1303
+    },
+    "wyrm-back-strike4" : {
+      "ax" : 302,
+      "ay" : 190,
+      "h" : 409,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 514,
+      "x" : 993,
+      "y" : 881
+    },
+    "wyrm-back-walk0" : {
+      "ax" : 328,
+      "ay" : 170,
+      "h" : 479,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 551,
+      "x" : 0,
+      "y" : 1056
+    },
+    "wyrm-back-walk1" : {
+      "ax" : 299,
+      "ay" : 190,
+      "h" : 509,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 522,
+      "x" : 0,
+      "y" : 545
+    },
+    "wyrm-back-walk2" : {
+      "ax" : 295,
+      "ay" : 199,
+      "h" : 494,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 518,
+      "x" : 1015,
+      "y" : 545
+    },
+    "wyrm-back-walk3" : {
+      "ax" : 308,
+      "ay" : 206,
+      "h" : 420,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 534,
+      "x" : 0,
+      "y" : 881
+    },
+    "wyrm-back-walk4" : {
+      "ax" : 331,
+      "ay" : 197,
+      "h" : 406,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 557,
+      "x" : 0,
+      "y" : 1303
+    },
+    "wyrm-back-walk5" : {
+      "ax" : 350,
+      "ay" : 188,
+      "h" : 390,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 578,
+      "x" : 0,
+      "y" : 0
+    },
+    "wyrm-back-walk6" : {
+      "ax" : 352,
+      "ay" : 197,
+      "h" : 392,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 580,
+      "x" : 1228,
+      "y" : 1303
+    },
+    "wyrm-back-walk7" : {
+      "ax" : 346,
+      "ay" : 195,
+      "h" : 448,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 572,
+      "x" : 1048,
+      "y" : 1537
+    },
+    "wyrm-front-fallen" : {
+      "ax" : 351,
+      "ay" : 191,
+      "h" : 229,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 517,
+      "x" : 0,
+      "y" : 392
+    },
+    "wyrm-front-stand" : {
+      "ax" : 316,
+      "ay" : 190,
+      "h" : 430,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 514,
+      "x" : 1498,
+      "y" : 0
+    },
+    "wyrm-front-strike0" : {
+      "ax" : 326,
+      "ay" : 162,
+      "h" : 501,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 489,
+      "x" : 524,
+      "y" : 545
+    },
+    "wyrm-front-strike1" : {
+      "ax" : 354,
+      "ay" : 137,
+      "h" : 511,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 471,
+      "x" : 1516,
+      "y" : 0
+    },
+    "wyrm-front-strike2" : {
+      "ax" : 252,
+      "ay" : 232,
+      "h" : 514,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 635,
+      "x" : 394,
+      "y" : 0
+    },
+    "wyrm-front-strike3" : {
+      "ax" : 271,
+      "ay" : 201,
+      "h" : 422,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 575,
+      "x" : 479,
+      "y" : 449
+    },
+    "wyrm-front-strike4" : {
+      "ax" : 316,
+      "ay" : 181,
+      "h" : 358,
+      "sheet" : 2,
+      "size" : 0,
+      "w" : 517,
+      "x" : 580,
+      "y" : 0
+    },
+    "wyrm-front-walk0" : {
+      "ax" : 285,
+      "ay" : 177,
+      "h" : 471,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 496,
+      "x" : 0,
+      "y" : 1537
+    },
+    "wyrm-front-walk1" : {
+      "ax" : 316,
+      "ay" : 173,
+      "h" : 475,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 532,
+      "x" : 553,
+      "y" : 1056
+    },
+    "wyrm-front-walk2" : {
+      "ax" : 330,
+      "ay" : 185,
+      "h" : 470,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 548,
+      "x" : 498,
+      "y" : 1537
+    },
+    "wyrm-front-walk3" : {
+      "ax" : 319,
+      "ay" : 194,
+      "h" : 421,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 539,
+      "x" : 1056,
+      "y" : 449
+    },
+    "wyrm-front-walk4" : {
+      "ax" : 300,
+      "ay" : 181,
+      "h" : 437,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 514,
+      "x" : 518,
+      "y" : 0
+    },
+    "wyrm-front-walk5" : {
+      "ax" : 266,
+      "ay" : 175,
+      "h" : 430,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 477,
+      "x" : 0,
+      "y" : 449
+    },
+    "wyrm-front-walk6" : {
+      "ax" : 247,
+      "ay" : 184,
+      "h" : 410,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 455,
+      "x" : 536,
+      "y" : 881
+    },
+    "wyrm-front-walk7" : {
+      "ax" : 254,
+      "ay" : 189,
+      "h" : 435,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 462,
+      "x" : 1034,
+      "y" : 0
+    }
+  }
+}
