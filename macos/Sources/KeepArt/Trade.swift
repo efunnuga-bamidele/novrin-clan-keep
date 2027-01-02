@@ -6,6 +6,7 @@ enum Trade {
     static var all: [Look] {
         func set(_ kind: String, _ n: Int, _ up: [Int], _ model: @escaping (Int) -> Model) -> [Look] { up.enumerated().map { t, u in Look("\(kind)\(t)", squares: n, up: u) { model(t) } } }
         return set("market", 3, [60, 90, 100, 110], market) + set("depot", 3, [60, 70, 80, 90], depot) + set("harbour", 3, [60, 80, 90, 90], harbour)
+            + set("station", 4, [60, 70, 90, 80], station) + set("airfield", 4, [60, 70, 80, 90], airfield)
     }
 
     // MARK: What they are built with (the farms have the same walls and roofs)
