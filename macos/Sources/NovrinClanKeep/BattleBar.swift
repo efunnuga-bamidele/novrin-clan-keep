@@ -47,7 +47,7 @@ struct BattleBar: View {
     }
     private func slot(_ s: Slot, _ n: Int, _ w: Double) -> some View {
         let isOn = fight.choice == s.choice, corner = 11.0
-        let (image, stuff, about): (CGImage, Craft.Stuff, String) = switch s.choice {
+        let (image, stuff, about): (Wish, Craft.Stuff, String) = switch s.choice {
         case .troop(let t): (Thumbs.troop(t), .of(t), "\(t.goesFor). \(t.strong)")
         case .help(let h): (Thumbs.help(h), .honey, h.about)
         }

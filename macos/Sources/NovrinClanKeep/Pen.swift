@@ -79,9 +79,10 @@ struct Picture { let image: CGImage, size: CGSize, anchor: CGPoint }
 extension Picture {
     /// Nothing to see: stands where a rendered picture is missing. ArtTests proves that none is.
     static var missing: Picture { draw(CGRect(x: -1, y: -1, width: 2, height: 2), scale: 0.5, isNight: false) { _ in } }
+    static func pixels(_ box: CGRect, scale: Double) -> (width: Int, height: Int) { (max(1, Int((box.width * scale).rounded(.up))), max(1, Int((box.height * scale).rounded(.up)))) }
     /// `box` in points around the zero point, `scale` pixels to a point.
     static func draw(_ box: CGRect, scale: Double, isNight: Bool, _ work: (Pen) -> Void) -> Picture {
-        let w = max(1, Int((box.width * scale).rounded(.up))), h = max(1, Int((box.height * scale).rounded(.up)))
+        let (w, h) = pixels(box, scale: scale)
         let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         c.scaleBy(x: scale, y: scale)
         c.translateBy(x: -box.minX, y: -box.minY)

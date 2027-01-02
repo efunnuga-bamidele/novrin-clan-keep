@@ -10,16 +10,17 @@ enum Art {
     /// Nobody has asked for it for a minute: its memory is given back, and it is opened again when needed.
     final class Sheet: @unchecked Sendable {
         private let file: URL, rest: Double, lock = NSLock()
-        private var image: CGImage?, isBroken = false, used = DispatchTime.now(), isWatched = false
+        private var image: CGImage?, isBroken = false, until = DispatchTime.now(), isWatched = false
         /// How often it was unpacked.
         private(set) var openings = 0
         var isOpen: Bool { lock.withLock { image != nil } }
         init(_ file: URL, rest: Double = 60) { self.file = file; self.rest = rest }
         func open() -> CGImage? {
             lock.withLock {
-                used = .now()
+                let stays = Art.isBrief ? min(1, rest) : rest
+                until = max(until, .now() + stays)
                 if image == nil, !isBroken { image = unpacked(); isBroken = image == nil; openings += 1 }
-                if image != nil, !isWatched { isWatched = true; watch(rest) }
+                if image != nil, !isWatched { isWatched = true; watch(stays) }
                 return image
             }
         }
@@ -35,12 +36,15 @@ enum Art {
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + seconds) { [weak self] in
                 guard let self else { return }
                 lock.withLock {
-                    let idle = Double(DispatchTime.now().uptimeNanoseconds - used.uptimeNanoseconds) / 1e9
-                    if idle >= rest { image = nil; isWatched = false } else { watch(max(0.05, rest - idle)) }
+                    let now = DispatchTime.now()
+                    if now >= until { image = nil; isWatched = false } else { watch(max(0.05, Double(until.uptimeNanoseconds - now.uptimeNanoseconds) / 1e9)) }
                 }
             }
         }
     }
+    /// For a small picture that is drawn once and kept: the sheets opened for it are given back after a second, unless the field needs them too.
+    @TaskLocal static var isBrief = false
+    static func briefly<T>(_ work: () -> T) -> T { $isBrief.withValue(true, operation: work) }
     /// How long a sheet stays open after its last use. `NOVRIN_REST` shortens it for measuring.
     private static let rest: Double = {
         #if DEBUG
@@ -137,6 +141,12 @@ enum Art {
     /// The colour of shadows in the rendered pictures.
     private static let night = SIMD3(0.05, 0.085, 0.16)
 
+    /// How large the picture is, in points round its zero point; known without opening a sheet.
+    static func box(_ name: String) -> CGRect? {
+        guard let set = home[name], let s = set.index.sprites[name] else { return nil }
+        let k = 1 / Double(set.index.scale)
+        return CGRect(x: -Double(s.ax) * k, y: -Double(s.ay) * k, width: Double(s.w) * k, height: Double(s.h) * k)
+    }
     /// As sharp as asked for; in the evening darker and bluer, with the light of its lamps laid over it.
     static func picture(_ name: String, land: Land = .vale, scale: Double, isNight: Bool) -> Picture? {
         guard let set = home[name], let s = set.index.sprites[name] else { return nil }

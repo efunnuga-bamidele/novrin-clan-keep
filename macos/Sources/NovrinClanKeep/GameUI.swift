@@ -278,7 +278,7 @@ extension Craft.Stuff {
 }
 /// A picture on a coloured plate, lit from behind.
 struct PicturePlate: View {
-    let image: CGImage, stuff: Craft.Stuff
+    let image: Wish, stuff: Craft.Stuff
     var body: some View {
         ZStack {
             Carved(stuff: stuff, corner: 13, lip: 3)

@@ -82,6 +82,9 @@ final class StallFinder: @unchecked Sendable {
         army.paint { b in b = city.base }
         city = army
         m.field.field.isPatient = true
+        Thumbs.store.isPatient = true
+        // As the real window does, but at once: the lists are opened after a few seconds
+        if ProcessInfo.processInfo.environment["NOVRIN_AHEAD"] != nil { let before = memory(); Thumbs.store.prepare(Thumbs.lists(m.realm)); try? await Task.sleep(for: .seconds(6)); print(String(format: "ahead: %d pictures, %.1f MB kept, footprint %+.0f MB", Thumbs.store.count, Double(Thumbs.store.bytes) / 1e6, memory() - before)) }
         m.field.field.onFrame = { m.frame($0) }
         var most = memory()
         let finder = StallFinder(), pause = seconds / 120

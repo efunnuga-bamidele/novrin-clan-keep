@@ -181,7 +181,7 @@ import KeepCore
         for l in Land.allCases {
             let begun = clock(), times = (0..<5).map { _ in let t = Date(); _ = GroundArt.ground(l, scale: 1.25, isNight: isNight); return Date().timeIntervalSince(t) * 1000 }
             print(l.rawValue, String(format: "ground %.0f ms, middle of five, %.0f ms of processor", times.sorted()[2], Double(clock() - begun) / 5000))
-            let image = Thumbs.village(Base(), l, isLight: !isNight, key: "bare", width: 1900)
+            let image = Thumbs.village(Base(), l, isLight: !isNight, width: 1900).draw()
             try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/land-\(l.rawValue)\(isNight ? "-dark" : "").png"))
         }
     }
