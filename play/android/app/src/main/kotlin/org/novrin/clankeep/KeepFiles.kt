@@ -44,6 +44,13 @@ class KeepFiles(private val folder: File) {
         return kept
     }
 
+    /** Only what a test wrote. What the player has is never deleted. */
+    fun remove(name: String) {
+        val file = at(name)
+        require(name.startsWith("test-")) { "Not a file of a test" }
+        Files.deleteIfExists(file.toPath())
+    }
+
     private fun at(name: String) = File(folder, plain(name))
 
     companion object {

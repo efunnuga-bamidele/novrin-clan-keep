@@ -59,6 +59,7 @@ class ShellTest {
         waitFor("the screen to turn", 20) { var turned = false; app.onActivity { turned = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }; turned }
         app.onActivity { assertSame(before, it) }
         assertEquals("7", app.js("window.stays"))
+        waitFor("the field to fill the screen", 20) { app.js("window.misfit()") == "\"\"" }
     }
 
     @Test fun thePageIsAskedBeforeGoingBack() = opened { app ->

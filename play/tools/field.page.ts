@@ -35,8 +35,10 @@ async function field(json: BaseJSON, turn: number, isNight: boolean): Promise<Re
 /** A scene of the Mac's `NOVRIN_SCENE`: its village with the crowd, or its battle with all orders up to a step, seen by the same camera. */
 interface Scene { base: BaseJSON; land: Land; roads: number; people: number; busy: number[]; width: number; height: number; zoom: number; x: number; y: number; isWide: boolean; setup?: SetupJSON; orders: OrderJSON[]; step: number; part: number }
 async function scene(s: Scene, turn: number, isNight: boolean): Promise<Record<string, number>> {
-    // `Demo.modern` on the Mac gives ten numbers to two houses each; the Mac's battle counts houses by their place in the list, this field by their number
-    for (const b of [s.base, s.setup?.base]) { const seen = new Set<number>(); for (const [n, h] of (b?.buildings ?? []).entries()) { if (seen.has(h.id)) h.id = 1000 + n; seen.add(h.id) } }
+    // `Demo.modern` on the Mac gives ten numbers to two houses each; the Mac's battle counts houses by their place in the list, this field by their number.
+    // The battle sorts houses by their number, so they keep their order, and fields their time of 120 seconds
+    for (const b of [s.base, s.setup?.base]) { const seen = new Set<number>(); for (const h of b?.buildings ?? []) { const isSecond = seen.has(h.id); seen.add(h.id); h.id = h.id * 361 + (isSecond ? 120 : 0) } }
+    s.busy = s.busy.map(id => id * 361)
     let stall = 0
     Object.assign(document.getElementById('field')!.style, { width: `${s.width}px`, height: `${s.height}px` })
     new PerformanceObserver(l => { for (const e of l.getEntries()) stall = Math.max(stall, e.duration) }).observe({ type: 'longtask' })
@@ -67,7 +69,8 @@ async function scene(s: Scene, turn: number, isNight: boolean): Promise<Record<s
     // In the middle of it, as a player turns it
     if (turn) { v.show(look(turn)); await until(() => f.look.turn.n === turn && isThere()); crowd.turn = new Turn(turn) }
     v.camera.hasOwnView = true; v.camera.zoom = s.zoom; v.camera.middle = { x: s.x, y: s.y }
-    v.zoom(1); await rest(300); await until(isThere)
+    // Lines are as wide as the zoom asks for when they are drawn, so they are drawn again for this one
+    v.zoom(1); v.show(look(turn)); await rest(300); await until(isThere)
     if (b) action.draw(b, before, s.part)
     v.wake(); await rest(700)
     return { loading, starting, turning: stall, turned: f.look.turn.n, step: b?.step ?? 0, troops: b?.fighters.filter(t => t.isUp).length ?? 0, ...crowd.count, zoom: v.camera.zoom, megabytes: Math.round(art.bytes / 1e6) }

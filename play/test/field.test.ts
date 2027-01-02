@@ -144,3 +144,9 @@ test('a turn is ready after its pictures came, and one that cannot be drawn does
     await new Promise(r => setTimeout(r, 50))
     assert.ok(isReady); assert.ok(asked < 6, `asked ${asked} times`)
 })
+test('what is in sight is planted before what is out of sight', async () => {
+    const { nearest } = await import('../src/view/Field.ts'), places = [{ x: 900, y: 500 }, { x: 10, y: 510 }, { x: 0, y: 2000 }, { x: 300, y: 500 }]
+    // The next one is the last
+    assert.deepEqual(nearest([0, 1, 2, 3], places, { x: 0, y: 500 }).reverse(), [1, 3, 0, 2])
+    assert.deepEqual(nearest([0, 2, 3], places, { x: 900, y: 500 }).reverse(), [0, 3, 2])
+})

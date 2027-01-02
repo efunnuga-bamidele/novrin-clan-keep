@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Saved } from "../src/core/Saved.ts";
 import { afterEach, beforeEach, test } from "node:test";
 
 const require = createRequire(import.meta.url);
@@ -52,6 +53,21 @@ test("a broken file is kept aside, and bytes that are no text are an error", asy
   assert.match(kept, /^village-aside-\d{17}\.json$/);
   assert.deepEqual(await f.list(), [kept]);
   assert.equal(await f.setAside("village.json"), null);
+});
+
+test("only files of tests can be removed", async () => {
+  const f = openFolder(dir);
+  for (const name of ["village.json", "test-1-village.json", "contest-1.json"]) await f.write(name, "x");
+  await f.remove("test-1-village.json");
+  await f.remove("test-not-there.json");
+  for (const bad of ["village.json", "contest-1.json", "Test-1.json"]) await assert.rejects(f.remove(bad), /test/, bad);
+  for (const bad of ["test-/../village.json", "test-\\x", "../test-x", ".new-test-x"]) await assert.rejects(f.remove(bad), /plain/, bad);
+  assert.deepEqual(await f.list(), ["contest-1.json", "village.json"]);
+});
+
+test("the village for the pictures can be opened", () => {
+  const { realm, settings } = Saved.carried(readFileSync(join(import.meta.dirname, "demo/demo/village.json"), "utf8"));
+  assert.ok(realm.base.buildings.length > 50 && realm.army.canFight && realm.nextVillage && realm.raid === undefined && settings?.hasSeenLesson);
 });
 
 test("the page, the Windows app and its lock file have one version", () => {

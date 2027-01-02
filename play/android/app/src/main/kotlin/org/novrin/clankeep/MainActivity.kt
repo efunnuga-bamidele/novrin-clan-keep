@@ -1,10 +1,15 @@
 package org.novrin.clankeep
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.util.Log
+import android.view.ViewGroup.MarginLayoutParams
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -21,6 +26,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -35,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private val work = Executors.newSingleThreadExecutor()
     private var insets = JSONObject(mapOf("top" to 0, "right" to 0, "bottom" to 0, "left" to 0))
     private var inFront = false
+    private val isTest get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     // The dialogs of the system: who waits for the answer, and what is to be written
     private var exporting: Pair<Int, String>? = null
@@ -65,6 +72,8 @@ class MainActivity : ComponentActivity() {
             blockNetworkLoads = true
             setGeolocationEnabled(false)
             setSupportZoom(false)
+            // The page enlarges its letters by itself, as far as there is room
+            textZoom = 100
             mediaPlaybackRequiresUserGesture = false
         }
         page.webViewClient = Client()
@@ -79,7 +88,44 @@ class MainActivity : ComponentActivity() {
         setContentView(page)
         onBackPressedDispatcher.addCallback(this) { back() }
         page.loadUrl("$ORIGIN/index.html")
+        demo(intent)
     }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); demo(intent) }
+
+    /** For pictures, in debug builds only: `adb shell am start … --es demo city`. The log says when it can be seen. */
+    private fun demo(intent: Intent) {
+        val name = intent.getStringExtra("demo")?.takeIf { isTest && Regex("[a-z]+").matches(it) } ?: return
+        // Again until the page is there, and then until it has drawn everything
+        fun ask(code: String, then: (String) -> Unit) {
+            if (!isDestroyed) page.evaluateJavascript(code) { said -> if (said == "null" || said == "false") page.postDelayed({ ask(code, then) }, 200) else then(said) }
+        }
+        ask("window.demo ? (window.demo('$name'), true) : false") { ask("window.demoSaid ?? null") { Log.i("Demo", it.trim('"')) } }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        tell("letters", newConfig.fontScale)
+        page.postDelayed({ fit(5) }, 100)
+    }
+
+    /**
+     * A WebView reckons its size in points only when its size in pixels changes. When the density comes after the size, as on a folding phone,
+     * the page keeps the points of the old density and no longer fills the view. One pixel less, and back again, makes it reckon anew.
+     */
+    private fun fit(tries: Int) {
+        if (isDestroyed) return
+        page.evaluateJavascript("[innerWidth * devicePixelRatio, innerHeight * devicePixelRatio]") { said ->
+            val (w, h) = try { JSONArray(said).let { it.getDouble(0) to it.getDouble(1) } } catch (_: Exception) { return@evaluateJavascript }
+            val fits = abs(w - page.width) <= 4 && abs(h - page.height) <= 4
+            Log.i("Fit", "view ${page.width}x${page.height}, page ${w.toInt()}x${h.toInt()}, density ${resources.displayMetrics.density}${if (fits) "" else ", mended"}")
+            if (fits || tries == 0) return@evaluateJavascript
+            margin(1)
+            page.postDelayed({ margin(0); page.postDelayed({ fit(tries - 1) }, 300) }, 100)
+        }
+    }
+
+    private fun margin(pixels: Int) { page.layoutParams = (page.layoutParams as MarginLayoutParams).apply { bottomMargin = pixels } }
 
     override fun onStart() { super.onStart(); tell("resumed") }
     // The WebView is not halted here: what the page saves now must still get through.
@@ -108,11 +154,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun call(id: Int, method: String, name: String, text: String) = runOnUiThread {
             when (method) {
-                "info" -> answer(id, true, JSONObject(mapOf("kind" to "android", "version" to packageManager.getPackageInfo(packageName, 0).versionName, "insets" to insets, "inFront" to inFront)))
+                "info" -> answer(id, true, JSONObject(mapOf("kind" to "android", "version" to packageManager.getPackageInfo(packageName, 0).versionName, "insets" to insets, "inFront" to inFront, "isTest" to isTest, "letters" to resources.configuration.fontScale.toDouble())))
                 "read" -> answering(id) { files.read(name) }
                 "write" -> answering(id) { files.write(name, text) }
                 "list" -> answering(id) { JSONArray(files.list()) }
                 "setAside" -> answering(id) { files.setAside(name) }
+                "remove" -> answering(id) { files.remove(name) }
                 "export" -> dialog(id) { KeepFiles.plain(name); exporting = id to text; exportDialog.launch(name) }
                 "import" -> dialog(id) { importing = id; importDialog.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
                 "leaveFullScreen" -> answer(id, true, false)

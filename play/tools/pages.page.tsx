@@ -5,12 +5,16 @@ import { FestivalPage } from '../src/ui/FestivalPage.tsx'
 import { ModelContext } from '../src/ui/observe.ts'
 import { BattlesPage, LearnPage, SettingsPage } from '../src/ui/OtherPages.tsx'
 import { Thumbs } from '../src/ui/Thumbs.tsx'
+import { LifePanel, LifeStrip, TradePage } from '../src/ui/WorldPages.tsx'
 import { Art } from '../src/view/Art.ts'
 import { countryRealm } from './standin/country.ts'
-import { standInModel } from './standin/model.ts'
-const pages = { festivals: FestivalPage, battles: BattlesPage, nothing: BattlesPage, learn: LearnPage, settings: SettingsPage, country: CountryPage }, [name, touch] = location.hash.slice(1).split('-'), Page = pages[name as keyof typeof pages], m = await standInModel([], name !== 'nothing')
+import { standInModel, tradingRealm } from './standin/model.ts'
+/** The strip over its panel, as the village shows them. */
+const Life = () => <div class="page" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', padding: '6px' }}><LifeStrip /><LifePanel /></div>
+const pages = { country: CountryPage, trade: TradePage, life: Life, festivals: FestivalPage, battles: BattlesPage, nothing: BattlesPage, learn: LearnPage, settings: SettingsPage }, [name, touch] = location.hash.slice(1).split('-'), Page = pages[name as keyof typeof pages], m = await standInModel([], name !== 'nothing')
 Thumbs.begin(await Art.load('/assets/art/'), new Worker('/.build/pages/thumbs.worker.js', { type: 'module' }), '/assets/art/')
 m.isTouch = touch !== undefined
+if (name === 'trade' || name === 'life') m.setRealm(tradingRealm(await (await fetch('/test/golden/realms.json')).json()))
 if (name === 'country') m.setRealm(countryRealm(await (await fetch('/test/golden/realms.json')).json()))
 render(<ModelContext.Provider value={m}><div style={{ position: 'fixed', inset: 0, background: '#47210f' }}><Page /></div></ModelContext.Provider>, document.body)
 /** When no new picture has come for 0.8 s: a picture on its way shows only the colour of its ground. */
@@ -26,7 +30,7 @@ Object.assign(window, { settled, cut: () => {
         const r = e.getBoundingClientRect(), t = `${e.tagName}.${e.className} "${e.textContent.slice(0, 30)}"`
         if (r.right > innerWidth + 0.5 || r.left < -0.5) out.push(`outside ${t}`)
         if (getComputedStyle(e).display !== 'inline' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && !e.matches('.pg-banner')) out.push(`cut ${t} ${e.scrollWidth} > ${e.clientWidth}`)
-        if (innerWidth < 900 && e.matches('button, .pg-choice label, input[type=range]') && (r.width < 43.5 || r.height < 43.5)) out.push(`small ${t} ${r.width} x ${r.height}`)
+        if (innerWidth < 900 && e.matches('button, .pg-choice label, .pg-pick, input') && (r.width < 43.5 || r.height < 43.5)) out.push(`small ${t} ${r.width} x ${r.height}`)
     }
     return out
 } })

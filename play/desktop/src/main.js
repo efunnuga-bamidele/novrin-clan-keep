@@ -18,6 +18,9 @@ if (testFolder) {
   app.commandLine.appendSwitch("enable-unsafe-swiftshader");
 } else app.setPath("userData", path.join(app.getPath("appData"), "Novrin Clan Keep"));
 
+// The village for the pictures. The published app does not contain it.
+const DEMO = app.isPackaged ? path.join(process.resourcesPath, "demo") : path.join(__dirname, "../../test/demo/demo");
+
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 // Anything else in the page's folder would be a mistake of the bundler, and is not handed out.
@@ -33,7 +36,9 @@ const own = url => url === ORIGIN || url.startsWith(`${ORIGIN}/`);
 function lockDown(s) {
   const policy = fs.readFileSync(path.join(WEB, "policy.txt"), "utf8");
   s.protocol.handle("app", async request => {
-    const url = new URL(request.url), file = path.join(WEB, path.normalize(decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname)));
+    const url = new URL(request.url);
+    if (testFolder && url.host === "clankeep" && url.pathname === "/demo/village.json") return new Response(await fs.promises.readFile(path.join(DEMO, "village.json")), { headers: { "Content-Type": "application/json" } });
+    const file = path.join(WEB, path.normalize(decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname)));
     if (url.host !== "clankeep" || !file.startsWith(WEB + path.sep)) return new Response(null, { status: 403 });
     const type = TYPES[path.extname(file).toLowerCase()], found = type && await fs.promises.readFile(file).catch(() => null);
     if (!found) return new Response(null, { status: 404 });
@@ -61,8 +66,8 @@ const files = () => openFolder(path.join(app.getPath("userData"), "keep"));
 const KINDS = [{ name: "Novrin Clan Keep", extensions: ["json"] }];
 function calls(folder) {
   return {
-    info: () => ({ kind: "desktop", version: app.getVersion(), insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: window.isFocused() }),
-    read: folder.read, write: folder.write, list: folder.list, setAside: folder.setAside,
+    info: () => ({ kind: "desktop", version: app.getVersion(), insets: { top: 0, right: 0, bottom: 0, left: 0 }, inFront: window.isFocused(), isTest: testFolder !== null }),
+    read: folder.read, write: folder.write, list: folder.list, setAside: folder.setAside, remove: folder.remove,
     export: async (name, text) => {
       const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: path.join(app.getPath("documents"), plain(name)), filters: KINDS });
       if (canceled || !filePath) return false;
@@ -141,6 +146,27 @@ function openWindow(folder) {
 
 // MARK: Self-test
 
+/** Folding, unfolding, turning, half a screen, another density: the field fills the page, sharp, with the same place in the middle. */
+async function folds(contents, page, note) {
+  const sizes = [[360, 780, 3], [842, 934, 2.3375], [750, 832, 2.625], [842, 934, 2.3375], [842, 934, 1.5], [934, 842, 2.3375], [421, 934, 2.3375], [780, 360, 3], [1280, 800, 1]], js = code => page.executeJavaScript(code);
+  contents.debugger.attach("1.3");
+  try {
+    // The player's own place: a view that nobody moved shows the whole field instead
+    await js(`{ const c = document.querySelector(".field canvas"); c.dispatchEvent(new WheelEvent("wheel", { deltaY: -240, ctrlKey: true, clientX: 500, clientY: 300, cancelable: true })); 0 }`);
+    const [x, y] = await js("window.middle()");
+    for (const [width, height, deviceScaleFactor] of sizes) {
+      await contents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
+      const until = Date.now() + 10_000, is = `innerWidth === ${width} && Math.abs(devicePixelRatio - ${deviceScaleFactor}) < 0.01 ? window.misfit() : "the page has not changed"`;
+      let wrong;
+      while ((wrong = await js(is)) && Date.now() < until) await new Promise(r => setTimeout(r, 50));
+      const [a, b] = await js("window.middle()");
+      if (!wrong && Math.hypot(a - x, b - y) > 0.01) wrong = `the middle went from ${x}, ${y} to ${a}, ${b}`;
+      if (wrong) return note(false, `folds to ${width}x${height} at ${deviceScaleFactor}: ${wrong}`);
+    }
+    return note(true, `folds and turns through ${sizes.length} sizes and densities`);
+  } finally { contents.debugger.detach(); }
+}
+
 async function selfTest(loaded) {
   const lines = [], note = (ok, text) => { lines.push(`${ok ? "ok   " : "FAIL "} ${text}`); return ok; };
   let ok = false;
@@ -149,7 +175,7 @@ async function selfTest(loaded) {
     console.log(`${lines.join("\n")}\n${ok ? "PASSED" : "FAILED"}`);
     app.exit(ok ? 0 : 1);
   };
-  setTimeout(() => { ok = false; note(false, "no end after 100 seconds"); end(); }, 100_000);
+  setTimeout(() => { ok = false; note(false, "no end after 180 seconds"); end(); }, 180_000);
   window.webContents.on("console-message", e => { if (e.level === "error") lines.push(`      page: ${e.message}`); });
   try {
     await loaded;
@@ -158,16 +184,27 @@ async function selfTest(loaded) {
       if (Date.now() > until) throw new Error("The page offers no selfTest");
       await new Promise(r => setTimeout(r, 100));
     }
-    const result = await page.executeJavaScript("window.selfTest()");
+    const start = Date.now(), result = await page.executeJavaScript("window.selfTest()"), seconds = Math.round((Date.now() - start) / 1000);
     lines.push(...result.lines);
     ok = result.ok === true;
+    ok = note(seconds < 90, `the page's own test takes less than 90 s: ${seconds} s`) && ok;
+    const left = fs.readdirSync(path.join(app.getPath("userData"), "keep")).filter(n => n.includes("test-"));
+    ok = note(left.length === 0, `no file of a test is left${left.length ? `: ${left}` : ""}`) && ok;
+    ok = await folds(window.webContents, page, note) && ok;
     // The page's own policy stops it before the app has to, so the app's lock is tried from here.
     const outside = await session.defaultSession.fetch("https://example.com/").then(() => "reached", e => e.message);
     ok = note(outside.includes("ERR_BLOCKED_BY_CLIENT"), `the app blocks the internet by itself (${outside})`) && ok;
     await page.executeJavaScript("window.open('https://example.com/'); location.href = 'https://example.com/'; 0");
     await new Promise(r => setTimeout(r, 300));
     ok = note(BrowserWindow.getAllWindows().length === 1 && own(window.webContents.getURL()), "no new window, no other page") && ok;
-    fs.writeFileSync(path.join(testFolder, "selftest.png"), (await window.webContents.capturePage(undefined, { stayHidden: true })).toPNG());
+    const picture = async name => fs.writeFileSync(path.join(testFolder, name), (await window.webContents.capturePage(undefined, { stayHidden: true })).toPNG());
+    await picture("selftest.png");
+    for (const name of ["city", "clash", "build", "raids"]) {
+      const said = await page.executeJavaScript(`window.demo("${name}")`);
+      ok = note(said === `${name} is shown`, `picture: ${said}`) && ok;
+      await picture(`selftest.${name}.png`);
+    }
+    await page.executeJavaScript('window.demo("own")');
     // The page answers that it has saved: sooner than the 2 seconds after which the window closes anyway.
     const began = Date.now(), closed = new Promise(done => window.once("closed", done));
     window.close();

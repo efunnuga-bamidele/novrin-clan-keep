@@ -9,7 +9,7 @@ import { LandGround } from '../src/view/ground/LandGround.ts'
 import { ValeGround } from '../src/view/ground/ValeGround.ts'
 import { VillagePaths, type Link, type Standing } from '../src/view/ground/VillagePaths.ts'
 import { Waterways, type Ground } from '../src/view/ground/Waterways.ts'
-import { first, groundScale, queued, type Wish } from '../src/view/ground/Grounds.ts'
+import { coarse, first, groundScale, queued, type Wish } from '../src/view/ground/Grounds.ts'
 
 const golden = JSON.parse(readFileSync(new URL('golden/ground.json', import.meta.url), 'utf8')), lands: Land[] = ['shore', 'vale', 'moor', 'cliffs', 'fells']
 const order: Ground[] = ['water', 'road', 'rail', 'bridge', 'railBridge'], river = new Map<string, Ground>(golden.river.map(([x, y, g]: number[]) => [`${x} ${y}`, order[g!]!]))
@@ -58,4 +58,13 @@ test('a newer ground makes the waiting one needless, never a square of water', (
     assert.deepEqual([kept.map(w => w.n), needless.map(w => w.n), first(kept)?.n], [[2, 3, 4], [1], 2])
     assert.equal(queued([wish(1, 'water')], wish(2, 'water')).needless.length, 0)
     for (let grown = 0; grown < 9; grown++) assert.ok((3000 + 256 * grown) * groundScale('vale', grown, 3) <= 3750.001)
+})
+test('a coarse ground comes before water, paths and the fine one, and only where the land is not there yet', async () => {
+    const wish = (n: number, lane: Wish['lane']) => ({ n, wish: { lane } as Wish }), all = [wish(1, 'ground'), wish(2, 'paths'), wish(3, 'water'), wish(4, 'coarse')], order: number[] = []
+    while (all.length > 0) { const w = first(all)!; order.push(w.n); all.splice(all.indexOf(w), 1) }
+    assert.deepEqual(order, [4, 3, 2, 1])
+    const { nextGround } = await import('../src/view/Field.ts'), key = (turn: number) => ({ land: 'vale' as const, grown: 0, turn: new Turn(turn), scale: 0.7, isNight: false }), now = key(0), turned = key(1), ahead = key(2)
+    const there = new Set<string>(), name = (k: { turn: Turn; scale: number }) => `${k.turn.n} ${k.scale}`, came: string[] = []
+    for (let k; (k = nextGround({ now, turned, ahead }, k => there.has(name(k)), k => there.has(name(k)) || there.has(name({ ...k, scale: coarse }))));) { came.push(name(k)); there.add(name(k)) }
+    assert.deepEqual(came, [`0 ${coarse}`, `1 ${coarse}`, '0 0.7', '1 0.7', '2 0.7'])
 })

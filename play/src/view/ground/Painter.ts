@@ -20,16 +20,26 @@ function finished(c: OffscreenCanvasRenderingContext2D, box: Box, scale: number)
 }
 const pixels = (v: number) => Math.max(1, Math.ceil(v - 1e-9))
 
+interface Stone { image: ImageBitmap; ax: number; ay: number }
+
 export class Painter {
     readonly #folder: string
-    readonly #banks = new Map<Land, Promise<{ image: ImageBitmap; ax: number; ay: number }[]>>()
+    readonly #banks = new Map<Land, Promise<Stone[]>>()
+    readonly #opened = new Map<Land, Stone[]>()
     #index: Promise<ArtIndex> | undefined
     /** `folder`: the address of the sheets, ends with `/`. */
     constructor(folder: string) { this.#folder = folder }
 
-    async ground(land: Land, grown: number, turned: number, scale: number, isNight: boolean): Promise<Picture> {
+    async ground(land: Land, grown: number, turned: number, scale: number, isNight: boolean): Promise<Picture> { return this.#ground(land, grown, turned, scale, isNight, await this.#stones(land)) }
+    /** For the first moment: it waits for no sheet, and has its stones only when they are there already. */
+    coarse(land: Land, grown: number, turned: number, scale: number, isNight: boolean): Picture {
+        // The fine one needs them soon, and they are opened beside the painting
+        this.#stones(land).catch(() => {})
+        return this.#ground(land, grown, turned, scale, isNight, this.#opened.get(land) ?? null)
+    }
+    #ground(land: Land, grown: number, turned: number, scale: number, isNight: boolean, banks: readonly Stone[] | null): Picture {
         if (land !== 'vale') grown = 0
-        const box = groundBox(grown), turn = groundTurn(land, new Turn(turned)), banks = await this.#stones(land)
+        const box = groundBox(grown), turn = groundTurn(land, new Turn(turned))
         scale = Math.min(scale, largest / box.width)
         const w = pixels(box.width * scale), h = pixels(box.height * scale), c = canvas(w, h)
         if (land === 'vale') ValeGround.paint(c, w, h, box, scale, isNight, grown, turn); else LandGround.paint(c, w, h, box, land, scale, isNight, turn)
@@ -39,6 +49,7 @@ export class Painter {
             c.strokeStyle = `rgb(${k.join(' ')} / 0.75)`
             for (const [line, wide] of LandGround.cracks(turn)) { c.lineWidth = wide; c.beginPath(); for (const p of line) c.lineTo(p.x, p.y); c.stroke() }
         }
+        if (!banks) return finished(c, box, scale)
         // First as sharp as the ground, in the evening darker and bluer; then each in its own size
         const ready = banks.map(({ image, ax, ay }) => {
             const k = scale / 3, g = canvas(pixels(image.width * k), pixels(image.height * k)), high = g.canvas.height
@@ -66,15 +77,16 @@ export class Painter {
         return finished(c, squareBox, w / squareBox.width)
     }
     /** The four stones of a land, cut out of its sheet. */
-    #stones(land: Land): Promise<{ image: ImageBitmap; ax: number; ay: number }[]> {
+    #stones(land: Land): Promise<Stone[]> {
         const old = this.#banks.get(land)
         if (old) return old
         const read = async (name: string) => { const r = await fetch(this.#folder + name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r }
         const made = (async () => {
             const index = await (this.#index ??= read('lands.json').then(r => r.json() as Promise<ArtIndex>)), all = [0, 1, 2, 3].map(n => index.sprites[`${land}.bank${n}`]!), sheets = new Map<number, Promise<Blob>>()
             for (const s of all) if (!sheets.has(s.sheet)) sheets.set(s.sheet, read(index.sheets[s.sheet]!).then(r => r.blob()))
-            const out = []
+            const out: Stone[] = []
             for (const s of all) out.push({ image: await createImageBitmap(await sheets.get(s.sheet)!, s.x, s.y, s.w, s.h), ax: s.ax, ay: s.ay })
+            this.#opened.set(land, out)
             return out
         })()
         this.#banks.set(land, made); made.catch(() => { this.#banks.delete(land); this.#index = undefined })

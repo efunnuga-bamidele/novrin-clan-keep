@@ -4,11 +4,23 @@ import { Campaign } from '../../src/core/Campaign.ts'
 import { Lesson } from '../../src/core/Lesson.ts'
 import { Realm, type Report } from '../../src/core/Realm.ts'
 import { Rules } from '../../src/core/Rules.ts'
+import { Goods } from '../../src/core/Traits.ts'
 import { Chronicle, type Entry } from '../../src/core/Settings.ts'
 import { AppModel } from '../../src/ui/AppModel.ts'
 
 /** Answers every question with itself and does nothing. */
 const silent = (known: object): never => new Proxy(known, { get: (o, k) => k in o ? Reflect.get(o, k) : () => undefined }) as never
+/** The village that trades, out of `test/golden/realms.json`, with three villages beaten, two laws, a cargo on its way and one that waits. */
+export function tradingRealm(all: { name: string; start: Record<string, unknown> }[]): Realm {
+    const j: Record<string, unknown> = {}, base: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(all.find(x => x.name === 'trade')!.start)) if (k.startsWith('base.')) base[k.slice(5)] = v; else j[k] = v
+    const goods = Goods.allCases.map((_, n) => n === 7 ? 0 : n === 16 ? 4 : 90 + n * 13)
+    const r = Realm.from(structuredClone({ ...j, base, stars: [7, 3, 1], life: { ...j['life'] as object, goods } }) as never), air = r.base.buildings.find(b => b.kind === 'airfield')!
+    r.toggle('craft'); r.toggle('marketDays'); r.sellGoods('tools', 60); r.buyGoods('fish', 20)
+    r.send(air.id, 2, 'wood', undefined); r.send(air.id, 3, 'wool', 'eggs')
+    r.pass(1_800_000_000); r.pass(1_800_000_020)
+    return r
+}
 export async function standInModel(calls: string[] = [], hasFought = true): Promise<AppModel> {
     const note = (what: string) => async () => { calls.push(what); return null }
     const m = await AppModel.open({

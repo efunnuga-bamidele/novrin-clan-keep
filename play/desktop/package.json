@@ -11,7 +11,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --x64 --publish never",
-    "dist:test": "electron-builder --win dir --x64 --publish never -c.extraMetadata.novrinSelfTest=true -c.directories.output=dist/test"
+    "dist:test": "electron-builder --win dir --x64 --publish never -c.extraMetadata.novrinSelfTest=true -c.directories.output=dist/test -c.extraResources.from=../test/demo/demo -c.extraResources.to=demo"
   },
   "devDependencies": {
     "electron": "^39.8.10",

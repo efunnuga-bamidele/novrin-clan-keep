@@ -26,13 +26,14 @@ class Piece extends EventTarget {
 }
 const page = { createElementNS: (_: string, n: string) => new Piece(1, n), createElement: (n: string) => new Piece(1, n), createTextNode: (t: string) => Object.assign(new Piece(3, '#text'), { data: t }) }
 // What `SteadyScroll` and the small pictures ask a browser for; nothing is measured or painted here
+const view = new EventTarget()
 class Unseen { observe() {} disconnect() {} }
-Object.assign(globalThis, { document: page, ResizeObserver: Unseen, location: { href: 'http://x/' }, devicePixelRatio: 2, matchMedia: () => ({ addEventListener() {} }) })
+Object.assign(globalThis, { addEventListener: view.addEventListener.bind(view), removeEventListener: view.removeEventListener.bind(view), document: page, ResizeObserver: Unseen, location: { href: 'http://x/' }, devicePixelRatio: 2, matchMedia: () => ({ addEventListener() {} }) })
 
 mkdirSync(out, { recursive: true })
-await build({ stdin: { resolveDir: root, loader: 'tsx', contents: `import { render } from 'preact'; import { ModelContext } from './src/ui/observe.ts'; export * from './src/ui/OtherPages.tsx'; export * from './src/ui/FestivalPage.tsx'; export { standInModel } from './tools/standin/model.ts'; export { Thumbs } from './src/ui/Thumbs.tsx'; export { ArtNames, artSets } from './src/view/Art.ts'
+await build({ stdin: { resolveDir: root, loader: 'tsx', contents: `import { render } from 'preact'; import { ModelContext } from './src/ui/observe.ts'; export * from './src/ui/OtherPages.tsx'; export * from './src/ui/FestivalPage.tsx'; export * from './src/ui/WorldPages.tsx'; export { standInModel, tradingRealm } from './tools/standin/model.ts'; export { Thumbs } from './src/ui/Thumbs.tsx'; export { ArtNames, artSets } from './src/view/Art.ts'
     export const draw = (Page, model, into) => render(<ModelContext.Provider value={model}><Page /></ModelContext.Provider>, into)` }, outfile: join(out, 'pages.mjs'), bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'error', loader: { '.css': 'empty' } })
-const pages = await import(join(out, 'pages.mjs')) as typeof import('../src/ui/OtherPages.tsx') & typeof import('../src/ui/FestivalPage.tsx') & typeof import('../tools/standin/model.ts') & typeof import('../src/ui/Thumbs.tsx') & typeof import('../src/view/Art.ts') & { draw(page: unknown, model: unknown, into: Piece): void }
+const pages = await import(join(out, 'pages.mjs')) as typeof import('../src/ui/OtherPages.tsx') & typeof import('../src/ui/FestivalPage.tsx') & typeof import('../src/ui/WorldPages.tsx') & typeof import('../tools/standin/model.ts') & typeof import('../src/ui/Thumbs.tsx') & typeof import('../src/view/Art.ts') & { draw(page: unknown, model: unknown, into: Piece): void }
 pages.Thumbs.begin(new pages.ArtNames(Object.fromEntries(pages.artSets.map(s => [s, JSON.parse(readFileSync(join(root, `assets/art/${s}.json`), 'utf8'))])) as never), { postMessage() {} } as unknown as Worker, 'assets/art/')
 async function open(Page: unknown, change?: (m: Awaited<ReturnType<typeof pages.standInModel>>) => void, hasFought = true) {
     const calls: string[] = [], m = await pages.standInModel(calls, hasFought), body = new Piece(1, 'body')
@@ -65,4 +66,41 @@ test('settings change, and a village goes out and comes in', async () => {
     press('Building takes time'); assert.equal(m.settings.hasTimes, !had)
     press('Export village'); await new Promise(go => setTimeout(go, 5)); press('Import village'); await new Promise(go => setTimeout(go, 5))
     assert.deepEqual(calls, ['export', 'import'])
+})
+/** The village that trades; `change` comes before it is drawn. */
+const world = (page: 'TradePage' | 'LifeStrip' | 'LifePanel', change?: (m: Awaited<ReturnType<typeof pages.standInModel>>) => void) => open(pages[page], m => { m.setRealm(pages.tradingRealm(JSON.parse(readFileSync(join(root, 'test/golden/realms.json'), 'utf8')))); change?.(m) })
+test('goods are sold and bought by the buttons of the market, as many as the amount says', async () => {
+    const { m, body, press } = await world('TradePage'), r = m.realm, wood = r.have('wood'), coins = r.coins, pays = r.pays('wood', 10)
+    press(`Sell 10 wood for ${pays} coins`)
+    assert.equal(r.have('wood'), wood - 10); assert.equal(r.coins, coins + pays)
+    press('More'); await new Promise(go => setTimeout(go, 30))
+    const asks = r.asks('fish', 11), fish = r.have('fish'), had = r.coins
+    press(`Buy 11 fish for ${asks} coins`)
+    assert.equal(r.have('fish'), fish + 11); assert.equal(r.coins, had - asks)
+    const field = body.all().find(e => e.localName === 'input')!
+    Object.assign(field, { value: '25' }); field.dispatchEvent(new Event('input')); await new Promise(go => setTimeout(go, 30))
+    const clay = r.have('clay')
+    press(`Sell 25 clay for ${r.pays('clay', 25)} coins`)
+    assert.equal(r.have('clay'), clay - 25)
+})
+test('− and + go on while they are held, and end with the hand', async () => {
+    const { body } = await world('TradePage'), plus = body.all().find(e => e.attributes['aria-label'] === 'More')!, amount = () => Number(body.all().find(e => e.localName === 'input')!.attributes['value'])
+    plus.parentNode!.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0 })); await new Promise(go => setTimeout(go, 700))
+    view.dispatchEvent(new Event('pointerup')); plus.dispatchEvent(new Event('click')); await new Promise(go => setTimeout(go, 30))
+    const held = amount(); assert.ok(held > 11, `${held}`)
+    await new Promise(go => setTimeout(go, 250)); assert.equal(amount(), held)
+    plus.dispatchEvent(new Event('click')); await new Promise(go => setTimeout(go, 30)); assert.equal(amount(), held + 1)
+})
+test('what cannot be bought says why in words', async () => {
+    const { m, body } = await world('TradePage', m => { m.realm.buyGoods('wood', 10); const r = m.realm; r.grant(-r.coins) }), have = m.realm.have('wood')
+    const b = body.all().find(e => e.localName === 'button' && /^Buy 10 wood/.test(String(e.attributes['aria-label'])))!, said = /You need \d+ more coins/
+    assert.match(String(b.attributes['aria-label']), said); b.dispatchEvent(new Event('click'))
+    assert.equal(m.realm.have('wood'), have); assert.match(JSON.stringify(m.notice), said)
+})
+test('the strip leads to the panel about life, which closes again', async () => {
+    const { m, body } = await world('LifeStrip')
+    body.all().find(e => e.localName === 'button')!.dispatchEvent(new Event('click')); assert.equal(m.panel, 'life')
+    const panel = await world('LifePanel', m => { m.panel = 'life' })
+    assert.match(panel.body.text, /Joy.*How fast work is done.*People.*On the way to a.*Laws.*Goods in store/)
+    panel.press('Close'); assert.equal(panel.m.panel, undefined)
 })

@@ -63,6 +63,12 @@ function openFolder(folder) {
       try { await replace(file, path.join(folder, kept)); } catch (e) { if (e.code === "ENOENT") return null; throw e; }
       return kept;
     }),
+    /** Only what a test wrote. What the player has is never deleted. */
+    remove: name => inTurn(async () => {
+      const file = at(name);
+      if (!name.startsWith("test-")) throw new Error("Not a file of a test");
+      await fs.rm(file, { force: true });
+    }),
     /** Everything asked until now is on the disk. */
     settled: () => before,
   };
