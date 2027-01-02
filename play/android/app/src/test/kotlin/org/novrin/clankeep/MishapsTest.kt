@@ -7,6 +7,14 @@ import org.junit.Test
 import java.io.IOException
 
 class MishapsTest {
+    @Test fun aPageThatBreaksAgainAndAgainIsNotStartedAgain() {
+        val breaks = Mishaps.Breaks()
+        assertTrue(breaks.mayRestart(5_000))
+        assertFalse(breaks.mayRestart(35_000))
+        assertFalse(breaks.mayRestart(36_000))
+        assertTrue(breaks.mayRestart(66_001))
+    }
+
     @Test fun aLackOfMemoryIsAnAnswerToo() {
         assertEquals(true to "text", Mishaps.attempt { "text" })
         assertEquals(true to null, Mishaps.attempt { })

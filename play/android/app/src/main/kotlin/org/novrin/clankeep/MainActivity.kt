@@ -1,15 +1,18 @@
 package org.novrin.clankeep
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
+import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -217,6 +220,20 @@ class MainActivity : ComponentActivity() {
         return JSONObject(mapOf("name" to (name ?: "village.json"), "text" to text))
     }
 
+    private fun brokeAgain() {
+        // A WebView without its process must not be used any more
+        (page.parent as? ViewGroup)?.removeView(page)
+        page.destroy()
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle("Clan Keep stopped twice in a short time")
+            .setMessage("Your village is as it was saved last.")
+            .setPositiveButton("Start again") { _, _ -> recreate() }
+            .setNegativeButton("Close") { _, _ -> finish() }
+            .setCancelable(false)
+            .show()
+    }
+
     // MARK: The page's own files, and nothing else
 
     private inner class Client : WebViewClient() {
@@ -235,11 +252,16 @@ class MainActivity : ComponentActivity() {
 
         private fun nothing(code: Int, why: String) = WebResourceResponse("text/plain", "utf-8", code, why, emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
-        /** The page broke off or the system took its memory: it starts again with what it saved last. */
-        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { recreate(); return true }
+        /** The page broke off or the system took its memory: it starts again with what it saved last. The second time in a row the player decides. */
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            if (breaks.mayRestart(SystemClock.elapsedRealtime())) recreate() else brokeAgain()
+            return true
+        }
     }
 
     internal companion object {
+        /** Here, because every new start of the page is a new activity. */
+        private val breaks = Mishaps.Breaks()
         /** `.invalid` belongs to nobody, ever. */
         const val ORIGIN = "https://clankeep.invalid"
         val TYPES = mapOf(
