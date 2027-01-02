@@ -78,7 +78,9 @@ public struct Battle: Sendable {
         public let kind: Kind, fromX: Int, fromY: Int, start: Int, end: Int
         public internal(set) var toX: Int, toY: Int
         /// A fighter when a building shot, a piece when a troop did. -1: only a place.
-        var target: Int, harm: Int, splash: Int, isAttack: Bool
+        public internal(set) var target: Int
+        var harm: Int, splash: Int
+        public let isAttack: Bool
     }
     public struct Circle: Sendable {
         public let help: Help, x: Int, y: Int, start: Int, end: Int, level: Int

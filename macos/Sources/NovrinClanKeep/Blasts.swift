@@ -37,7 +37,7 @@ import SpriteKit
         var hasJumped = false
         for e in events {
             switch e {
-            case .burst(let k, let x, let y): add(.blast(k), squares(x), squares(y), k == .lance ? 0.9 : 0.1, at: now, lasts: 30)
+            case .burst(let k, let x, let y): add(.blast(k), squares(x), squares(y), k == .lance ? 0.9 : k == .flak ? 1.1 : k == .missile ? 0.6 : 0.1, at: now, lasts: 30)
             case .hit(_, let x, let y, let flies): hit(squares(x), squares(y), flies ? 1.1 : 0.5)
             case .blow(let n):
                 let f = b.fighters[n]
@@ -71,7 +71,7 @@ import SpriteKit
 
     /// A number between 0 and 1 that is always the same for the same effect and bit.
     private static func luck(_ e: Effect, _ n: Int) -> Double { let v = sin(e.x * 12.99 + e.y * 78.23 + e.born * 3.7 + Double(n) * 37.72) * 43758.55; return v - v.rounded(.down) }
-    static func size(_ k: Battle.Shot.Kind?) -> Double { switch k { case .boulder: 1.2; case .shell: 1; case .rocket: 0.9; case .storm: 0.8; case .lance: 0.65; default: 1 } }
+    static func size(_ k: Battle.Shot.Kind?) -> Double { switch k { case .boulder: 1.2; case .bomb: 1.25; case .shell: 1; case .rocket, .missile: 0.9; case .storm, .flak: 0.8; case .lance: 0.65; default: 1 } }
 
     /// The bits of an effect, `age` steps after it began. With `isCalm` nothing moves: a still flash and a puff that fades.
     static func bits(_ e: Effect, age: Double, isCalm: Bool) -> [Bit] {
@@ -95,7 +95,7 @@ import SpriteKit
             let s = size(k), isStorm = k == .storm
             if e.flashes, age < 5 { all.append(Bit(name: "fx.flash", at: CGPoint(x: p.x, y: p.y + 8 * s), z: 5380, size: isCalm ? s * 0.8 : s * (0.6 + age * 0.12), turn: luck(e, 3), alpha: isCalm ? 1 : min(1, (5 - age) / 2), tint: nil)) }
             if isCalm { puff(0, 0, 10 * s, s * 1.1, 0.85 * (1 - t), isStorm ? 0xF2EDDD : 0xB9AC9C, 5350); break }
-            if k != .lance, age < 10 { all.append(Bit(name: "fx.ring", at: p, z: 5345, size: s * (0.5 + age * 0.14), alpha: (1 - age / 10) * 0.9, tint: nil)) }
+            if k != .lance, k != .flak, age < 10 { all.append(Bit(name: "fx.ring", at: p, z: 5345, size: s * (0.5 + age * 0.14), alpha: (1 - age / 10) * 0.9, tint: nil)) }
             // Warm at first, then smoke
             let warm = age < 4, count = k == .lance ? 5 : 7
             for n in 0..<count {
@@ -103,7 +103,7 @@ import SpriteKit
                 let tone: UInt32 = warm && !isStorm ? (n % 2 == 0 ? 0xFFB347 : 0xFF8F3C) : isStorm ? 0xFFF4CF : k == .lance ? 0xF3E6CC : n % 2 == 0 ? 0xD8C9B4 : 0xA89A8C
                 puff(n, cos(a) * out, sin(a) * out * 0.55 + 7 * s + rise, s * (0.42 + 0.5 * min(1, t * 2.2)), min(1, (1 - t) * 1.7), tone, 5350)
             }
-            if !isStorm, k != .lance { for n in 0..<(k == .rocket ? 3 : 5) { thrown(n, "fx.stone", 46 * s, 42 * s, 0.9, 20) } }
+            if !isStorm, k != .lance, k != .flak, k != .missile { for n in 0..<(k == .rocket ? 3 : 5) { thrown(n, "fx.stone", 46 * s, 42 * s, 0.9, 20) } }
         case .fall(let k):
             let wide = Double(k.size) * 32, isWall = k == .wall, dust = isWall ? 18.0 : 26
             if age < dust {

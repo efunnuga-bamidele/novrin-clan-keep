@@ -478,10 +478,18 @@ struct FieldLook: Equatable {
         for n in b.shots.indices {
             if n >= fight!.shots.count { let node = SKSpriteNode(); action.addChild(node); fight!.shots.append(node) }
             let h = b.shots[n], node = fight!.shots[n], t = min(1, max(0, (Double(b.step - h.start) + part) / Double(max(1, h.end - h.start))))
-            let from = Iso.point(Double(h.fromX) / 1000, Double(h.fromY) / 1000, h.kind == .arrow ? 1.8 : h.kind == .boulder ? 2 : h.kind == .lance ? 1.5 : 0.7), to = Iso.point(Double(h.toX) / 1000, Double(h.toY) / 1000, h.kind == .lance || h.kind == .stone || h.kind == .storm ? 0.9 : 0.3)
-            let high = h.kind == .boulder ? 110.0 : h.kind == .stone ? 26 : h.kind == .arrow ? 14 : 0, at = CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + sin(t * .pi) * high)
+            let from = Iso.point(Double(h.fromX) / 1000, Double(h.fromY) / 1000, h.isAttack ? 0.7 : Self.mouth(h.kind)), ground = Iso.point(Double(h.toX) / 1000, Double(h.toY) / 1000, h.kind == .lance || h.kind == .stone || h.kind == .storm ? 0.9 : 0.3)
+            // What is made for flyers meets them where they are seen
+            let to = (h.kind == .flak || h.kind == .missile) && !h.isAttack && h.target >= 0 ? fight!.fighters[h.target].node.position : ground
+            let high = Self.arc(h.kind), flat = CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t), at = CGPoint(x: flat.x, y: flat.y + sin(t * .pi) * high)
             dress(node, "shot \(h.kind)") { Self.shot(h.kind, scale: s, isNight: night) }
-            node.isHidden = false
+            node.isHidden = false; node.xScale = 1; node.alpha = 1
+            if h.kind == .ray {
+                // All of it at once, and gone in a moment
+                node.position = CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2); node.zPosition = 5250; node.zRotation = atan2(to.y - from.y, to.x - from.x)
+                node.xScale = hypot(to.x - from.x, to.y - from.y) / 44; node.yScale = 1 - t * 0.6; node.alpha = 1 - t * 0.5
+                continue
+            }
             node.position = at; node.zPosition = 5300
             node.zRotation = h.kind == .boulder || h.kind == .stone ? t * 7 : atan2(to.y - from.y + cos(t * .pi) * high * .pi, to.x - from.x)
             // Its lit side stays above, also on the way to the left
@@ -504,15 +512,21 @@ struct FieldLook: Equatable {
             node.path = circle(Double(c.x) / 1000, Double(c.y) / 1000, c.help.radius, isDashed: c.help == .ward); node.strokeColor = k; node.fillColor = k.withAlphaComponent(0.22); node.zPosition = -815
         }
     }
+    private static func arc(_ k: Battle.Shot.Kind) -> Double { switch k { case .boulder: 110; case .bomb: 150; case .stone: 26; case .arrow: 14; default: 0 } }
+    /// How high a defence lets it go.
+    private static func mouth(_ k: Battle.Shot.Kind) -> Double { switch k { case .arrow: 1.8; case .boulder: 2; case .lance, .bomb: 1.5; case .flak, .missile: 1.3; case .ray: 1; default: 0.7 } }
     private static func shot(_ k: Battle.Shot.Kind, scale: Double, isNight: Bool) -> Picture {
-        Art.picture("shot.\(k)", scale: scale, isNight: isNight) ?? Picture.draw(CGRect(x: -22, y: -11, width: 44, height: 22), scale: scale, isNight: isNight) { g in
+        let name = switch k { case .flak, .bomb, .mine: "shell"; case .missile: "rocket"; default: "\(k)" }
+        return Art.picture("shot.\(name)", scale: scale, isNight: isNight) ?? Picture.draw(CGRect(x: -22, y: -11, width: 44, height: 22), scale: scale, isNight: isNight) { g in
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
             switch k {
             case .arrow, .bullet: g.line([at(-9, 0), at(8, 0)], rgb(0x5A4028), 1.8); g.fill([at(7, 2.6), at(13, 0), at(7, -2.6)], rgb(0xE8ECF0)); g.fill([at(-11, 2.6), at(-6, 0), at(-11, -2.6)], rgb(0xF4EDDC))
             case .boulder, .shell, .flak, .bomb, .mine: g.oval(at(0, 0), 9, 8.6, rgb(0xAFA99C)); g.oval(at(-2.6, 2.6), 4, 3.2, rgb(0xDCD8CE))
             case .lance, .rocket, .missile: g.line([at(-19, 0), at(12, 0)], rgb(0x5A4028), 3.4); g.fill([at(10, 5), at(21, 0), at(10, -5)], rgb(0xE8ECF0)); g.fill([at(-21, 5), at(-13, 0), at(-21, -5)], BuildingArt.clan)
             case .stone: g.oval(at(0, 0), 3.4, 3.2, rgb(0x8A857A))
-            case .storm, .spark, .ray: g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], rgb(0xFFF5A8), 3.2, lit: true); g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], RGB(1, 1, 1), 1.2, lit: true)
+            // Its ends go to the edges of the picture, which is drawn out to the whole length
+            case .ray: g.line([at(-22, 0), at(22, 0)], RGB(0.75, 0.35, 1), 7, lit: true); g.line([at(-22, 0), at(22, 0)], RGB(1, 0.92, 1), 3, lit: true)
+            case .storm, .spark: g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], rgb(0xFFF5A8), 3.2, lit: true); g.line([at(-16, 2), at(-5, -4), at(0, 4), at(15, -2)], RGB(1, 1, 1), 1.2, lit: true)
             }
         }
     }

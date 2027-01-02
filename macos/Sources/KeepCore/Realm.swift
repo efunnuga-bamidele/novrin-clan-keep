@@ -521,7 +521,7 @@ public struct Realm: Codable, Equatable, Sendable {
     /// The whole attack is worked out here; the player watches it.
     public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, _ start: UInt64) -> Battle {
         var d = Dice(start)
-        let f = Force(keep: base.keepLevel), mix = d.below(Force.mixes.count)
+        let f = Force(keep: base.keepLevel, isModern: true), mix = d.below(f.mixes.count)
         let s = Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: heat)
         return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
     }

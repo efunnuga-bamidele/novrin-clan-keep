@@ -2,7 +2,10 @@
 public struct Force: Sendable {
     public var room: Int, yard: Int, works: Int, rank: Int, helps: Int, helpLevel: Int
     public init(room: Int, yard: Int, works: Int = 0, rank: Int, helps: Int, helpLevel: Int) { self.room = room; self.yard = yard; self.works = works; self.rank = rank; self.helps = helps; self.helpLevel = helpLevel }
-    public init(keep level: Int) {
+    /// Raiders who come to a village have everything; what a Keep alone provides for is less.
+    public var isModern = false
+    public init(keep level: Int, isModern: Bool = false) {
+        self.isModern = isModern
         room = Kind.green.count(keep: level) * Kind.room(level)
         yard = Kind.drill.top(keep: level)
         works = level >= Kind.works.first ? Kind.works.top(keep: level) : 0
@@ -10,8 +13,9 @@ public struct Force: Sendable {
         helpLevel = Kind.hut.top(keep: level)
         helps = level >= Kind.hut.first ? Kind.helpRoom(helpLevel) : 0
     }
-    /// The Keep has no say in an Air Base, a Hospital and a Toolmaker, so what they bring is not counted on.
-    public func knows(_ t: Troop) -> Bool { switch t.school { case .drill: t.yard <= yard; case .works: t.yard <= works; default: false } }
+    /// The Keep has no say in an Air Base, a Hospital and a Toolmaker, so what they bring is not counted on, but raiders may have it.
+    public func knows(_ t: Troop) -> Bool { switch t.school { case .drill: t.yard <= yard; case .works: t.yard <= works
+        default: isModern && rank >= (t == .engineer ? 4 : t == .medic ? 5 : t == .copter ? 6 : 7) } }
     public var ranks: [Int] { Troop.allCases.map { _ in rank } }
 
     /// Shares of the room, in hundredths. Troops that are not there yet are replaced by simpler ones.
@@ -28,13 +32,21 @@ public struct Force: Sendable {
         [(.drone, 60), (.robot, 40)],
         [(.tank, 30), (.robot, 35), (.storm, 20), (.herb, 15)],
     ]
+    /// What raiders bring besides.
+    public static let modernMixes: [[(Troop, Int)]] = [
+        [(.copter, 55), (.jet, 45)],
+        [(.robot, 40), (.gunner, 35), (.medic, 15), (.engineer, 10)],
+        [(.tank, 45), (.jet, 30), (.medic, 15), (.engineer, 10)],
+        [(.bull, 45), (.storm, 28), (.medic, 15), (.engineer, 12)],
+    ]
+    public var mixes: [[(Troop, Int)]] { isModern ? Self.mixes + Self.modernMixes : Self.mixes }
     public func army(_ mix: Int, helps wanted: [Help] = [.balm, .roots, .ward]) -> Army {
         var a = Army()
         func known(_ t: Troop) -> Troop {
             if knows(t) { return t }
-            return switch t { case .robot: known(.bull); case .drone: known(.owl); case .tank: known(.robot); case .bull, .ram, .owl: .spear; default: .slinger }
+            return switch t { case .robot: known(.bull); case .drone: known(.owl); case .tank: known(.robot); case .copter, .jet: known(.drone); case .medic: known(.herb); case .engineer: known(.ram); case .bull, .ram, .owl: .spear; default: .slinger }
         }
-        for (t, share) in Self.mixes[mix % Self.mixes.count] { let k = known(t); a[k] += room * share / 100 / k.room }
+        for (t, share) in mixes[mix % mixes.count] { let k = known(t); a[k] += room * share / 100 / k.room }
         // What is left over
         for t in [Troop.ram, .slinger] where knows(t) { while a.room + t.room <= room { a[t] += 1; if t == .ram { break } } }
         for n in 0..<helps { a[wanted[n % wanted.count]] += 1 }

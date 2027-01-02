@@ -50,7 +50,7 @@ import KeepCore
     /// Keep level 8 with every school there is, and room for one of each.
     static func schools() -> Realm {
         var r = realm(8, hasWorks: true)
-        r.paint { b in for k in [Kind.hangar, .hospital, .toolsmith, .green] { if let s = b.places(k).first { b.buildings.append(Building(id: 70 + b.buildings.count, k, k == .green ? 8 : 3, at: s)) } } }
+        r.paint { b in for k in [Kind.hangar, .hospital, .toolsmith, .green, .flak, .missiles, .mortar, .laser, .radar, .searchlight] { if let s = b.places(k).first { b.buildings.append(Building(id: 70 + b.buildings.count, k, k == .green ? 8 : 3, at: s)) } } }
         return r
     }
     static func modern() -> Realm {
@@ -152,7 +152,7 @@ import KeepCore
     }
     /// `shots`: a battle stopped while each kind of shot is in the air, to the right and to the left, seen from near. Only the field is drawn, so no time passes before the picture.
     private static func shots(_ scene: String, _ m: AppModel, to path: String) async {
-        let kinds: [Battle.Shot.Kind] = [.arrow, .boulder, .lance, .stone, .bullet, .rocket, .shell, .spark, .storm]
+        let kinds: [Battle.Shot.Kind] = [.arrow, .boulder, .lance, .stone, .bullet, .rocket, .shell, .spark, .storm, .flak, .missile, .bomb, .ray]
         m.settings.light = scene.hasSuffix(":dark") ? .dark : .light
         for k in kinds { for isLeft in [false, true] {
             clear(m)
@@ -168,7 +168,7 @@ import KeepCore
             guard let s = wanted(f.battle) else { print("no \(k) to the \(isLeft ? "left" : "right")"); continue }
             let v = m.field, part = Double(f.battle.step - s.start) / Double(max(1, s.end - s.start)), at = Iso.point((Double(s.fromX) + Double(s.toX - s.fromX) * part) / 1000, (Double(s.fromY) + Double(s.toY - s.fromY) * part) / 1000, 1)
             v.zoom(by: 2.2 / v.field.zoom)
-            v.field.middle = CGPoint(x: at.x, y: at.y + (k == .boulder ? sin(part * .pi) * 100 : 0))
+            v.field.middle = CGPoint(x: at.x, y: at.y + (k == .boulder || k == .bomb ? sin(part * .pi) * 100 : 0))
             v.field.draw(f.battle, before: f.before, part: f.part)
             if let t = v.texture(from: v.field) { try? NSBitmapImageRep(cgImage: t.cgImage()).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/shot-\(k)-\(isLeft ? "left" : "right").png")) }
         } }

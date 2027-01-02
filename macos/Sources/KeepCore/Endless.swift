@@ -1,11 +1,11 @@
-/// Villages without end: a number and a strength always give the same one. Never change how, or raise `Rules.version`.
+/// Villages without end: a number and a strength always give the same one. A saved battle carries its own village, so new kinds may come.
 public enum Endless {
     public static let numbers = 1...999_999
     public static func base(_ number: Int, strength: Int) -> Base {
         let level = min(max(strength, 1), Rules.top)
         var dice = Dice(UInt64(max(number, 0)) &* 8 &+ UInt64(level))
         var b = Base(wallLevel: level), id = 1
-        func put(_ k: Kind, _ at: Spot) { b.buildings.append(Building(id: id, k, min(level, Rules.top), at: at)); b.walls.subtract(Building.spots(k, at)); id += 1 }
+        func put(_ k: Kind, _ at: Spot) { b.buildings.append(Building(id: id, k, min(level, k.top(keep: level)), at: at)); b.walls.subtract(Building.spots(k, at)); id += 1 }
         put(.keep, Spot(13 + dice.below(3), 13 + dice.below(3)))
         let k = b.buildings[0].at
         // Rings of walls, some with courts
@@ -43,6 +43,32 @@ public enum Endless {
         for kind in [Kind.sunglass, .bramble, .thrower, .kite, .rockets, .shock, .gunpost, .nest] { for _ in 0..<kind.count(keep: level) { place(kind, from: 1, to: outer - 1) } }
         for kind in [Kind.stoneyard, .cellar, .green] { for _ in 0..<min(2, kind.count(keep: level)) { place(kind, from: inner + 1, to: outer + 4) } }
         for kind in [Kind.quarry, .hive] { for _ in 0..<min(3, kind.count(keep: level)) { place(kind, from: outer, to: outer + 6) } }
+        if level >= 4, dice.below(4) > 0 { modern(level) }
         return b
+
+        /// The clan has gone with the times: some defences give way to newer ones on the same squares, and people live there.
+        func modern(_ level: Int) {
+            func set(_ n: Int, _ k: Kind) { b.buildings[n] = Building(id: b.buildings[n].id, k, min(level, k.top(keep: level)), at: b.buildings[n].at) }
+            var radar = false
+            for n in b.buildings.indices {
+                let swap: [Kind] = switch b.buildings[n].kind {
+                case .kite: [.flak, .missiles]
+                case .thrower: [.mortar]
+                case .sunglass: [.searchlight]
+                case .rockets: [.missiles, .laser]
+                case .shock: [.laser]
+                case .nest: radar || level < 6 ? [] : [.radar]
+                default: []
+                }
+                if !swap.isEmpty, dice.below(2) == 0 { let k = swap[dice.below(swap.count)]; set(n, k); if k == .radar { radar = true } }
+            }
+            for kind in [Kind.house, .house, .farm, .park].prefix(level - 3) { place(kind, from: outer, to: outer + 6) }
+            for _ in 0..<dice.below(level - 2) { place(.mine, from: 1, to: outer + 3) }
+            // Power on the inner ring, or on all
+            if level >= 6, dice.below(2) == 0 {
+                let isAll = dice.below(2) == 0
+                b.live = b.walls.filter { isAll || max(max(k.x - $0.x, $0.x - k.x - 3), max(k.y - $0.y, $0.y - k.y - 3)) <= inner }
+            }
+        }
     }
 }

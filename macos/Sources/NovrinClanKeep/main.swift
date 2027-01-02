@@ -24,8 +24,10 @@ import SwiftUI
             exit(0)
         }
         // The village needs these at once
-        Art.prepare(["defences", "economy", "lands", "modern"], isNight: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+        let isNight = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        Art.prepare(["defences", "economy", "lands", "modern"], isNight: isNight)
         model = AppModel(folder: folder, isReal: isReal)
+        Art.prepare(pictures: Set(model.realm.base.buildings.compactMap { Art.building($0.kind, level: $0.level, isFoe: false) }), isNight: isNight)
         window = AppWindow.make(title: "Novrin Clan Keep", minimum: NSSize(width: 1040, height: 660), content: RootView(model: model))
         window.isRestorable = false
         window.collectionBehavior.insert(.fullScreenPrimary)

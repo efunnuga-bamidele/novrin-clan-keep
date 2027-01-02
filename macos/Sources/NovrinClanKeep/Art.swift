@@ -69,6 +69,16 @@ enum Art {
         }
     }
 
+    /// The same for single pictures: of the big sets only the sheets this village really shows.
+    static func prepare(pictures: Swift.Set<String>, isNight: Bool) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            var wanted: [ObjectIdentifier: Sheet] = [:]
+            for n in pictures { guard let s = home[n] else { continue }; for at in [s.index.sprites[n]?.sheet, isNight ? s.index.glows[n]?.sheet : nil].compactMap({ $0 }) { wanted[ObjectIdentifier(s.sheets[at])] = s.sheets[at] } }
+            let all = Array(wanted.values)
+            DispatchQueue.concurrentPerform(iterations: all.count) { _ = all[$0].open() }
+        }
+    }
+
     static func has(_ name: String) -> Bool { home[name] != nil }
     static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\(k.rawValue)\(BuildingArt.tier(level))", isFoe) }
     static func wall(_ level: Int, _ mask: Int, isLive: Bool = false) -> String? { (isLive ? named("fence\(BuildingArt.tier(level)).\(mask)", false) : nil) ?? named("wall\(BuildingArt.tier(level)).\(mask)", false) }

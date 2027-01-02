@@ -623,7 +623,7 @@ typealias Settings = KeepCore.Settings
             switch e {
             case .fell(let n): sound(b.pieces[n].kind == .wall ? .stone : .fall); if b.pieces[n].kind == .keep { announce("The Keep has fallen.") }
             case .shot(.nest, _): sound(.shot)
-            case .shot(.thrower, _), .shot(.kite, _): sound(.stone)
+            case .shot(.thrower, _), .shot(.kite, _), .shot(.mortar, _), .shot(.missiles, _): sound(.stone)
             case .burst(let k, _, _) where k != .shell && k != .storm: sound(.thud)
             default: break
             }
