@@ -173,9 +173,9 @@ export class Field {
         this.art.look(sharpness, seen)
     }
     onFrame(fn: (seconds: number) => void): void { this.#frames.push(fn) }
-    frame(seconds: number): void {
+    frame(seconds: number, ms = 3): void {
         if (this.isAlive && !this.#isBattle) { const old = Math.trunc(this.clock); this.clock += seconds; if (Math.trunc(this.clock) !== old) this.#ripen() }
-        this.#sow()
+        this.#sow(ms + 1)
         if (this.#veil) { this.#veilNode.alpha -= Math.min(seconds, 0.05) / 0.25; if (this.#veilNode.alpha <= 0.01) this.#unveil(); this.onDrawn() }
         for (const f of this.#frames) f(seconds)
     }

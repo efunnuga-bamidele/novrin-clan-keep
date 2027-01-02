@@ -1,7 +1,7 @@
 // `FieldView` of `Field.swift`: the field in the page with its camera, pointers, keys and the elements for TalkBack and Narrator. What a tap means is the page's business.
 import 'pixi.js/unsafe-eval'
 import { Application, RenderTexture, Sprite } from 'pixi.js'
-import type { Art } from './Art.ts'
+import { share, type Art } from './Art.ts'
 import { Camera } from './Camera.ts'
 import { Field, type FieldLook } from './Field.ts'
 import { Hands, wheel } from './Hands.ts'
@@ -99,6 +99,7 @@ export class FieldView {
         this.#awakeUntil = Math.max(this.#awakeUntil, now() + seconds)
         if (this.#asked === 0 && !document.hidden) { this.#last = 0; this.#asked = requestAnimationFrame(t => this.#frame(t / 1000)) }
     }
+    #before = 0
     get isResting(): boolean { return this.#asked === 0 }
     #frame(t: number): void {
         const isQuick = this.#isBusy || now() < this.#awakeUntil || this.#cover !== null
@@ -110,9 +111,11 @@ export class FieldView {
         // While something is dragged near the edge, the view goes on that way
         const held = this.#hands.held, d = held && this.camera.edge(held)
         if (held && d && (d.x !== 0 || d.y !== 0)) { this.#move(() => this.camera.pan(-d.x * 540 * seconds, -d.y * 540 * seconds)); this.onDrag(...this.camera.ground(held)) }
-        this.field.frame(seconds)
+        // Where a frame takes long anyway, a few milliseconds of it would bring one picture each: two slow ones in a row, and the work gets a share
+        const ms = share(Math.min(seconds, this.#before)); this.#before = seconds
+        this.field.frame(seconds, ms)
         if (t - this.#focused > 0.2) { this.#focused = t; this.#focus() }
-        this.field.art.pour()
+        this.field.art.pour(ms)
         this.#draw(t)
     }
     /** What is in sight gets as sharp as the screen shows it, as far as the memory goes. */
