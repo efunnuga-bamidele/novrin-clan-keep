@@ -225,6 +225,21 @@ import KeepCore
         case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
         case "grown1", "grown2", "grown4": m.set(Demo.grown(Int(parts[0].dropFirst(5))!))
+        case "river", "town":
+            var r = Demo.grown(2)
+            r.paint { b in
+                func put(_ g: Ground, _ s: Spot) { if b.isLand(s), !b.walls.contains(s), b.building(at: s) == nil { b.ground[s] = g } }
+                let l = b.land
+                for x in l { let y = 27 + Int((sin(Double(x) * 0.45) * 1.6).rounded()); for d in 0..<3 { put(.water, Spot(x, y + d)) } }
+                for y in 4...7 { for x in 4...8 where hypot(Double(x) - 6, (Double(y) - 5.5) * 1.2) < 2.4 { put(.water, Spot(x, y)) } }
+                for y in l where b.ground[Spot(1, y)] == nil { put(.road, Spot(1, y)) }
+                for x in 1...24 { put(.road, Spot(x, 24)) }
+                for y in 18...24 { put(.road, Spot(24, y)) }
+                for x in l { put(.rail, Spot(x, 0)) }
+                for y in 0...8 { put(.rail, Spot(30, y)) }
+            }
+            m.set(r)
+            if parts[0] == "town" { m.field.zoom(by: 2.2); m.field.look(at: 6, 24) }
         case "far": m.set(Demo.realm(6)); m.field.zoom(by: 0.01)
         case "farmost": m.set(Demo.grown(4)); m.field.zoom(by: 0.01)
         case "corner": m.set(Demo.realm(6)); m.field.zoom(by: 1.6); m.field.look(at: 29, 3)

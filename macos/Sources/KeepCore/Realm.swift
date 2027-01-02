@@ -210,6 +210,9 @@ public struct Realm: Codable, Equatable, Sendable {
         return nextID
     }
 
+    /// For pictures and tests: changes the land without paying.
+    public mutating func paint(_ change: (inout Base) -> Void) { change(&base) }
+
     // MARK: Selling
 
     /// Half of the plain price of all its levels. Less than what was paid, so that buying and selling brings nothing.

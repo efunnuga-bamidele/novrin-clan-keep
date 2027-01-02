@@ -33,9 +33,9 @@ public struct Base: Codable, Equatable, Sendable {
     public internal(set) var grown = 0
     public static let mostGrown = 4, mostBuildings = 600, mostWalls = 800
     /// Water, roads and rails.
-    public internal(set) var ground: [Spot: Ground] = [:]
+    public var ground: [Spot: Ground] = [:]
     /// The walls that are electric fences.
-    public internal(set) var live: Set<Spot> = []
+    public var live: Set<Spot> = []
     public init(buildings: [Building] = [], walls: Set<Spot> = [], wallLevel: Int = 1, grown: Int = 0) { self.buildings = buildings; self.walls = walls; self.wallLevel = wallLevel; self.grown = grown }
 
     private enum Key: String, CodingKey { case buildings, walls, wallLevel, grown, ground, live }

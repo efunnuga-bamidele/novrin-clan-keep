@@ -8,6 +8,8 @@ struct FieldLook: Equatable {
     enum Pick: Equatable { case building(Int), wall(Spot) }
     var land = Land.vale, isLight = true, isFoe = false
     var base = Base()
+    /// How modern its roads are, 0 to 2.
+    var roads = 0
     var picked: Pick?
     /// Shares of the work that is done, by building.
     var work: [Int: Double] = [:]
@@ -232,6 +234,15 @@ struct FieldLook: Equatable {
             shown[id] = (key, n)
         }
         for b in look.base.buildings where look.ghost?.id != b.id { want("b\(b.id)", "\(b.kind) \(b.level)", b.at, Self.z(b.kind, b.at)) { house(b.kind, b.level) } }
+        let laid = look.base.ground, land = look.land, night = isNight, s = sharpness
+        for (at, g) in laid {
+            // A road goes on over its bridges, and water goes on below them
+            func ground(_ of: Ground, _ isIt: (Ground) -> Bool, _ id: String, _ z: Double) {
+                let m = Waterways.mask(at) { laid[$0].map(isIt) ?? false }, k = Waterways.Key(of, at, mask: m, land: land, tier: of.isRoad ? look.roads : 0, isNight: night)
+                want("\(id)\(at.x).\(at.y)", k.name, at, z) { sprite(k.name) { Waterways.picture(k, scale: s) } }
+            }
+            if g.isWater { ground(.water, \.isWater, "g", -900) } else if g.isRoad { ground(.road, \.isRoad, "g", -899) } else { ground(.rail, \.isRail, "g", -898) }
+        }
         let walls = look.base.walls
         for s in walls { let m = Self.mask(s, walls.contains); want("w\(s.x).\(s.y)", "\(look.base.wallLevel) \(m)", s, Self.z(.wall, s)) { wall(look.base.wallLevel, m) } }
         for (id, n) in shown where !wanted.contains(id) { n.node.removeFromParent(); shown[id] = nil }
