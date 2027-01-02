@@ -207,7 +207,7 @@ enum Medic {
         let m = f.m, p = f.p, white = Crowd2.white, brass = Modern.brass, steel = Modern.steel, glass = Crowd2.glass, heal = Crowd2.heal, own = Modern.clan(f.isFoe), tyre = Mat(color: rgb(0x3E3A40), stuff: .cloth, shine: 0.25)
         for s in [Float(1), -1] { for x in [axle, -axle] {
             m.put(V(x, s * 0.3, wheel), x: -s * 90) { m.put(.zero, z: s * 22.5 * p.cover.x) {
-                m.lathe(.zero, [SIMD2(0, -out), SIMD2(wheel, -out), SIMD2(wheel, out), SIMD2(0, out)], tyre, r: 0.045)
+                m.lathe(.zero, [SIMD2(0, -out + 0.04), SIMD2(wheel - 0.04, -out + 0.04), SIMD2(wheel - 0.04, out - 0.04), SIMD2(0, out - 0.04)], tyre, r: 0.04)
                 m.lathe(V(0, 0, out - 0.01), [SIMD2(0, 0), SIMD2(0.1, 0), SIMD2(0.09, 0.022), SIMD2(0, 0.03)], Modern.cream, r: 0.008); m.ring(V(0, 0, out), 0.1, 0.018, brass)
                 for k in 0..<4 { let a = Float(k) * .pi / 2; m.ball(V(cos(a) * 0.06, sin(a) * 0.06, out + 0.02), 0.016, steel) }
                 m.ball(V(0, 0, out + 0.02), V(0.03, 0.03, 0.02), brass)
@@ -219,7 +219,7 @@ enum Medic {
             // The high box behind and the lower cab with its snub nose
             m.melt(0.03) {
                 m.box(V(-0.2, 0, 0.6), V(0.5, w, 0.39), white, r: 0.09)
-                m.slab(.zero, [SIMD2(0.1, 0.22), SIMD2(0.69, 0.22), SIMD2(0.72, 0.45), SIMD2(0.62, 0.54), SIMD2(0.46, 0.86), SIMD2(0.1, 0.9)], w - 0.01, white, r: 0.07)
+                m.slab(.zero, [SIMD2(0.1, 0.27), SIMD2(0.63, 0.27), SIMD2(0.65, 0.46), SIMD2(0.56, 0.5), SIMD2(0.4, 0.8), SIMD2(0.1, 0.84)], w - 0.01, white, r: 0.07)
                 // Room for the wheels
                 for s in [Float(1), -1] { for x in [axle, -axle] { m.put(V(x, s * 0.36, wheel), x: 90) { m.lathe(.zero, [SIMD2(0, -0.16), SIMD2(0.2, -0.16), SIMD2(0.2, 0.16), SIMD2(0, 0.16)], white, r: 0.01, cut: true) } } }
             }
@@ -238,7 +238,7 @@ enum Medic {
                 m.ball(V(-0.7, s * 0.27, 0.33), V(0.025, 0.04, 0.05), Modern.red)
             }
             m.box(V(0.712, 0, 0.455), V(0.016, 0.3, 0.04), own, r: 0.014)
-            m.put(V(0.56, 0, 0.7), y: 27) { m.box(V(0.0, 0, 0), V(0.022, 0.275, 0.135), glass, r: 0.02); for (y, h) in [(Float(0.12), Float(0.09)), (0.18, 0.05)] { m.put(V(0.02, y, 0.01), x: 24) { m.box(.zero, V(0.008, 0.014, h), Crowd2.shine, r: 0.007) } } }
+            m.put(V(0.555, 0, 0.7), y: -28) { m.box(V(0.0, 0, 0), V(0.022, 0.275, 0.135), glass, r: 0.02); for (y, h) in [(Float(0.12), Float(0.09)), (0.18, 0.05)] { m.put(V(0.02, y, 0.01), x: 24) { m.box(.zero, V(0.008, 0.014, h), Crowd2.shine, r: 0.007) } } }
             // Bumpers, grille
             m.rod(V(0.73, -0.3, 0.22), V(0.73, 0.3, 0.22), 0.045, nil, steel); m.rod(V(-0.72, -0.3, 0.22), V(-0.72, 0.3, 0.22), 0.045, nil, steel)
             for z in [Float(0.33), 0.385] { m.rod(V(0.72, -0.1, z), V(0.72, 0.1, z), 0.013, nil, steel) }
@@ -258,10 +258,10 @@ enum Medic {
         guard p.aim.x > 0 else { return }
         let t = p.aim.x, glow = Mat(color: rgb(0x8DF06A), stuff: .glow), pale = Mat(color: rgb(0xD8FFC0), stuff: .glow), fade = 1 - max(0, t - 0.6) * 1.5
         for (k, (x, y, z)) in [(Float(0.5), Float(0.5), Float(0.1)), (-0.15, 0.58, 0.25), (-0.66, 0.46, 0.05), (0.8, -0.1, 0.3), (-0.84, -0.12, 0.3), (0.35, -0.52, 0.5), (-0.4, -0.5, 0.45)].enumerated() {
-            let r = (0.036 + 0.012 * Float(k % 3)) * fade, q = V(x, y, z + t * 0.95)
+            let r = (0.05 + 0.014 * Float(k % 3)) * fade, q = V(x, y, z + t * 0.95)
             m.ball(q, r, glow); m.ball(q + V(0.3, 0.3, 0.3) * r, r * 0.72, pale); m.ball(q - V(0, 0, 0.13), r * 0.55, glow)
         }
-        m.put(V(-0.22, 0, 1.0 + t * 0.34), z: -f.degrees + 45, scale: 0.55 + 0.45 * min(1, t * 1.6)) {
+        m.put(V(-0.22, 0, 1.0 + t * 0.34), z: -f.degrees - 45, scale: 0.55 + 0.45 * min(1, t * 1.6)) {
             m.slab(.zero, Crowd2.heart(0.19), 0.04, glow, r: 0.03)
         }
         m.lamps.append(Lamp(at: m.place(V(0.35, 0.65, 0.5 + t * 0.4)), color: V(0.5, 2.2, 0.35) * fade, reach: 1.1)); m.lamps.append(Lamp(at: m.place(V(-0.65, 0.6, 0.5 + t * 0.4)), color: V(0.5, 2.2, 0.35) * fade, reach: 1.1))
@@ -281,7 +281,7 @@ enum Engineer {
         var p = Pose()
         p.feet = [Foot(x: 0.02, y: 0.1), Foot(x: -0.02, y: -0.1)]
         p.hands = [V(0.1, 0.27, 0.05), V(0.15, -0.27, 0.12)]
-        p.aim = V(0.1, -0.16, 1); p.cover = .zero
+        p.aim = V(0.16, -0.3, 1); p.cover = .zero
         switch f {
         case .stand: break
         case .walk(let n):
@@ -289,7 +289,7 @@ enum Engineer {
             p.feet = Moves.feet(n, 0.17, 0.125, wide: 0.088)
             p.hip = V(0.01, 0, 0.03 * up); p.lean = 9; p.turn = -11 * s; p.roll = 3 * s; p.nod = -2 * up
             p.hands = [V(0.06 - 0.16 * s, 0.26, 0.06 + 0.03 * abs(s)), V(0.14 + 0.06 * s, -0.27, 0.14)]
-            p.aim = V(0.3 + 0.05 * s, -0.12, 1); p.sway = 0.05 - 0.02 * up
+            p.aim = V(0.34 + 0.05 * s, -0.26, 1); p.sway = 0.05 - 0.02 * up
         case .strike(let n):
             p.feet = [Foot(x: 0.12, y: 0.11), Foot(x: -0.12, y: -0.11)]; p.cover.x = 1
             switch n {
@@ -304,14 +304,14 @@ enum Engineer {
     }
 
     /// The cutters: `bolt` is where the arms cross, `d` points to the jaws, `s` to the side, `a` is half of the angle between the grips.
-    private static func cutters(_ m: Model, _ bolt: V, _ d: V, _ s: V, _ a: Float, _ grip: Mat) {
+    private static func cutters(_ m: Model, _ bolt: V, _ d: V, _ s: V, _ a: Float, _ big: Float, _ grip: Mat) {
         let steel = Troops.steel, flat = simd_cross(d, s)
         for k in [Float(1), -1] {
             let back = -d * cos(a) + s * k * sin(a), e = bolt + back * 0.42
             m.rod(bolt, e, 0.03, 0.03, Modern.steel); m.rod(bolt + back * 0.2, e + back * 0.07, 0.044, 0.05, grip); m.ball(e + back * 0.07, 0.054, grip); m.rod(bolt + back * 0.185, bolt + back * 0.215, 0.052, nil, Modern.brass)
             // Each jaw lies across from its grip, bent like a beak
-            let c = d * cos(a) - s * k * sin(a), o = simd_normalize(-s * k * cos(a) - d * sin(a))
-            m.melt(0.025) { m.rod(bolt, bolt + c * 0.11 + o * 0.075, 0.052, 0.058, steel); m.rod(bolt + c * 0.11 + o * 0.075, bolt + c * 0.21 + o * 0.06, 0.058, 0.044, steel); m.rod(bolt + c * 0.21 + o * 0.06, bolt + c * 0.3 + o * 0.016, 0.044, 0.014, steel) }
+            let c = (d * cos(a) - s * k * sin(a)) * big, o = simd_normalize(-s * k * cos(a) - d * sin(a)) * big
+            m.melt(0.025) { m.rod(bolt, bolt + c * 0.11 + o * 0.075, 0.052 * big, 0.058 * big, steel); m.rod(bolt + c * 0.11 + o * 0.075, bolt + c * 0.21 + o * 0.06, 0.058 * big, 0.044 * big, steel); m.rod(bolt + c * 0.21 + o * 0.06, bolt + c * 0.3 + o * 0.016, 0.044 * big, 0.014, steel) }
         }
         m.rod(bolt - flat * 0.055, bolt + flat * 0.055, 0.05, nil, Modern.brass); m.rod(bolt - flat * 0.07, bolt + flat * 0.07, 0.025, nil, Modern.steel)
     }
@@ -353,15 +353,15 @@ enum Engineer {
             let l = f.hand(0), q = f.hand(1), aim = simd_normalize(f.inChest(p.aim))
             if p.cover.x > 0 {
                 let s = simd_normalize(l - q), d = simd_normalize(aim - s * simd_dot(aim, s)), a = asin(min(0.95, simd_length(l - q) / 2 / 0.38)), bolt = (l + q) / 2 + d * 0.38 * cos(a)
-                cutters(m, bolt, d, s, a, clan)
+                cutters(m, bolt, d, s, a, 1.3, clan)
                 if p.hit > 0 {
-                    let spark = Mat(color: rgb(0xFFD75A), stuff: .glow), at = bolt + d * 0.33
+                    let spark = Mat(color: rgb(0xFFD75A), stuff: .glow), at = bolt + d * 0.42
                     for k in 0..<7 { let b = Float(k) / 7 * 2 * .pi, u = simd_normalize(d * 0.55 + s * cos(b) + simd_cross(d, s) * sin(b)), far: Float = p.hit > 0.6 ? 0.07 : 0.14; m.rod(at + u * far, at + u * (far + 0.11 * p.hit), 0.02 * p.hit + 0.004, 0.005, spark) }
                     if p.hit > 0.6 { m.ball(at, 0.05, Mat(color: rgb(0xFFF4C0), stuff: .glow)); m.lamps.append(Lamp(at: m.place(at + V(0, 0, 0.1)), color: V(2.4, 1.5, 0.5), reach: 0.6)) }
                 }
             } else {
                 // Carried upright, its flat side to the viewer
-                cutters(m, q + aim * 0.24, aim, simd_normalize(simd_cross(aim, f.inChest(f.eye))), 0.17, clan)
+                cutters(m, q + aim * 0.3, aim, simd_normalize(simd_cross(aim, f.inChest(f.eye))), 0.2, 1.3, clan)
                 for i in 0..<3 { m.ball(q + aim * Float(i - 1) * 0.044 + simd_normalize(f.inChest(f.eye)) * 0.07, V(0.045, 0.045, 0.026), leather) }
             }
         }
@@ -373,9 +373,9 @@ enum Engineer {
             // A broad moustache
             for s in [Float(1), -1] { m.melt(0.02, rough: 0.004) { m.rod(V(0.195, s * 0.01, -0.06), V(0.18, s * 0.08, -0.085), 0.036, 0.034, hair); m.rod(V(0.18, s * 0.08, -0.085), V(0.145, s * 0.14, -0.055), 0.034, 0.012, hair) } }
             // The hard hat: a dome, three ribs, a peak in front and the clan's band
-            m.put(V(-0.01, 0, 0.075), y: -7) {
+            m.put(V(-0.02, 0, 0.085), y: -13) {
                 m.melt(0.006) { m.ball(.zero, V(0.235, 0.235, 0.205), hat); m.box(V(0, 0, -0.2), V(0.4, 0.4, 0.215), hat, r: 0.01, cut: true) }
-                m.melt(0.02) { m.lathe(.zero, [SIMD2(0.2, 0.0), SIMD2(0.262, 0.0), SIMD2(0.262, 0.026), SIMD2(0.2, 0.026)], hat, r: 0.012); m.ball(V(0.13, 0, 0.008), V(0.2, 0.185, 0.02), hat) }
+                m.melt(0.02) { m.lathe(.zero, [SIMD2(0.2, 0.0), SIMD2(0.262, 0.0), SIMD2(0.262, 0.026), SIMD2(0.2, 0.026)], hat, r: 0.012); m.ball(V(0.12, 0, 0.008), V(0.185, 0.185, 0.02), hat) }
                 m.lathe(V(0, 0, 0.03), [SIMD2(0.2, 0), SIMD2(0.243, 0), SIMD2(0.238, 0.045), SIMD2(0.2, 0.045)], clan, r: 0.008)
                 for (y, h) in [(Float(0), Float(0.222)), (0.085, 0.205), (-0.085, 0.205)] { m.slab(V(0, y, 0), (0...12).map { let a = Float($0) / 12 * .pi; return SIMD2(cos(a) * 0.222, 0.05 + sin(a) * (h - 0.05)) }, y == 0 ? 0.03 : 0.016, Kit.tone(hat, 1.04), r: 0.014) }
                 m.ball(V(0.235, 0, 0.075), V(0.025, 0.045, 0.04), gold)
