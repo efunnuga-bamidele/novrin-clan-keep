@@ -6,6 +6,7 @@ enum People {
     static var all: [Look] {
         func four(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int) -> Model) -> [Look] { (0..<4).map { t in Look("\(kind)\(t)", squares: n, up: up) { work(t) } } }
         return four("house", 2, up: 150, house) + four("well", 1, up: 90, well) + four("park", 2, up: 110, park)
+            + four("school", 3, up: 150, school) + four("hospital", 3, up: 150, hospital) + four("firehouse", 3, up: 150, firehouse) + four("townhall", 3, up: 180, townhall) + four("monument", 2, up: 150, monument)
     }
 
     static let clay = Mat(color: rgb(0xF0D3A0), stuff: .stone, shine: 0.04), plaster = Mat(color: rgb(0xF7E6C4), stuff: .stone, shine: 0.08), brick = Mat(color: rgb(0xC95F42), stuff: .stone, shine: 0.1), white = Mat(color: rgb(0xFBF4E8), stuff: .gloss, shine: 0.35)
