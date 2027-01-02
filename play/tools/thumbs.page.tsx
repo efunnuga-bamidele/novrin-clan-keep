@@ -34,6 +34,7 @@ Object.assign(window, {
         await new Promise<void>(go => { gate.port1.onmessage = () => { const now = performance.now(); stall = Math.max(stall, now - last); last = now; if (store.isIdle) go(); else gate.port2.postMessage(0) }; gate.port2.postMessage(0) })
         const all = performance.now() - start
         await new Promise(go => setTimeout(go, 200))
-        return `${part}: ${store.drawn - drawn} pictures (${store.failed} failed), ${(store.bytes / 1e6).toFixed(1)} MB, all there after ${Math.round(all)} ms; page built in ${built.toFixed(1)} ms, then longest stall ${stall.toFixed(1)} ms; ${before === sizes() ? 'nothing jumped' : 'JUMPED'}`
+        const wide = Math.round(document.querySelector('.thumb')!.getBoundingClientRect().width)
+        return `${part}: first ${wide} points wide at ${devicePixelRatio} pixels, ${store.drawn - drawn} pictures (${store.failed} failed), ${(store.bytes / 1e6).toFixed(1)} MB, all there after ${Math.round(all)} ms; page built in ${built.toFixed(1)} ms, then longest stall ${stall.toFixed(1)} ms; ${before === sizes() ? 'nothing jumped' : 'JUMPED'}`
     },
 })

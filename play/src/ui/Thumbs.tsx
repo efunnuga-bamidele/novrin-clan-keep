@@ -26,12 +26,15 @@ export function Thumb({ image, alt, width, height, class: more, style }: { image
         return leave
     }, [image.key])
     return <canvas ref={place} class={more ? `thumb ${more}` : 'thumb'} {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
-        style={{ width: width ?? (height === undefined ? image.width : 'auto'), height: height ?? 'auto', aspectRatio: `${image.width} / ${image.height}`, ...style }} />
+        style={{ width: css(width ?? (height === undefined ? image.width : 'auto')), height: css(height ?? 'auto'), aspectRatio: `${image.width} / ${image.height}`, ...style }} />
 }
+
+/** Preact 11 writes numbers as they are, without `px`. */
+function css(v: number | string): string { return typeof v === 'number' ? `${v}px` : v }
 
 /** Stars that were won and those that were not: filled or only drawn round. */
 export function Stars({ count, size = 13 }: { count: number; size?: number }) {
-    return <span class="stars" role="img" aria-label={`${count} of 3 stars`} style={{ gap: size * 0.18 }}>{[0, 1, 2].map(n => <span key={n} class={n < count ? 'won' : undefined}><Glyph kind={n < count ? 'star' : 'starOutline'} size={size} /></span>)}</span>
+    return <span class="stars" role="img" aria-label={`${count} of 3 stars`} style={{ gap: css(size * 0.18) }}>{[0, 1, 2].map(n => <span key={n} class={n < count ? 'won' : undefined}><Glyph kind={n < count ? 'star' : 'starOutline'} size={size} /></span>)}</span>
 }
 /** Stone, honey and seconds with their signs. What is short is yellow and underlined. */
 export function GoodsLine({ stone, honey, time, isShort, size = 13 }: { stone?: number; honey?: number; time?: number; isShort?: { stone?: boolean; honey?: boolean }; size?: number }) {
