@@ -110,10 +110,13 @@ function rememberSize() {
   try { fs.writeFileSync(sizeFile(), JSON.stringify({ ...window.getNormalBounds(), maximized: window.isMaximized(), fullScreen: window.isFullScreen() })); } catch { /* only the size is lost */ }
 }
 
+/** `NOVRIN_SELFTEST_SIZE=412x915` tries the layout of a phone. */
+function testSize() { const [width, height] = (process.env.NOVRIN_SELFTEST_SIZE ?? "1280x800").split("x").map(Number); return { width, height, useContentSize: true }; }
+
 function openWindow(folder) {
-  const { maximized, fullScreen, ...bounds } = testFolder ? { width: 1280, height: 800 } : lastSize();
+  const { maximized, fullScreen, ...bounds } = testFolder ? testSize() : lastSize();
   window = new BrowserWindow({
-    ...bounds, minWidth: 480, minHeight: 400, show: false, backgroundColor: "#14707a", title: "Novrin Clan Keep", autoHideMenuBar: true,
+    ...bounds, ...(testFolder ? {} : { minWidth: 480, minHeight: 400 }), show: false, backgroundColor: "#14707a", title: "Novrin Clan Keep", autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false,
       devTools: !app.isPackaged, backgroundThrottling: !testFolder,

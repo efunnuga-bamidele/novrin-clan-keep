@@ -36,12 +36,19 @@ async function push(name: string, within = ".shell"): Promise<true | string> {
     e!.click()
     return true
 }
+/** On phones some places are behind "More". */
+async function goTo(name: string): Promise<true | string> {
+    const nav = document.querySelector(".shell-places")!, isThere = [...nav.querySelectorAll<HTMLElement>("button")].some(b => b.checkVisibility() && (b.ariaLabel ?? b.textContent ?? "").trim().startsWith(name))
+    if (isThere) return push(name, ".shell-places")
+    const more = await push("More", ".shell-places")
+    return more === true ? push(name, ".shell-more") : more
+}
 /** The game with its real field, by real presses. It asks for conditions and never for a time. */
 export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Promise<AppModel>, reopen: () => Promise<boolean>): Check[] {
     const folder = besides(shell), { view } = field, canvas = document.querySelector<HTMLCanvasElement>(".field canvas")!
     const host = canvas.parentElement!, kept = () => JSON.stringify([m.realm.base, m.realm.stars, m.realm.army, m.realm.battles, m.chronicle.entries.length])
-    let m: AppModel, stall = 0, most = 0, last = 0, isOver = false
-    const watch = (t: number): void => { if (last) stall = Math.max(stall, t - last); last = t; most = Math.max(most, view.field.art.bytes + view.field.bytes); if (!isOver) requestAnimationFrame(watch) }
+    let m: AppModel, stall = 0, most = 0, last = 0, isOver = false, now = "", slowest = ""
+    const watch = (t: number): void => { if (last && t - last > stall) { stall = t - last; slowest = now } last = t; most = Math.max(most, view.field.art.bytes + view.field.bytes); if (!isOver) requestAnimationFrame(watch) }
     const point = (type: string, x: number, y: number): void => { const p = field.viewPoint(x, y), r = canvas.getBoundingClientRect(); canvas.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: "mouse", button: 0, clientX: r.left + p.x, clientY: r.top + p.y, bubbles: true, cancelable: true })) }
     const press = (x: number, y: number): void => { point("pointermove", x, y); point("pointerdown", x, y); point("pointerup", x, y) }
     /** Folds the field to a narrow screen and back while they fight. */
@@ -55,7 +62,7 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
         if (!await until(() => view.misfit === "")) return view.misfit
         return m.fight === f && field.field.isFighting || "the battle is gone"
     }
-    return [
+    const all: Check[] = [
         ["a new village is drawn", async () => { m = await open(folder); requestAnimationFrame(watch); m.hidesWelcome = true; return await until(() => view.field.isFinished && view.field.isGrounded) || "its pictures did not come" }],
         ["a press builds a Hive", async () => {
             const n = m.realm.base.buildings.length, at = m.firstPlace("hive")
@@ -84,7 +91,7 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
         }],
         ["a troop is trained", async () => {
             const t = Troop.allCases.find(t => m.realm.knows(t))!, { honey } = m.realm
-            for (const [name, within] of [["Troops", ".shell-actions"], [Troop.name(t), ".shell-panel"], ["Troops", ".shell-actions"]] as const) { const is = await push(name, within); if (is !== true) return is }
+            for (const [name, within] of [["Troops", ".shell-actions"], [Troop.name(t), ".shell-panel"], ["Close", ".shell-panel"]] as const) { const is = await push(name, within); if (is !== true) return is }
             return !m.panel && m.realm.army.get(t) === 1 && m.realm.honey < honey || `nobody came. ${m.notice}`
         }],
         ["the wheel zooms", async () => { const z = view.camera.zoom; canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, ctrlKey: true, clientX: 300, clientY: 300, cancelable: true })); return view.camera.zoom > z || "the zoom is the same" }],
@@ -146,7 +153,7 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
         }],
         ["every page opens, and the field stays the same and rests", async () => {
             for (const [name, page] of [["Trade", "trade"], ["Country", "country"], ["Raids", "raids"], ["Battles", "battles"], ["How to Play", "learn"], ["Festival", "festivals"], ["Settings", "settings"]] as const) {
-                const is = await push(name, ".shell-places")
+                const is = await goTo(name)
                 if (is !== true) return is
                 if (!await until(() => m.page === page && document.querySelector(".shell-page h2") !== null)) return `${name} does not open`
                 if (document.querySelector(".shell-field canvas") !== canvas || !host.isConnected) return `${name} took the field away`
@@ -154,10 +161,11 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
             }
             return true
         }],
-        ["the evening comes", async () => { const is = await push("Evening", ".shell-page"); if (is !== true) return is; const back = await push("Village", ".shell-places"); if (back !== true) return back; return await until(() => !view.field.look.isLight && view.field.isFinished && view.field.isGrounded) || "it stays light" }],
+        ["the evening comes", async () => { const is = await push("Evening", ".shell-page"); if (is !== true) return is; const back = await goTo("Village"); if (back !== true) return back; return await until(() => !view.field.look.isLight && view.field.isFinished && view.field.isGrounded) || "it stays light" }],
         ["stays within its memory", async () => { isOver = true; const mb = Math.round(most / 1048576); return mb < 600 ? { fine: `${mb} MB of textures at most` } : `${mb} MB` }],
         // Android calls an app dead after 5 seconds, but on a real graphics card
-        ["never stands still for long", async () => stall < 10_000 ? { fine: `${Math.round(stall)} ms at most` } : `${Math.round(stall)} ms`],
+        ["never stands still for long", async () => stall < 10_000 ? { fine: `${Math.round(stall)} ms at most, in "${slowest}"` } : `${Math.round(stall)} ms, in "${slowest}"`],
         ["the player's own village is open again", async () => await reopen() || "it is another one"],
     ]
+    return all.map(([name, work, ...rest]) => [name, () => { now = name; return work() }, ...rest] as Check)
 }
