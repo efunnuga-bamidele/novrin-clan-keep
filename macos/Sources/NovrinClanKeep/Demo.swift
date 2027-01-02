@@ -333,6 +333,8 @@ import KeepCore
             let (s, w): (Season, Weather) = switch parts[0] { case "spring": (.spring, .clear); case "rain": (.spring, .rain); case "summer": (.summer, .clear); case "storm": (.summer, .storm); case "autumn": (.autumn, .clear); case "mist": (.autumn, .mist); case "snowfall": (.winter, .snow); default: (.winter, .clear) }
             m.set(Demo.city(in: s, w, at: parts[0] == "winternight" ? .night : .noon, now: m.now()))
             if parts.contains("near") { m.field.zoom(by: 2) }
+            // What falls is only there while the village lives
+            m.isWatched = true; m.refresh()
         case "village2": m.set(Demo.realm(2))
         case "village4": m.set(Demo.realm(4, army: 0)); m.pick(.building(1))
         case "village8": m.set(Demo.realm(8, army: 1)); m.pick(.building(m.realm.base.buildings.first { $0.kind == .thrower }!.id))
@@ -568,6 +570,7 @@ import KeepCore
             m.now = { start }
             m.set(Demo.city(in: s, w, now: start))
             for _ in 0..<400 where !(m.field.field.isFinished && m.field.field.isGrounded) { try? await Task.sleep(for: .milliseconds(50)) }
+            m.isWatched = true; m.refresh()
             try? await Task.sleep(for: .seconds(3))
             var gaps: [Double] = [], last = CACurrentMediaTime()
             m.field.field.onFrame = { t in let a = CACurrentMediaTime(); m.frame(t); gaps.append(a - last); last = a; m.field.wake() }
@@ -575,6 +578,7 @@ import KeepCore
             let before = used()
             try? await Task.sleep(for: .seconds(seconds))
             let n = Double(max(1, gaps.count)); gaps.sort()
+            if !m.field.isAlive { print("\(name): not valid, the village was at rest") }
             print(String(format: "%@ (%@, %@): %d buildings, %d emitters, %.1f frames a second, %.2f ms of processor a frame, middle gap %.1f ms, 99th %.1f ms", name, m.sky.season.rawValue, m.sky.weather.rawValue, m.realm.base.buildings.count, m.field.field.weather.emitters, n / seconds, (used() - before) / n * 1000, gaps.isEmpty ? 0 : gaps[gaps.count / 2] * 1000, gaps.isEmpty ? 0 : gaps[gaps.count * 99 / 100] * 1000))
         }
     }

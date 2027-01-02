@@ -235,7 +235,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         backgroundColor = plain(GroundArt.look(look.land).around)
         lay(); tint()
         if fight != nil { onDressed?() }
-        onGround?()
+        showWeather(); onGround?()
     }
 
     // MARK: Camera
@@ -306,7 +306,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         if pending.isEmpty { textures = textures.filter { $0.value.dress == worn } }
         // Who had no picture yet gets it now, also while the battle rests
         if fight != nil { onDressed?() }
-        onGround?()
+        showWeather(); onGround?()
     }
     /// From now on these are the pictures, also for whoever shows an older one.
     private func put(_ made: [String: Shape]) {

@@ -157,7 +157,7 @@ enum Seasons {
                     func snow(_ normal: Float) -> F3 { let s = min(1, max(0, 0.66 + (l / normal - 1) * 0.85)); return mix(F3(0.58, 0.69, 0.88), F3(0.97, 0.985, 1), s) }
                     if isLand {
                         let water = smooth(0.02, 0.1, k.z - k.x) * (1 - green), far = wets[min(ch - 1, y / cell) * cw + min(cw - 1, x / cell)]
-                        let ice = 1 - smooth(0.66, 0.86, far + (noise(px / 7, py / 4.5) - 0.5) * 0.3)
+                        let ice = 1 - smooth(0.8, 0.97, far + (noise(px / 7, py / 4.5) - 0.5) * 0.3)
                         let frozen = mix(mix(k, F3(0.66, 0.84, 0.94), ice * 0.82), F3(0.93, 0.98, 1), smooth(0.35, 0.5, ice) * (1 - smooth(0.5, 0.75, ice)) * 0.55)
                         let drift = noise(px / 85, py / 46) * 0.65 + noise(px / 26, py / 15 + 70) * 0.35
                         var lie: Float = part == .ground ? 0.97 - 0.34 * smooth(0.6, 0.78, drift) * smooth(0.45, 0.65, fine) : 0.94
@@ -187,7 +187,7 @@ enum Seasons {
 /// What falls from the sky and drifts over the field. A few emitters before the camera, rings on the water, smoke over the houses.
 @MainActor final class FieldWeather {
     enum Fall: String, CaseIterable, Sendable { case petals, leaves, rain, snow }
-    struct State: Equatable { var season = Season.summer, weather = Weather.clear, moves = false, size = CGSize.zero, turn = Turn(), houses = 0, isReady = false }
+    struct State: Equatable { var season = Season.summer, weather = Weather.clear, moves = false, size = CGSize.zero, turn = Turn(), houses = 0, smoke: [CGPoint] = [], isReady = false }
     /// In front of the camera, and on the land.
     let air = SKNode(), land = SKNode()
     private(set) var state = State()
@@ -236,6 +236,9 @@ enum Seasons {
         var new = State(season: season, weather: weather, moves: moves && isVillage, size: size, turn: look.turn, houses: look.base.buildings.count)
         if new.moves || weather != .clear { need(isPatient) }
         new.isReady = isReady
+        // Their highest points are known as soon as they are painted
+        let chimneys = new.moves && season == .winter ? Array(houses().prefix(14)) : []
+        new.smoke = chimneys.map(\.0)
         guard new != state else { return }
         let isSame = state.weather == new.weather && state.season == new.season && state.size == new.size && state.moves == new.moves && state.isReady == new.isReady
         state = new
@@ -249,7 +252,7 @@ enum Seasons {
         }
         guard new.moves, isReady else { return }
         if weather == .rain || weather == .storm { rings(look, screen) }
-        if season == .winter { for (p, z) in houses().prefix(14) { smoke(p, z) } }
+        for (p, z) in chimneys { smoke(p, z) }
     }
     /// The air itself: grey under rain, white in mist.
     private func veil(_ s: CGSize, _ isPatient: Bool) {
@@ -296,7 +299,7 @@ enum Seasons {
         switch f {
         case .rain:
             let angle = -CGFloat.pi / 2 - 0.14
-            for (rate, speed, size, alpha) in [(190.0, 760.0, 0.55, 0.34), (110, 1050, 1, 0.42)] { add("rain", rate: rate, speed: speed, angle: angle, size: size, alpha: alpha) { $0.particleRotation = -0.14; colors($0, NSColor(srgbRed: 0.84, green: 0.91, blue: 1, alpha: 1), 0, 0, 0) } }
+            for (rate, speed, size, alpha) in [(210.0, 760.0, 0.8, 0.6), (120, 1050, 1.35, 0.72)] { add("rain", rate: rate, speed: speed, angle: angle, size: size, alpha: alpha) { $0.particleRotation = -0.14; colors($0, NSColor(srgbRed: 0.84, green: 0.91, blue: 1, alpha: 1), 0, 0, 0) } }
         case .snow:
             add("snow", rate: 34, speed: 62, angle: -.pi / 2 + 0.12, size: 0.3, alpha: 0.85); add("snow", rate: 11, speed: 96, angle: -.pi / 2 + 0.16, size: 0.62, alpha: 0.9)
         case .petals: add("petals", rate: 2.6, speed: 60, angle: -.pi / 2 + 0.5, size: 0.95, alpha: 0.95) { colors($0, NSColor(srgbRed: 1, green: 0.8, blue: 0.88, alpha: 1), 0, 0.2, 0.1); $0.particleRotationRange = 6; $0.particleRotationSpeed = 1.3 }

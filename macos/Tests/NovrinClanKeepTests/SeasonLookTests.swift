@@ -61,6 +61,7 @@ import Testing
         func wait() async throws { for _ in 0..<6000 where !(f.isFinished && f.isGrounded) { try await Task.sleep(for: .milliseconds(5)) }; #expect(f.isFinished && f.isGrounded) }
         l.season = .summer; f.show(l, sharpness: 1); try await wait()
         f.isPatient = true
+        f.isAlive = true
         let old = f.houseTextures, drawn = f.drawn.here, here = f.pathsDrawn.here
         var steps = 0
         f.onLight = { steps += 1; #expect(f.houseTextures == old && f.coverTime > 0.5, "softly") }
@@ -68,6 +69,8 @@ import Testing
         #expect(f.seenSeason == .summer && f.houseTextures == old)
         try await wait()
         #expect(steps == 1 && f.seenSeason == .winter && f.drawn.here == drawn && f.pathsDrawn.here == here)
+        for _ in 0..<400 where f.weather.emitters == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(f.weather.emitters > 0 && f.weather.fall == nil, "smoke over the houses")
         #expect(Set(f.houseTextures.map(ObjectIdentifier.init)).isDisjoint(with: old.map(ObjectIdentifier.init)))
     }
 }
