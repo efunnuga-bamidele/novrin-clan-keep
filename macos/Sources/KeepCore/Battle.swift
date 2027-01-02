@@ -19,7 +19,10 @@ public struct Setup: Codable, Equatable, Sendable {
     public var guards: [Post]?
     /// Who comes out of the woods, instead of an army. Nil, as in every older file: nobody.
     public var beasts: Beasts?
-    public init(base: Base, army: Army, ranks: [Int], helpLevel: Int, loot: Purse = Purse(), might: Int = 100, guards: [Post] = []) {
+    /// When it is fought, for as long as it lasts. Nil, as in every older file: by day, in no season.
+    public var time: DayTime?, season: Season?
+    public init(base: Base, army: Army, ranks: [Int], helpLevel: Int, loot: Purse = Purse(), might: Int = 100, guards: [Post] = [], sky: Sky? = nil) {
+        time = sky?.time; season = sky?.season
         self.guards = guards.isEmpty ? nil : guards
         self.base = base; self.army = army; self.ranks = ranks; self.helpLevel = helpLevel; self.loot = loot; self.might = might
     }
@@ -333,8 +336,11 @@ public struct Battle: Sendable {
 
     // MARK: Defences
 
-    /// How far it reaches now: a fifth farther while a Radar stands near. A second one adds nothing.
+    /// How far it reaches now: a fifth farther while a Radar stands near. A second one adds nothing. At night a tower sees a tenth less far, unless it stands in the light of a Searchlight.
     private func reach(_ n: Int) -> Int {
+        setup.time == .night && pieces[n].kind.arms != nil && !lights.contains { pieces[$0].isUp && Self.square(pieces[$0].midX - pieces[n].midX, pieces[$0].midY - pieces[n].midY) <= Self.square(sight($0), 0) } ? sight(n) * 9 / 10 : sight(n)
+    }
+    private func sight(_ n: Int) -> Int {
         let p = pieces[n], r = p.kind.arms?.reach ?? p.kind.aura ?? 0, near = Kind.radar.aura!
         return radars.contains { $0 != n && pieces[$0].isUp && Self.square(pieces[$0].midX - p.midX, pieces[$0].midY - p.midY) <= near * near } ? r * 6 / 5 : r
     }

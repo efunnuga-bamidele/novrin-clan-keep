@@ -169,7 +169,7 @@ extension Realm {
     }
     public static func beasts(on base: Base, loot: Purse = Purse(), guards: [Post] = [], might: Int? = nil, _ b: Beasts) -> Battle {
         var s = Setup(base: base, army: Army(), ranks: Troop.allCases.map { _ in 1 }, helpLevel: 1, loot: loot, might: might ?? Rules.might(b), guards: guards)
-        s.beasts = b
+        s.beasts = b; s.time = b.isNight ? .night : .noon; s.season = Season.allCases[b.season]
         return Battle.wild(s)
     }
     /// At most a twentieth, where raiders take a tenth.

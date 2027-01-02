@@ -34,6 +34,8 @@ public struct Realm: Codable, Equatable, Sendable {
     public private(set) var festival: Festival?
     /// Seconds since 1970, when time was last added up.
     private var seen: Double?
+    /// Nil in villages from before there were seasons, until time goes on.
+    public private(set) var sky: Sky?
     /// Seconds of play until raiders come, their strength in hundredths, and how often the village held and fell.
     public private(set) var untilAttack = 600.0, heat = 55, held = 0, fell = 0
 
@@ -407,6 +409,10 @@ public struct Realm: Codable, Equatable, Sendable {
         guard let seen, now > seen else { return out }
         let t = min(now - seen, Self.mostAway)
         out.seconds = t
+        var clock = sky ?? Sky(number: UInt64(abs(seen).rounded(.down).truncatingRemainder(dividingBy: 1e15)))
+        // However long nobody was here, the year goes on by one season at most
+        var turn = min(t, Sky.season)
+        defer { sky = clock }
         func bring(_ flow: Int, _ part: inout Double, _ have: inout Int, _ room: Int, _ t: Double) -> Int {
             guard have < room else { part = 0; return 0 }
             let all = part + Double(flow) * t / 60, whole = min(Int(all), room - have)
@@ -417,12 +423,14 @@ public struct Realm: Codable, Equatable, Sendable {
         // From one finished job to the next: what is raised on the way brings and holds more from then on
         var rest = t
         while rest > 0 {
-            let step = min(rest, jobs.map(\.left).filter { $0 > 0 }.min() ?? rest)
+            sky = clock
+            let step = min(rest, jobs.map(\.left).filter { $0 > 0 }.min() ?? rest, turn > 0 ? min(turn, max(1e-3, clock.untilSeason)) : rest)
             out.stone += bring(stoneFlow, &stonePart, &stone, stoneRoom, step)
             out.honey += bring(honeyFlow, &honeyPart, &honey, honeyRoom, step)
             live(step, &out)
             for n in jobs.indices { jobs[n].left -= step }
             out.done += finish { $0.left <= 0 }
+            clock.go(min(turn, step)); turn -= min(turn, step)
             rest -= step
         }
         return out
@@ -460,7 +468,7 @@ public struct Realm: Codable, Equatable, Sendable {
     /// A battle with the army as it stands. Against the own village it is practice, and only its machines guard it.
     public func setup(_ target: Target) -> Setup? {
         guard let b = base(of: target) else { return nil }
-        return Setup(base: b, army: army, ranks: ranks, helpLevel: max(1, level(.hut)), loot: Self.loot(target), guards: target == .home ? b.machines : [])
+        return Setup(base: b, army: army, ranks: ranks, helpLevel: max(1, level(.hut)), loot: Self.loot(target), guards: target == .home ? b.machines : [], sky: sky)
     }
     /// The first troop has landed: now the army is away. From here on the raid is saved.
     @discardableResult public mutating func begin(_ target: Target, _ battle: Battle) -> Bool {
@@ -528,21 +536,21 @@ public struct Realm: Codable, Equatable, Sendable {
     private mutating func planAttack(_ dice: inout Dice) { untilAttack = Double(480 + dice.below(300)) }
     public mutating func sendRaidersAway(_ start: UInt64) { var d = Dice(start); planAttack(&d) }
     /// The whole attack is worked out here; the player watches it.
-    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], share: Int = Rules.answer, _ start: UInt64) -> Battle {
+    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], share: Int = Rules.answer, sky: Sky? = nil, _ start: UInt64) -> Battle {
         var d = Dice(start)
-        let s = attackers(on: base, loot: loot(stone, honey), heat: heat, guards: guards, share: share, &d)
+        let s = attackers(on: base, loot: loot(stone, honey), heat: heat, guards: guards, share: share, sky: sky, &d)
         return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
     }
     private static func loot(_ stone: Int, _ honey: Int) -> Purse { Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)) }
-    private static func attackers(on base: Base, loot: Purse, heat: Int, guards: [Post], share: Int, _ d: inout Dice) -> Setup {
+    private static func attackers(on base: Base, loot: Purse, heat: Int, guards: [Post], share: Int, sky: Sky?, _ d: inout Dice) -> Setup {
         let f = Force(keep: base.keepLevel, isModern: true), army = f.army(d.below(f.mixes.count))
-        return Setup(base: base, army: army, ranks: f.ranks, helpLevel: f.helpLevel, loot: loot, might: might(heat, army, ranks: f.ranks, against: guards, share: share), guards: guards)
+        return Setup(base: base, army: army, ranks: f.ranks, helpLevel: f.helpLevel, loot: loot, might: might(heat, army, ranks: f.ranks, against: guards, share: share), guards: guards, sky: sky)
     }
     /// An attack worked out before it begins. That takes long in a large village, so it can be made beside the main thread.
     public struct Coming: Sendable {
         public let start: UInt64, battle: Battle
         private let heat: Int
-        public init(_ r: Realm, _ start: UInt64) { self.start = start; heat = r.heat; battle = Realm.attack(on: r.base, stone: r.stone, honey: r.honey, heat: r.heat, guards: r.guards, start) }
+        public init(_ r: Realm, _ start: UInt64) { self.start = start; heat = r.heat; battle = Realm.attack(on: r.base, stone: r.stone, honey: r.honey, heat: r.heat, guards: r.guards, sky: r.sky, start) }
         /// The attack as it would be worked out now, or nil when the village is no longer the one it was made for.
         public func battle(for r: Realm) -> Battle? {
             guard battle.setup.base == r.base, heat == r.heat, battle.setup.guards ?? [] == r.guards else { return nil }
@@ -552,7 +560,7 @@ public struct Realm: Codable, Equatable, Sendable {
     public mutating func beginAttack(_ start: UInt64) -> Replay? { raid == nil ? beginAttack(Coming(self, start)) : nil }
     public mutating func beginAttack(_ coming: Coming) -> Replay? {
         guard raid == nil else { return nil }
-        let start = coming.start, b = coming.battle(for: self) ?? Self.attack(on: base, stone: stone, honey: honey, heat: heat, guards: guards, start)
+        let start = coming.start, b = coming.battle(for: self) ?? Self.attack(on: base, stone: stone, honey: honey, heat: heat, guards: guards, sky: sky, start)
         var d = Dice(start &+ 1)
         planAttack(&d)
         battles = min(Self.most, battles + 1)
@@ -606,7 +614,7 @@ public struct Realm: Codable, Equatable, Sendable {
         guard base.isSound, base.isLevel(keep: level), Kind.allCases.allSatisfy({ !$0.isSingle || base.count($0) <= 1 }), [Kind.quarry, .hive, .green, .drill].allSatisfy({ base.count($0) > 0 }), (0...Self.most).contains(stone), (0...Self.most).contains(honey),
               stonePart.isFinite, honeyPart.isFinite, (0...1).contains(stonePart), (0...1).contains(honeyPart), nextID >= (ids.max() ?? 0), nextID < Self.most,
               ranks.count == Troop.allCases.count, ranks.allSatisfy({ (1...max(1, topRank)).contains($0) }), army.isSound, last.isSound, army.room <= troopRoom, army.helpRoom <= helpRoom,
-              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...Self.mostHeat).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true, life?.isSound ?? true, wild?.isSound ?? true
+              stars.count <= Campaign.villages.count, stars.allSatisfy({ (0...7).contains($0) }), (0...Self.most).contains(battles), isTime(untilAttack), (25...Self.mostHeat).contains(heat), (0...Self.most).contains(held), (0...Self.most).contains(fell), seen?.isFinite ?? true, life?.isSound ?? true, wild?.isSound ?? true, sky?.isSound ?? true
         else { return false }
         // Troops that nobody can train yet
         guard Troop.allCases.allSatisfy({ army[$0] == 0 || knows($0) }) else { return false }
