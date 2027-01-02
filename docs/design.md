@@ -93,7 +93,7 @@ and Muster Green, what is being raised, what the army needs for its room or its 
 
 ## The world
 
-Done so far: goods and ground. People and work, ages, trade and the country follow (`docs/world.md`).
+What was asked for is in `docs/world.md`. Nobody starves, nobody leaves, nothing breaks: whatever is missing only means less of a gain. All of it is counted in whole numbers and steps of ten seconds, so it comes out the same however often it is looked at.
 
 ```swift
 // World.swift
@@ -121,6 +121,15 @@ Woodcutter and Clay Pit cost only stone; every other kind of goods follows from 
 
 **Ground**, a square: water 4 stone, road 3 stone, rails 6 stone and 1 steel. The whole price comes back. A way on water becomes a bridge, and so does water led under a way; taking up takes the way first, then the water.
 A road and rails cannot cross. Water that a Fishing Hut or Harbour stands on cannot be taken away. A fence set on a wall that stands gives the stone of the wall back.
+
+**People** (`Living.swift`): houses hold 5 to 80, the Keep 6. Half of them come by themselves, the others where there is food. Each of them eats 0.6 meals a minute, of what there is most of.
+**Joy** (0 to 100): food for all 20, kinds of food 24, water 12, parks 12, health 12, learning 10, cloth 5, a monument 5, and what laws add or take.
+**Pace**: 50 to 100% by the hands there are for the work places, times 100% and half of joy, up to 25 for power, 10 for schools, 10 for tools in store, and laws. Power comes from wind, sun, or coal that is burnt.
+**Ages**: see `Realm.needs(_:)`. Each comes once, with coins, and changes the look of roads. None is lost again.
+**Laws**: one, and one more with each second level of the Town Hall.
+**Market** (`Trade.swift`): pays less for the next the more is sold, and asks half as much again as it pays. The price goes back to usual by a hundredth every ten seconds. People pay coins there by themselves.
+**Routes**: a Depot, Harbour, Station or Airport sends vehicles to villages that were beaten once. The first three need their way to the edge of the land. A vehicle leaves with a full load only, and goes again and again. Every village pays double for two kinds of goods, and has two that are cheap.
+**Country** (`Country.swift`): six places can be founded and raised. They are not walked through or fought over: each has a level, and sends its goods home once a way leads there (road 60%, water 80%, railway 100%, air 120%).
 
 ## Raids
 

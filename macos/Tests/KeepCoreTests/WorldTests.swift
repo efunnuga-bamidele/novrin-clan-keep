@@ -162,7 +162,7 @@ import Testing
                 case 5: let b = r.base.buildings[d.below(r.base.buildings.count)]; if (try? r.sell(b.id)) != nil { count(Realm.worthGoods(b), 1); sold += 1 }
                 case 6: let b = r.base.buildings[d.below(r.base.buildings.count)]; try? r.move(b.id, to: spot())
                 case 7: if let w = r.base.walls.sorted().first { r.removeWall(w) }
-                default: clock += Double(d.below(4000)); r.pass(to: clock); let g = Goods.allCases[d.below(17)]; should[g.rawValue] += r.store(g, d.below(40))
+                default: clock += Double(d.below(4000)); r.pass(to: clock); should = Goods.allCases.map(r.have) /* time makes and eats goods, see LivingTests */; let g = Goods.allCases[d.below(17)]; should[g.rawValue] += r.store(g, d.below(40))
                 }
                 guard Goods.allCases.map(r.have) == should, r.isSound, r.base.isWatered, try n % 50 != 0 || again(r) == r else { Issue.record("\(start) step \(n)"); return }
             }

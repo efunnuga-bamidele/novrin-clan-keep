@@ -117,7 +117,7 @@ public struct Realm: Codable, Equatable, Sendable {
     /// Works it takes for each degree of skill, and what each degree takes off the time, in hundredths.
     public static let skills = [0, 10, 30, 70, 150, 300], skillNames = ["Learners", "Helpers", "Craftsmen", "Experts", "Masters", "Grand masters"]
     public var skill: Int { Self.skills.lastIndex { worksDone >= $0 } ?? 0 }
-    public func time(_ seconds: Int) -> Int { seconds * (100 - 8 * skill) / 100 }
+    public func time(_ seconds: Int) -> Int { seconds * (100 - 8 * skill) * (100 - lawful(\.haste)) / 10_000 }
     /// What the next crew costs: 400 honey and 200 stone, and twice as much each time.
     public var crewPrice: Kind.Price? { crews < Self.mostCrews ? Kind.Price(stone: 200 << (crews - 2), honey: 400 << (crews - 2)) : nil }
     public var whyNotHire: Refusal? {
@@ -139,7 +139,7 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging, crewsAll, goods(Goods, Int), goodsRoom, water, shore, coins(Int), market, laws, routes, way(Lane), town
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
@@ -147,6 +147,12 @@ public struct Realm: Codable, Equatable, Sendable {
             case .goods(let g, let n): "You need \(n) more \(g.name.lowercased()). \(g.from)"
             case .goodsRoom: "Your stores cannot hold that much of these goods. Raise the Keep, or build a Warehouse."
             case .water: "A Fishing Hut or a Harbour needs this water."
+            case .coins(let n): "You need \(n) more coins. The Market and trade bring them."
+            case .market: "This needs a Market."
+            case .laws: "The Town Hall cannot keep more laws than this. Raise it, or take one back."
+            case .routes: "All of its vehicles are on the way. Raise it, and it has more."
+            case .way(let w): w.missing
+            case .town: "Found this place first."
             case .shore: "This stands beside water. Lay some water first."
             case .stores: "Your stores cannot hold that much. Raise the Keep, or build more Stoneyards and Honey Cellars."
             case .crews: "All crews are at work. You can hire another one."
@@ -266,6 +272,7 @@ public struct Realm: Codable, Equatable, Sendable {
         let b = base.building(id)!, worth = Self.worth(b)
         base.buildings.removeAll { $0.id == id }
         giveBack(Kind.Price(stone: worth.stone, honey: worth.honey, goods: Self.worthGoods(b)))
+        tidy()
         return worth
     }
 
@@ -378,6 +385,8 @@ public struct Realm: Codable, Equatable, Sendable {
 
     public struct Passed: Equatable, Sendable {
         public var done: [Job.What] = [], stone = 0, honey = 0, seconds = 0.0
+        /// What was made and came in, and an age that began.
+        public var goods: [Goods: Int] = [:], coins = 0, age: Age?
         public init() {}
     }
     /// Adds up what happened since the last time. A clock that was set back changes nothing, one that was set forward brings at most eight hours.
@@ -401,6 +410,7 @@ public struct Realm: Codable, Equatable, Sendable {
             let step = min(rest, jobs.map(\.left).filter { $0 > 0 }.min() ?? rest)
             out.stone += bring(stoneFlow, &stonePart, &stone, stoneRoom, step)
             out.honey += bring(honeyFlow, &honeyPart, &honey, honeyRoom, step)
+            live(step, &out)
             for n in jobs.indices { jobs[n].left -= step }
             out.done += finish { $0.left <= 0 }
             rest -= step
@@ -535,7 +545,8 @@ public struct Realm: Codable, Equatable, Sendable {
         if o.keep {
             fell += 1
             heat = max(25, heat - 12)
-            report.lost = Purse(stone: min(stone, o.loot.stone), honey: min(honey, o.loot.honey))
+            let saved = 100 - 8 * level(.firehouse)
+            report.lost = Purse(stone: min(stone, o.loot.stone * saved / 100), honey: min(honey, o.loot.honey * saved / 100))
             stone -= report.lost.stone
             honey -= report.lost.honey
         } else {
@@ -574,6 +585,7 @@ public struct Realm: Codable, Equatable, Sendable {
             }
         }
         guard (0...Self.mostCrews - 2).contains(hands?.hired ?? 0), (0...Self.most).contains(worksDone), busy.count <= crews, troops <= 1 else { return false }
+        guard isLifeSound else { return false }
         if let r = raid {
             var whole = r.replay
             if r.target == .home { whole.step = Rules.longest }
@@ -602,6 +614,7 @@ public struct Realm: Codable, Equatable, Sendable {
             if whyNotEnlarge == nil { return (.land, "There is no room for a new \(k.name). Buy more land.") }
         }
         if base.walls.count + 8 <= Kind.wall.count(keep: level), stone >= 40, !base.places(.wall).isEmpty { return (.build(.wall), "Set some walls. They keep walkers under your nests for longer.") }
+        if level >= 2, let a = worldAdvice { return a }
         // The Drill Yard and greens first, then what is lowest; the Keep when most is done
         let raisable = base.buildings.filter { $0.kind != .keep && whyNotRaise($0.id) == nil }
         let waiting = base.buildings.filter { b in b.kind != .keep && b.level < b.kind.top(keep: level) && job(b.id) == nil }

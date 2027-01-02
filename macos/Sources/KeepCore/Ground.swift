@@ -26,6 +26,7 @@ extension Ground {
 }
 
 extension Realm {
+    public func whyNotPay(_ p: Kind.Price) -> Refusal? { do throws(Refusal) { try check(p); return nil } catch { return error } }
     public func whyNotLay(_ g: Ground, at s: Spot) -> Refusal? {
         guard Ground.laid.contains(g) else { return .unknown }
         guard base.isLand(s), !base.walls.contains(s), base.building(at: s) == nil, g.on(base.ground[s]) != nil else { return .place }

@@ -1,18 +1,36 @@
-/// What lies in the stores of the world beside stone and honey. Nil in a `Realm` that has none of it, so that such a village is written as before.
+/// Everything of the world beside stone, honey and the land. Nil in a `Realm` that has none of it, so that such a village is written as before.
 struct Life: Codable, Equatable, Sendable {
-    /// By the number of each `Goods`, without zeros at the end.
-    private var goods: [Int] = []
+    /// By the number of each `Goods`, without zeros at the end. `parts`: thousandths of what is being made.
+    private var goods: [Int] = [], parts: [Int] = []
     var coins = 0
-    subscript(g: Goods) -> Int {
-        get { goods.indices.contains(g.rawValue) ? goods[g.rawValue] : 0 }
-        set {
-            while goods.count <= g.rawValue { goods.append(0) }
-            goods[g.rawValue] = newValue
-            while goods.last == 0 { goods.removeLast() }
-        }
+    /// People beyond those who live in the Keep.
+    var people = 0
+    /// Thousandths of a meal, of a coin, and seconds that did not fill a step yet.
+    var hunger = 0, pennies = 0, rest = 0.0
+    var isFed = false
+    var age = Age.fortress
+    /// How much more or less than usual the Market pays, in hundredths, by the number of each `Goods`.
+    private var moods: [Int] = []
+    var laws: Set<Law> = []
+    var routes: [Route] = [], lastRoute = 0
+    var towns: [Town] = []
+
+    subscript(g: Goods) -> Int { get { Self.get(goods, g) } set { Self.set(&goods, g, newValue) } }
+    subscript(part g: Goods) -> Int { get { Self.get(parts, g) } set { Self.set(&parts, g, newValue) } }
+    subscript(mood g: Goods) -> Int { get { Self.get(moods, g) } set { Self.set(&moods, g, newValue) } }
+    private static func get(_ a: [Int], _ g: Goods) -> Int { a.indices.contains(g.rawValue) ? a[g.rawValue] : 0 }
+    private static func set(_ a: inout [Int], _ g: Goods, _ n: Int) {
+        while a.count <= g.rawValue { a.append(0) }
+        a[g.rawValue] = n
+        while a.last == 0 { a.removeLast() }
     }
     var isEmpty: Bool { self == Life() }
-    var isSound: Bool { goods.count <= Goods.allCases.count && goods.last != 0 && (goods + [coins]).allSatisfy { (0...Realm.most).contains($0) } }
+    var isSound: Bool {
+        let n = Goods.allCases.count, some = 0...Realm.most
+        return [goods, parts, moods].allSatisfy { $0.count <= n && $0.last != 0 } && (goods + [coins, people, lastRoute]).allSatisfy(some.contains)
+            && (parts + [hunger, pennies]).allSatisfy((0..<1000).contains) && rest.isFinite && (0..<Realm.beat).contains(rest) && moods.allSatisfy(Market.moods.contains)
+            && Set(routes.map(\.id)).count == routes.count && routes.allSatisfy { $0.isSound && $0.id <= lastRoute } && Set(towns.map(\.site)).count == towns.count && towns.allSatisfy(\.isSound)
+    }
 }
 
 /// What a building makes, and out of what.

@@ -672,7 +672,7 @@ typealias Settings = KeepCore.Settings
             }
         }
         /// Nil when it can be taken in hand.
-        func refusal(_ r: Realm) -> Realm.Refusal? { switch self { case .kind(let k): r.whyNotBuild(k); case .ground(let g): g.flatMap { r.whyNotLay($0) } } }
+        func refusal(_ r: Realm) -> Realm.Refusal? { switch self { case .kind(let k): r.whyNotBuild(k); case .ground(let g): g.flatMap { r.whyNotPay($0.price) } } }
     }
     struct BuildGroup: Sendable {
         let name: String, items: [BuildItem]
