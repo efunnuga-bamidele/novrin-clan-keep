@@ -81,8 +81,9 @@ import OSLog
         await expect("a new player is offered the lesson") { Controls.find("Play the short lesson") != nil && f.window === w }
         say("it begins", await Controls.press("Play the short lesson") && m.fight?.kind == .lesson(1) && m.page == .learn)
         await expect("the field moves along to its page") { f.window === w }
+        await expect("VoiceOver finds the places to land") { Controls.find("Land Spearfolk, bottom") != nil }
         for _ in 0..<12 { await Controls.press("Land Spearfolk, bottom") }
-        say("VoiceOver lands troops", m.fight?.battle.fighters.count == 12 && m.fight?.choice == .troop(.slinger))
+        await expect("VoiceOver lands troops") { m.fight?.battle.fighters.count == 12 && m.fight?.choice == .troop(.slinger) }
         fightOn()
         say("the first lesson is won", m.fight?.isDone == true && m.fight!.battle.outcome.isWin)
         await expect("the next one follows") { Controls.find("Next lesson") != nil }
@@ -222,6 +223,7 @@ import OSLog
         key(21, "4", .command, in: w)
         await expect("back on its page it can go on") { f.window === w && Controls.find("Go on") != nil }
         await Controls.press("Go on")
+        await expect("and goes on") { m.fight?.isRunning == true }
         fightOn()
         await expect("it comes to an end") { m.fight?.isDone == true && m.fight?.report != nil && m.realm.raid == nil }
         say("everybody who stood is home, and the loot is in the stores", m.realm.army == m.fight!.battle.home && m.realm.isSound)
@@ -230,6 +232,7 @@ import OSLog
         let raid = m.fight!.battle.outcome
         await Controls.press("Watch it again")
         await expect("it can be seen again") { m.page == .battles && m.fight?.isLive == false && f.window === w }
+        await expect("and runs") { m.fight?.isRunning == true || m.fight?.isDone == true }
         m.fight?.speed = 4
         fightOn(45)
         say("and ends the same way", m.fight?.isDone == true && m.fight!.battle.outcome == raid)
