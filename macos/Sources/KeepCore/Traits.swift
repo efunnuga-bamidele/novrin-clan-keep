@@ -1,7 +1,7 @@
 /// What the village is made of beyond the fortress: one row for each kind. Everything else about a `Kind` is in Rules.swift.
 public enum Group: String, CaseIterable, Sendable {
     case defence, army, people, food, works, power, trade
-    public var name: String { switch self { case .defence: "Defences"; case .army: "Army"; case .people: "People"; case .food: "Food and animals"; case .works: "Materials"; case .power: "Power"; case .trade: "Trade and transport" } }
+    public var name: String { switch self { case .defence: "Defences"; case .army: "Army"; case .people: "People"; case .food: "Food and animals"; case .works: "Materials"; case .power: "Power"; case .trade: "Trade" } }
 }
 
 struct Trait: Sendable {
