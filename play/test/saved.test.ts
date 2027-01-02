@@ -180,6 +180,14 @@ test("a village goes out and comes in", async () => {
     assert.deepEqual(JSON.parse(f.files.get("village.json")!).content, plain(village(1)))
     assert.deepEqual(JSON.parse(f.files.get("replays.json")!).content, book.chronicle)
 })
+test("the old village, saved while the new one is being written, does not come back", async () => {
+    const f = new Folder(), saved = new Saved(f, () => clock), write = f.write.bind(f)
+    await saved.load()
+    saved.village.save(village(1)); await saved.finish()
+    f.write = (name, text) => { if (text === whole(Realm.from(book.village))) saved.village.save(village(3)); return write(name, text) }
+    await saved.replace(Saved.carried(full())); await saved.finish()
+    assert.deepEqual(JSON.parse(f.files.get("village.json")!).content, book.village)
+})
 test("an import that fails leaves the old village", async () => {
     for (const bad of ["village.json", "village before import 1.json"]) {
         const f = new Folder(), saved = new Saved(f, () => clock)
