@@ -1,6 +1,8 @@
 package org.novrin.clankeep
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private val work = Executors.newSingleThreadExecutor()
     private var insets = JSONObject(mapOf("top" to 0, "right" to 0, "bottom" to 0, "left" to 0))
     private var inFront = false
+    private val isTest get() = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     // The dialogs of the system: who waits for the answer, and what is to be written
     private var exporting: Pair<Int, String>? = null
@@ -85,6 +88,19 @@ class MainActivity : ComponentActivity() {
         setContentView(page)
         onBackPressedDispatcher.addCallback(this) { back() }
         page.loadUrl("$ORIGIN/index.html")
+        demo(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); demo(intent) }
+
+    /** For pictures, in debug builds only: `adb shell am start … --es demo city`. The log says when it can be seen. */
+    private fun demo(intent: Intent) {
+        val name = intent.getStringExtra("demo")?.takeIf { isTest && Regex("[a-z]+").matches(it) } ?: return
+        // Again until the page is there, and then until it has drawn everything
+        fun ask(code: String, then: (String) -> Unit) {
+            if (!isDestroyed) page.evaluateJavascript(code) { said -> if (said == "null" || said == "false") page.postDelayed({ ask(code, then) }, 200) else then(said) }
+        }
+        ask("window.demo ? (window.demo('$name'), true) : false") { ask("window.demoSaid ?? null") { Log.i("Demo", it.trim('"')) } }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -138,11 +154,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun call(id: Int, method: String, name: String, text: String) = runOnUiThread {
             when (method) {
-                "info" -> answer(id, true, JSONObject(mapOf("kind" to "android", "version" to packageManager.getPackageInfo(packageName, 0).versionName, "insets" to insets, "inFront" to inFront, "letters" to resources.configuration.fontScale.toDouble())))
+                "info" -> answer(id, true, JSONObject(mapOf("kind" to "android", "version" to packageManager.getPackageInfo(packageName, 0).versionName, "insets" to insets, "inFront" to inFront, "isTest" to isTest, "letters" to resources.configuration.fontScale.toDouble())))
                 "read" -> answering(id) { files.read(name) }
                 "write" -> answering(id) { files.write(name, text) }
                 "list" -> answering(id) { JSONArray(files.list()) }
                 "setAside" -> answering(id) { files.setAside(name) }
+                "remove" -> answering(id) { files.remove(name) }
                 "export" -> dialog(id) { KeepFiles.plain(name); exporting = id to text; exportDialog.launch(name) }
                 "import" -> dialog(id) { importing = id; importDialog.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
                 "leaveFullScreen" -> answer(id, true, false)

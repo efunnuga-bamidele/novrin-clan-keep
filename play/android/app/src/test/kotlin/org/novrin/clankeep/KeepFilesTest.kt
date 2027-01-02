@@ -37,6 +37,16 @@ class KeepFilesTest {
         }
     }
 
+    @Test fun onlyFilesOfTestsCanBeRemoved() {
+        for (name in listOf("village.json", "test-1-village.json", "contest-1.json")) files.write(name, "x")
+        files.remove("test-1-village.json")
+        files.remove("test-not-there.json")
+        for (bad in listOf("village.json", "contest-1.json", "Test-1.json", "test-/../village.json", "test-\\x", "../test-x", ".new-test-x")) {
+            assertThrows(bad, IllegalArgumentException::class.java) { files.remove(bad) }
+        }
+        assertEquals(listOf("contest-1.json", "village.json"), files.list())
+    }
+
     @Test fun aBrokenFileIsKeptAside() {
         files.write("village.json", "old")
         File(dir.root, "keep/village.json").writeBytes(byteArrayOf(-1, -2, 0))

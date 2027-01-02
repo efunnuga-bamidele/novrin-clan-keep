@@ -1,12 +1,12 @@
 import type { SelfTestResult, Shell } from "./shell.ts";
 
-/** True: passed. A text says what was wrong. */
-export type Check = [name: string, run: () => Promise<true | string>];
+/** True: passed, and `fine` is a number worth reading. A text says what was wrong. 30 seconds, unless it says more. */
+export type Check = [name: string, run: () => Promise<true | string | { fine: string }>, seconds?: number];
 
 /** What every build must be able to do with its shell, and the page's own checks after it. */
 export async function shellTest(shell: Shell, more: Check[] = []): Promise<SelfTestResult> {
   const fails = (p: Promise<unknown>) => p.then(() => "it was allowed", () => true as const);
-  const name = "self-test.json";
+  const name = "test-self.json";
   const checks: Check[] = [
     ["writes and reads", async () => {
       const text = JSON.stringify({ village: "Ä 村 🏰", at: Date.now() });
@@ -42,14 +42,26 @@ export async function shellTest(shell: Shell, more: Check[] = []): Promise<SelfT
       w.postMessage(7);
     })],
     ["knows the version", async () => /^\d+\.\d+\.\d+$/.test(shell.version) || shell.version],
+    ["removes only files of tests", async () => {
+      await shell.write(name, "x");
+      await shell.remove(name);
+      if (await shell.read(name) !== null) return "it is still there";
+      for (const bad of ["village.json", "self-test.json", "../test-x"]) if (await fails(shell.remove(bad)) !== true) return `${bad} was allowed`;
+      return true;
+    }],
     ...more,
+    ["no file of a test is left", async () => {
+      const ours = async () => (await shell.list()).filter(n => n.startsWith("test-"));
+      for (const n of await ours()) await shell.remove(n);
+      return (await ours()).length === 0 || `${await ours()}`;
+    }],
   ];
   const lines: string[] = [];
   let ok = true;
-  for (const [what, run] of checks) {
-    const result = await Promise.race([run(), new Promise<string>(r => setTimeout(r, 30_000, "no answer in 30 s"))]).catch(e => String(e));
-    if (result !== true) ok = false;
-    lines.push(result === true ? `ok    ${what}` : `FAIL  ${what}: ${result}`);
+  for (const [what, run, seconds = 30] of checks) {
+    const result = await Promise.race([run(), new Promise<string>(r => setTimeout(r, seconds * 1000, `no answer in ${seconds} s`))]).catch(e => String(e));
+    if (typeof result === "string") ok = false;
+    lines.push(typeof result !== "string" ? `ok    ${what}${result === true ? "" : `: ${result.fine}`}` : `FAIL  ${what}: ${result}`);
   }
   return { ok, lines };
 }

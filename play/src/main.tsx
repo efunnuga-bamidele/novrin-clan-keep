@@ -26,7 +26,7 @@ async function begin(): Promise<void> {
     let model: AppModel
     /** Another model on the same field: the player's own, or one of the self-test. */
     const open = async (shell: Shell, player: Player): Promise<AppModel> => {
-        if (model) { model.isWatched = false; field.field.end() }
+        if (model) { await model.leave(); model.isWatched = false; field.field.end() }
         model = await AppModel.open({ shell, field, fights, player })
         model.isSystemLight = light.matches
         render(<Root key={++opened} model={model} field={host} />, page)
@@ -48,6 +48,10 @@ async function begin(): Promise<void> {
     window.addEventListener("blur", () => { model.isShift = false })
     window.misfit = () => field.view.misfit
     window.middle = () => { const c = field.view.camera; return c.ground({ x: c.width / 2, y: c.height / 2 }) }
-    window.selfTest = () => shellTest(shell, gameTest(shell, field, s => open(s, new Player(false))))
+    if (!shell.isTest) return
+    const opens = (s: Shell) => open(s, new Player(false)), own = () => open(shell, player), villageNow = () => JSON.stringify(model.realm.base)
+    window.selfTest = () => { const before = villageNow(); return shellTest(shell, gameTest(shell, field, opens, async () => { await own(); return villageNow() === before })) }
+    const { offerDemo } = await import("./demo.ts")
+    offerDemo(shell, field, opens, own)
 }
 begin().catch((e: unknown) => { console.error(e); render(<Fault text={`Something went wrong: ${e instanceof Error ? e.message : String(e)}. Your village was not touched. Close the app and open it again.`} />, page) })

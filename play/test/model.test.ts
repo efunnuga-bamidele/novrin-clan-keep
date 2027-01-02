@@ -56,7 +56,7 @@ class Place {
             write: async (n, t) => { if (place.cannotWrite) throw new Error("The disk is full"); place.files.set(n, t) },
             list: async () => [...place.files.keys()],
             setAside: async n => { const t = place.files.get(n); if (t === undefined) return null; place.files.delete(n); place.files.set(`aside ${n}`, t); return `aside ${n}` },
-            exportFile: async (_, t) => { place.exports.push(t); return true }, importFile: async () => place.dialog, leaveFullScreen: async () => false,
+            exportFile: async (_, t) => { place.exports.push(t); return true }, importFile: async () => place.dialog, isTest: false, remove: async () => {}, leaveFullScreen: async () => false,
         }
         let isFighting = false
         const note = (what: string) => () => { calls.push(what) }
