@@ -27,6 +27,17 @@ import SpriteKit
             for (t, w) in all { left -= w; if left <= 0 { return t } }
             return all.last?.0
         }
+        /// Where no road leads out: to the far end of the roads.
+        static func round(_ b: Base, _ h: Building) -> [Spot]? {
+            let n = h.kind.size
+            var line = (0..<n).flatMap { i in [Spot(h.at.x + i, h.at.y - 1), Spot(h.at.x + i, h.at.y + n), Spot(h.at.x - 1, h.at.y + i), Spot(h.at.x + n, h.at.y + i)] }.filter { b.ground[$0]?.isRoad == true }, from: [Spot: Spot] = [:], i = 0
+            for s in line { from[s] = s }
+            while i < line.count { let s = line[i]; i += 1; for t in beside(s) where b.ground[t]?.isRoad == true && from[t] == nil { from[t] = s; line.append(t) } }
+            guard var at = line.last else { return nil }
+            var way = [at]
+            while let p = from[at], p != at { way.append(p); at = p }
+            return way.count > 3 ? way.reversed() : nil
+        }
         /// The shortest way from a building to the edge of the land, and some squares beyond it.
         static func way(_ b: Base, _ h: Building, _ lane: Lane) -> [Spot]? {
             func isOn(_ s: Spot) -> Bool { guard let g = b.ground[s] else { return false }; return switch lane { case .road: g.isRoad; case .rail: g.isRail; default: g.isWater } }
@@ -67,7 +78,7 @@ import SpriteKit
     private let dress: (SKSpriteNode, String) -> Void, has: (String) -> Bool
     /// Whoever's picture is still being drawn keeps the one he has; without one he is not yet to be seen.
     private let isReady: (String) -> Bool
-    private var map = Map(), base = Base(), people = 0, busy: Set<Int> = [], level: [Int: Int] = [:]
+    private var map = Map(), base = Base(), people = 0, roads = 0, busy: Set<Int> = [], level: [Int: Int] = [:]
     private var walkers: [Walker] = [], rides: [Ride] = []
     private var dice: UInt64 = 7
     private(set) var clock = 0.0
@@ -88,9 +99,10 @@ import SpriteKit
     }
 
     /// The village as it stands now. `isNew`: every picture has to be drawn anew.
-    func show(_ b: Base, people n: Int, busy now: Set<Int>, isNew: Bool) {
+    func show(_ b: Base, people n: Int, busy now: Set<Int>, roads tier: Int = 0, isNew: Bool) {
         if isNew { for i in walkers.indices { walkers[i].pose = "" }; for i in rides.indices { rides[i].poses = rides[i].poses.map { _ in "" } } }
-        guard b != base || n != people || now != busy else { return }
+        guard b != base || n != people || now != busy || tier != roads else { return }
+        roads = tier
         if b != base { base = b; map = Map(b) }
         people = n; busy = now
         // Whoever stands where something was built goes somewhere else
@@ -106,17 +118,29 @@ import SpriteKit
             let here = walkers.count { $0.home == h.id }
             if here < most { for _ in here..<most { add(name, home: h.id, speed: name == "hen" ? 0.4 : 0.22) } }
         }
+        let errands = errands(b, now)
+        func vehicle(_ h: Building) -> Vehicle? { now.contains(h.id) ? Vehicle(h.kind, h.level) : errands.contains(h.id) ? [.cart, .wagon, .lorry][min(2, tier)] : nil }
         rides.removeAll { r in
-            let h = b.building(r.id), stays = h.map { now.contains(r.id) && Vehicle($0.kind, $0.level) == r.vehicle && way($0) == r.way } ?? false
+            let h = b.building(r.id), stays = h.map { vehicle($0) == r.vehicle && way($0) == r.way } ?? false
             if !stays { r.nodes.forEach { $0.removeFromParent() } }
             return !stays
         }
-        for h in b.buildings where now.contains(h.id) && !rides.contains(where: { $0.id == h.id }) {
-            guard let v = Vehicle(h.kind, h.level), has("\(v.rawValue)-front"), let w = way(h) else { continue }
+        for h in b.buildings where (now.contains(h.id) || errands.contains(h.id)) && !rides.contains(where: { $0.id == h.id }) {
+            guard let v = vehicle(h), has("\(v.rawValue)-front"), let w = way(h) else { continue }
             let nodes = (0..<(v == .train ? 4 : 1)).map { _ in SKSpriteNode() }
             nodes.forEach { $0.isHidden = true; layer.addChild($0) }
             rides.append(Ride(id: h.id, vehicle: v, nodes: nodes, way: w, house: h, edge: edge(w), wait: chance() * 3, poses: nodes.map { _ in "" }))
         }
+    }
+    /// People with a cart of their own, so that roads are never empty: a few houses spread over the village, a Depot and a Market first.
+    private func errands(_ b: Base, _ now: Set<Int>) -> Set<Int> {
+        guard map.roads.count > 8 else { return [] }
+        let most = min(5, 1 + map.roads.count / 40) - b.buildings.count { now.contains($0.id) && $0.kind == .depot }
+        let all = b.buildings.filter { h in !now.contains(h.id) && h.kind != .mine && (-1...h.kind.size).contains { i in [Spot(h.at.x + i, h.at.y - 1), Spot(h.at.x + i, h.at.y + h.kind.size), Spot(h.at.x - 1, h.at.y + i), Spot(h.at.x + h.kind.size, h.at.y + i)].contains(where: map.roads.contains) } }
+        guard most > 0, !all.isEmpty else { return [] }
+        let first = all.filter { $0.kind == .depot || $0.kind == .market }.prefix(most), rest = all.filter { h in !first.contains(h) }
+        let spread = (0..<min(rest.count, most - first.count)).map { rest[(2 * $0 + 1) * rest.count / (2 * (most - first.count))] }
+        return Set((first + spread).filter { Map.way(b, $0, .road) ?? Map.round(b, $0) != nil }.map(\.id))
     }
     /// The view was turned. An aircraft starts along the runway of its picture, which stays as it is; all others keep their way over the land.
     var turn = Turn() { didSet {
@@ -126,7 +150,7 @@ import SpriteKit
     } }
     private func edge(_ w: [Spot]) -> Double { Double(w.firstIndex { !base.isLand($0) } ?? w.count) - 0.5 }
     private func way(_ h: Building) -> [Spot]? {
-        guard let l = h.kind.way else { return nil }
+        guard busy.contains(h.id), let l = h.kind.way else { return Map.way(base, h, .road) ?? Map.round(base, h) }
         // Over the roofs and away
         let at = turn.spot(h.at, size: h.kind.size)
         return l == .air ? (0...34).map { turn.back.spot(Spot(at.x + 1, at.y + 1 - $0)) } : Map.way(base, h, l)

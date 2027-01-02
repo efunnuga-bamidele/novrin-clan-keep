@@ -108,7 +108,7 @@ struct SmithyShelf: View {
                     Text("One troop at a time.").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
                 } else {
                     Text("The anvil is free").font(Craft.font(15)).foregroundStyle(.white)
-                    Text(r.topRank < Rules.top ? "It makes troops better up to rank \(r.topRank). A higher Smithy goes further." : "It makes troops better up to rank \(Rules.top), the highest.").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded).fixedSize(horizontal: false, vertical: true)
+                    Text(r.topRank < Rules.top ? "It makes troops better up to rank \(r.topRank). A higher Smithy goes further." : "It makes troops better up to rank \(Rules.top), the highest. After that, a larger army still helps.").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)

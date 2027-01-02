@@ -383,6 +383,40 @@ import KeepCore
         case "smithy9": m.set(Demo.modern()); m.panel = .smithy
         case "smithywork": m.set(Demo.forge()); m.raise(.magpie); m.panel = .smithy; _ = m.field.onKey?(.arrow(1, 0))
         case "bar15": m.set(Demo.modern()); m.scout(.village(16)); Demo.run(m, seconds: 1); _ = m.field.onKey?(.number(3))
+        case "roads", "roadsplan", "roadscard", "roadselder", "roadsdone", "roadsnear", "roadsevening":
+            var r = Demo.grown(4)
+            // A gate to the south
+            r.paint { b in let low = b.walls.map(\.y).max() ?? 0; for s in b.walls where s.y == low && (15...16).contains(s.x) { b.walls.remove(s) }
+                // A hundred buildings, with a square between them
+                let kinds: [Kind] = [.house, .farm, .house, .bakery, .house, .mill, .market]
+                for n in 0..<(100 - b.buildings.count) {
+                    let k = kinds[n % kinds.count]
+                    if let s = b.places(k).first(where: { s in s.x % 2 == 0 && !b.buildings.contains { $0.at.x <= s.x + k.size && $0.at.y <= s.y + k.size && $0.at.x + $0.kind.size >= s.x && $0.at.y + $0.kind.size >= s.y } && abs(s.x - 16) < 17 && abs(s.y - 16) < 17 }) { b.buildings.append(Building(id: 500 + n, k, 3, at: s)) }
+                }
+            }
+            r.grant(coins: 0, stone: 20_000, honey: 0)
+            r.pass(to: m.now() - 28_000); r.pass(to: m.now())
+            m.set(r); m.refresh(); m.field.zoom(by: 0.9)
+            switch parts[0] {
+            case "roadsplan": m.take(.roads)
+            case "roadscard": m.showRoads()
+            case "roadselder", "roads": break
+            default:
+                m.take(.roads); m.layRoads(); m.closeNotice(); m.settings.hasHeardOfRoads = true
+                if parts[0] == "roadsevening" { m.settings.light = .dark }
+                m.field.field.isAlive = true
+                for _ in 0..<240 { m.field.field.crowd.move(1 / 30) }
+                print("on the way: \(m.field.field.crowd.traffic.map { "\($0.vehicle) \($0.nodes[0].isHidden ? "away" : "seen")" })")
+                if parts[0] == "roadsnear" { 
+                    // Where the first cart is
+                    let o = Iso.point(0, 0), a = Iso.point(1, 0), b = Iso.point(0, 1), n = m.field.field.crowd.traffic.first { !$0.nodes[0].isHidden && $0.nodes[0].alpha > 0.9 }?.nodes[0]
+                    if let n {
+                        let p = CGPoint(x: n.position.x - o.x, y: n.position.y - o.y), u = CGPoint(x: a.x - o.x, y: a.y - o.y), v = CGPoint(x: b.x - o.x, y: b.y - o.y), det = u.x * v.y - u.y * v.x
+                        m.field.zoom(by: 3); m.field.look(at: (p.x * v.y - p.y * v.x) / det, (u.x * p.y - u.y * p.x) / det)
+                    }
+                }
+            }
+            print("\(r.base.buildings.count) buildings, \(r.base.walls.count) walls, missed \(r.base.plannedRoads.missed.count), out \(r.base.plannedRoads.leadsOut)")
         case "placing": m.set(Realm()); m.choose(.nest)
         case "wall": m.set(Demo.realm(4)); m.pick(.wall(m.realm.base.walls.min()!))
         case "plan": m.set(Demo.realm(5)); m.startPlan(); m.planTakeAllWalls(); m.planUndo(); m.planWalls(false)

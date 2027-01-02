@@ -142,7 +142,7 @@ enum Thumbs {
     @MainActor static func lists(_ r: Realm) -> [Wish] {
         AppModel.buildGroups.flatMap(\.items).map { item($0, r) } + Troop.allCases.map(troop) + Help.allCases.map(help) + Goods.allCases.compactMap(goods)
     }
-    static func item(_ i: AppModel.BuildItem, _ r: Realm) -> Wish { switch i { case .kind(let k): building(k, k.isWall ? r.base.wallLevel : 1); case .ground(let g): ground(g) } }
+    static func item(_ i: AppModel.BuildItem, _ r: Realm) -> Wish { switch i { case .roads: ground(.road); case .kind(let k): building(k, k.isWall ? r.base.wallLevel : 1); case .ground(let g): ground(g) } }
     /// Everything of a village that its picture shows, and nothing else: the same village has the same picture, whoever fought there and when.
     private static func content(_ b: Base) -> Int {
         var h = Hasher()

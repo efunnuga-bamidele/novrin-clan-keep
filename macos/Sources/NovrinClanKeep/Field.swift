@@ -20,6 +20,8 @@ struct FieldLook: Equatable {
     var work: [Int: Double] = [:]
     var hasGrid = false, showsReach = false
     var ghost: Ghost?
+    /// Where roads would lie.
+    var plan: [Spot] = []
     var cursor: Spot?
 }
 
@@ -318,7 +320,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
         build()
-        if fight == nil { crowd.show(look.base, people: look.people, busy: look.busy, isNew: isWhole); ripen() }
+        if fight == nil { crowd.show(look.base, people: look.people, busy: look.busy, roads: look.roads, isNew: isWhole); ripen() }
         crowd.hide(!isAlive || fight != nil)
         mark()
     }
@@ -579,6 +581,11 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             }
         case .wall(let s): marks.addChild(outline(diamond(Double(s.x), Double(s.y), 1, 1), .white, 3, fill: NSColor(white: 1, alpha: 0.25), z: 6001))
         case nil: break
+        }
+        if !look.plan.isEmpty {
+            let all = CGMutablePath()
+            for s in look.plan { all.addPath(diamond(Double(s.x) + 0.06, Double(s.y) + 0.06, 0.88, 0.88)) }
+            marks.addChild(outline(all, NSColor(srgbRed: 1, green: 0.93, blue: 0.55, alpha: 1), 2, fill: NSColor(srgbRed: 1, green: 0.85, blue: 0.35, alpha: 0.6), z: 4))
         }
         if let g = look.ghost {
             let k = g.isGood ? NSColor(srgbRed: 0.45, green: 0.95, blue: 0.6, alpha: 1) : NSColor(srgbRed: 1, green: 0.4, blue: 0.35, alpha: 1), size = Double(g.kind.size)

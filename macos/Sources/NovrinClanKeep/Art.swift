@@ -84,13 +84,18 @@ enum Art {
     static func prepare(pictures: Swift.Set<String>, isNight: Bool) {
         DispatchQueue.global(qos: .userInitiated).async {
             var wanted: [ObjectIdentifier: Sheet] = [:]
-            for n in pictures { guard let s = home[n] else { continue }; for at in [s.index.sprites[n]?.sheet, isNight ? s.index.glows[n]?.sheet : nil].compactMap({ $0 }) { wanted[ObjectIdentifier(s.sheets[at])] = s.sheets[at] } }
+            for n in pictures.map({ dressed($0).plain }) { guard let s = home[n] else { continue }; for at in [s.index.sprites[n]?.sheet, isNight ? s.index.glows[n]?.sheet : nil].compactMap({ $0 }) { wanted[ObjectIdentifier(s.sheets[at])] = s.sheets[at] } }
             let all = Array(wanted.values)
             DispatchQueue.concurrentPerform(iterations: all.count) { _ = all[$0].open() }
         }
     }
 
-    static func has(_ name: String) -> Bool { home[name] != nil }
+    /// The rendered picture and what is laid over it. Where a clan has no picture of its own, it still has its own banners.
+    private static func dressed(_ name: String) -> (plain: String, dress: Dress?) {
+        let d = Dress.of(name)
+        return d.dress != nil && home[d.plain] == nil ? (d.plain.replacingOccurrences(of: ".foe", with: ""), d.dress) : d
+    }
+    static func has(_ name: String) -> Bool { home[dressed(name).plain] != nil }
     static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\(k.rawValue)\(BuildingArt.tier(level))", isFoe) }
     static func wall(_ level: Int, _ mask: Int, isLive: Bool = false) -> String? { (isLive ? named("fence\(BuildingArt.tier(level)).\(mask)", false) : nil) ?? named("wall\(BuildingArt.tier(level)).\(mask)", false) }
     /// `isAlong`: it runs along x.
@@ -99,7 +104,7 @@ enum Art {
     static let troops = Swift.Set(Troop.allCases.filter { troop($0, "stand", isAway: false, isFoe: false) != nil })
     /// Until the newest troops have pictures of their own, they borrow the nearest ones.
     static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(t.rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
-    private static func named(_ n: String, _ isFoe: Bool) -> String? { (isFoe ? [n + ".foe", n] : [n]).first { home[$0] != nil } }
+    private static func named(_ n: String, _ isFoe: Bool) -> String? { (isFoe ? [n + ".foe", n] : [n]).first(where: has) }
 
     /// The picture in another land: its grass takes the colour of the field there, and its plot ends softly, so that the land shows.
     private static func settled(_ image: CGImage, _ s: ArtIndex.Sprite, _ marks: CGImage, _ t: ArtIndex.Sprite, _ land: Land, _ scale: Double) -> CGImage? {
@@ -143,24 +148,38 @@ enum Art {
 
     /// How large the picture is, in points round its zero point; known without opening a sheet.
     static func box(_ name: String) -> CGRect? {
+        let (name, dress) = dressed(name)
         guard let set = home[name], let s = set.index.sprites[name] else { return nil }
         let k = 1 / Double(set.index.scale)
-        return CGRect(x: -Double(s.ax) * k, y: -Double(s.ay) * k, width: Double(s.w) * k, height: Double(s.h) * k)
+        return CGRect(x: -Double(s.ax) * k, y: -Double(s.ay) * k, width: Double(s.w) * k, height: Double(s.h) * k + (dress?.room(isNight: false) ?? 0))
     }
-    /// As sharp as asked for; in the evening darker and bluer, with the light of its lamps laid over it.
+    /// As sharp as asked for; in the evening darker and bluer, with the light of its lamps laid over it. What the highest levels wear is drawn into it.
     static func picture(_ name: String, land: Land = .vale, scale: Double, isNight: Bool) -> Picture? {
+        let (name, dress) = dressed(name)
         guard let set = home[name], let s = set.index.sprites[name] else { return nil }
         func rect(_ s: ArtIndex.Sprite, _ share: Double) -> CGRect { let k = share / Double(set.index.scale); return CGRect(x: -Double(s.ax) * k, y: -Double(s.ay) * k, width: Double(s.w) * k, height: Double(s.h) * k) }
         func part(_ s: ArtIndex.Sprite) -> CGImage? { set.sheets[s.sheet].open()?.cropping(to: CGRect(x: s.x, y: s.y, width: s.w, height: s.h)) }
         guard var image = part(s) else { return nil }
-        if land != .vale, let t = set.index.turfs?[name] ?? set.index.turfs?[name.replacingOccurrences(of: ".foe", with: "")], let marks = part(t) { image = settled(image, s, marks, t, land, Double(set.index.scale)) ?? image }
-        let box = rect(s, 1), glow = isNight ? set.index.glows[name] : nil
+        let turf = land != .vale || dress != nil ? set.index.turfs?[name] ?? set.index.turfs?[name.replacingOccurrences(of: ".foe", with: "")] : nil, marks = turf.flatMap(part)
+        if land != .vale, let turf, let marks { image = settled(image, s, marks, turf, land, Double(set.index.scale)) ?? image }
+        var places = Dress.Places()
+        if let dress { (image, places) = dress.edged(image, s, marks, turf, Double(set.index.scale)) }
+        let plain = rect(s, 1), box = CGRect(x: plain.minX, y: plain.minY, width: plain.width, height: plain.height + (dress?.room(isNight: isNight) ?? 0)), glow = isNight ? set.index.glows[name] : nil
         return Picture.draw(glow.map { box.union(rect($0, 3)) } ?? box, scale: scale, isNight: isNight) { g in
             g.c.interpolationQuality = .high
-            g.c.draw(image, in: box)
-            guard isNight else { return }
+            dress?.behind(g, places)
+            g.c.draw(image, in: plain)
+            guard isNight else { dress?.before(g, places, size: s.size); return }
             g.c.setBlendMode(.sourceAtop); g.c.setFillColor(CGColor(srgbRed: 0.06, green: 0.09, blue: 0.24, alpha: 0.56)); g.c.fill(box)
-            if let glow, let light = part(glow) { g.c.setBlendMode(.plusLighter); g.c.draw(light, in: rect(glow, 3)) }
+            // The pen darkens its own colours
+            g.c.setBlendMode(.normal); dress?.before(g, places, size: s.size)
+            g.c.setBlendMode(.plusLighter)
+            if let glow, let light = part(glow) {
+                g.c.draw(light, in: rect(glow, 3))
+                // The higher, the brighter the windows
+                if let dress { g.c.setAlpha(0.3 * Double(dress.step)); g.c.draw(light, in: rect(glow, 3)); g.c.setAlpha(1) }
+            }
+            dress?.shine(g, places, size: s.size)
         }
     }
 }

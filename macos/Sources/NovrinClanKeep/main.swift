@@ -122,7 +122,7 @@ import SwiftUI
         case .speed: if let f = model.shownBattle { f.speed = f.speed == 4 ? 1 : f.speed * 2 }
         case .lesson: model.startLesson(1)
         case .takeWalls: model.planTakeAllWalls()
-        case .advice: model.follow(model.realm.advice.what)
+        case .advice: model.followAdvice()
         case .message: model.closeTrouble()
         case .balm, .ward, .roots: if let h = Self.help(c) { model.choose(.help(h)) }
         }
@@ -146,7 +146,7 @@ import SwiftUI
             case .walls: return model.page == .village && f == nil && model.plan != nil && model.question == nil
             case .use: return model.page == .village && f == nil && model.plan.map { $0.base != $0.start } == true && model.question == nil
             case .takeWalls: return model.page == .village && f == nil && model.plan?.base.walls.isEmpty == false && model.question == nil
-            case .advice: return isHome && model.realm.advice.what != .wait
+            case .advice: return isHome && (model.advisesRoads || model.realm.advice.what != .wait)
             case .message: return !model.troubles.isEmpty
             case .balm, .ward, .roots: return f?.isLive == true && f?.isDone == false && model.question == nil && Self.help(Command(rawValue: item.tag)).map { f!.battle.setup.army[$0] > 0 } == true
             case .next, .previous: return !(window.firstResponder is NSText) && model.page == .raids && f == nil

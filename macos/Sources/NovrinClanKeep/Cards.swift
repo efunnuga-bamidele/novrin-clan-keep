@@ -111,6 +111,17 @@ struct BuildShelf: View {
     private func picture(_ i: AppModel.BuildItem) -> Wish { Thumbs.item(i, r) }
     @ViewBuilder private func card(_ i: AppModel.BuildItem, _ n: Int, _ width: Double) -> some View {
         switch i {
+        case .roads:
+            let p = model.roadPlan
+            Button { model.take(i) } label: {
+                GameCard(image: picture(i), stuff: .sea, isReady: r.whyNotLay(p) == nil, isQuiet: p.squares.isEmpty, isChosen: n == model.row(in: .build)) {
+                    VStack(spacing: 1) {
+                        Text(i.name).font(Craft.font(12)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-2).minimumScaleFactor(0.8).frame(height: 30)
+                        if p.squares.isEmpty { Text("All joined").font(Craft.font(11.5)).foregroundStyle(Craft.faded).frame(height: 18) } else { p.price.view(r, hasTimes: false, size: 11).frame(height: 18) }
+                    }
+                }
+            }
+            .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: n, in: .build) } }.help(i.about).accessibilityLabel("\(i.name). \(AppModel.roadWords(p, r)) \(i.about)")
         case .ground:
             Button { model.take(i) } label: {
                 GameCard(image: picture(i), stuff: .sea, isReady: i.refusal(r) == nil, isChosen: n == model.row(in: .build)) {

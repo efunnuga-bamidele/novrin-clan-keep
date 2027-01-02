@@ -229,3 +229,18 @@ struct TroopArtTests {
         #expect(black < 20, "\(name)")
     }
 }
+
+/// Levels 9, 13 and 17 each bring a new look to everything that goes that high, for both clans, by day and in the evening.
+@Test(arguments: Kind.buildings + [.wall, .fence]) func theHighestLevelsAreDressed(_ k: Kind) throws {
+    func data(_ level: Int, _ isFoe: Bool, _ isNight: Bool) throws -> Data {
+        let p = k.isWall ? BuildingArt.wall(level, isFoe ? 3 : 1, isLive: k == .fence, scale: 1, isNight: isNight) : BuildingArt.picture(k, level: level, isFoe: isFoe, scale: 1, isNight: isNight)
+        #expect(p.image.width > 2); return try #require(p.image.dataProvider?.data) as Data
+    }
+    let top = k.top(keep: Rules.top)
+    for (isFoe, isNight) in [(false, false), (true, true)] {
+        let steps = try [8, 9, 13, 17].filter { $0 <= top }.map { try data($0, isFoe, isNight) }
+        #expect(Set(steps).count == steps.count)
+        if top >= 12 { for l in 10...12 { #expect(try data(l, isFoe, isNight) == steps[1]) } }
+    }
+    #expect(top < 9 || k.isWall || Art.building(k, level: 9, isFoe: true) != Art.building(k, level: 9, isFoe: false))
+}

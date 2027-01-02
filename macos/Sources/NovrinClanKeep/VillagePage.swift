@@ -109,7 +109,7 @@ struct VillagePage: View {
     }
     private func handBar(_ h: AppModel.Hand) -> some View {
         HStack(spacing: 14) {
-            if case .placing(let k) = h {
+            if h == .roads { RoadBar(model: model) } else if case .placing(let k) = h {
                 Thumb(image: Thumbs.building(k, k.isWall ? r.base.wallLevel : 1)).frame(width: 44, height: 40)
                 VStack(alignment: .leading, spacing: 3) { Text(k.isWall ? "\(k == .wall ? "Walls" : "Fences"): \(r.base.count(k))" : k.name).font(Craft.font(15)).inked(); r.price(k).view(r, hasTimes: false) }
             } else if case .laying(let g) = h {
@@ -121,16 +121,17 @@ struct VillagePage: View {
                 Toggle("Place several", isOn: $model.placesMany).toggleStyle(.checkbox).font(Craft.font(12.5, .semibold)).help("Keep it in hand after each one. Or hold ⇧ while you click")
             }
             let isDrawn = switch h { case .laying: true; case .placing(let k): k.isWall; default: false }
-            Button(isDrawn ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: isDrawn ? .primary : .secondary))
+            if h != .roads { Button(isDrawn ? "Done" : "Put away") { model.letGo() }.buttonStyle(GameButton(rank: isDrawn ? .primary : .secondary)) }
         }
         .board()
     }
     private var elder: some View {
-        let a = r.advice
+        let a = r.advice, isRoads = model.advisesRoads
         return HStack(spacing: 12) {
             Image(systemName: "lightbulb.fill").foregroundStyle(Tone.warning).accessibilityHidden(true)
-            Text(a.text).font(Craft.font(13, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            if a.what != .wait { Button("Show me") { model.follow(a.what) }.buttonStyle(GameButton(rank: .primary)).help("Show me (E)") }
+            Text(isRoads ? AppModel.roadAdvice : a.text).font(Craft.font(13, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            if isRoads { Button("Not now") { model.settings.hasHeardOfRoads = true }.buttonStyle(GameButton()) }
+            if isRoads || a.what != .wait { Button("Show me") { model.followAdvice() }.buttonStyle(GameButton(rank: .primary)).help("Show me (E)") }
         }
         .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true).board().accessibilityElement(children: .contain).accessibilityLabel("The Elder’s advice")
     }
@@ -155,7 +156,7 @@ struct VillagePage: View {
     }
     private var land: some View {
         let now = r.base.land.count, why = r.whyNotEnlarge
-        return GameDialog(title: "More land", text: r.landPrice.map { "Your land is \(now) by \(now) squares. The next strip makes it \(now + 4) by \(now + 4), and costs \($0.stone.formatted()) stone and \($0.honey.formatted()) honey. Everything stays where it is.\(why.map { "\n\n" + $0.text } ?? "")" } ?? "Your land is \(now) by \(now) squares. That is all there is.", width: 480, token: .land) {
+        return GameDialog(title: "More land", text: r.landPrice.map { "Your land is \(now) by \(now) squares. The next strip makes it \(now + 4) by \(now + 4), and costs \($0.stone.formatted()) stone and \($0.honey.formatted()) honey. Everything stays where it is.\(why.map { "\n\n" + $0.text } ?? "")" } ?? "Your land is \(now) by \(now) squares. That is all the land there is. Buildings, walls, troops and the towns of the country can still grow.", width: 480, token: .land) {
             Button(why == nil ? "Not now" : "Close") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             if why == nil { Button("Buy the land") { model.buyLand() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction) }
         }
@@ -203,7 +204,7 @@ struct PickedCard: View {
             }
             .frame(width: 312, alignment: .leading)
             VStack(alignment: .trailing, spacing: 7) {
-                if let job { WorkBar(part: job.part).frame(width: 160); Text("Ready in \(GoodsLine.time(max(1, Int(job.left.rounded(.up)))))").font(Craft.font(12.5, .bold)).monospacedDigit() } else if isTop { Text("As high as it goes").font(Craft.font(12, .bold)).foregroundStyle(Craft.faded) } else {
+                if let job { WorkBar(part: job.part).frame(width: 160); Text("Ready in \(GoodsLine.time(max(1, Int(job.left.rounded(.up)))))").font(Craft.font(12.5, .bold)).monospacedDigit() } else if isTop { Text("Level \(b.level) is the highest. \(b.kind.isSingle ? "Your other buildings, troops and land can still grow." : "You can still build more of these.")").font(Craft.font(12, .bold)).foregroundStyle(Craft.faded).multilineTextAlignment(.trailing).frame(width: 200, alignment: .trailing).fixedSize(horizontal: false, vertical: true) } else {
                     b.kind.price(b.level + 1).view(r, hasTimes: model.settings.hasTimes)
                     Button("Raise to level \(b.level + 1)") { model.raise(b.id) }.buttonStyle(GameButton(rank: .primary, size: 14)).help("Raise it (R)").disabled(why != nil)
                     if let why { Text(why.text).font(Craft.font(11, .semibold)).foregroundStyle(Tone.warning).multilineTextAlignment(.trailing).frame(width: 200, alignment: .trailing).fixedSize(horizontal: false, vertical: true) }
@@ -257,7 +258,7 @@ struct PickedCard: View {
             PicturePlate(image: Thumbs.building(kind, r.base.wallLevel), stuff: .stone).frame(width: 76, height: 72)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(kind.name), level \(r.base.wallLevel)").font(Craft.font(18)).inked(); Text("\(r.base.walls.count) pieces. All have the same level.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
-                if let w = r.whyNotRaiseWalls { Text(w.text).font(Craft.font(11, .semibold)).foregroundStyle(Tone.warning) } else { r.wallPrice.view(r) }
+                if let w = r.whyNotRaiseWalls { Text(w == .top ? "Level \(r.base.wallLevel) is the highest. You can still set more." : w.text).font(Craft.font(11, .semibold)).foregroundStyle(w == .top ? Craft.faded : Tone.warning) } else { r.wallPrice.view(r) }
             }
             Button("Raise all walls") { model.raiseWalls() }.buttonStyle(GameButton(rank: .primary)).disabled(r.whyNotRaiseWalls != nil)
             Button("Set more") { model.choose(kind) }.buttonStyle(GameButton())
