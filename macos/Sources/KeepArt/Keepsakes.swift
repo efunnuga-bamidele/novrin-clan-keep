@@ -57,11 +57,10 @@ enum Keepsakes {
     private static func songTree(_ m: Model) {
         m.melt(0.08, rough: 0.02) { m.rod(V(0, 0, 0), V(0.05, 0.02, 0.75), 0.17, 0.1, Kit.oak); m.rod(V(0.04, 0, 0.6), V(0.34, -0.2, 1), 0.07, 0.04, Kit.oak); m.rod(V(0.04, 0, 0.6), V(-0.28, 0.22, 1), 0.07, 0.04, Kit.oak) }
         m.ball(V(0.12, -0.13, 0.5), V(0.04, 0.04, 0.03), Kit.tone(Kit.oak, 0.35)); m.ball(V(0.14, -0.1, 0.35), V(0.05, 0.05, 0.06), Kit.tone(Kit.oak, 0.3))
-        for (p, r) in [(V(0, 0, 1.3), 0.36), (V(0.36, -0.2, 1.12), 0.26), (V(-0.34, 0.24, 1.12), 0.27), (V(0.15, 0.3, 1.18), 0.24), (V(-0.15, -0.26, 1.15), 0.25)] as [(V, Float)] {
-            let leaf = People.leaf
-            m.ball(p, r, Kit.tone(leaf, m.luck.any(0.9, 1.1)), rough: 0.035)
-            for _ in 0..<22 { let a = m.luck.any(0, 6.28), u = m.luck.any(-0.3, 1), c = (1 - u * u).squareRoot(); m.ball(p + V(cos(a) * c, sin(a) * c, u) * (r * 0.97), V(0.07, 0.07, 0.05), Kit.tone(leaf, m.luck.any(0.95, 1.35))) }
-        }
+        // One crown: balls with a rough skin that lie in each other tear holes
+        let crown = [(V(0, 0, 1.3), 0.36), (V(0.36, -0.2, 1.12), 0.26), (V(-0.34, 0.24, 1.12), 0.27), (V(0.15, 0.3, 1.18), 0.24), (V(-0.15, -0.26, 1.15), 0.25)] as [(V, Float)]
+        m.melt(0.08, rough: 0.02) { for (p, r) in crown { m.ball(p, r, Kit.tone(People.leaf, 0.55 + p.z * 0.35)) } }
+        for (p, r) in crown { for _ in 0..<22 { let a = m.luck.any(0, 6.28), u = m.luck.any(-0.3, 1), c = (1 - u * u).squareRoot(); m.ball(p + V(cos(a) * c, sin(a) * c, u) * (r * 0.97), V(0.07, 0.07, 0.05), Kit.tone(People.leaf, m.luck.any(0.95, 1.35))) } }
         // Little bells in the leaves
         for p in [V(0.42, -0.4, 0.98), V(0.05, -0.48, 1.05), V(0.55, -0.1, 1.05), V(0.25, -0.35, 1.4)] { m.ball(p, 0.065, Kit.gold) }
     }

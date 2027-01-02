@@ -226,13 +226,15 @@ struct TroopArtTests {
         return all
     }
     /// Heroes are told apart by outline and colour together: a place counts as the same only if its colour is too. Their outlines alone
-    /// share more than those of the troops (up to 0.73 upright, 0.78 fallen), as all six are tall people.
+    /// share more than those of the troops (up to 0.73 upright, 0.78 fallen), as most of them are tall people.
     /// The heroes: every moment and the card are there, each stands on its ground point, and none looks like another.
     @Test func heroesAreWholeAndDiffer() throws {
-        let all = Heroes.first, moments = Frame.all.map(\.name) + ["fallen"]
-        #expect(all.map(\.folk.name) == ["knight", "mage", "frost", "witch", "hunter", "tamer"] && all.filter(\.hasFoe).map(\.folk.name) == ["knight", "mage", "witch"])
-        let names = all.flatMap { h in (h.hasFoe ? ["", "-foe"] : [""]).flatMap { foe in ["\(h.folk.name)-portrait\(foe)"] + Side.allCases.flatMap { side in moments.map { "\(h.folk.name)-\(side.rawValue)-\($0)\(foe)" } } } }
-        #expect(Set(try #require(Art.indexes["heroes1"]).sprites.keys) == Set(names))
+        let all = Heroes.first + Heroes.second, moments = Frame.all.map(\.name) + ["fallen"]
+        #expect(all.map(\.folk.name) == ["knight", "mage", "frost", "witch", "hunter", "tamer", "druid", "paladin", "rogue", "necromancer", "bard", "smith"] && all.filter(\.hasFoe).map(\.folk.name) == ["knight", "mage", "witch"])
+        for (set, heroes) in [("heroes1", Heroes.first), ("heroes2", Heroes.second)] {
+            let names = heroes.flatMap { h in (h.hasFoe ? ["", "-foe"] : [""]).flatMap { foe in ["\(h.folk.name)-portrait\(foe)"] + Side.allCases.flatMap { side in moments.map { "\(h.folk.name)-\(side.rawValue)-\($0)\(foe)" } } } }
+            #expect(Set(try #require(Art.indexes[set]).sprites.keys) == Set(names))
+        }
         for side in Side.allCases { for moment in moments {
             let shapes = try all.map { try painted("\($0.folk.name)-\(side.rawValue)-\(moment)") }
             for a in all.indices { for b in all.indices where a < b {

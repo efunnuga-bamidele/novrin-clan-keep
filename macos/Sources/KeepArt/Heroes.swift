@@ -13,7 +13,7 @@ struct Hero: Sendable {
 /// The heroes of the clans, a set of their own. They are no troops yet, so they are not in `Troops.folk`.
 enum Heroes {
     static let first = [Knight.hero, Mage.hero, Frost.hero, Witch.hero, Hunter.hero, Tamer.hero]
-    static var all: [Look] { first.flatMap(looks) }
+    static let second = [Druid.hero, Paladin.hero, Rogue.hero, Necromancer.hero, Bard.hero, Smith.hero]
     static func looks(_ h: Hero) -> [Look] {
         let f = h.folk
         return (h.hasFoe ? [false, true] : [false]).flatMap { isFoe in Side.allCases.flatMap { side in
@@ -104,7 +104,8 @@ enum Knight {
             for s in [Float(1), -1] { m.put(V(s * 0.2 - p.sway * 0.4, 0, -0.06), y: -s * 12) { m.box(.zero, V(0.018, 0.085, 0.16), f.clan, r: 0.015); m.box(V(0, 0, -0.15), V(0.024, 0.088, 0.016), gold, r: 0.01) } }
         }
         f.chest {
-            Heroes.cape(f, f.clan, wide: 0.25, long: 0.56, top: 0.33)
+            // The cape lies over the round back plate and the skirt, not in them
+            m.melt(0.045) { for i in 0..<9 { let y = (Float(i) - 4) / 4, c = Kit.tone(f.clan, i % 2 == 0 ? 0.86 : 1.06), top = V(-0.1, y * 0.15, 0.37), mid = V(-0.235 + y * y * 0.06 - p.sway * 0.5, y * 0.215, 0.18); m.rod(top, mid, 0.045, c); m.rod(mid, V(-0.285 + y * y * 0.05 - p.sway * 1.6, y * 0.26, -0.24 + abs(y) * 0.03), 0.045, 0.052, c) } }
             m.melt(0.04) { m.ball(V(0.01, 0, 0.21), V(0.19, 0.225, 0.19), steel); m.ball(V(0, 0, 0.07), V(0.155, 0.17, 0.11), steel) }
             m.rod(V(0.195, 0, 0.1), V(0.19, 0, 0.3), 0.016, gold); m.ring(V(0, 0, 0.06), 0.165, 0.03, gold); m.ring(V(0.01, 0, 0.385), 0.12, 0.035, gold)
             for i in 0..<2 {
@@ -133,7 +134,8 @@ enum Knight {
             m.put(V(0.03, 0, 0.1), y: -28) { m.melt(0.006) { m.ball(.zero, V(0.215, 0.228, 0.13), Kit.tone(steel, 0.86)); m.box(V(-0.2, 0, 0), V(0.22, 0.3, 0.3), steel, r: 0.01, cut: true) }; for y in [Float(-0.07), 0, 0.07] { m.box(V(0.19, y, 0.02), V(0.03, 0.014, 0.035), dark, r: 0.008) } }
             for s in [Float(1), -1] { m.ball(V(0.0, s * 0.215, 0.06), V(0.04, 0.025, 0.04), gold) }
             m.rod(V(-0.04, 0, 0.2), V(-0.04, 0, 0.28), 0.035, gold)
-            m.melt(0.04, rough: 0.01) { for i in 0..<8 { let t = Float(i) / 7; m.ball(V(-0.03 - 0.3 * t * t - p.sway * t, 0, 0.3 + 0.16 * sin(t * 2.6) - 0.2 * t * t), V(0.08, 0.058, 0.075) * (1.15 - t * 0.55), Kit.tone(f.clan, 0.95 + 0.25 * t)) } }
+            func plume(_ i: Int) -> V { let t = Float(i) / 8; return V(-0.03 - 0.3 * t * t - p.sway * t, 0, 0.29 + 0.16 * sin(t * 2.6) - 0.2 * t * t) }
+            m.melt(0.03, rough: 0.008) { for i in 0..<8 { let t = Float(i) / 8; m.rod(plume(i), plume(i + 1), 0.078 - 0.045 * t, 0.073 - 0.045 * t, Kit.tone(f.clan, 0.95 + 0.25 * t)) } }
         }
     }
 }
@@ -145,7 +147,8 @@ enum Mage {
     static func pose(_ f: Frame) -> Pose { var p = Stormcaller.pose(f); p.hands[1].y -= 0.05; if f == .stand { p.hands[0] = V(0.12, 0.3, 0.06) }; return p }
     static func dress(_ f: Figure) {
         let m = f.m, p = f.p, ember = Heroes.glow(0xFF7A1E), core = Heroes.glow(0xFFD45A), skin = Heroes.skin(0x6B3F2A), white = Mat(color: rgb(0xF4F0EA), stuff: .straw, shine: 0.3), gold = Kit.gold, dark = Mat(color: rgb(0x4A2530), stuff: .cloth, shine: 0.1)
-        f.legs(dark, sock: dark, shoe: Troops.leather)
+        // Knees that lift the robe are folds of the same cloth
+        f.legs(f.clan, sock: f.clan, shoe: Troops.leather)
         f.hips { Heroes.robe(f, f.clan, hem: gold, belt: gold, wide: 0.235); m.box(V(0.2 - p.sway * 0.3, 0, -0.12), V(0.018, 0.055, 0.18), dark, r: 0.015); m.ball(V(0.215 - p.sway * 0.3, 0, -0.22), V(0.02, 0.03, 0.04), ember) }
         f.chest {
             m.melt(0.06) { m.ball(V(0, 0, 0.14), V(0.15, 0.17, 0.18), f.clan); m.ball(V(0, 0, 0.27), V(0.14, 0.195, 0.1), f.clan) }
