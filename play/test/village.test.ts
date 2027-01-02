@@ -130,3 +130,23 @@ test('Ctrl+Z and ⌘Z take a step of the plan back, with Shift forth again', asy
     assert.ok(await key('z', { metaKey: true })); assert.equal(m.plan!.base.walls.size, walls)
     assert.ok(!await key('z', { ctrlKey: true }))
 })
+
+test('the plan says which of its two tools is in use', async () => {
+    const { m, body, press } = await open(), pressed = (q: string) => String(body.all().find(e => e.localName === 'button' && e.text.startsWith(q))!.attributes['aria-pressed'])
+    m.startPlan(); await drawn()
+    assert.deepEqual([pressed('Move'), pressed('Walls,')], ['true', 'false'])
+    await press('Walls,')
+    assert.deepEqual([pressed('Move'), pressed('Walls,')], ['false', 'true'])
+})
+
+test('after a lesson Enter leads on only when it was won, as on the Mac', async () => {
+    const { m, body } = await open(), first = () => body.all().filter(e => e.attributes.class === 'first').map(e => e.text)
+    for (const isWin of [false, true]) {
+        m.startLesson(1)
+        const f = m.fight!, outcome = Object.create(f.battle.outcome)
+        Object.defineProperty(outcome, 'isWin', { value: isWin }); Object.defineProperty(f.battle, 'outcome', { get: () => outcome }); Object.defineProperty(f, 'isDone', { get: () => true })
+        m.refresh(); await drawn()
+        assert.ok(body.all().some(e => e.localName === 'button' && e.text === 'Next lesson'))
+        assert.deepEqual(first(), isWin ? ['Next lesson'] : [])
+    }
+})

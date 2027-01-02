@@ -140,7 +140,7 @@ function Told2({ r, of }: { r: Report; of: number }) {
 function EndButtons({ fight: f }: { fight: Fight }) {
     const m = useModel(), k = f.kind, b = (words: string, work: () => void) => <GameButton size={14} work={work}>{words}</GameButton>, best = (words: string, work: () => void) => <First><GameButton rank="primary" size={14} work={work}>{words}</GameButton></First>
     const home = () => { m.close(); m.page = 'village' }
-    return <div class="choices">{k.is === 'lesson' ? <>{b('Again', () => m.tryAgain())}{k.n < Lesson.all.length ? best('Next lesson', () => m.startLesson(k.n + 1)) : best('To your village', home)}</>
+    return <div class="choices">{k.is === 'lesson' ? <>{b('Again', () => m.tryAgain())}{k.n < Lesson.all.length ? f.battle.outcome.isWin ? best('Next lesson', () => m.startLesson(k.n + 1)) : <GameButton rank="primary" size={14} work={() => m.startLesson(k.n + 1)}>Next lesson</GameButton> : best('To your village', home)}</>
         : k.is === 'replay' ? <>{b('Watch again', () => m.watchAgain())}{best('Back', () => m.close())}</> : k.is === 'practice' ? <>{b('Again', () => m.tryAgain())}{best('Back to the village', () => m.close())}</>
         : k.is === 'defence' ? <>{b('Watch it again', () => m.watchAgain())}{best('Back to the village', () => m.close())}</> : <>{b('Watch it again', () => m.watchAgain())}{b('Other raids', () => m.close())}{best('To your village', () => { home(); m.panel = 'army' })}</>}</div>
 }

@@ -73,7 +73,7 @@ function Defence() {
 function PlanBar() {
     const m = useModel(), p = m.plan
     if (!p) return null
-    const tool = (title: string, help: string, isOn: boolean | undefined, work: () => void, isDisabled = false) => <GameButton size={12} rank={isOn ? 'primary' : 'secondary'} help={forHand(m, help)} isDisabled={isDisabled} work={work}>{title}</GameButton>
+    const tool = (title: string, help: string, isOn: boolean | undefined, work: () => void, isDisabled = false) => <GameButton size={12} rank={isOn ? 'primary' : 'secondary'} isPressed={isOn} help={forHand(m, help)} isDisabled={isDisabled} work={work}>{title}</GameButton>
     return <Carved corner={16} isGilded class="plan-bar"><p><strong class="inked">Planning</strong><span>Nothing changes until you use the plan.</span></p>
         <div class="tools">{tool('Move', 'Drag buildings', !p.isWalls, () => m.planWalls(false))}{tool(`Walls, ${p.inHand} in hand`, forHand(m, 'Draw walls, or click walls to take them up'), p.isWalls, () => m.planWalls(true))}{tool('Take up all walls', 'All walls into your hand (K)', undefined, () => m.planTakeAllWalls(), p.base.walls.size === 0)}</div>
         <div class="steps"><RoundButton size={26} label="Undo" help={forHand(m, 'One step back (⌘Z)')} isDisabled={p.undo.length === 0} work={() => m.planUndo()}><Glyph kind="left" size={12} /></RoundButton><RoundButton size={26} label="Redo" help={forHand(m, 'One step forth (⇧⌘Z)')} isDisabled={p.redo.length === 0} work={() => m.planRedo()}><Glyph kind="right" size={12} /></RoundButton></div>
