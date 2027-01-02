@@ -307,9 +307,10 @@ typealias Settings = KeepCore.Settings
     }
     private func passTime() {
         if realm.syncFestival(at: now()) { saveSoon() }
-        let wasLight = isLight, p = realm.pass(to: now())
+        let was = sky, p = realm.pass(to: now())
         if realm.syncFeast() { saveSoon() }
-        if isLight != wasLight { refresh() } else { field.show(sky) }
+        // The season turns a little after it has become light
+        if isLight != was.light.isLight || sky.season != was.season { refresh() } else { field.show(sky) }
         if !p.done.isEmpty { done(p.done) }
         // What the quarries bring is worked out from the time anyway, so it need not be written every second
         if p.stone + p.honey + p.coins > 0 || !p.goods.isEmpty { isUnsaved = true }
