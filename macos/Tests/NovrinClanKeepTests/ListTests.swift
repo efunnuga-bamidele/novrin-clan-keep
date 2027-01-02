@@ -1,6 +1,7 @@
 import AppKit
 @testable import KeepCore
 @testable import NovrinClanKeep
+import SwiftUI
 import Testing
 
 /// The lists that open over the field.
@@ -23,6 +24,24 @@ import Testing
             #expect(BuildState.words(k, r).contains("% more") == (!isThere && r.price(k) != k.price(1)), "\(k)")
         }
         if level == 1 { #expect(BuildState.words(.shock, r).hasPrefix("Your Keep does not provide for this yet, so this one costs 50% more.")) }
+    }
+    @Test("A card of the list that was open before cannot mark one that the shorter list does not have")
+    func staleCard() {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-list-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let m = AppModel(folder: folder, isReal: false); m.hidesWelcome = true; m.set(Demo.realm(4)); m.panel = .build
+        for long in AppModel.buildGroups.indices {
+            for short in AppModel.buildGroups.indices {
+                m.openTab(long); let last = m.buildItems.count - 1
+                m.point(at: last, in: .build); #expect(m.row(in: .build) == last)
+                // The pointer lay on the last card of the long list, which tells of it only now
+                m.openTab(short); m.point(at: last, in: .build)
+                #expect(m.row(in: .build).map { m.buildItems.indices.contains($0) } != false, "\(long) to \(short)")
+            }
+        }
+        // The list itself is drawn with it
+        m.openTab(0); m.point(at: 99, in: .build); #expect(m.row(in: .build) == nil)
+        let v = NSHostingView(rootView: BuildShelf(model: m)); v.frame = NSRect(x: 0, y: 0, width: 1280, height: 700); v.layoutSubtreeIfNeeded()
     }
     @Test func arrowsGoOverTheCards() {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("clan-keep-list-\(UUID().uuidString)")

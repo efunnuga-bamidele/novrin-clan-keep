@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- The game no longer quits when you change to another list while the Build panel is open. It happened when the pointer had been on a card that the new list is too short for.
+
 ## 1.2.0
 
 - **Your village defends itself for real.** When raiders land, your army, the helicopters and jets of the Air Base, and the cars and tanks of the new **Motor Pool** go out to meet them, and go home when none are left. Nobody is lost by it. The card that warns you says who would come out; the report says who came. A switch under Build, Defences keeps the army at home.
