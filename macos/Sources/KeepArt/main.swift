@@ -5,7 +5,7 @@ import KeepView
 // KeepArt --turf <sets>: renders only what other lands change in the pictures of these sets
 // KeepArt --icon: renders the Keep of the app's icon
 // KeepArt --look <folder> <names>: renders what begins with one of the names into single files to look at
-let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "modern": Modern.all, "troops": Troops.all, "machines": Machines.all, "riders": Riders.all, "lands": Lands.all, "things": Things.all, "weapons": Weapons.all, "people": People.all, "food": Food.all, "industry": Industry.all, "trade": Trade.all, "crowd": Crowd.all, "ways": Ways.all, "traffic": Traffic.all, "folk": Villagers.all, "goods": Goods.all, "effects": Effects.all, "guard": Guard.all, "heroes1": Heroes.all].merging(Beasts.sets) { a, _ in a }
+let sets: [String: [Look]] = ["defences": Defences.all, "economy": Economy.all, "modern": Modern.all, "troops": Troops.all, "machines": Machines.all, "riders": Riders.all, "lands": Lands.all, "things": Things.all, "weapons": Weapons.all, "people": People.all, "food": Food.all, "industry": Industry.all, "trade": Trade.all, "crowd": Crowd.all, "ways": Ways.all, "traffic": Traffic.all, "folk": Villagers.all, "goods": Goods.all, "effects": Effects.all, "guard": Guard.all, "halls": Halls.all, "heroes1": Heroes.all].merging(Beasts.sets) { a, _ in a }
 func render(_ one: Look) -> Shot {
     let began = Date(), shot = Light.render(one.model(), one.box, isTurned: one.isTurned)
     print(one.name, String(format: "%.1f s", Date().timeIntervalSince(began)))
@@ -21,7 +21,7 @@ if args.first == "--icon" {
     guard args.count > 2 else { stop("KeepArt --look <folder> <names>") }
     let folder = URL(fileURLWithPath: args[1])
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    for one in ArtIndex.sets.flatMap({ sets[$0]! }) where args.dropFirst(2).contains(where: one.name.hasPrefix) { try Pack.save(render(one), to: folder.appendingPathComponent("\(one.name).png")) }
+    for one in ArtIndex.sets.flatMap({ sets[$0] ?? [] }) where args.dropFirst(2).contains(where: one.name.hasPrefix) { try Pack.save(render(one), to: folder.appendingPathComponent("\(one.name).png")) }
 } else {
     let folder = URL(fileURLWithPath: "Sources/NovrinClanKeep/Art")
     guard FileManager.default.fileExists(atPath: folder.path) else { stop("There is no \(folder.path). Run this in macos/") }
