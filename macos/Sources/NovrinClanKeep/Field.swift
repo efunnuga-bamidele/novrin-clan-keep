@@ -1,6 +1,7 @@
 import AppKit
 import KeepCore
 import SpriteKit
+import os
 
 /// What the field shows apart from a battle.
 struct FieldLook: Equatable {
@@ -85,20 +86,34 @@ struct FieldLook: Equatable {
     private(set) var laid: Grounds.Key?
     /// The finished ground has come and wants to be seen.
     var onGround: (() -> Void)?
-    private var textures: [String: (SKTexture, CGSize, CGPoint)] = [:]
+    /// For which land, light and sharpness a picture was drawn.
+    private struct Dress: Equatable, Sendable { var land = Land.vale, isLight = true, sharpness = 2.0 }
+    private typealias Shape = (SKTexture, CGSize, CGPoint)
+    private var textures: [String: (shape: Shape, dress: Dress?)] = [:]
+    private var worn = Dress()
+    /// In the window: new pictures are drawn beside the main thread, and until they are ready the old ones are shown. Otherwise everything is finished at once.
+    var isPatient = false
+    /// The pictures that are being drawn, and those that will be after this step of the main thread.
+    private var pending = Set<String>(), asked: [(key: String, make: @Sendable () -> Picture)] = []
+    private let newest = OSAllocatedUnfairLock(initialState: Dress())
+    private let easel = DispatchQueue(label: "pictures", qos: .userInitiated)
+    /// For tests: pictures drawn on the main thread, those drawn beside it, and how often the paths were drawn in each way.
+    private(set) var drawn = (here: 0, beside: 0), pathsDrawn = (here: 0, beside: 0)
+    var isFinished: Bool { pending.isEmpty && !isPaving }
     /// Pixels to a point of the drawings.
     private(set) var sharpness = 2.0
     private(set) var look = FieldLook()
     private let lens = SKCameraNode()
     private let ground = SKNode(), plants = SKNode(), houses = SKNode(), marks = SKNode(), action = SKNode()
     private(set) var paths = SKNode()
+    private var trails: [VillagePaths.Link] = [], isPaving = false, pathTurn = 0
     /// The middles of the buildings the paths lead to.
     private var paved: [CGPoint] = [], streets: [CGPoint] = []
     private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
     /// The pictures of the buildings that stand, without walls and paths.
     var houseTextures: [SKTexture] { look.base.buildings.filter { $0.kind != .wall }.compactMap { shown["b\($0.id)"]?.node.texture } }
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
-    private(set) lazy var crowd = Crowd { [unowned self] node, name in let s = sharpness, night = isNight; dress(node, name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
+    private(set) lazy var crowd = Crowd(isReady: { [unowned self] name in let s = sharpness, night = isNight; return isReady(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }) { [unowned self] node, name in let s = sharpness, night = isNight; dress(node, name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
     /// The people move. Otherwise nobody is to be seen.
     var isAlive = false { didSet { if isAlive != oldValue { crowd.hide(!isAlive); if !isAlive { ripen() } } } }
     var onFrame: ((Double) -> Void)?
@@ -137,16 +152,75 @@ struct FieldLook: Equatable {
 
     // MARK: Pictures
 
-    private func texture(_ key: String, _ make: () -> Picture) -> (SKTexture, CGSize, CGPoint) {
-        if let t = textures[key] { return t }
-        let p = make(), t = SKTexture(cgImage: p.image)
-        let r = (t, p.size, p.anchor)
-        textures[key] = r
+    /// `waits`: if there is none yet, there is nothing to see until it is drawn.
+    private func texture(_ key: String, waits: Bool = false, _ make: @escaping @Sendable () -> Picture) -> Shape {
+        if let t = textures[key] {
+            if t.dress == worn { return t.shape }
+            if isPatient { ask(key, make); return t.shape }
+        } else if waits, isPatient {
+            let none = Self.shape(.missing)
+            textures[key] = (none, nil); ask(key, make)
+            return none
+        }
+        drawn.here += 1
+        let r = Self.shape(make())
+        textures[key] = (r, worn)
         return r
     }
-    private func sprite(_ key: String, _ make: () -> Picture) -> SKSpriteNode { let n = SKSpriteNode(); dress(n, key, make); return n }
-    private func dress(_ n: SKSpriteNode, _ key: String, _ make: () -> Picture) {
-        let t = texture(key, make)
+    private nonisolated static func shape(_ p: Picture) -> Shape { (SKTexture(cgImage: p.image), p.size, p.anchor) }
+    /// Whether there is something to show. If not it is drawn beside the main thread.
+    private func isReady(_ key: String, _ make: @escaping @Sendable () -> Picture) -> Bool {
+        if !isPatient || textures[key] != nil { return true }
+        ask(key, make)
+        return false
+    }
+    private func ask(_ key: String, _ make: @escaping @Sendable () -> Picture) {
+        guard pending.insert(key).inserted else { return }
+        asked.append((key, make))
+        if asked.count == 1 { DispatchQueue.main.async { [weak self] in self?.send() } }
+    }
+    private func send() {
+        let all = asked, dress = worn, newest = newest
+        asked = []
+        guard !all.isEmpty else { return }
+        easel.async { [weak self] in
+            let done = OSAllocatedUnfairLock(uncheckedState: [String: Shape]())
+            DispatchQueue.concurrentPerform(iterations: all.count) { n in
+                // Nobody waits for it any more
+                guard newest.withLock({ $0 }) == dress else { return }
+                let r = autoreleasepool { Self.shape(all[n].make()) }
+                done.withLockUnchecked { $0[all[n].key] = r }
+            }
+            nonisolated(unsafe) let made = done.withLockUnchecked { $0 }
+            // Also their way to the graphics processor is not the main thread's work
+            SKTexture.preload(made.values.map { $0.0 }) { DispatchQueue.main.async { self?.finish(made, dress) } }
+        }
+    }
+    private func finish(_ made: [String: Shape], _ dress: Dress) {
+        // A late one never takes the place of a newer one
+        guard dress == worn else { return }
+        drawn.beside += made.count
+        var new: [ObjectIdentifier: (old: Shape, new: Shape)] = [:]
+        for (key, t) in made {
+            pending.remove(key)
+            if let old = textures[key] { new[ObjectIdentifier(old.shape.0)] = (old.shape, t) }
+            textures[key] = (t, dress)
+        }
+        func change(_ n: SKNode) {
+            if let n = n as? SKSpriteNode, let t = n.texture, let (old, new) = new[ObjectIdentifier(t)] {
+                n.texture = new.0
+                // What is drawn out to another length keeps it
+                if n.size == old.1 { n.size = new.1; n.anchorPoint = new.2 }
+            }
+            for c in n.children { change(c) }
+        }
+        for n in [plants, houses, marks, action, crowd.layer, blasts.layer] { change(n) }
+        if pending.isEmpty { textures = textures.filter { $0.value.dress == worn } }
+        onGround?()
+    }
+    private func sprite(_ key: String, waits: Bool = false, _ make: @escaping @Sendable () -> Picture) -> SKSpriteNode { let n = SKSpriteNode(); dress(n, key, waits: waits, make); return n }
+    private func dress(_ n: SKSpriteNode, _ key: String, waits: Bool = false, _ make: @escaping @Sendable () -> Picture) {
+        let t = texture(key, waits: waits, make)
         n.texture = t.0; n.size = t.1; n.anchorPoint = t.2
     }
     private var isNight: Bool { !look.isLight }
@@ -156,18 +230,21 @@ struct FieldLook: Equatable {
     /// Draws what changed. `isWhole`: everything anew, for another size, land or light.
     func show(_ new: FieldLook, sharpness s: Double) {
         let route = VillagePaths.centers(new.base, without: new.ghost?.id), served = VillagePaths.served(new.base)
-        let pathsChanged = route != paved || served != streets || new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || paths.parent == nil
+        let isOther = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || paths.parent == nil
+        // A street changes the paths only where it makes one needless
+        let links = route != paved || served != streets ? VillagePaths.trodden(route, served: served) : trails, pathsChanged = isOther || links != trails
         let isWhole = new.land != look.land || new.base.grown != look.base.grown || new.isLight != look.isLight || s != sharpness || ground.children.isEmpty, wasFoe = look.isFoe
+        // Those of another land or clan are not shown any longer
+        if new.land != look.land || new.isFoe != look.isFoe || paths.parent == nil { put(nil) }
         look = new
         sharpness = s
-        if pathsChanged {
-            paths.removeFromParent()
-            paved = route; streets = served
-            paths = VillagePaths.draw(route, served: served, land: new.land, grown: new.base.grown, light: new.isLight)
-            addChild(paths)
-        }
+        paved = route; streets = served; trails = links
+        if pathsChanged { pave() }
         if isWhole {
-            textures.removeAll()
+            worn = Dress(land: new.land, isLight: new.isLight, sharpness: s)
+            newest.withLock { [worn] in $0 = worn }
+            pending = []; asked = []
+            if !isPatient { textures.removeAll() }
             shown.values.forEach { $0.node.removeFromParent() }
             shown = [:]
             works.values.forEach { $0.0.removeFromParent() }
@@ -182,6 +259,30 @@ struct FieldLook: Equatable {
         if fight == nil { crowd.show(look.base, people: look.people, busy: look.busy, isNew: isWhole); ripen() }
         crowd.hide(!isAlive || fight != nil)
         mark()
+    }
+    private func put(_ picture: CGImage?) {
+        paths.removeFromParent()
+        paths = VillagePaths.node(picture, grown: look.base.grown)
+        addChild(paths)
+    }
+    /// The picture of all paths, for the whole land. Of several changes while one is being drawn only the last is drawn.
+    private func pave() {
+        pathTurn += 1
+        let links = trails, land = look.land, grown = look.base.grown, light = look.isLight
+        guard isPatient else { pathsDrawn.here += 1; put(VillagePaths.picture(links, land: land, grown: grown, light: light)); return }
+        guard !isPaving else { return }
+        isPaving = true
+        let turn = pathTurn
+        easel.async { [weak self] in
+            let p = VillagePaths.picture(links, land: land, grown: grown, light: light)
+            DispatchQueue.main.async { self?.finishPaving(p, turn) }
+        }
+    }
+    private func finishPaving(_ picture: CGImage?, _ turn: Int) {
+        isPaving = false
+        pathsDrawn.beside += 1
+        guard turn == pathTurn else { pave(); return }
+        put(picture); onGround?()
     }
     private func plain(_ k: RGB) -> NSColor { NSColor(cgColor: Pen(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!, isNight: isNight).color(k))! }
     private func key(_ land: Land, _ s: Double) -> Grounds.Key { .init(land, grown: look.base.grown, sharpness: s, isNight: isNight) }
@@ -224,6 +325,8 @@ struct FieldLook: Equatable {
         }
     }
     static func z(_ kind: Kind, _ at: Spot) -> Double { Double(at.x + at.y + kind.size) * 10 }
+    /// Below whoever is on it.
+    static func bridge(_ at: Spot) -> Double { Double(at.x + at.y) * 10 + 5 }
     private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)\(foe ? " foe" : "")") { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
     private func wall(_ level: Int, _ mask: Int, isLive: Bool) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("\(isLive ? "fence" : "wall") \(level) \(mask)") { BuildingArt.wall(level, mask, isLive: isLive, scale: s, isNight: night) } }
     /// Fields are sown, grow and are ripe, each in its own time. While nobody moves they are ripe.
@@ -232,7 +335,7 @@ struct FieldLook: Equatable {
         for b in look.base.buildings where b.kind == .farm {
             guard let n = shown["b\(b.id)"]?.node else { continue }
             let t = (Int(crowd.clock) + b.id * 37) % 120, name = "farm\(BuildingArt.tier(b.level))" + (!isAlive || t >= 70 ? "" : t < 35 ? ".young" : ".half"), s = sharpness, night = isNight, land = look.land
-            if Art.has(name) { dress(n, name) { Art.picture(name, land: land, scale: s, isNight: night) ?? .missing } }
+            if Art.has(name), isReady(name, { Art.picture(name, land: land, scale: s, isNight: night) ?? .missing }) { dress(n, name) { Art.picture(name, land: land, scale: s, isNight: night) ?? .missing } }
         }
     }
     static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }
@@ -258,11 +361,11 @@ struct FieldLook: Equatable {
             // A road goes on over its bridges, and water goes on below them
             func ground(_ of: Ground, _ isIt: (Ground) -> Bool, _ id: String, _ z: Double) {
                 let m = Waterways.mask(at) { laid[$0].map(isIt) ?? false }, k = Waterways.Key(of, at, mask: m, land: land, tier: of.isRoad ? look.roads : 0, isNight: night)
-                want("\(id)\(at.x).\(at.y)", k.name, at, z) { sprite(k.name) { Waterways.picture(k, scale: s) } }
+                want("\(id)\(at.x).\(at.y)", k.name, at, z) { sprite(k.name) { Waterways.picture(k, scale: min(s, Waterways.sharpest)) } }
             }
             if g == .bridge || g == .railBridge {
                 let isRail = g == .railBridge, isAlong = [Spot(at.x - 1, at.y), Spot(at.x + 1, at.y)].contains { laid[$0].map { isRail ? $0.isRail : $0.isRoad } ?? false }
-                if let name = Art.bridge(look.roads, isRail: isRail, isAlong: isAlong) { want("h\(at.x).\(at.y)", name, at, -890 + Double(at.x + at.y) * 0.01) { sprite(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } } }
+                if let name = Art.bridge(look.roads, isRail: isRail, isAlong: isAlong) { want("h\(at.x).\(at.y)", name, at, Self.bridge(at)) { sprite(name, waits: true) { Art.picture(name, scale: s, isNight: night) ?? .missing } } }
             }
             if g.isWater { ground(.water, \.isWater, "g", -900) } else if g.isRoad { ground(.road, \.isRoad, "g", -899) } else { ground(.rail, \.isRail, "g", -898) }
         }
@@ -515,7 +618,7 @@ struct FieldLook: Equatable {
     private static func arc(_ k: Battle.Shot.Kind) -> Double { switch k { case .boulder: 110; case .bomb: 150; case .stone: 26; case .arrow: 14; default: 0 } }
     /// How high a defence lets it go.
     private static func mouth(_ k: Battle.Shot.Kind) -> Double { switch k { case .arrow: 1.8; case .boulder: 2; case .lance, .bomb: 1.5; case .flak, .missile: 1.3; case .ray: 1; default: 0.7 } }
-    private static func shot(_ k: Battle.Shot.Kind, scale: Double, isNight: Bool) -> Picture {
+    private nonisolated static func shot(_ k: Battle.Shot.Kind, scale: Double, isNight: Bool) -> Picture {
         let name = switch k { case .flak, .bomb, .mine: "shell"; case .missile: "rocket"; default: "\(k)" }
         return Art.picture("shot.\(name)", scale: scale, isNight: isNight) ?? Picture.draw(CGRect(x: -22, y: -11, width: 44, height: 22), scale: scale, isNight: isNight) { g in
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
@@ -630,7 +733,21 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
         if n != m { field.middle = n; settle() }
     }
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); if !hasOwnView { field.zoom = fitZoom; field.middle = CGPoint(x: 0, y: -500) }; settle() }
-    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); if window != nil { settle() } }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); watchCalm(window != nil); if window != nil { settle() } }
+    /// Reduce Motion was switched on or off.
+    var onCalm: (() -> Void)?
+    private(set) var calmWatch: NSObjectProtocol?
+    var calmNews = NSWorkspace.shared.notificationCenter
+    private func watchCalm(_ on: Bool) {
+        let c = calmNews
+        if let w = calmWatch { c.removeObserver(w); calmWatch = nil }
+        guard on else { return }
+        calmWatch = c.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated {
+            guard let self else { return }
+            if self.isAlive, self.field.isCalm() { self.isAlive = false; self.wake() }
+            self.onCalm?()
+        } }
+    }
     override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); settle() }
 
     private func scenePoint(_ p: NSPoint) -> CGPoint { CGPoint(x: field.middle.x + (p.x - bounds.midX) / field.zoom, y: field.middle.y + (p.y - bounds.midY) / field.zoom) }

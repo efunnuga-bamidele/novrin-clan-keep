@@ -52,6 +52,8 @@ import SpriteKit
     }
     private struct Ride {
         let id: Int, vehicle: Vehicle, way: [Spot], nodes: [SKSpriteNode]
+        /// The height in the picture of the building it belongs to, and how many squares the way goes on over the land.
+        let house: Double, edge: Double
         /// Squares from the building, and whether it is coming home.
         var gone = 0.0, isHome = false, wait = 0.0, poses: [String]
     }
@@ -60,6 +62,8 @@ import SpriteKit
     let layer = SKNode()
     /// Dresses a node with a picture of the sheets.
     private let dress: (SKSpriteNode, String) -> Void, has: (String) -> Bool
+    /// Whoever's picture is still being drawn keeps the one he has; without one he is not yet to be seen.
+    private let isReady: (String) -> Bool
     private var map = Map(), base = Base(), people = 0, busy: Set<Int> = [], level: [Int: Int] = [:]
     private var walkers: [Walker] = [], rides: [Ride] = []
     private var dice: UInt64 = 7
@@ -68,7 +72,10 @@ import SpriteKit
     /// For tests: where everybody stands.
     var places: [Spot] { walkers.flatMap { [$0.at, $0.to] } }
 
-    init(has: @escaping (String) -> Bool = Art.has, dress: @escaping (SKSpriteNode, String) -> Void) { self.has = has; self.dress = dress }
+    /// For tests: the nodes of each vehicle, and where it is: squares from its building, and whether it waits there.
+    var traffic: [(vehicle: Vehicle, nodes: [SKSpriteNode], gone: Double, edge: Double, waitsAtHome: Bool)] { rides.map { ($0.vehicle, $0.nodes, $0.gone, $0.edge, $0.wait > 0 && !$0.isHome) } }
+
+    init(has: @escaping (String) -> Bool = Art.has, isReady: @escaping (String) -> Bool = { _ in true }, dress: @escaping (SKSpriteNode, String) -> Void) { self.has = has; self.isReady = isReady; self.dress = dress }
 
     private func chance() -> Double {
         dice &+= 0x9E3779B97F4A7C15
@@ -105,7 +112,7 @@ import SpriteKit
             guard let v = Vehicle(h.kind, h.level), has("\(v.rawValue)-front"), let w = way(h) else { continue }
             let nodes = (0..<(v == .train ? 4 : 1)).map { _ in SKSpriteNode() }
             nodes.forEach { $0.isHidden = true; layer.addChild($0) }
-            rides.append(Ride(id: h.id, vehicle: v, way: w, nodes: nodes, wait: chance() * 3, poses: nodes.map { _ in "" }))
+            rides.append(Ride(id: h.id, vehicle: v, way: w, nodes: nodes, house: FieldScene.z(h.kind, h.at), edge: Double(w.firstIndex { !b.isLand($0) } ?? w.count) - 0.5, wait: chance() * 3, poses: nodes.map { _ in "" }))
         }
     }
     private func way(_ h: Building) -> [Spot]? {
@@ -153,7 +160,7 @@ import SpriteKit
         let dx = w.to.x - w.at.x, dy = w.to.y - w.at.y, isStep = w.rest <= 0 && w.at != w.to
         if isStep { w.isAway = dx + dy < 0; w.node.xScale = dx - dy < 0 ? -1 : 1 }
         let frames = w.home == nil ? 8.0 : 4, pose = "\(w.name)-\(w.isAway ? "back" : "front")-\(isStep ? "walk\(Int(w.walked / (w.home == nil ? 0.5 : 0.4) * frames) % Int(frames))" : "stand")"
-        if pose != w.pose { dress(w.node, pose); w.pose = pose }
+        if pose != w.pose, isReady(pose) { dress(w.node, pose); w.pose = pose }
         w.node.position = Iso.point(x, y)
         w.node.zPosition = 5 + (x + y) * 10
     }
@@ -165,11 +172,12 @@ import SpriteKit
         // An aircraft is slow on the ground and quick above it
         let speed = (isAir ? 1.2 + min(6, r.gone * 0.7) : 0.55 + Double(r.vehicle.speed) / 170)
         r.gone += r.isHome ? -t * speed : t * speed
-        if r.gone > end + 3 || (r.gone < 0 && r.isHome) {
+        // A train is home when its last waggon is
+        if r.gone > end + 3 || (r.gone < -0.98 * Double(r.nodes.count - 1) && r.isHome) {
             r.gone = r.isHome ? 0 : end + 2.9
             r.isHome.toggle()
             r.wait = r.isHome ? 5 + chance() * 12 : 3 + chance() * 6
-            if r.isHome { r.nodes.forEach { $0.isHidden = true } }
+            if r.isHome || r.nodes.count > 1 { r.nodes.forEach { $0.isHidden = true } }
             return
         }
         for (k, n) in r.nodes.enumerated() {
@@ -179,12 +187,17 @@ import SpriteKit
             guard !n.isHidden else { continue }
             let x = Double(one.x) + Double(two.x - one.x) * f + 0.5, y = Double(one.y) + Double(two.y - one.y) * f + 0.5, s = r.isHome ? -1 : 1, dx = (two.x - one.x) * s, dy = (two.y - one.y) * s
             let high = isAir ? max(0, a - 4) * 0.42 : 0, pose = "\(k == 0 ? r.vehicle.rawValue : "waggon")-\(dx + dy < 0 ? "back" : "front")"
-            if r.poses[k] != pose { dress(n, pose); r.poses[k] = pose }
+            if r.poses[k] != pose, isReady(pose) { dress(n, pose); r.poses[k] = pose }
             n.xScale = dx - dy < 0 ? -1 : 1
             n.position = Iso.point(x, y, high)
-            n.zPosition = high > 0 ? 4600 : r.vehicle == .boat || r.vehicle == .ship ? -895 + (x + y) * 0.01 : 6 + (x + y) * 10
-            // It comes out of the distance and goes into it
-            n.alpha = min(1, max(0, (end - a) / 2.5))
+            var z = 6 + (x + y) * 10
+            // The runway lies on the picture of its own airfield
+            if isAir { z = high > 0 ? 4600 : max(z, r.house + 2) }
+            // A boat goes through below a bridge, with its bow and stern too
+            if r.vehicle == .boat || r.vehicle == .ship { for m in max(0, q - 1)...min(r.way.count - 1, q + 2) where abs(Double(m) - a) < 1.6 && [.bridge, .railBridge].contains(base.ground[r.way[m]]) { z = min(z, FieldScene.bridge(r.way[m]) - 0.5) } }
+            n.zPosition = z
+            // It comes out of the distance and goes into it: on the ground at the edge of the land, in the air beyond it
+            n.alpha = min(1, max(0, isAir ? (r.edge + 4 - a) / 4 : (r.edge - a) / 2.5))
         }
     }
     func hide(_ on: Bool) { layer.isHidden = on }
