@@ -31,6 +31,13 @@ class KeepFilesTest {
         assertEquals(listOf("village.json"), names())
     }
 
+    @Test fun anImportMayHave4MB() {
+        val most = "x".repeat(KeepFiles.IMPORT_LIMIT)
+        assertEquals(most, KeepFiles.text(most.byteInputStream(), KeepFiles.IMPORT_LIMIT))
+        val e = assertThrows(IOException::class.java) { KeepFiles.text("${most}x".byteInputStream(), KeepFiles.IMPORT_LIMIT) }
+        assertEquals("More than 4 MB", e.message)
+    }
+
     @Test fun onlyPlainNames() {
         for (bad in listOf("", ".", "..", "../x", "a/b", "a\\b", ".new-x", "c:x", "NUL", "com1.json", "x.", "x ", "a\nb", "ä", "x".repeat(101))) {
             assertThrows(bad, IllegalArgumentException::class.java) { files.write(bad, "x") }

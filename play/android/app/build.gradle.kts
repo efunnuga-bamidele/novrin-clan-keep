@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -44,6 +45,20 @@ val page by tasks.registering {
     doLast { check(index.exists()) { "No page yet: run `node tools/build.ts` in play/ first" } }
 }
 tasks.named("preBuild") { dependsOn(page) }
+
+// The libraries have manifests too: what comes out of all of them together may not ask for any permission.
+androidComponents.onVariants { variant ->
+    val name = variant.name.replaceFirstChar(Char::uppercase)
+    val merged = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+    val noPermissions = tasks.register("check${name}Permissions") {
+        inputs.file(merged)
+        doLast {
+            val found = Regex("<(uses-)?permission[^>]*>").findAll(merged.get().asFile.readText()).map { it.value }.toList()
+            check(found.isEmpty()) { "The app must not have permissions: $found" }
+        }
+    }
+    tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(noPermissions) }
+}
 
 dependencies {
     implementation("androidx.activity:activity:1.10.1")

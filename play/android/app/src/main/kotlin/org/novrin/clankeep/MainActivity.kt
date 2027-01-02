@@ -1,14 +1,18 @@
 package org.novrin.clankeep
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
+import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -16,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
@@ -47,7 +52,7 @@ class MainActivity : ComponentActivity() {
     private var exporting: Pair<Int, String>? = null
     private var importing: Int? = null
     private val exportDialog = registerForActivityResult(CreateDocument("application/json")) { to ->
-        val (id, text) = exporting ?: return@registerForActivityResult
+        val (id, text) = exporting ?: return@registerForActivityResult lost(to)
         exporting = null
         if (to == null) answer(id, true, false) else answering(id) { save(to, text); true }
     }
@@ -178,13 +183,17 @@ class MainActivity : ComponentActivity() {
     private fun answering(id: Int, what: () -> Any?) {
         if (work.isShutdown) return
         work.execute {
-            val (ok, value) = try { true to what().takeUnless { it is Unit } } catch (e: Exception) { false to (e.message ?: e.javaClass.simpleName) }
+            val (ok, value) = Mishaps.attempt(what)
             runOnUiThread { answer(id, ok, value) }
         }
     }
 
     private fun answer(id: Int, ok: Boolean, value: Any?) {
         if (isDestroyed) return
+        Mishaps.withMemory({ send(id, ok, value) }) { send(id, false, it) }
+    }
+
+    private fun send(id: Int, ok: Boolean, value: Any?) {
         page.evaluateJavascript("window.novrinAnswer?.($id, $ok, ${if (value is String) JSONObject.quote(value) else value ?: "null"})", null)
     }
 
@@ -193,10 +202,36 @@ class MainActivity : ComponentActivity() {
         (contentResolver.openOutputStream(to, "wt") ?: throw IOException("The file cannot be written")).use { it.write(bytes) }
     }
 
+    /** The system ended the app while the dialog was open, and the text went with it. The page has started anew and waits for no answer. */
+    private fun lost(to: Uri?) {
+        if (to == null) return
+        work.execute {
+            try {
+                val size = contentResolver.query(to, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
+                if (contentResolver.openInputStream(to).use { Mishaps.isEmpty(size, it) }) DocumentsContract.deleteDocument(contentResolver, to)
+            } catch (e: Exception) { Log.w("Export", "The empty file stays", e) }
+        }
+        Toast.makeText(this, "The export failed. Please export your village again.", Toast.LENGTH_LONG).show()
+    }
+
     private fun load(from: Uri): JSONObject {
-        val text = (contentResolver.openInputStream(from) ?: throw IOException("The file cannot be read")).use(KeepFiles::text)
+        val text = (contentResolver.openInputStream(from) ?: throw IOException("The file cannot be read")).use { KeepFiles.text(it, KeepFiles.IMPORT_LIMIT) }
         val name = contentResolver.query(from, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
         return JSONObject(mapOf("name" to (name ?: "village.json"), "text" to text))
+    }
+
+    private fun brokeAgain() {
+        // A WebView without its process must not be used any more
+        (page.parent as? ViewGroup)?.removeView(page)
+        page.destroy()
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle("Clan Keep stopped twice in a short time")
+            .setMessage("Your village is as it was saved last.")
+            .setPositiveButton("Start again") { _, _ -> recreate() }
+            .setNegativeButton("Close") { _, _ -> finish() }
+            .setCancelable(false)
+            .show()
     }
 
     // MARK: The page's own files, and nothing else
@@ -217,11 +252,16 @@ class MainActivity : ComponentActivity() {
 
         private fun nothing(code: Int, why: String) = WebResourceResponse("text/plain", "utf-8", code, why, emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
-        /** The page broke off or the system took its memory: it starts again with what it saved last. */
-        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { recreate(); return true }
+        /** The page broke off or the system took its memory: it starts again with what it saved last. The second time in a row the player decides. */
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            if (breaks.mayRestart(SystemClock.elapsedRealtime())) recreate() else brokeAgain()
+            return true
+        }
     }
 
     internal companion object {
+        /** Here, because every new start of the page is a new activity. */
+        private val breaks = Mishaps.Breaks()
         /** `.invalid` belongs to nobody, ever. */
         const val ORIGIN = "https://clankeep.invalid"
         val TYPES = mapOf(
