@@ -49,3 +49,21 @@ export class Turn {
         return out
     }
 }
+
+/** The dashed line of a ring on the ground, `w` wide to each side and half as high: 14 drawn and 10 left out. As on the Mac it begins at the right and goes up the screen. */
+export function dashedRing(w: number, moveTo: (x: number, y: number) => void, lineTo: (x: number, y: number) => void): void {
+    const steps = Math.ceil(w * 2)
+    let way = 0, x = w, y = 0
+    moveTo(x, y)
+    for (let n = 1; n <= steps; n++) {
+        const a = n / steps * 2 * Math.PI, toX = Math.cos(a) * w, toY = -Math.sin(a) * w / 2, far = Math.hypot(toX - x, toY - y)
+        // A dash begins and ends where it must, not at the next step
+        for (let at = 0; at < far;) {
+            const along = (way + at) % 24, isOn = along < 14, go = Math.min((isOn ? 14 : 24) - along, far - at)
+            at = go < 1e-9 ? at + 1e-9 : at + go
+            const u = Math.min(1, at / far)
+            if (isOn) lineTo(x + (toX - x) * u, y + (toY - y) * u); else moveTo(x + (toX - x) * u, y + (toY - y) * u)
+        }
+        way += far; x = toX; y = toY
+    }
+}
