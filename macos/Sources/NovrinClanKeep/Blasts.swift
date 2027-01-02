@@ -43,12 +43,12 @@ import SpriteKit
             switch e {
             case .burst(let k, let x, let y): add(.blast(k), squares(x), squares(y), k == .lance ? 0.9 : k == .flak ? 1.1 : k == .missile ? 0.6 : 0.1, at: now, lasts: 30)
             case .hit(_, let x, let y, let flies): hit(squares(x), squares(y), flies ? 1.1 : 0.5)
-            case .blow(let n):
-                let f = b.fighters[n]
+            case .blow(let n), .guardBlow(let n):
+                let f = if case .blow = e { b.fighters[n] } else { b.guards[n] }
                 guard ![.ram, .slinger, .storm, .gunner, .drone, .tank, .copter, .jet].contains(f.troop) else { break }
                 let x = squares(f.x), y = squares(f.y), dx = squares(f.lookX) - x, dy = squares(f.lookY) - y, far = max(0.01, hypot(dx, dy)), part = min(1, 0.75 / far)
                 hit(x + dx * part, y + dy * part, 0.6)
-            case .beaten(let n): let f = b.fighters[n]; add(.beaten, squares(f.x), squares(f.y), f.troop.flies ? 1 : 0.2, at: now, lasts: 14)
+            case .beaten(let n), .guardBeaten(let n): let f = if case .beaten = e { b.fighters[n] } else { b.guards[n] }; add(.beaten, squares(f.x), squares(f.y), f.troop.flies ? 1 : 0.2, at: now, lasts: 14)
             case .fell(let n):
                 let p = b.pieces[n], half = Double(p.kind.size) / 2
                 add(.fall(p.kind), Double(p.at.x) + half, Double(p.at.y) + half, at: now, lasts: p.kind == .wall ? 18 : Double(Rules.second) * 6)

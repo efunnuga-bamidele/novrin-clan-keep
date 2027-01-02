@@ -629,9 +629,10 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         guard isPatient, let f = fight else { return }
         let s = sharpness, night = isNight
         func want(_ key: String, _ make: @escaping @Sendable () -> Picture) { if textures[key] == nil { ask(key, make) } }
-        for t in Troop.allCases where b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains(where: { $0.troop == t }) {
+        let sides = Troop.allCases.filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + Troop.allCases.filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) }
+        for (t, foe) in sides {
             let isRendered = Art.troops.contains(t), blows = isRendered ? Set((0..<max(1, TroopArt.beat(t) + 8)).compactMap { TroopArt.strikeFrame(since: $0, beat: TroopArt.beat(t)) } + [2]).sorted() : [0]
-            for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, f.isFoe); want(p.key, p.make) } } }
+            for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, foe); want(p.key, p.make) } } }
         }
         for size in Set(f.pieces.map(\.kind.size)).sorted() { want("rubble \(size)") { BuildingArt.rubble(size, scale: s, isNight: night) } }
         for k in [Battle.Shot.Kind.arrow, .boulder, .lance, .stone, .storm, .bullet, .rocket, .spark, .shell, .flak, .missile, .bomb, .ray, .mine] { want("shot \(k)") { Self.shot(k, scale: s, isNight: night) } }
@@ -706,11 +707,12 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             }
             fight!.bars[n]!.children[0].xScale = max(0.02, Double(p.health) / Double(p.most))
         }
-        let s = sharpness, night = isNight, foe = fight!.isFoe, isStill = isCalm(), turn = look.turn
-        for n in b.fighters.indices {
-            let f = b.fighters[n]
+        let s = sharpness, night = isNight, isStill = isCalm(), turn = look.turn, posts = b.guards.count
+        // The guard first, as its number never changes, then whoever landed
+        for n in 0..<(posts + b.fighters.count) {
+            let isGuard = n < posts, f = isGuard ? b.guards[n] : b.fighters[n - posts], foe = fight!.isFoe != isGuard
             if n >= fight!.fighters.count {
-                let node = SKSpriteNode(), back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.85), size: CGSize(width: 24, height: 5)), bar = SKSpriteNode(color: NSColor(srgbRed: 0.5, green: 0.95, blue: 0.6, alpha: 1), size: CGSize(width: 22, height: 3))
+                let node = SKSpriteNode(), back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.85), size: CGSize(width: 24, height: 5)), bar = SKSpriteNode(color: foe ? NSColor(srgbRed: 1, green: 0.45, blue: 0.36, alpha: 1) : NSColor(srgbRed: 0.5, green: 0.95, blue: 0.6, alpha: 1), size: CGSize(width: 22, height: 3))
                 bar.anchorPoint = CGPoint(x: 0, y: 0.5); bar.position = CGPoint(x: -11, y: 0); bar.zPosition = 1; back.addChild(bar); back.isHidden = true
                 action.addChild(node); action.addChild(back)
                 fight!.fighters.append(Fighter(node: node, bar: bar, back: back))
@@ -743,9 +745,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         for n in b.shots.indices {
             if n >= fight!.shots.count { let node = SKSpriteNode(); action.addChild(node); fight!.shots.append(node) }
             let h = b.shots[n], node = fight!.shots[n], t = min(1, max(0, (Double(b.step - h.start) + part) / Double(max(1, h.end - h.start))))
-            let from = seen(Double(h.fromX) / 1000, Double(h.fromY) / 1000, h.isAttack ? 0.7 : Self.mouth(h.kind)), ground = seen(Double(h.toX) / 1000, Double(h.toY) / 1000, h.kind == .lance || h.kind == .stone || h.kind == .storm ? 0.9 : 0.3)
+            let from = seen(Double(h.fromX) / 1000, Double(h.fromY) / 1000, h.isAttack || h.isFight ? 0.7 : Self.mouth(h.kind)), ground = seen(Double(h.toX) / 1000, Double(h.toY) / 1000, h.kind == .lance || h.kind == .stone || h.kind == .storm ? 0.9 : 0.3)
             // What is made for flyers meets them where they are seen
-            let to = (h.kind == .flak || h.kind == .missile) && !h.isAttack && h.target >= 0 ? fight!.fighters[h.target].node.position : ground
+            let to = h.target >= 0 && (h.isFight || (h.kind == .flak || h.kind == .missile) && !h.isAttack) ? fight!.fighters[h.isAttack ? h.target : posts + h.target].node.position : ground
             let high = Self.arc(h.kind), flat = CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t), at = CGPoint(x: flat.x, y: flat.y + sin(t * .pi) * high)
             dress(node, "shot \(h.kind)") { Self.shot(h.kind, scale: s, isNight: night) }
             node.isHidden = false; node.xScale = 1; node.alpha = 1
@@ -766,7 +768,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             let p = b.pieces[n]
             guard p.isUp, let t = p.aims, b.fighters[t].isUp else { fight!.rays[n]?.isHidden = true; continue }
             if fight!.rays[n] == nil { let r = SKSpriteNode(color: NSColor(srgbRed: 1, green: 0.9, blue: 0.5, alpha: 1), size: CGSize(width: 1, height: 1)); r.anchorPoint = CGPoint(x: 0, y: 0.5); r.zPosition = 5250; action.addChild(r); fight!.rays[n] = r }
-            let r = fight!.rays[n]!, a = seen(Double(p.at.x) + 1, Double(p.at.y) + 1, 1.86), at = fight!.fighters[t].node.position, to = CGPoint(x: at.x, y: at.y + 14)
+            let r = fight!.rays[n]!, a = seen(Double(p.at.x) + 1, Double(p.at.y) + 1, 1.86), at = fight!.fighters[posts + t].node.position, to = CGPoint(x: at.x, y: at.y + 14)
             r.isHidden = false; r.position = a; r.zRotation = atan2(to.y - a.y, to.x - a.x); r.size = CGSize(width: hypot(to.x - a.x, to.y - a.y), height: 1.5 + p.glow * 6); r.alpha = 0.55 + p.glow * 0.4
         }
         // Helps on the ground

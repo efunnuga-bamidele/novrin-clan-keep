@@ -625,6 +625,7 @@ public struct Realm: Codable, Equatable, Sendable {
             if whyNotEnlarge == nil { return (.land, "There is no room for a new \(k.name). Buy more land.") }
         }
         if base.walls.count + 8 <= Kind.wall.count(keep: level), stone >= 40, !base.places(.wall).isEmpty { return (.build(.wall), "Set some walls. They keep walkers under your nests for longer.") }
+        if base.count(.hangar) + base.count(.motorpool) == 0, let k = [Kind.motorpool, .hangar].first(where: { can($0) && !base.places($0).isEmpty }) { return (.build(k), "Build \(k == .hangar ? "an" : "a") \(k.name). \(k.about)") }
         if level >= 2, let a = worldAdvice { return a }
         // The Drill Yard and greens first, then what is lowest; the Keep when most is done
         let raisable = base.buildings.filter { $0.kind != .keep && whyNotRaise($0.id) == nil }

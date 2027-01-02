@@ -51,7 +51,7 @@ import Observation
     var isLive: Bool { player == nil }
     var isRunning: Bool { isBegun && !isPaused && !battle.isOver && !isAtEnd && !isDone }
     var isAtEnd: Bool { player?.isAtEnd ?? battle.isOver }
-    private static func places(_ b: Battle) -> [CGPoint] { b.fighters.map { CGPoint(x: Double($0.x) / 1000, y: Double($0.y) / 1000) } }
+    private static func places(_ b: Battle) -> [CGPoint] { (b.guards + b.fighters).map { CGPoint(x: Double($0.x) / 1000, y: Double($0.y) / 1000) } }
     private static func status(_ b: Battle) -> Status { Status(left: b.left, seconds: Int(b.secondsLeft.rounded(.up)), outcome: b.outcome, isOver: b.isOver, onField: b.fighters.count { $0.isUp }, step: b.step / 10 * 10) }
     func look() { let s = Self.status(battle); if s != status { status = s } }
 
