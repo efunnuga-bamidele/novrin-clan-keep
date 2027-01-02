@@ -124,7 +124,7 @@ import Testing
         #expect(HeroWords.beaten(b, isHome: false, r) == nil)
         try fall(.mage)
         r.heroes![1].rests = Rules.heroRest
-        #expect(HeroWords.beaten(b, isHome: true, r) == "Aldric Thornwall and Ysolde Emberlane were beaten and rest for 5 minutes.")
+        #expect(HeroWords.beaten(b, isHome: true, r) == "Aldric Thornwall and Oswin Emberlane were beaten and rest for 5 minutes.")
     }
     @Test func theWarningNamesWhoComes() {
         #expect(HeroWords.with([]) == nil && HeroWords.with([.witch]) == "with a Witch" && HeroWords.with([.witch, .knight]) == "with a Witch and a Knight")

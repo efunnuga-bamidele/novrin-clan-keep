@@ -39,7 +39,7 @@ extension Troop {
         switch self {
         case .knight: Hero(title: "Knight", own: "Aldric Thornwall", power: "Shield Wall", about: "For six seconds all friends near take less than half the harm.", goal: "The nearest building",
                            arms: Arms(health: 450, harm: 24, every: 20, reach: 1200, pace: 85), uses: 2, reach: 4000, lasts: 120, harm: 0)
-        case .mage: Hero(title: "Mage", own: "Ysolde Emberlane", power: "Rain of Fire", about: "Fire falls on everything around the target, from afar.", goal: "The nearest building",
+        case .mage: Hero(title: "Mage", own: "Oswin Emberlane", power: "Rain of Fire", about: "Fire falls on everything around the target, from afar.", goal: "The nearest building",
                          arms: Arms(health: 400, harm: 32, every: 26, reach: 4600, pace: 75, splash: 300, flight: 8), uses: 2, reach: 2600, lasts: 0, harm: 110)
         case .frost: Hero(title: "Frost Mage", own: "Neve Hollowmere", power: "Deep Cold", about: "For five seconds enemies near walk and strike half as fast. Towers, too.", goal: "The nearest building",
                           arms: Arms(health: 380, harm: 34, every: 24, reach: 4400, pace: 75, flight: 8), uses: 2, reach: 6000, lasts: 100, harm: 0)
@@ -47,17 +47,17 @@ extension Troop {
                           arms: Arms(health: 360, harm: 28, every: 24, reach: 4200, pace: 80, flight: 8), uses: 2, reach: 6500, lasts: 160, harm: 0)
         case .hunter: Hero(title: "Hunter", own: "Corin Ashbow", power: "Hunter's Mark", about: "For ten seconds the strongest enemy near takes twice the harm. Beasts always take twice the harm from the Hunter.", goal: "The nearest building",
                            arms: Arms(health: 330, harm: 25, every: 16, reach: 5000, pace: 95, flight: 5), uses: 2, reach: 8000, lasts: 200, harm: 0)
-        case .tamer: Hero(title: "Tamer", own: "Brannoch Wilder", power: "Call of the Pack", about: "Five wolves fight beside the Tamer for fifteen seconds.", goal: "The nearest building",
+        case .tamer: Hero(title: "Tamer", own: "Brenna Wilder", power: "Call of the Pack", about: "Five wolves fight beside the Tamer for fifteen seconds.", goal: "The nearest building",
                           arms: Arms(health: 340, harm: 18, every: 20, reach: 1300, pace: 95), uses: 2, reach: 6000, lasts: 300, harm: 5)
         case .druid: Hero(title: "Druid", own: "Fenna Oakmantle", power: "Living Roots", about: "Roots hold all walkers near for four seconds, and friends are healed.", goal: "The nearest building",
                           arms: Arms(health: 390, harm: 30, every: 22, reach: 3600, pace: 78, flight: 7), uses: 2, reach: 5000, lasts: 80, harm: 150)
-        case .paladin: Hero(title: "Paladin", own: "Oswin Brightmere", power: "Healing Light", about: "Heals all friends near at once, and the Paladin.", goal: "The nearest building",
+        case .paladin: Hero(title: "Paladin", own: "Ysolde Brightmere", power: "Healing Light", about: "Heals all friends near at once, and the Paladin.", goal: "The nearest building",
                             arms: Arms(health: 500, harm: 20, every: 20, reach: 1200, pace: 80), uses: 2, reach: 5000, lasts: 0, harm: 330)
         case .rogue: Hero(title: "Rogue", own: "Vesper Quill", power: "Open Gates", about: "Three walls near fall at once. At home it is a hard blow from behind. With the Rogue a raid brings a tenth more.", goal: "Stores first",
                           arms: Arms(health: 400, harm: 29, every: 14, reach: 1200, pace: 130), uses: 2, reach: 6000, lasts: 0, harm: 520)
-        case .necromancer: Hero(title: "Necromancer", own: "Sabine Gravelow", power: "Shades", about: "Six shades fight for twelve seconds, and are gone.", goal: "The nearest building",
+        case .necromancer: Hero(title: "Necromancer", own: "Silas Gravelow", power: "Shades", about: "Six shades fight for twelve seconds, and are gone.", goal: "The nearest building",
                                 arms: Arms(health: 380, harm: 30, every: 24, reach: 4200, pace: 72, flight: 9), uses: 2, reach: 6000, lasts: 240, harm: 6)
-        case .bard: Hero(title: "Bard", own: "Lorcan Merriwether", power: "Marching Song", about: "For seven seconds all friends near walk and strike half as fast again.", goal: "The nearest building",
+        case .bard: Hero(title: "Bard", own: "Lorna Merriwether", power: "Marching Song", about: "For seven seconds all friends near walk and strike half as fast again.", goal: "The nearest building",
                          arms: Arms(health: 400, harm: 23, every: 20, reach: 3000, pace: 90, flight: 5), uses: 2, reach: 5000, lasts: 140, harm: 0)
         case .smith: Hero(title: "Dwarf Smith", own: "Durgan Coalbeard", power: "Hammer and Tongs", about: "At home buildings near are mended for ten seconds. On a raid the hammer strikes all that is built near.", goal: "Defences first",
                           arms: Arms(health: 650, harm: 34, every: 24, reach: 1200, pace: 72), uses: 2, reach: 4500, lasts: 200, harm: 90)
