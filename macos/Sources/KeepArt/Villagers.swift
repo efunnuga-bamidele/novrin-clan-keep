@@ -2,6 +2,6 @@ import Foundation
 import simd
 
 /// Villagers and animals that walk about.
-enum Folk {
+enum Villagers {
     static var all: [Look] { [] }
 }
