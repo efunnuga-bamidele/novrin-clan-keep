@@ -910,7 +910,8 @@ export class AppModel extends Observed {
     }
     private static fighterAt(n: number): Troop | Help { return n < Troop.allCases.length ? TroopRows.all[n] : Help.allCases[n - Troop.allCases.length] }
     /** The pointer came over a card. A list that is just closing has no say. */
-    pointAt(n: number, list: Panel): void { if (this.panel === list) this.row = n }
+    /** Nor has a card of the build list that was open before: it can stand further on than the new list is long. */
+    pointAt(n: number, list: Panel): void { if (this.panel === list && (list !== "build" || n < this.buildItems.length)) this.row = n }
     /** The marked card of this list; undefined while it closes. */
     rowIn(list: Panel): number | undefined { return this.panel === list ? this.row : undefined }
     private useRow(): void {

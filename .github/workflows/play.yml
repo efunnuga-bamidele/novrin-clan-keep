@@ -1,5 +1,5 @@
 # Clan Keep for Windows and Android: tests it, builds both packages and runs them on a real Windows and an Android emulator.
-# Started by hand with "publish", it also signs the Android app and adds both files to the release of this version, which must exist already.
+# Started by hand with "publish", it also adds the file for Windows, or both files, to the release of this version, which must exist already. The Android app is signed there.
 # Needs the secrets CLANKEEP_KEYSTORE_B64 and CLANKEEP_KEYSTORE_PASSWORD, see play/tools/make-signing-key.sh.
 name: Windows and Android
 
@@ -10,9 +10,10 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Add both files to the release of this version
-        type: boolean
-        default: false
+        description: Add files to the release of this version
+        type: choice
+        options: [nothing, windows, both]
+        default: nothing
 
 permissions:
   contents: read
@@ -113,7 +114,10 @@ jobs:
         with: { name: android-unsigned, path: play/android/app/build/outputs/apk/release/*.apk, if-no-files-found: error, retention-days: 14 }
 
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    # Windows alone does not wait for Android to pass; both only go out when both have passed
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.windows.result == 'success'
+      && (inputs.publish == 'windows' || inputs.publish == 'both' && needs.android.result == 'success')
     needs: [windows, android]
     runs-on: ubuntu-latest
     environment: release
@@ -123,10 +127,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: windows, path: out }
       - uses: actions/download-artifact@v4
+        if: inputs.publish == 'both'
         with: { name: android-unsigned, path: unsigned }
-      - name: Sign, check and add both to the release
+      - name: Sign and check the Android app
+        if: inputs.publish == 'both'
         env:
-          GH_TOKEN: ${{ github.token }}
           KEYSTORE_B64: ${{ secrets.CLANKEEP_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.CLANKEEP_KEYSTORE_PASSWORD }}
         run: |
@@ -137,6 +142,9 @@ jobs:
           "$tools/zipalign" -p 4 unsigned/*.apk "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" sign --ks "$key" --ks-key-alias novrin-clan-keep --ks-pass env:KEYSTORE_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
           rm -f "$apk.idsig"; "$tools/apksigner" verify --print-certs "$apk"
-          sha256sum out/* | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$(ls out | wc -l)" = 2 ]
+      - name: Add to the release
+        env: { GH_TOKEN: "${{ github.token }}", WANTED: "${{ inputs.publish == 'both' && 2 || 1 }}" }
+        run: |
+          version=$(jq -r .version play/package.json); sha256sum out/* | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$(ls out | wc -l)" = "$WANTED" ]; [ -f "out/NovrinClanKeep-$version-win-x64.exe" ]
           gh release upload "v$version" out/*

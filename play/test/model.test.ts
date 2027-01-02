@@ -89,6 +89,15 @@ afterEach(() => mock.timers.reset())
 
 // MARK: The village
 
+test("a card of the list that was open before marks nothing in a shorter one", async () => {
+    const { m } = await new Place().model(rich)
+    const sizes = AppModel.buildGroups.map(g => g.items.length), long = sizes.indexOf(Math.max(...sizes)), short = sizes.indexOf(Math.min(...sizes))
+    m.panel = "build"; m.openTab(long); m.pointAt(sizes[long]! - 1, "build")
+    assert.equal(m.rowIn("build"), sizes[long]! - 1)
+    m.openTab(short); m.pointAt(sizes[long]! - 1, "build")
+    assert.equal(m.rowIn("build"), undefined)
+    m.pointAt(0, "build"); assert.equal(m.rowIn("build"), 0)
+})
 test("something is built by a click, stays once in the hand, and is on the disk within a second", async () => {
     const p = new Place(), a = await p.model(rich), { m } = a, n = m.realm.base.buildings.length, at = m.firstPlace("nest")!
     m.panel = "build"; m.choose("nest")
