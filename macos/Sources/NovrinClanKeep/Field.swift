@@ -96,6 +96,7 @@ struct FieldLook: Equatable {
     /// The pictures that are being drawn, and those that will be after this step of the main thread.
     private var pending = Set<String>(), asked: [(key: String, make: @Sendable () -> Picture)] = []
     private let newest = OSAllocatedUnfairLock(initialState: Dress())
+    var preload: @Sendable ([SKTexture], @escaping @Sendable () -> Void) -> Void = { SKTexture.preload($0, withCompletionHandler: $1) }
     private let easel = DispatchQueue(label: "pictures", qos: .userInitiated)
     /// For tests: pictures drawn on the main thread, those drawn beside it, and how often the paths were drawn in each way.
     private(set) var drawn = (here: 0, beside: 0), pathsDrawn = (here: 0, beside: 0)
@@ -152,13 +153,15 @@ struct FieldLook: Equatable {
 
     // MARK: Pictures
 
-    /// `waits`: if there is none yet, there is nothing to see until it is drawn.
-    private func texture(_ key: String, waits: Bool = false, _ make: @escaping @Sendable () -> Picture) -> Shape {
+    /// In the window one that is missing is never drawn here: until it is ready the first of `old` that there is stands for it, or there is nothing to see.
+    private func texture(_ key: String, old: [String] = [], _ make: @escaping @Sendable () -> Picture) -> Shape {
         if let t = textures[key] {
             if t.dress == worn { return t.shape }
             if isPatient { ask(key, make); return t.shape }
-        } else if waits, isPatient {
-            let none = Self.shape(.missing)
+        } else if isPatient {
+            // A texture of its own, so that the finished picture takes only its place
+            let like = old.lazy.compactMap { k in self.textures[k].flatMap { $0.dress == nil ? nil : $0.shape } }.first
+            let none = like.map { (SKTexture(rect: CGRect(x: 0, y: 0, width: 1, height: 1), in: $0.0), $0.1, $0.2) } ?? Self.shape(.missing)
             textures[key] = (none, nil); ask(key, make)
             return none
         }
@@ -180,9 +183,13 @@ struct FieldLook: Equatable {
         if asked.count == 1 { DispatchQueue.main.async { [weak self] in self?.send() } }
     }
     private func send() {
-        let all = asked, dress = worn, newest = newest
+        let whole = asked
         asked = []
-        guard !all.isEmpty else { return }
+        // A few at a time: what was asked for first is seen first
+        for n in stride(from: 0, to: whole.count, by: 24) { send(Array(whole[n..<min(whole.count, n + 24)])) }
+    }
+    private func send(_ all: [(key: String, make: @Sendable () -> Picture)]) {
+        let dress = worn, newest = newest, preload = preload
         easel.async { [weak self] in
             let done = OSAllocatedUnfairLock(uncheckedState: [String: Shape]())
             DispatchQueue.concurrentPerform(iterations: all.count) { n in
@@ -193,7 +200,14 @@ struct FieldLook: Equatable {
             }
             nonisolated(unsafe) let made = done.withLockUnchecked { $0 }
             // Also their way to the graphics processor is not the main thread's work
-            SKTexture.preload(made.values.map { $0.0 }) { DispatchQueue.main.async { self?.finish(made, dress) } }
+            let isDone = OSAllocatedUnfairLock(initialState: false)
+            let go: @Sendable () -> Void = {
+                guard isDone.withLock({ defer { $0 = true }; return !$0 }) else { return }
+                DispatchQueue.main.async { self?.finish(made, dress) }
+            }
+            preload(made.values.map { $0.0 }, go)
+            // If it never answers (a screen that went away), it goes on without
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.5, execute: go)
         }
     }
     private func finish(_ made: [String: Shape], _ dress: Dress) {
@@ -216,11 +230,13 @@ struct FieldLook: Equatable {
         }
         for n in [plants, houses, marks, action, crowd.layer, blasts.layer] { change(n) }
         if pending.isEmpty { textures = textures.filter { $0.value.dress == worn } }
+        // Who had no picture yet gets it now, also while the battle rests
+        if fight != nil { onDressed?() }
         onGround?()
     }
-    private func sprite(_ key: String, waits: Bool = false, _ make: @escaping @Sendable () -> Picture) -> SKSpriteNode { let n = SKSpriteNode(); dress(n, key, waits: waits, make); return n }
-    private func dress(_ n: SKSpriteNode, _ key: String, waits: Bool = false, _ make: @escaping @Sendable () -> Picture) {
-        let t = texture(key, waits: waits, make)
+    private func sprite(_ key: String, old: [String] = [], _ make: @escaping @Sendable () -> Picture) -> SKSpriteNode { let n = SKSpriteNode(); dress(n, key, old: old, make); return n }
+    private func dress(_ n: SKSpriteNode, _ key: String, old: [String] = [], _ make: @escaping @Sendable () -> Picture) {
+        let t = texture(key, old: old, make)
         n.texture = t.0; n.size = t.1; n.anchorPoint = t.2
     }
     private var isNight: Bool { !look.isLight }
@@ -327,7 +343,7 @@ struct FieldLook: Equatable {
     static func z(_ kind: Kind, _ at: Spot) -> Double { Double(at.x + at.y + kind.size) * 10 }
     /// Below whoever is on it.
     static func bridge(_ at: Spot) -> Double { Double(at.x + at.y) * 10 + 5 }
-    private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)\(foe ? " foe" : "")") { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
+    private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)\(foe ? " foe" : "")", old: stride(from: level - 1, to: 0, by: -1).map { "\(k) \($0)\(foe ? " foe" : "")" } + ["scaffold \(k.size)"]) { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
     private func wall(_ level: Int, _ mask: Int, isLive: Bool) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("\(isLive ? "fence" : "wall") \(level) \(mask)") { BuildingArt.wall(level, mask, isLive: isLive, scale: s, isNight: night) } }
     /// Fields are sown, grow and are ripe, each in its own time. While nobody moves they are ripe.
     private func ripen() {
@@ -365,7 +381,7 @@ struct FieldLook: Equatable {
             }
             if g == .bridge || g == .railBridge {
                 let isRail = g == .railBridge, isAlong = [Spot(at.x - 1, at.y), Spot(at.x + 1, at.y)].contains { laid[$0].map { isRail ? $0.isRail : $0.isRoad } ?? false }
-                if let name = Art.bridge(look.roads, isRail: isRail, isAlong: isAlong) { want("h\(at.x).\(at.y)", name, at, Self.bridge(at)) { sprite(name, waits: true) { Art.picture(name, scale: s, isNight: night) ?? .missing } } }
+                if let name = Art.bridge(look.roads, isRail: isRail, isAlong: isAlong) { want("h\(at.x).\(at.y)", name, at, Self.bridge(at)) { sprite(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } } }
             }
             if g.isWater { ground(.water, \.isWater, "g", -900) } else if g.isRoad { ground(.road, \.isRoad, "g", -899) } else { ground(.rail, \.isRail, "g", -898) }
         }
@@ -464,6 +480,8 @@ struct FieldLook: Equatable {
     private struct Drawn {
         var pieces: [(kind: Kind, level: Int, at: Spot, isLive: Bool)], landing: [Bool], grid: Grid, up: [Bool], health: [Int], isFoe: Bool
         var showsBorder = false
+        /// Where a wall stands.
+        var walls: Set<Spot> = []
         var houses: [SKSpriteNode?] = [], bars: [SKSpriteNode?] = [], fighters: [Fighter] = [], shots: [SKSpriteNode] = [], rays: [Int: SKSpriteNode] = [:], circles: [SKShapeNode] = []
     }
     private var fight: Drawn?
@@ -474,6 +492,7 @@ struct FieldLook: Equatable {
     func begin(_ b: Battle, isFoe: Bool) {
         end()
         fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at, $0.isLive) }, landing: b.landing, grid: b.grid, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
+        fight!.walls = Set(b.pieces.filter { $0.kind == .wall && $0.isUp }.map(\.at))
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
         Art.prepare(["troops", "machines", "riders", "crowd", "weapons", "effects"], isNight: isNight)
@@ -481,6 +500,24 @@ struct FieldLook: Equatable {
         crowd.hide(true)
         dressFight()
         mark()
+        drawAhead(b)
+    }
+    /// Everything this battle may show, beside the main thread, before it is needed.
+    private func drawAhead(_ b: Battle) {
+        guard isPatient, let f = fight else { return }
+        let s = sharpness, night = isNight
+        func want(_ key: String, _ make: @escaping @Sendable () -> Picture) { if textures[key] == nil { ask(key, make) } }
+        for t in Troop.allCases where b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains(where: { $0.troop == t }) {
+            let isRendered = Art.troops.contains(t), blows = isRendered ? Set((0..<max(1, TroopArt.beat(t) + 8)).compactMap { TroopArt.strikeFrame(since: $0, beat: TroopArt.beat(t)) } + [2]).sorted() : [0]
+            for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, f.isFoe); want(p.key, p.make) } } }
+        }
+        for size in Set(f.pieces.map(\.kind.size)).sorted() { want("rubble \(size)") { BuildingArt.rubble(size, scale: s, isNight: night) } }
+        for k in [Battle.Shot.Kind.arrow, .boulder, .lance, .stone, .storm, .bullet, .rocket, .spark, .shell, .flak, .missile, .bomb, .ray, .mine] { want("shot \(k)") { Self.shot(k, scale: s, isNight: night) } }
+        for name in ["fx.puff0", "fx.puff1", "fx.block", "fx.coin", "fx.flash", "fx.muzzle", "fx.ring", "fx.spark", "fx.stone", "shot.spark"] where Art.has(name) { want(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
+    }
+    private func posture(_ t: Troop, _ pose: TroopArt.Pose, _ frame: Int, _ isAway: Bool, _ foe: Bool) -> (key: String, make: @Sendable () -> Picture) {
+        let s = sharpness, night = isNight
+        return ("troop \(t) \(pose) \(frame) \(isAway) \(foe)", { TroopArt.picture(t, pose, frame: frame, isAway: isAway, isFoe: foe, scale: s, isNight: night) })
     }
     func end() {
         action.removeAllChildren()
@@ -502,7 +539,7 @@ struct FieldLook: Equatable {
         let p = f.pieces[n], node: SKSpriteNode
         if p.kind == .wall {
             guard f.up[n] else { fight!.houses[n] = nil; return }
-            node = wall(p.level, Self.mask(p.at, { s in f.pieces.indices.contains { f.pieces[$0].kind == .wall && f.up[$0] && f.pieces[$0].at == s } }), isLive: p.isLive)
+            node = wall(p.level, Self.mask(p.at, f.walls.contains), isLive: p.isLive)
         } else if p.kind == .mine, !f.up[n] || look.isFoe {
             // The other clan's mines are not to be seen, and one that went off is gone
             fight!.houses[n] = nil; return
@@ -523,6 +560,7 @@ struct FieldLook: Equatable {
                 fight!.bars[n]?.removeFromParent(); fight!.bars[n] = nil
                 fight!.rays[n]?.removeFromParent(); fight!.rays[n] = nil
                 let p = fight!.pieces[n]
+                if p.kind == .wall { fight!.walls.remove(p.at) }
                 setPiece(n)
                 if p.kind == .wall { for m in fight!.pieces.indices where fight!.pieces[m].kind == .wall && fight!.up[m] && abs(fight!.pieces[m].at.x - p.at.x) + abs(fight!.pieces[m].at.y - p.at.y) == 1 { setPiece(m) } } else { isChanged = true }
             default: break
@@ -568,7 +606,7 @@ struct FieldLook: Equatable {
             let pose: TroopArt.Pose = isStill ? .stand : since < 6 ? .strike : isStep ? .step : blow != nil ? .strike : .stand
             // Two steps of the feet for 0.72 squares, so that they do not slide
             let frame = !isRendered || pose == .stand ? 0 : pose == .strike ? blow ?? 2 : (Int(d.walked / 0.72 * 8) + n) % 8, isAway = d.isAway, key = (pose.rawValue * 8 + frame) * 2 + (isAway ? 1 : 0)
-            if d.pose != key { dress(d.node, "troop \(f.troop) \(pose) \(frame) \(isAway) \(foe)") { TroopArt.picture(f.troop, pose, frame: frame, isAway: isAway, isFoe: foe, scale: s, isNight: night) }; d.pose = key }
+            if d.pose != key { let p = posture(f.troop, pose, frame, isAway, foe); if isReady(p.key, p.make) { dress(d.node, p.key, p.make); d.pose = key } }
             d.node.position = at
             d.node.zPosition = (f.troop.flies ? 4000 : 5) + (x + y) * 10 - sin(around) * wide / 32 * 10
             if abs(right) > 60 { d.node.xScale = right < 0 ? -1 : 1 }
@@ -671,8 +709,11 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     /// Draws for a moment. After that nothing is drawn until the next change.
     func wake(_ seconds: Double = 0.25) {
         awakeUntil = max(awakeUntil, CACurrentMediaTime() + seconds)
+        if field.isPaused { field.isPaused = false }
         if isPaused { field.forgetTime(); isPaused = false }
     }
+    /// Asked every second: whatever stopped the frames, they go on while something moves.
+    func check() { if isBusy || isAlive, isPaused || field.isPaused { wake() } }
     #if DEBUG
     /// How many frames were drawn, for the self-test.
     private(set) var frames = 0

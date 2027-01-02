@@ -228,6 +228,7 @@ import OSLog
         await expect("it comes to an end") { m.fight?.isDone == true && m.fight?.report != nil && m.realm.raid == nil }
         say("everybody who stood is home, and the loot is in the stores", m.realm.army == m.fight!.battle.home && m.realm.isSound)
         say("won with twelve Spearfolk", m.fight!.report!.newStars > 0 && m.realm.isOpen(2))
+        m.finishSaving()
         say("the result is in the file", file.load(isSound: \.isSound).value?.starCount(1) == m.realm.starCount(1))
         let raid = m.fight!.battle.outcome
         await Controls.press("Watch it again")

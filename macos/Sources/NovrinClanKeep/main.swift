@@ -40,14 +40,15 @@ import SwiftUI
         model.field.field.isPatient = true
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        model.player.prepare(model.settings)
     }
 
     // MARK: A battle waits when nobody can see it
 
     func watch() { model.isWatched = NSApp.isActive && window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible) }
     func applicationDidBecomeActive(_ notification: Notification) { guard model != nil else { return }; watch() }
-    func applicationDidResignActive(_ notification: Notification) { guard model != nil else { return }; watch(); model.leave() }
-    func windowDidChangeOcclusionState(_ notification: Notification) { watch(); if !model.isWatched { model.leave() } }
+    func applicationDidResignActive(_ notification: Notification) { guard model != nil else { return }; watch(); model.leave(isLast: false) }
+    func windowDidChangeOcclusionState(_ notification: Notification) { watch(); if !model.isWatched { model.leave(isLast: false) } }
     func windowDidMiniaturize(_ notification: Notification) { watch() }
     func windowDidDeminiaturize(_ notification: Notification) { watch() }
     func windowWillClose(_ notification: Notification) { model.isWatched = false; model.leave() }

@@ -62,9 +62,11 @@ typealias Settings = KeepCore.Settings
 
     @ObservationIgnored let field = FieldView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
     @ObservationIgnored let player: Player
-    @ObservationIgnored private let villageShelf: Shelf<Realm>
-    @ObservationIgnored private let chronicleShelf: Shelf<Chronicle>
-    @ObservationIgnored private let settingShelf: Shelf<Settings>
+    /// The files are written here, in order. Whoever reads them waits for what is still being written.
+    static let desk = DispatchQueue(label: "files", qos: .userInitiated)
+    @ObservationIgnored private let villageShelf: Scribe<Realm>
+    @ObservationIgnored private let chronicleShelf: Scribe<Chronicle>
+    @ObservationIgnored private let settingShelf: Scribe<Settings>
     @ObservationIgnored private var clock: Timer?
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var noticeEnd: Task<Void, Never>?
@@ -89,10 +91,12 @@ typealias Settings = KeepCore.Settings
     init(folder: URL, isReal: Bool, now: @escaping () -> Double = { Date().timeIntervalSince1970 }) {
         self.now = now
         player = Player(isReal: isReal)
-        villageShelf = Shelf(folder: folder, name: "village", copies: 3)
-        chronicleShelf = Shelf(folder: folder, name: "replays")
-        settingShelf = Shelf(folder: folder, name: "settings")
-        let v = villageShelf.load(isSound: \.isSound), c = chronicleShelf.load(isSound: \.isSound), s = settingShelf.load()
+        let villages = Shelf<Realm>(folder: folder, name: "village", copies: 3)
+        let chronicles = Shelf<Chronicle>(folder: folder, name: "replays")
+        let choices = Shelf<Settings>(folder: folder, name: "settings")
+        Self.desk.sync {}
+        let v = villages.load(isSound: \.isSound), c = chronicles.load(isSound: \.isSound), s = choices.load()
+        villageShelf = Scribe(villages, on: Self.desk); chronicleShelf = Scribe(chronicles, on: Self.desk); settingShelf = Scribe(choices, on: Self.desk)
         realm = v.value ?? Realm()
         chronicle = c.value ?? Chronicle()
         settings = s.value ?? Settings()
@@ -195,7 +199,7 @@ typealias Settings = KeepCore.Settings
     }
     func closeTrouble() { if !troubles.isEmpty { troubles.removeFirst() } }
     private func settingsChanged(_ old: Settings) {
-        do { try settingShelf.save(settings); cannotSave.remove("settings") } catch { cannot("settings", error) }
+        settingShelf.save(settings)
         if !settings.hasTimes, old.hasTimes, !realm.jobs.isEmpty { done(realm.finishJobs()); saveSoon() }
         if settings.light != old.light || settings.showsReach != old.showsReach { refresh() }
     }
@@ -211,17 +215,26 @@ typealias Settings = KeepCore.Settings
     }
     func save() {
         saving?.cancel(); saving = nil
-        if isUnsaved { do { try villageShelf.save(realm); isUnsaved = false; cannotSave.remove("village") } catch { cannot("village", error) } }
-        if isChronicleUnsaved { do { try chronicleShelf.save(chronicle); isChronicleUnsaved = false; cannotSave.remove("battles") } catch { cannot("battles", error) } }
+        if isUnsaved { isUnsaved = false; villageShelf.save(realm) }
+        if isChronicleUnsaved { isChronicleUnsaved = false; chronicleShelf.save(chronicle) }
     }
-    /// The window is left, closed, or the app ends.
-    func leave() {
+    /// What could not be written is tried again with the next step.
+    private func listen() {
+        villageShelf.onWritten = { [weak self] e in if let e { self?.isUnsaved = true; self?.cannot("village", e) } else { self?.cannotSave.remove("village") } }
+        chronicleShelf.onWritten = { [weak self] e in if let e { self?.isChronicleUnsaved = true; self?.cannot("battles", e) } else { self?.cannotSave.remove("battles") } }
+        settingShelf.onWritten = { [weak self] e in if let e { self?.cannot("settings", e) } else { self?.cannotSave.remove("settings") } }
+    }
+    /// Waits until everything is on the disk.
+    func finishSaving() { villageShelf.finish(); chronicleShelf.finish(); settingShelf.finish() }
+    /// The window is left, closed, or the app ends. `isLast`: nothing may come after it, so it waits for the disk.
+    func leave(isLast: Bool = true) {
         isHolding = false
         if let f = fight, f.isRunning { f.isPaused = true; refresh() }
         noteRaid()
         passTime()
         isUnsaved = true
         save()
+        if isLast { finishSaving() }
     }
     private func noteRaid() {
         guard let f = fight, realm.raid != nil else { return }
@@ -241,6 +254,7 @@ typealias Settings = KeepCore.Settings
         clock = t
     }
     func tick() {
+        field.check()
         passTime()
         // Raiders come only while nothing else is going on
         guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
@@ -752,6 +766,7 @@ typealias Settings = KeepCore.Settings
 
     private func takeKeys() { DispatchQueue.main.async { [field] in field.window?.makeFirstResponder(field) } }
     private func wire() {
+        listen()
         field.field.onFrame = { [weak self] in self?.frame($0) }
         field.field.onDressed = { [weak self] in if let self, let f = self.shownBattle { self.field.field.draw(f.battle, before: f.before, part: f.part) } }
         field.onCalm = { [weak self] in self?.refresh() }
