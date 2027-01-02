@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef } from "preact/hooks"
 import type { AppModel } from "./AppModel.ts"
 import { FestivalPage } from "./FestivalPage.tsx"
 import { fightSlots } from "./FightPage.tsx"
-import { GamePage } from "./GameUI.tsx"
 import { ModelContext, useModel } from "./observe.ts"
 import { BattlesPage, LearnPage, SettingsPage } from "./OtherPages.tsx"
 import type { Page } from "./Ports.ts"
@@ -13,8 +12,7 @@ import { Corner, FieldCompass, GameShell, SteadyScroll, ZoomButtons } from "./Sh
 import { villageSlots } from "./VillagePage.tsx"
 import { LifePanel, LifeStrip, TradePage } from "./WorldPages.tsx"
 
-// Until the real one is here: import { CountryPage } from "./CountryPage.tsx"
-const CountryPage = () => <GamePage title="Country">{null}</GamePage>
+import { CountryPage } from "./CountryPage.tsx"
 const pages: Record<Exclude<Page, "village">, FunctionComponent> = { trade: TradePage, country: CountryPage, raids: RaidsPage, battles: BattlesPage, festivals: FestivalPage, learn: LearnPage, settings: SettingsPage }
 
 /** `field` exists before the page: it is only put in its place, and stays there while pages come and go over it. */
