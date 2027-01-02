@@ -73,7 +73,7 @@ enum Art {
     static func building(_ k: Kind, level: Int, isFoe: Bool) -> String? { named("\(k.rawValue)\(BuildingArt.tier(level))", isFoe) }
     static func wall(_ level: Int, _ mask: Int) -> String? { named("wall\(BuildingArt.tier(level)).\(mask)", false) }
     /// Every moment of these is rendered.
-    static let troops = Swift.Set(Troop.allCases.filter { troop($0, "stand", isAway: false, isFoe: false) != nil })
+    static let troops = Swift.Set(Troop.allCases.filter { drawn($0) == $0 && troop($0, "stand", isAway: false, isFoe: false) != nil })
     /// Until the newest troops have pictures of their own, they borrow the nearest ones.
     private static func drawn(_ t: Troop) -> Troop { switch t { case .copter, .jet: .drone; case .medic: .tank; case .engineer: .spear; default: t } }
     static func troop(_ t: Troop, _ frame: String, isAway: Bool, isFoe: Bool) -> String? { let n = "\(drawn(t).rawValue)-\(isAway ? "back" : "front")-\(frame)\(isFoe ? "-foe" : "")"; return home[n] == nil ? nil : n }
