@@ -42,7 +42,7 @@ struct Stance {
     var feet = [Foot](repeating: Foot(), count: 4)
     /// How far the jaw hangs; the tail from level upwards.
     var jaw: Float = 0, tail: Float = 0, sway: Float = 0
-    var isAsleep = false
+    var isAsleep = false, isAloft = false
     /// A flyer's wings from level upwards, and their ends.
     var wing: Float = 0, tip: Float = 0
     /// How far the wings point backwards; how far fire or frost reaches from the mouth.
