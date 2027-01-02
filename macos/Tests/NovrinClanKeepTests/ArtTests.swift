@@ -120,7 +120,7 @@ struct ArtTests {
         for k in Kind.buildings { for level in 1...Rules.top { for isFoe in [false, true] { #expect(isThere(BuildingArt.picture(k, level: level, isFoe: isFoe, scale: s, isNight: false)), "\(k) \(level) \(isFoe)") } } }
         for level in 1...Rules.top { for mask in 0..<16 { #expect(isThere(BuildingArt.wall(level, mask, scale: s, isNight: false)), "wall \(level) \(mask)") } }
         for size in Set(Kind.buildings.map(\.size)) { #expect(isThere(BuildingArt.rubble(size, scale: s, isNight: false)), "rubble \(size)"); #expect(isThere(BuildingArt.scaffold(size, scale: s, isNight: false)), "scaffold \(size)") }
-        for t in Troop.allCases { for pose in TroopArt.Pose.allCases { for frame in 0..<(pose == .stand ? 1 : pose == .step ? 8 : 5) { for isAway in [false, true] { for isFoe in [false, true] {
+        for t in Troop.allCases + [.car] { for pose in TroopArt.Pose.allCases { for frame in 0..<(pose == .stand ? 1 : pose == .step ? 8 : 5) { for isAway in [false, true] { for isFoe in [false, true] {
             #expect(isThere(TroopArt.picture(t, pose, frame: frame, isAway: isAway, isFoe: isFoe, scale: s, isNight: false)), "\(t) \(pose) \(frame) \(isAway) \(isFoe)")
         } } } } }
         for h in Help.allCases { #expect(isThere(TroopArt.picture(h, scale: s, isNight: false)), "\(h)") }
@@ -199,7 +199,7 @@ struct TroopArtTests {
     }
     /// The hit is seen right at the blow, the wind-up before the next one.
     @Test func blowsHitWhenTheyStrike() {
-        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot", "drone", "tank", "ram", "owl", "storm", "copter", "jet", "medic", "engineer"])
+        #expect(Set(Troops.folk.map(\.name)) == ["spear", "bull", "slinger", "magpie", "herb", "gunner", "robot", "drone", "tank", "ram", "owl", "storm", "copter", "jet", "medic", "engineer", "car"])
         // The Ram Crew is spent in its one blow, so nothing of it is seen afterwards
         for t in Art.troops where t != .ram {
             let beat = TroopArt.beat(t), all = (0..<beat).map { TroopArt.strikeFrame(since: $0, beat: beat) }

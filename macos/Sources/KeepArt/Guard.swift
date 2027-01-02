@@ -3,7 +3,6 @@ import simd
 
 /// The guard at home, a set of its own: the Motor Pool and the armed car it sends.
 enum Guard {
-    /// The car is no part of `Troops.folk` until the game has a fighter of that name.
     static let folk = [Car.folk]
     static var all: [Look] {
         (0..<4).flatMap { t in [false, true].map { foe in Look("motorpool\(t)\(foe ? ".foe" : "")", squares: 3, up: 130) { motorpool(t, foe) } } } + Troops.looks(folk) + Car.fallen

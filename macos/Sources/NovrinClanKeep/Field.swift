@@ -636,7 +636,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         guard isPatient, let f = fight else { return }
         let s = sharpness, night = isNight
         func want(_ key: String, _ make: @escaping @Sendable () -> Picture) { if textures[key] == nil { ask(key, make) } }
-        let sides = Troop.allCases.filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + Troop.allCases.filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) }
+        let sides = Troop.allCases.filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + (Troop.allCases + [.car]).filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) }
         for (t, foe) in sides {
             let isRendered = Art.troops.contains(t), blows = isRendered ? Set((0..<max(1, TroopArt.beat(t) + 8)).compactMap { TroopArt.strikeFrame(since: $0, beat: TroopArt.beat(t)) } + [2]).sorted() : [0]
             for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, foe); want(p.key, p.make) } } }
