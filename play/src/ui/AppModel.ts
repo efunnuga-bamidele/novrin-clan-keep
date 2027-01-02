@@ -130,6 +130,9 @@ export class AppModel extends Observed {
     private isTaking = false
     private pointer: { x: number, y: number } | undefined
     private isHolding = false
+    /** What a finger began, and may still turn out to be the first of two. */
+    private begun: (() => void) | undefined
+    private begunSoon: ReturnType<typeof setTimeout> | undefined
     private sinceLanding = 0
     private sinceNote = 0
     private readonly heard = new Map<Sound, number>()
@@ -932,6 +935,7 @@ export class AppModel extends Observed {
         field.onPress = (x, y) => this.press(x, y)
         field.onDrag = (x, y) => this.drag(x, y)
         field.onRelease = (x, y, isClick) => this.release(x, y, isClick)
+        field.onDrop = () => this.drop()
         field.onHover = (x, y) => this.hovered(x, y)
         field.onKey = k => this.key(k)
         field.places = () => this.places
@@ -955,27 +959,37 @@ export class AppModel extends Observed {
     private static corner(k: Kind, x: number, y: number): Spot { const d = (Kind.size(k) - 1) / 2; return AppModel.spotAt(x - d, y - d) }
     private handKind(): Kind | undefined { const h = this.hand; return h?.is === "placing" ? h.kind : h?.is === "moving" ? (this.plan?.base ?? this.realm.base).building(h.id)?.kind : undefined }
 
+    /** With a mouse at once. With a finger when it moves, leaves or stays, since a second one may follow. */
+    private begin(work: () => void): Press {
+        if (this.isTouch) { this.begun = work; this.begunSoon = setTimeout(() => this.goOn(), 180) } else work()
+        return "hold"
+    }
+    private goOn(): void { clearTimeout(this.begunSoon); const b = this.begun; this.begun = undefined; b?.() }
+    private drop(): void {
+        clearTimeout(this.begunSoon); this.begun = undefined
+        if (this.isDragging && this.hand?.is === "moving") { this.hand = undefined; this.spot = undefined }
+        this.isHolding = false; this.isLaying = false; this.isDragging = false
+        this.refresh()
+    }
     private press(x: number, y: number): Press {
         this.cursor = undefined
         const f = this.shownBattle
         if (f) {
             if (!f.isLive || f.isDone || !f.choice) return "pan"
-            this.pointer = { x, y }; this.sinceLanding = -0.25
-            if (f.choice.is === "troop") this.isHolding = true
-            this.order(x, y)
-            return "hold"
+            this.pointer = { x, y }
+            return this.begin(() => { this.sinceLanding = -0.25; this.isHolding = f.choice?.is === "troop"; this.order(x, y) })
         }
         if (this.question) return "pan"
         const s = AppModel.spotAt(x, y), { plan, hand } = this, k = this.wallInHand
         if (plan) {
-            if (plan.isWalls) { this.isLaying = true; this.isTaking = plan.base.walls.has(Spot.key(s)); this.lay(s); return "hold" }
+            if (plan.isWalls) return this.begin(() => { this.isLaying = true; this.isTaking = plan.base.walls.has(Spot.key(s)); this.lay(s) })
             if (hand) return "pan"
             const b = plan.base.buildingAt(s)
             if (b) { this.hand = { is: "moving", id: b.id }; this.spot = b.at; this.isDragging = true; this.refresh(); return "hold" }
             return "pan"
         }
-        if (hand?.is === "laying") { this.isLaying = true; this.drawn = undefined; this.draw(hand.ground, s); return "hold" }
-        if (k) { this.isLaying = true; this.isTaking = false; if (this.canStand(k, s)) this.put(s); else this.say(Refusal.text({ is: "place" }), "no"); return "hold" }
+        if (hand?.is === "laying") return this.begin(() => { this.isLaying = true; this.drawn = undefined; this.draw(hand.ground, s) })
+        if (k) return this.begin(() => { this.isLaying = true; this.isTaking = false; if (this.canStand(k, s)) this.put(s); else this.say(Refusal.text({ is: "place" }), "no") })
         if (!hand && this.pickedBuilding?.covers(s)) { this.isDragging = true; return "hold" }
         return "pan"
     }
@@ -988,6 +1002,7 @@ export class AppModel extends Observed {
         this.refresh()
     }
     private drag(x: number, y: number): void {
+        this.goOn()
         const s = AppModel.spotAt(x, y)
         if (this.shownBattle) { this.pointer = { x, y }; return }
         if (this.isLaying) {
@@ -1001,6 +1016,7 @@ export class AppModel extends Observed {
         if (k) { const c = AppModel.corner(k, x, y); if (!sameSpot(c, this.spot)) { this.spot = c; this.refresh() } }
     }
     private release(x: number, y: number, isClick: boolean): void {
+        this.goOn()
         this.isHolding = false
         try { this.released(x, y, isClick) } finally { this.isLaying = false; this.isDragging = false }
     }

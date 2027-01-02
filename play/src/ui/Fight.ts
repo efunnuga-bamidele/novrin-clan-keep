@@ -1,10 +1,10 @@
 // `Fight.swift`: a battle on the screen: a raid, practice, raiders at home, a lesson, or one seen again.
 import { Player, Replay, type Battle, type Event, type Outcome, type Refusal, type What } from '../core/Battle.ts'
 import type { Report, Target } from '../core/Realm.ts'
+import type { Entry } from '../core/Settings.ts'
+import type { Page } from './Ports.ts'
 import { Rules, Troop, type Army, type Help } from '../core/Rules.ts'
 
-/** What is needed of `Chronicle.Entry` in `Settings.ts`. */
-export interface Entry { readonly id: number; readonly target: Target; readonly replay: Replay; readonly outcome: Outcome }
 export type FightKind = { is: 'raid'; target: Target } | { is: 'practice' } | { is: 'defence' } | { is: 'lesson'; n: number } | { is: 'replay'; entry: Entry }
 export type Choice = { is: 'troop'; troop: Troop } | { is: 'help'; help: Help }
 /** What the bar beside the field shows. It changes a few times a second, not with every frame. */
@@ -12,7 +12,7 @@ export interface Status { left: Army; seconds: number; outcome: Outcome; isOver:
 
 export class Fight {
     readonly kind: FightKind
-    readonly page: string
+    readonly page: Page
     readonly title: string
     readonly whole: Replay | null
     /** Steps of the whole battle, for the line under a replay. */
@@ -37,18 +37,18 @@ export class Fight {
     /** Called when `status` is another one. */
     changed: (() => void) | null = null
 
-    private constructor(kind: FightKind, page: string, title: string, battle: Battle, whole: Replay | null, length: number) {
+    private constructor(kind: FightKind, page: Page, title: string, battle: Battle, whole: Replay | null, length: number) {
         this.kind = kind; this.page = page; this.title = title; this.#battle = battle; this.whole = whole; this.length = length
         this.status = this.#now(); this.#print = this.#mark(); this.#stand()
     }
     /** The player gives the orders. */
-    static live(kind: FightKind, page: string, title: string, battle: Battle): Fight {
+    static live(kind: FightKind, page: Page, title: string, battle: Battle): Fight {
         const f = new Fight(kind, page, title, battle, null, Rules.longest), first = Troop.allCases.find(t => battle.left.get(t) > 0)
         f.isBegun = battle.step > 0 || battle.orders.length > 0
         f.choice = first ? { is: 'troop', troop: first } : null
         return f
     }
-    static again(kind: FightKind, page: string, title: string, replay: Replay, from = 0): Fight {
+    static again(kind: FightKind, page: Page, title: string, replay: Replay, from = 0): Fight {
         const end = new Player(replay), player = new Player(replay)
         end.go(Rules.longest); player.go(from)
         const f = new Fight(kind, page, title, player.battle, replay, Math.max(1, end.battle.step))

@@ -71,7 +71,7 @@ test('nobody is seen before his picture is there, and keeps the old one until th
 const golden = (n: number): { setup: Setup; orders: Order[]; end: { step: number; print: string } } => { const g = book.fights[n]; return { setup: Setup.from(g.setup), orders: g.orders.map(Order.from), end: g.end } }
 /** Plays the orders by hand, frame by frame. */
 function play(n: number, seen: (events: readonly Event[], b: Battle) => void = () => {}, frame: (f: Fight) => void = () => {}): Fight {
-    const { setup, orders } = golden(n), f = Fight.live({ is: 'practice' }, 'fight', '', new Battle(setup))
+    const { setup, orders } = golden(n), f = Fight.live({ is: 'practice' }, 'village', '', new Battle(setup))
     let given = 0
     const give = (): void => { while (given < orders.length && orders[given]!.step === f.battle.step) { const o = orders[given++]!; assert.equal(f.give(o.what, o.x, o.y), undefined) } }
     give(); f.isBegun = true
@@ -86,7 +86,7 @@ test('a battle is played to its end through Fight, and the replay ends the same'
         assert.equal(String(f.battle.print), end.print); assert.equal(f.battle.step, end.step)
         assert.ok(f.status.isOver)
         assert.equal(f.give({ is: 'home' }), 'over')
-        const r = Fight.again({ is: 'practice' }, 'fight', '', Replay.of(f.battle))
+        const r = Fight.again({ is: 'practice' }, 'village', '', Replay.of(f.battle))
         assert.equal(r.length, end.step)
         r.pass(1, () => {}); assert.equal(r.battle.step, 20)
         r.isPaused = true; r.pass(1, () => {}); assert.equal(r.battle.step, 20)

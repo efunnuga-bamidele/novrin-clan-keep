@@ -307,3 +307,12 @@ test("the same sound comes at most once in 0.07 seconds, and listeners hear of a
     m.hidesWelcome = true; m.turnView(1); assert.equal(heard, 0); mock.timers.tick(20); assert.equal(heard, 1); assert.equal(m.turn.n, 1)
     end(); m.faceNorth(); mock.timers.tick(20); assert.equal(heard, 1)
 })
+
+test("what the first of two fingers began leaves nothing, and a finger that stays or leaves does it", async () => {
+    const { m, field } = await new Place().model(rich), at = m.realm.base.places("wall").at(-1)!, walls = () => m.realm.base.walls.size, n = walls()
+    m.touched("touch"); m.choose("wall")
+    field.onPress!(...middle(at)); assert.equal(walls(), n, "a second finger may still come")
+    field.onDrop?.(); await wait(1000); assert.equal(walls(), n, "the field was only zoomed")
+    field.onPress!(...middle(at)); await wait(200); assert.equal(walls(), n + 1, "the finger stays")
+    field.onRelease!(...middle(at), true); assert.equal(walls(), n + 1)
+})

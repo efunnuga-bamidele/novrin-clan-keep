@@ -35,7 +35,8 @@ export interface Field {
     readonly isFighting: boolean
     begin(b: Battle, isFoe: boolean): void
     end(): void
-    draw(b: Battle, before: readonly Point[], part: number): void
+    /** `before`: x and y of every fighter one step ago, one after another. */
+    draw(b: Battle, before: readonly number[], part: number): void
     happen(events: readonly Event[], b: Battle): void
     showBorder(on: boolean): void
     isCalm(): boolean
@@ -62,6 +63,8 @@ export interface FieldView {
     onPress: ((x: number, y: number) => Press) | undefined
     onDrag: ((x: number, y: number) => void) | undefined
     onRelease: ((x: number, y: number, isClick: boolean) => void) | undefined
+    /** What was pressed turned out to be the first finger of two: nothing may be left of it. */
+    onDrop?: (() => void) | undefined
     onHover: ((x: number, y: number) => void) | undefined
     onKey: ((k: Key) => boolean) | undefined
     onCalm: (() => void) | undefined
@@ -79,16 +82,16 @@ export type Status = { readonly left: Army, readonly seconds: number, readonly o
 export interface Fight {
     readonly kind: FightKind, readonly page: Page, readonly title: string
     readonly battle: Battle
-    readonly before: readonly Point[], readonly part: number
-    readonly whole: Replay | undefined, readonly length: number
+    readonly before: readonly number[], readonly part: number
+    readonly whole: Replay | null | undefined, readonly length: number
     /** Another object whenever something in it changed. */
     readonly status: Status
     readonly isLive: boolean, readonly isRunning: boolean, readonly isAtEnd: boolean
-    choice: Choice | undefined
+    choice: Choice | null | undefined
     isPaused: boolean
     speed: number
     isBegun: boolean
-    report: Report | undefined
+    report: Report | null | undefined
     isDone: boolean
     look(): void
     pass(seconds: number, happened: (events: readonly Event[], b: Battle) => void): void
