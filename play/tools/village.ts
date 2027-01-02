@@ -43,7 +43,9 @@ app.whenReady().then(async () => {
         // Real clicks, or real fingers on the small ones
         await js('model.endPlan(false, true); model.picked = undefined; 0'); await wait(200)
         const isHand = w < 900, check = (name, ok, more = '') => ok ? console.log('ok ' + w + 'x' + h + ' ' + name) : fault(w + 'x' + h + ' ' + name + ' ' + more)
+        // The page is drawn a frame after the model changed: a button measured before that may be pressed where it no longer is
         const press = async q => {
+            await js('new Promise(go => requestAnimationFrame(() => requestAnimationFrame(go)))')
             const p = await js('(() => { const e = [...document.querySelectorAll("button")].find(b => (b.ariaLabel ?? b.textContent).startsWith(' + JSON.stringify(q) + ') && b.checkVisibility({ visibilityProperty: true })); if (!e) return; e.scrollIntoView({ block: "nearest", inline: "nearest" }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + Math.min(r.height / 2, 60)] })()')
             if (!p) { fault(w + 'x' + h + ' no button ' + q); return }
             const [x, y] = p.map(Math.round)
