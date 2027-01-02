@@ -9,13 +9,13 @@ enum Guard {
         (0..<4).flatMap { t in [false, true].map { foe in Look("motorpool\(t)\(foe ? ".foe" : "")", squares: 3, up: 130) { motorpool(t, foe) } } } + Troops.looks(folk) + Car.fallen
     }
 
-    static let tar = Mat(color: rgb(0x4D494E), stuff: .plain, shine: 0.18), tread = Mat(color: rgb(0x6A656A), stuff: .plain, shine: 0.12), yellow = Mat(color: rgb(0xF6BE34), stuff: .metal, shine: 0.4), olive = Mat(color: rgb(0x8DA05A), stuff: .metal, shine: 0.25)
+    static let tar = Mat(color: rgb(0x4D494E), stuff: .plain, shine: 0.18), tread = Mat(color: rgb(0x6A656A), stuff: .plain, shine: 0.12), yellow = Mat(color: rgb(0xF6BE34), stuff: .metal, shine: 0.4), olive = Mat(color: rgb(0x6C7F42), stuff: .metal, shine: 0.25)
 
     /// A tyre whose axle lies along z, with its blocks and a hub in `hub`.
     static func tyre(_ m: Model, _ r: Float, _ half: Float, _ hub: Mat, blocks: Int = 10) {
         let e = min(half, r) * 0.45
         m.lathe(V(0, 0, -half), [SIMD2(r * 0.5, 0), SIMD2(r, 0), SIMD2(r, half * 2), SIMD2(r * 0.5, half * 2)], tar, r: e)
-        for k in 0..<blocks { m.put(.zero, z: Float(k) * 360 / Float(blocks)) { m.box(V(r - 0.006, 0, 0), V(0.018, r * 0.17, half * 0.78), tread, r: 0.01) } }
+        for k in 0..<blocks { m.put(.zero, z: Float(k) * 360 / Float(blocks)) { m.box(V(r + e - 0.014, 0, 0), V(0.018, r * 0.17, half * 0.78), tread, r: 0.01) } }
         m.lathe(V(0, 0, -half * 0.8), [SIMD2(0, 0), SIMD2(r * 0.62, 0), SIMD2(r * 0.62, half * 1.6), SIMD2(0, half * 1.6)], hub, r: 0.012)
     }
     private static func pile(_ m: Model, _ p: V, _ n: Int, _ hub: Mat) { for k in 0..<n { m.put(p + V(m.luck.any(-0.02, 0.02), m.luck.any(-0.02, 0.02), 0.075 + Float(k) * 0.145), z: m.luck.any(0, 40)) { tyre(m, 0.215, 0.074, k == n - 1 ? Modern.soot : hub) } } }
@@ -143,7 +143,7 @@ enum Guard {
 
 /// An armed car: four fat wheels, a badger at the wheel, two guns on a ring behind it.
 enum Car {
-    static let folk = Folk(name: "car", box: CGRect(x: -66, y: -42, width: 150, height: 130), build: Machines.build(0.98), pose: pose, dress: { build($0.m, $0.p, $0.clan) }, turned: 14, ground: ground)
+    static let folk = Folk(name: "car", box: CGRect(x: -66, y: -42, width: 150, height: 130), build: Machines.build(0.84), pose: pose, dress: { build($0.m, $0.p, $0.clan) }, turned: 14, ground: ground)
     /// The wreck, which lies on the field when the car is lost.
     static var fallen: [Look] { [false, true].flatMap { foe in Side.allCases.map { side in
         var l = Look("car-\(side.rawValue)-fallen\(foe ? "-foe" : "")", size: 0, box: folk.box) {
@@ -152,12 +152,12 @@ enum Car {
         l.isTurned = true
         return l
     } } }
-    /// The wheels: their radius, half of their width, their round edge, and how far they stand from the middle.
+    /// The wheels: their radius, half of their width, the round edge that both grow by, and how far they stand from the middle.
     private static let r: Float = 0.215, half: Float = 0.085, edge: Float = 0.038, axle: Float = 0.47, beside: Float = 0.35
     /// The lowest place of a tyre that is seen. `d` points down in the picture.
     static func ground(_ d: V) -> V {
-        let n = simd_normalize(d), k = (r - edge) / simd_length(SIMD2(d.x, d.z))
-        return V((d.x < 0 ? -axle : axle) + d.x * k + n.x * edge, (d.y < 0 ? -1 : 1) * (half - edge) + n.y * edge, r + d.z * k + n.z * edge)
+        let n = simd_normalize(d), k = r / simd_length(SIMD2(d.x, d.z))
+        return V((d.x < 0 ? -axle : axle) + d.x * k, (d.y < 0 ? -half : half), r + edge + d.z * k) + n * edge
     }
 
     /// `cover.x` here: how far the wheels have turned, in eighths of the steps; `aim.x`: which gun fires, 1 left, -1 right, 0 none.
@@ -227,7 +227,7 @@ enum Car {
                 // The open seat: a windscreen in front, the badger behind it
                 m.box(V(0.1, 0, 0.56), V(0.17, 0.2, 0.014), soot, r: 0.01)
                 m.put(V(0.285, 0, 0.6), y: -22) { for s in sides { m.rod(V(0, s * 0.215, -0.05), V(0, s * 0.215, 0.09), 0.018, nil, brass) }; m.rod(V(0, -0.215, 0.09), V(0, 0.215, 0.09), 0.018, nil, brass); m.box(V(0, 0, 0.01), V(0.01, 0.2, 0.07), Mat(color: rgb(0xA9DDEE), stuff: .gloss, shine: 0.9), r: 0.006) }
-                m.put(V(0.13, 0, 0.8), z: isLost ? 20 : 5, y: isLost ? 26 : p.nod, scale: 0.98) { badger(m, cloth, isLost: isLost) }
+                m.put(V(0.13, 0, 0.8), z: isLost ? 20 : 5, y: isLost ? 26 : p.nod, scale: 1.08) { badger(m, cloth, isLost: isLost) }
                 // Behind hangs a wheel, and a box with a rolled blanket
                 m.put(V(-0.77, 0, 0.43), y: -84) { m.put(.zero, scale: 0.86) { Guard.tyre(m, r, 0.07, paint); m.ring(V(0, 0, 0.06), r * 0.6, 0.018, cream); m.ball(V(0, 0, 0.065), 0.045, brass) } }
                 for s in sides { m.rod(V(-0.6, s * 0.23, 0.22), V(-0.82, s * 0.23, 0.2), 0.032, nil, iron) }
@@ -256,7 +256,7 @@ enum Car {
                 m.melt(0.012) { for k in 0..<8 { let t = Float(k) / 8; m.box(o + V(-0.07 - t * 0.26, sin(t * 6 - p.sway) * 0.04 * t, 0.64 - t * 0.02), V(0.026, 0.012, 0.085 * (1 - t) + 0.008), cloth, r: 0.01) } }
             } }
         }
-        guard isLost else { return all() }
+        guard isLost else { return m.put(V(0, 0, edge), all) }
         m.put(V(-0.04, 0, -0.05), y: 9, x: -15) { all() }
         m.put(V(0.6, 0.68, 0.1), z: 20, x: 84) { wheel(m, 1, paint) }
         // Smoke from the bonnet, and what has burnt
