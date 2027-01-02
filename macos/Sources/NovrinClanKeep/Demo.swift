@@ -384,7 +384,7 @@ import KeepCore
     static func write(_ window: NSWindow, _ m: AppModel, to path: String) { try? picture(window, m)?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path)) }
 }
 
-/// `NOVRIN_MEASURE=<seconds>` with `NOVRIN_DEMO=1`: how much of one processor core the app needs. `NOVRIN_SCENE` is `rest` or `battle`.
+/// `NOVRIN_MEASURE=<seconds>` with `NOVRIN_DEMO=1`: how much of one processor core the app needs. `NOVRIN_SCENE` is `rest`, `battle` or `stalls`.
 @MainActor enum Measure {
     static func used() -> Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
     static func runIfAsked(_ app: AppDelegate) -> Bool {
@@ -394,6 +394,7 @@ import KeepCore
             let w = app.window!, m = app.model!, scene = e["NOVRIN_SCENE"] ?? "rest"
             Snapshot.hide(w, size: e["NOVRIN_SIZE"] ?? "1500x900")
             m.hidesWelcome = true
+            if scene == "stalls" { m.isWatched = true; await Stalls.play(m, seconds: seconds); Demo.cleanUp(); exit(0) }
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
             if scene == "battle" { m.scout(.village(24)) }

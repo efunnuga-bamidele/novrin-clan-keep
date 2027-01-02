@@ -41,12 +41,19 @@ enum Art {
             }
         }
     }
+    /// How long a sheet stays open after its last use. `NOVRIN_REST` shortens it for measuring.
+    private static let rest: Double = {
+        #if DEBUG
+        if let r = ProcessInfo.processInfo.environment["NOVRIN_REST"].flatMap(Double.init) { return r }
+        #endif
+        return 60
+    }()
     private struct Set: Sendable { let index: ArtIndex, sheets: [Sheet] }
     private static let sets: [String: Set] = {
         guard let folder else { return [:] }
         return Dictionary(uniqueKeysWithValues: ArtIndex.sets.compactMap { name in
             guard let d = try? Data(contentsOf: folder.appendingPathComponent("\(name).json")), let index = try? JSONDecoder().decode(ArtIndex.self, from: d) else { return nil }
-            return (name, Set(index: index, sheets: index.sheets.map { Sheet(folder.appendingPathComponent($0)) }))
+            return (name, Set(index: index, sheets: index.sheets.map { Sheet(folder.appendingPathComponent($0), rest: rest) }))
         })
     }()
     /// The set of every picture.
