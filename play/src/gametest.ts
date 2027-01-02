@@ -90,9 +90,16 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
             return !m.realm.base.building(b.id) && m.realm.base.buildings.length === n - 1 && m.realm.honey + m.realm.stone > honey + stone || `it stands, or nothing was paid. ${m.notice}`
         }],
         ["a troop is trained", async () => {
-            const t = Troop.allCases.find(t => m.realm.knows(t))!, { honey } = m.realm
-            for (const [name, within] of [["Troops", ".shell-actions"], [Troop.name(t), ".shell-panel"], ["Close", ".shell-panel"]] as const) { const is = await push(name, within); if (is !== true) return is }
-            return !m.panel && m.realm.army.get(t) === 1 && m.realm.honey < honey || `nobody came. ${m.notice}`
+            const t = Troop.allCases.find(t => m.realm.knows(t))!
+            const opened = await push("Troops", ".shell-actions")
+            if (opened !== true) return opened
+            // Hives go on bringing honey, so what is paid shows only at the moment of the press
+            let paid = false
+            const before = m.train.bind(m)
+            m.train = (...a) => { const { honey } = m.realm; before(...a); paid = m.realm.honey < honey }
+            for (const name of [Troop.name(t), "Close"]) { const is = await push(name, ".shell-panel"); if (is !== true) return is }
+            m.train = before
+            return !m.panel && m.realm.army.get(t) === 1 && paid || `panel ${m.panel}, ${m.realm.army.get(t)} came, ${paid ? "" : "not "}paid. ${m.notice}`
         }],
         ["the wheel zooms", async () => { const z = view.camera.zoom; canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, ctrlKey: true, clientX: 300, clientY: 300, cancelable: true })); return view.camera.zoom > z || "the zoom is the same" }],
         ["the view turns", async () => { m.turnView(1); return await until(() => view.field.look.turn.n === 1 && view.field.isFinished) || "it did not" }],
@@ -112,7 +119,7 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
             if (!await until(() => f.isDone)) return "no end"
             m.close()
             return !field.field.isFighting || "the field still fights"
-        }],
+        }, 80],
         ["a raid is fought to its result, and its loot and stars are kept", async () => {
             // As many as there is room for. Honey is given for them, and room in the stores for the loot
             const t = Troop.allCases.find(t => m.realm.knows(t))!
@@ -164,7 +171,7 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
         ["the evening comes", async () => { const is = await push("Evening", ".shell-page"); if (is !== true) return is; const back = await goTo("Village"); if (back !== true) return back; return await until(() => !view.field.look.isLight && view.field.isFinished && view.field.isGrounded) || "it stays light" }],
         ["stays within its memory", async () => { isOver = true; const mb = Math.round(most / 1048576); return mb < 600 ? { fine: `${mb} MB of textures at most` } : `${mb} MB` }],
         // Android calls an app dead after 5 seconds, but on a real graphics card
-        ["never stands still for long", async () => stall < 10_000 ? { fine: `${Math.round(stall)} ms at most, in "${slowest}"` } : `${Math.round(stall)} ms, in "${slowest}"`],
+        ["never stands still for long", async () => stall < 10_000 ? { fine: `${Math.round(stall)} ms at most, in "${slowest}". ${view.drawing}` } : `${Math.round(stall)} ms, in "${slowest}". ${view.drawing}`],
         ["the player's own village is open again", async () => await reopen() || "it is another one"],
     ]
     return all.map(([name, work, ...rest]) => [name, () => { now = name; return work() }, ...rest] as Check)

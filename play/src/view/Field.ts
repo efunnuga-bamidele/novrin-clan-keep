@@ -203,6 +203,7 @@ export class Field {
         if (isNew) { const like = old.find(o => o && this.#pictures.has(o)); if (like) n.wear(this.#pictures.get(like)!) }
         void this.#ask(name)
     }
+    get waiting(): number { return this.#pending.size + this.#sown.length }
     get isFinished(): boolean { return this.#pending.size === 0 && !this.#turning && this.#sown.length === 0 }
     #ask(name: string): Promise<void> {
         const now = this.#pending.get(name)

@@ -6,7 +6,8 @@ import { Awake } from './Awake.ts'
 import { Camera, type Room } from './Camera.ts'
 import { Field, type FieldLook } from './Field.ts'
 import { Hands, wheel } from './Hands.ts'
-import { isSoft } from './Soft.ts'
+import { Pace } from './Pace.ts'
+import { drawnBy, isSoft } from './Soft.ts'
 import type { Point } from './View.ts'
 import type { Grounds } from './ground/Grounds.ts'
 import type { Land } from './types.ts'
@@ -44,7 +45,7 @@ export class FieldView {
     #isBusy = false; readonly #awake = new Awake(); #asked = 0; #last = 0
     #awaited: FieldLook | null = null; #isLate = false; #waiting = 0
     /** Graphics memory for everything together, and what the screen itself takes of it for a pixel. */
-    readonly #bound: number; readonly #screen: number; readonly #finest: number; #focused = 0
+    readonly #bound: number; readonly #screen: number; #finest: number; readonly #pace = new Pace(); #focused = 0
     #cover: { sprite: Sprite; since: number } | null = null; #telling = 0
 
     /** `host` needs a size; the canvas fills it. */
@@ -111,13 +112,15 @@ export class FieldView {
         if (!isQuick && !this.isAlive) { this.#asked = 0; this.#focus(); return }
         this.#asked = requestAnimationFrame(t => this.#frame(t / 1000))
         if (!isQuick && this.#last > 0 && t - this.#last < 1 / 33) return
-        const seconds = this.#last > 0 ? Math.min(0.25, Math.max(0, t - this.#last)) : 0
+        const gap = this.#last > 0 ? Math.max(0, t - this.#last) : 0, seconds = Math.min(0.25, gap)
+        // A weak computer that does not say so by its name: a picture of one pixel to a point is drawn in a quarter of the time
+        if (isQuick && this.#pace.isTooSlow(gap) && this.#finest > 1) { this.#finest = 1; this.#resize() }
         this.#last = t; this.frames++
         // While something is dragged near the edge, the view goes on that way
         const held = this.#hands.held, d = held && this.camera.edge(held)
         if (held && d && (d.x !== 0 || d.y !== 0)) { this.#move(() => this.camera.pan(-d.x * 540 * seconds, -d.y * 540 * seconds)); this.onDrag(...this.camera.ground(held)) }
         // Where a frame takes long anyway, a few milliseconds of it would bring one picture each: two slow ones in a row, and the work gets a share
-        const ms = share(Math.min(seconds, this.#before)); this.#before = seconds
+        const ms = share(Math.min(gap, this.#before, 2)); this.#before = gap
         this.field.frame(seconds, ms)
         if (t - this.#focused > 0.2) { this.#focused = t; this.#focus() }
         this.field.art.pour(ms)
@@ -156,6 +159,8 @@ export class FieldView {
         const is = near(r.left, h.left) && near(r.top, h.top) && near(r.width, h.width) && near(r.height, h.height) && near(c.width, h.width * k) && near(c.height, h.height * k) && near(this.camera.width, h.width) && near(this.camera.height, h.height)
         return is ? '' : `place ${h.width}x${h.height} at ${devicePixelRatio}, canvas ${r.width}x${r.height} with ${c.width}x${c.height} pixels at ${resolution}, camera ${this.camera.width}x${this.camera.height}`
     }
+    /** For tests: what draws, how sharp, and how much is still to come. */
+    get drawing(): string { return `${drawnBy}, ${this.#app.renderer.resolution} pixels to a point, ${this.frames} frames, ${this.field.waiting} pictures to come` }
     #move(change: () => void): void { change(); this.#settled() }
     #settled(): void {
         this.field.zoom = this.camera.zoom

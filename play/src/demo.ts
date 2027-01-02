@@ -55,7 +55,7 @@ export function offerDemo(shell: Shell, field: Stagehand, open: (s: Shell) => Pr
         m.areRaidersNear = false; m.notice = undefined
         await state(m)
         const f = field.view.field
-        if (!await until(() => f.isFinished && f.isGrounded && !field.field.isAwaiting && field.view.misfit === "")) return `${name} did not get its pictures. ${field.view.misfit}`
+        if (!await until(() => f.isFinished && f.isGrounded && !field.field.isAwaiting && field.view.misfit === "")) return `${name} did not get its pictures. ${field.view.misfit} ${field.view.drawing}, ${field.field.isAwaiting ? "the crowd waits" : "the crowd is there"}, the ground is ${f.isGrounded ? "" : "not "}laid`
         // The page and the field draw once more
         for (let n = 0; n < 3; n++) await new Promise(r => requestAnimationFrame(r))
         return `${name} is shown`
