@@ -174,7 +174,7 @@ import KeepCore
         // Going back in time changes nothing but the last sight
         r.pass(to: now + 1); r.pass(to: now + 2)
         let want = Double(DayTime.allCases.firstIndex(of: t)!) * Sky.day / 4 + seconds, have = r.sky!.clock.truncatingRemainder(dividingBy: Sky.day)
-        r.pass(to: now - (want - have + Sky.day).truncatingRemainder(dividingBy: Sky.day)); r.pass(to: now)
+        r.pass(to: now - (want - have + Sky.day).truncatingRemainder(dividingBy: Sky.day)); r.pass(to: now, isAway: false)
         return r
     }
     /// The city in a season and a weather, at the first such moment of its clock.
@@ -183,7 +183,7 @@ import KeepCore
         r.pass(to: now + 1); r.pass(to: now + 2)
         let own = r.sky!, goal = stride(from: own.clock, to: own.clock + 40 * Sky.year, by: 30).first { let k = Sky(number: own.number, clock: $0); return k.season == s && k.weather == w && k.time == t && k.turning == 0 } ?? own.clock
         // A long absence moves the clock by less than its length
-        for _ in 0..<2000 { let left = goal - r.sky!.clock; if left < 0.5 { break }; r.pass(to: now - min(left, 600)); r.pass(to: now) }
+        for _ in 0..<2000 { let left = goal - r.sky!.clock; if left < 0.5 { break }; r.pass(to: now - min(left, 600)); r.pass(to: now, isAway: false) }
         return r
     }
     static func grown(_ n: Int) -> Realm {

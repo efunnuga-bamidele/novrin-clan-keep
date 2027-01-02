@@ -48,16 +48,26 @@ import Testing
         }
         #expect(Set((0..<40).flatMap { year($0) }) == Set(Weather.allCases))
     }
-    @Test func awayTheYearGoesOnByOneSeasonAtMost() {
-        var r = Realm(); r.pass(to: 100); r.pass(to: 100 + 9 * 3600)
-        #expect(r.sky?.clock == Sky.season && r.sky?.season == .summer)
+    @Test func timeAwayIsNoTimeOfPlay() throws {
+        var r = try village(at: 4300)
+        r.syncFeast()
+        let before = r
+        r.pass(to: 1 + 9 * 3600); r.syncFeast()
+        #expect(r.sky == before.sky && r.feast == before.feast)
+        // A minute without a look at the clock is still play
+        r.pass(to: 1 + 9 * 3600 + 60)
+        #expect(r.sky?.clock == 4360)
         r.pass(to: 50)
-        #expect(r.sky?.clock == Sky.season, "a clock set back changes nothing")
+        #expect(r.sky?.clock == 4360, "a clock set back changes nothing")
+        // Away it is an average day, whatever the season
+        func away(_ clock: Double) throws -> Realm.Passed { var r = try village(at: clock); return r.pass(to: 400) }
+        let all = try (0..<4).map { try away(Double($0) * Sky.season + 5) }
+        #expect(all.allSatisfy { $0 == all[0] } && all[0].goods[.grain] ?? 0 > 0 && all[0].stone > 0)
     }
     @Test func timeInPiecesIsTheSameAsInOne() throws {
         let start = try village(at: 4300)
         var a = start, b = start
-        a.pass(to: 601); for n in 2...601 { b.pass(to: Double(n)) }
+        a.pass(to: 601, isAway: false); for n in 2...601 { b.pass(to: Double(n)) }
         #expect(a.sky == b.sky && a.sky?.season == .summer)
         #expect(Goods.allCases.allSatisfy { a.have($0) == b.have($0) })
     }

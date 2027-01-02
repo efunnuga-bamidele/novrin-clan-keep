@@ -42,7 +42,7 @@ import Testing
     @Test func lifeDoesNotDependOnLooking() {
         var a = village([.farm, .mill, .bakery, .house, .house, .woodcutter, .market, .claypit, .brickworks, .well, .coalmine, .powerhouse]), b = a
         a.pass(to: 0); b.pass(to: 0)
-        a.pass(to: 3600)
+        a.pass(to: 3600, isAway: false)
         for n in 1...720 { b.pass(to: Double(n) * 5) }
         #expect(a == b && a.people > 20 && a.coins > 0)
     }

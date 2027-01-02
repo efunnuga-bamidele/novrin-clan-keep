@@ -419,7 +419,8 @@ public struct Realm: Codable, Equatable, Sendable {
         public init() {}
     }
     /// Adds up what happened since the last time. A clock that was set back changes nothing, one that was set forward brings at most eight hours.
-    @discardableResult public mutating func pass(to now: Double) -> Passed {
+    /// After more than a minute without a look at the clock nobody was here: then day, season, weather, feast and tales stand still, and goods come as on an average day. `isAway` says it outright.
+    @discardableResult public mutating func pass(to now: Double, isAway: Bool? = nil) -> Passed {
         var out = Passed()
         guard now.isFinite else { return out }
         defer { seen = now }
@@ -427,8 +428,7 @@ public struct Realm: Codable, Equatable, Sendable {
         let t = min(now - seen, Self.mostAway)
         out.seconds = t
         var clock = sky ?? Sky(number: UInt64(abs(seen).rounded(.down).truncatingRemainder(dividingBy: 1e15)))
-        // However long nobody was here, the year goes on by one season at most
-        var turn = min(t, Sky.season)
+        let isAway = isAway ?? (now - seen > 60)
         defer { sky = clock }
         func bring(_ flow: Int, _ part: inout Double, _ have: inout Int, _ room: Int, _ t: Double) -> Int {
             guard have < room else { part = 0; return 0 }
@@ -441,13 +441,13 @@ public struct Realm: Codable, Equatable, Sendable {
         var rest = t
         while rest > 0 {
             sky = clock
-            let step = min(rest, jobs.map(\.left).filter { $0 > 0 }.min() ?? rest, turn > 0 ? min(turn, max(1e-3, clock.untilSeason)) : rest)
+            let step = min(rest, jobs.map(\.left).filter { $0 > 0 }.min() ?? rest, isAway ? rest : max(1e-3, clock.untilSeason))
             out.stone += bring(stoneFlow, &stonePart, &stone, stoneRoom, step)
             out.honey += bring(honeyFlow, &honeyPart, &honey, honeyRoom, step)
-            live(step, &out)
+            live(step, &out, isAway: isAway)
             for n in jobs.indices { jobs[n].left -= step }
             out.done += finish { $0.left <= 0 }
-            clock.go(min(turn, step)); turn -= min(turn, step)
+            if !isAway { clock.go(step) }
             rest -= step
         }
         return out
