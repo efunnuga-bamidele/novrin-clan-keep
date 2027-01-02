@@ -3,6 +3,7 @@ import { Container, Graphics, ImageSource, Sprite, Texture } from 'pixi.js'
 import { Base, Grid, Spot, type Building } from '../core/Base.ts'
 import { Kind } from '../core/Rules.ts'
 import { Ground } from '../core/Traits.ts'
+import { Doll } from './Stage.ts'
 import { tier, type Art, type Picture as Drawn } from './Art.ts'
 import { Iso, Turn, type Point } from './View.ts'
 import { country, groundTurn, picture as thing, places } from './ground/GroundArt.ts'
@@ -43,6 +44,7 @@ export class Piece extends Container {
     readonly #body = new Sprite(Texture.EMPTY)
     #glow: Sprite | null = null
     constructor() { super(); this.addChild(this.#body) }
+    get texture(): Texture { return this.#body.texture }
     wear(p: Drawn): void {
         const put = (s: Sprite, texture: Texture, b: Drawn['box']) => { s.texture = texture; s.position.set(b.x, b.y); s.setSize(b.width, b.height) }
         put(this.#body, p.texture, p.box)
@@ -144,6 +146,15 @@ export class Field {
         this.art = art; this.#grounds = grounds; this.#kept = new Kept(grounds)
         this.world.addChild(this.action)
         this.#kept.onDrawn = () => { if (this.#dress !== '') this.#lay(); this.onTurnable(); this.onDrawn() }
+    }
+    /** Graphics memory of grounds, paths and water. */
+    get bytes(): number { let n = 0; for (const p of [...[...this.#kept.all.values()].map(e => e.picture), this.#paths, this.#ahead?.picture, ...this.#water.values()]) if (p) n += p.texture.source.pixelWidth * p.texture.source.pixelHeight * 4; return n }
+    /** Everything that stands here is as sharp as the screen shows it, as far as it is in sight. `sharpness`: pixels of the screen to a point. */
+    focus(sharpness: number, { x, y, width, height }: { x: number; y: number; width: number; height: number }): void {
+        // The largest picture reaches this far from its place
+        const far = 380, seen: Texture[] = []
+        for (const n of this.action.children) if ((n instanceof Piece || n instanceof Doll) && n.visible && n.x > x - far && n.y > y - far && n.x < x + width + far && n.y < y + height + far) seen.push(n.texture)
+        this.art.look(sharpness, seen)
     }
     onFrame(fn: (seconds: number) => void): void { this.#frames.push(fn) }
     frame(seconds: number): void {

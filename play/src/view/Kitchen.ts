@@ -1,4 +1,5 @@
 // Opens the sheets and makes what is not in them: their evening, and buildings on the grass of other lands. Needs no PixiJS, so it runs in a worker.
+import { cutOf, type Shrink } from './Cut.ts'
 import type { Land, Sprite } from './types.ts'
 
 export type RGB = readonly [number, number, number]
@@ -61,43 +62,53 @@ export function settle(c: Uint8ClampedArray, m: Uint8ClampedArray, s: Sprite, la
     }
 }
 
-export interface Order { sheet: string; isNight: boolean; /** One picture on the grass of another land; without it, the whole sheet. */ settled?: { sprite: Sprite; marks: string; mark: Sprite; land: Land; scale: number } }
+/** One picture: `sprite` cut out of its sheet, whole or as its half or quarter. `settled`: on the grass of another land. */
+export interface Order { sheet: string; isNight: boolean; sprite: Sprite; shrink: Shrink; settled?: { marks: string; mark: Sprite; land: Land; scale: number } }
+
+/** What to make next: first what the open sheets have, since opening one takes longer than all that is cut out of it. */
+export function nextOrder<T extends { order: Order }>(waiting: readonly T[], open: { has(sheet: string): boolean }): T | undefined {
+    return waiting.find(w => open.has(w.order.sheet) && (!w.order.settled || open.has(w.order.settled.marks))) ?? waiting[0]
+}
 
 export class Kitchen {
-    /** The sheets opened last: several pictures are often cut out of one. */
+    /** The sheets opened last: many pictures are cut out of one. */
     #open = new Map<string, { image: Promise<ImageBitmap>; users: number }>()
     #busy = 0
-    #waiting: (() => void)[] = []
+    #waiting: { order: Order; go: () => void }[] = []
 
-    /** At most three at a time: each needs 16 MB or more while it is made. */
+    /** At most three at a time: each opens a sheet of up to 16 MB. */
     async make(o: Order): Promise<ImageBitmap> {
-        if (this.#busy >= 3) await new Promise<void>(go => this.#waiting.push(go))
+        if (this.#busy >= 3) await new Promise<void>(go => this.#waiting.push({ order: o, go }))
         else this.#busy++
-        try { return await this.#made(o) } finally { const next = this.#waiting.shift(); if (next) next(); else this.#busy-- }
-    }
-    async #made(o: Order): Promise<ImageBitmap> {
-        const t = o.settled
-        let c: OffscreenCanvas, g: OffscreenCanvasRenderingContext2D
-        if (t) {
-            const s = t.sprite, [sheet, marks] = [this.#kept(o.sheet), this.#kept(t.marks)]
-            c = new OffscreenCanvas(s.w, s.h); g = c.getContext('2d', { willReadFrequently: true })!
-            try {
-                const [image, mark] = await Promise.all([sheet.image, marks.image]), m = new OffscreenCanvas(s.w, s.h).getContext('2d', { willReadFrequently: true })!
-                g.drawImage(image, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h)
-                m.drawImage(mark, t.mark.x, t.mark.y, t.mark.w, t.mark.h, s.ax - t.mark.ax, s.h - (s.ay - t.mark.ay) - t.mark.h, t.mark.w, t.mark.h)
-                const d = g.getImageData(0, 0, s.w, s.h)
-                settle(d.data, m.getImageData(0, 0, s.w, s.h).data, s, t.land, t.scale)
-                g.putImageData(d, 0, 0)
-            } finally { sheet.users--; marks.users-- }
-        } else {
-            const image = await this.#read(o.sheet)
-            if (!o.isNight) return image
-            c = new OffscreenCanvas(image.width, image.height); g = c.getContext('2d')!
-            g.drawImage(image, 0, 0); image.close()
+        try { return await this.#made(o) } finally {
+            const next = nextOrder(this.#waiting, this.#open)
+            if (next) { this.#waiting.splice(this.#waiting.indexOf(next), 1); next.go() } else if (--this.#busy === 0) this.#close(0)
         }
+    }
+    async #made({ sheet: url, isNight, sprite: s, shrink, settled: t }: Order): Promise<ImageBitmap> {
+        const sheet = this.#kept(url), marks = t && this.#kept(t.marks), { left, top, width, height } = cutOf(s, 1)
+        const c = new OffscreenCanvas(width, height), g = c.getContext('2d', { willReadFrequently: true })!
+        try {
+            const [image, mark] = await Promise.all([sheet.image, marks?.image])
+            g.drawImage(image, s.x, s.y, s.w, s.h, left, top, s.w, s.h)
+            if (t && mark) {
+                const m = new OffscreenCanvas(s.w, s.h).getContext('2d', { willReadFrequently: true })!
+                m.drawImage(mark, t.mark.x, t.mark.y, t.mark.w, t.mark.h, s.ax - t.mark.ax, s.h - (s.ay - t.mark.ay) - t.mark.h, t.mark.w, t.mark.h)
+                const d = g.getImageData(left, top, s.w, s.h)
+                settle(d.data, m.getImageData(0, 0, s.w, s.h).data, s, t.land, t.scale)
+                g.putImageData(d, left, top)
+            }
+        } finally { sheet.users--; if (marks) marks.users-- }
         // In the evening darker and bluer
-        if (o.isNight) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgb(15.3 22.95 61.2 / 0.56)'; g.fillRect(0, 0, c.width, c.height) }
-        return c.transferToImageBitmap()
+        if (isNight) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgb(15.3 22.95 61.2 / 0.56)'; g.fillRect(0, 0, width, height) }
+        let small = c
+        // Half by half: each new pixel is the middle of four
+        for (let k = 1; k < shrink; k *= 2) {
+            const h = new OffscreenCanvas(small.width / 2, small.height / 2), to = h.getContext('2d', { willReadFrequently: true })!
+            to.imageSmoothingEnabled = true; to.imageSmoothingQuality = 'low'
+            to.drawImage(small, 0, 0, h.width, h.height); small = h
+        }
+        return small.transferToImageBitmap()
     }
     async #read(url: string): Promise<ImageBitmap> {
         const r = await fetch(url)
@@ -110,7 +121,9 @@ export class Kitchen {
         e.users++
         this.#open.delete(url); this.#open.set(url, e)
         e.image.catch(() => this.#open.delete(url))
-        for (const [old, o] of this.#open) { if (this.#open.size <= 4) break; if (o.users === 0) { this.#open.delete(old); void o.image.then(i => i.close(), () => {}) } }
+        this.#close(4)
         return e
     }
+    /** Closes sheets that nobody uses until only `most` are open. */
+    #close(most: number): void { for (const [url, o] of this.#open) { if (this.#open.size <= most) break; if (o.users === 0) { this.#open.delete(url); void o.image.then(i => i.close(), () => {}) } } }
 }

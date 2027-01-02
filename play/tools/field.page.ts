@@ -20,7 +20,7 @@ async function field(json: BaseJSON, turn: number, isNight: boolean): Promise<Re
     const v = await FieldView.create(document.getElementById('field')!, art, new Grounds(new Worker('/.build/look/ground.worker.js', { type: 'module' }), '/assets/art/'))
     const base = Base.from(json), keep = base.buildings.find(b => b.kind === 'keep')!, look = fieldLook({ base, isLight: !isNight, picked: { building: keep.id }, work: new Map([[base.buildings[1]!.id, 0.6]]), ghost: { kind: 'nest', level: 3, at: { x: 4, y: 4 }, isGood: false, id: null } })
     v.camera.isWide = false
-    const ready = async () => { const t = performance.now(); while (!(v.field.isFinished && v.field.isGrounded) && performance.now() - t < 12_000) await rest(50); if (!v.field.isFinished || !v.field.isGrounded) console.log(`not ready: pictures ${v.field.isFinished}, ground ${v.field.isGrounded}`); await rest(400); return Math.round(performance.now() - t) }
+    const ready = async () => { const t = performance.now(); while (!(v.field.isFinished && v.field.isGrounded && art.isSettled) && performance.now() - t < 12_000) await rest(50); if (!v.field.isFinished || !v.field.isGrounded) console.log(`not ready: pictures ${v.field.isFinished}, ground ${v.field.isGrounded}`); await rest(400); return Math.round(performance.now() - t) }
     v.show(look); const loaded = await ready(), loading = stall
     stall = 0
     if (turn) { v.show({ ...look, turn: new Turn(turn) }); await rest(700); await ready() }
@@ -49,7 +49,7 @@ async function scene(s: Scene, turn: number, isNight: boolean): Promise<Record<s
     const b = s.setup && new Battle(Setup.from(s.setup)), names = b ? action.names(b, false) : Crowd.names(n => art.has(n))
     f.holdAlso('moving', names); pictures.ahead(names)
     v.show(look(0))
-    const isThere = () => f.isFinished && f.isGrounded && pictures.missing === 0
+    const isThere = () => f.isFinished && f.isGrounded && pictures.missing === 0 && art.isSettled
     await until(isThere)
     const loading = stall, before: number[] = []
     stall = 0
@@ -67,7 +67,7 @@ async function scene(s: Scene, turn: number, isNight: boolean): Promise<Record<s
     // In the middle of it, as a player turns it
     if (turn) { v.show(look(turn)); await until(() => f.look.turn.n === turn && isThere()); crowd.turn = new Turn(turn) }
     v.camera.hasOwnView = true; v.camera.zoom = s.zoom; v.camera.middle = { x: s.x, y: s.y }
-    v.zoom(1); await rest(100); await until(isThere)
+    v.zoom(1); await rest(300); await until(isThere)
     if (b) action.draw(b, before, s.part)
     v.wake(); await rest(700)
     return { loading, starting, turning: stall, turned: f.look.turn.n, step: b?.step ?? 0, troops: b?.fighters.filter(t => t.isUp).length ?? 0, ...crowd.count, zoom: v.camera.zoom, megabytes: Math.round(art.bytes / 1e6) }

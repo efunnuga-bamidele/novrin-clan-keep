@@ -22,11 +22,11 @@ export const pieceId = { building: (id: number): string => `b${id}`, wall: (at: 
 
 /** The pictures at hand. `get` asks for those that are not, and gives null until they are there. */
 export class Pictures {
-    readonly #art: Pick<Art, 'picture'>
+    readonly #art: Pick<Art, 'picture'> & Partial<Pick<Art, 'isGone'>>
     #all = new Map<string, Picture | null>()
     #land: Land = 'vale'
     #isNight = false
-    constructor(art: Pick<Art, 'picture'>) { this.#art = art }
+    constructor(art: Pick<Art, 'picture'> & Partial<Pick<Art, 'isGone'>>) { this.#art = art }
     /** Another land or time of day: everything is asked for anew. True: it was another. */
     dress(land: Land, isNight: boolean): boolean {
         if (land === this.#land && isNight === this.#isNight) return false
@@ -35,7 +35,8 @@ export class Pictures {
     }
     get(name: string): Picture | null {
         const p = this.#all.get(name)
-        if (p !== undefined) return p
+        // What was given back in the meantime is asked for again
+        if (p !== undefined && !(p && this.#art.isGone?.(p))) return p
         const all = this.#all
         all.set(name, null)
         // A sheet that did not open is asked for again with the next scene
@@ -48,15 +49,17 @@ export class Pictures {
 }
 
 /** A sprite that wears pictures of any sharpness. Not to be seen before its first one. */
-export class Doll extends Sprite {
+export class Doll extends Container {
+    readonly #body = new Sprite(Texture.EMPTY)
     #k = 1
     #wide = 1
     #high = 1
     #glow: Sprite | null = null
-    constructor() { super(Texture.EMPTY); this.visible = false }
+    constructor() { super(); this.visible = false; this.addChild(this.#body) }
+    get texture(): Texture { return this.#body.texture }
     wear(p: Picture): void {
-        this.texture = p.texture
-        this.anchor.set(-p.box.x / p.box.width, -p.box.y / p.box.height)
+        this.#body.texture = p.texture
+        this.#body.anchor.set(-p.box.x / p.box.width, -p.box.y / p.box.height)
         this.#k = p.box.width / p.texture.width
         if (p.glow) {
             const { texture, box } = p.glow
