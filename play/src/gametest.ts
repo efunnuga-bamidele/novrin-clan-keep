@@ -4,6 +4,7 @@ import type { Check } from "./shelltest.ts"
 import { Spot } from "./core/Base.ts"
 import { Troop } from "./core/Rules.ts"
 import type { AppModel } from "./ui/AppModel.ts"
+import { buildGroups } from "./ui/Lists.ts"
 import type { Fight } from "./ui/Ports.ts"
 import type { Stagehand } from "./ui/Stagehand.ts"
 
@@ -16,6 +17,24 @@ function besides(shell: Shell): Shell {
         read: (n: string) => shell.read(mark + n), write: (n: string, t: string) => shell.write(mark + n, t),
         list: async () => (await shell.list()).filter(n => n.startsWith(mark)).map(n => n.slice(mark.length)), setAside: async (n: string) => own(await shell.setAside(mark + n)),
     })
+}
+/** What a person would press: it is seen, can be used, and nothing lies over it. True when it was pressed. */
+async function push(name: string, within = ".shell"): Promise<true | string> {
+    let why = ""
+    const find = (): HTMLElement | undefined => {
+        const e = [...document.querySelectorAll<HTMLElement>(`:is(${within}) :is(button, label)`)].find(b => b.checkVisibility({ visibilityProperty: true }) && (b.ariaLabel ?? b.textContent ?? "").trim().startsWith(name))
+        if (!e) { why = `there is no button ${name}`; return undefined }
+        if ((e as HTMLButtonElement).disabled) { why = `${name} cannot be pressed`; return undefined }
+        e.scrollIntoView({ block: "nearest", inline: "nearest" })
+        const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        if (top && e.contains(top)) return e
+        why = `${name} lies under ${top?.className || top?.tagName}`
+        return undefined
+    }
+    let e: HTMLElement | undefined
+    if (!await until(() => (e = find()) !== undefined, 10)) return why
+    e!.click()
+    return true
 }
 /** The game with its real field, by real presses. It asks for conditions and never for a time. */
 export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Promise<AppModel>, reopen: () => Promise<boolean>): Check[] {
@@ -41,7 +60,10 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
         ["a press builds a Hive", async () => {
             const n = m.realm.base.buildings.length, at = m.firstPlace("hive")
             if (!at) return "no place is free"
-            m.choose("hive"); press(at.x + 1, at.y + 1)
+            const tab = buildGroups.find(g => g.items.some(i => i.is === "kind" && i.kind === "hive"))!.name
+            for (const [name, within] of [["Build", ".shell-actions"], [tab, ".tabs"], ["Hive", ".shell-panel"]] as const) { const is = await push(name, within); if (is !== true) return is }
+            if (!await until(() => m.hand?.is === "placing")) return "no Hive is in the hand"
+            press(at.x + 1, at.y + 1)
             return m.realm.base.buildings.length === n + 1 || `nothing was built. ${m.notice}`
         }],
         ["a wall is drawn by dragging", async () => {
@@ -62,8 +84,8 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
         }],
         ["a troop is trained", async () => {
             const t = Troop.allCases.find(t => m.realm.knows(t))!, { honey } = m.realm
-            m.train(t)
-            return m.realm.army.get(t) === 1 && m.realm.honey < honey || `nobody came. ${m.notice}`
+            for (const [name, within] of [["Troops", ".shell-actions"], [Troop.name(t), ".shell-panel"], ["Troops", ".shell-actions"]] as const) { const is = await push(name, within); if (is !== true) return is }
+            return !m.panel && m.realm.army.get(t) === 1 && m.realm.honey < honey || `nobody came. ${m.notice}`
         }],
         ["the wheel zooms", async () => { const z = view.camera.zoom; canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, ctrlKey: true, clientX: 300, clientY: 300, cancelable: true })); return view.camera.zoom > z || "the zoom is the same" }],
         ["the view turns", async () => { m.turnView(1); return await until(() => view.field.look.turn.n === 1 && view.field.isFinished) || "it did not" }],
@@ -89,7 +111,7 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
             const t = Troop.allCases.find(t => m.realm.knows(t))!
             for (let n = -1; m.realm.army.count > n;) { n = m.realm.army.count; m.realm.honey = 160; m.train(t) }
             m.realm.honey = m.realm.stone = 0
-            m.scout({ is: "village", n: 1 })
+            for (const [name, within] of [["Raids", ".shell-places"], ["Go there", ".shell-page"]] as const) { const is = await push(name, within); if (is !== true) return is }
             const f = m.fight
             if (!f) return `it did not begin. ${m.notice}`
             await until(() => view.field.isGrounded && !field.field.isAwaiting)
@@ -102,7 +124,10 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
             if (!r.outcome.isWin || r.won.stone + r.won.honey <= 0) return `it was lost: ${r.outcome.share} percent`
             if (m.realm.stone < stone + r.won.stone || m.realm.honey < honey + r.won.honey) return `won ${r.won.stone}/${r.won.honey}, but the stores went from ${stone}/${honey} to ${m.realm.stone}/${m.realm.honey}`
             if (m.realm.starCount(1) !== r.outcome.stars || m.realm.battles !== battles + 1 || m.chronicle.entries.length !== 1) return "its stars were not kept"
-            m.close(); m.page = "village"
+            const closed = await push("To your village")
+            if (closed !== true) return closed
+            if (!await until(() => !m.fight && m.page === "village" && m.panel === "army")) return "the result does not lead home"
+            m.panel = undefined
             return { fine: `${r.outcome.stars} stars, ${r.won.stone} stone, ${r.won.honey} honey` }
         }, 80],
         ["a village comes back from the file it was carried out in", async () => {
@@ -119,7 +144,17 @@ export function gameTest(shell: Shell, field: Stagehand, open: (s: Shell) => Pro
             m = await open(folder)
             return kept() === old && m.troubles.length === 0 || `it is another one. ${m.troubles}`
         }],
-        ["the evening comes", async () => { m.change(s => { s.light = "dark" }); return await until(() => !view.field.look.isLight && view.field.isFinished && view.field.isGrounded) || "it stays light" }],
+        ["every page opens, and the field stays the same and rests", async () => {
+            for (const [name, page] of [["Trade", "trade"], ["Country", "country"], ["Raids", "raids"], ["Battles", "battles"], ["How to Play", "learn"], ["Festival", "festivals"], ["Settings", "settings"]] as const) {
+                const is = await push(name, ".shell-places")
+                if (is !== true) return is
+                if (!await until(() => m.page === page && document.querySelector(".shell-page h2") !== null)) return `${name} does not open`
+                if (document.querySelector(".shell-field canvas") !== canvas || !host.isConnected) return `${name} took the field away`
+                if (field.isAlive) return `the field does not rest behind ${name}`
+            }
+            return true
+        }],
+        ["the evening comes", async () => { const is = await push("Evening", ".shell-page"); if (is !== true) return is; const back = await push("Village", ".shell-places"); if (back !== true) return back; return await until(() => !view.field.look.isLight && view.field.isFinished && view.field.isGrounded) || "it stays light" }],
         ["stays within its memory", async () => { isOver = true; const mb = Math.round(most / 1048576); return mb < 600 ? { fine: `${mb} MB of textures at most` } : `${mb} MB` }],
         // Android calls an app dead after 5 seconds, but on a real graphics card
         ["never stands still for long", async () => stall < 10_000 ? { fine: `${Math.round(stall)} ms at most` } : `${Math.round(stall)} ms`],

@@ -145,9 +145,9 @@ export class FieldView {
     }
     /** For tests: what is wrong with the size of the picture on the screen, or nothing. */
     get misfit(): string {
-        const { canvas: c, resolution } = this.#app.renderer, r = this.#app.canvas.getBoundingClientRect(), k = Math.min(devicePixelRatio, this.#finest), near = (a: number, b: number) => Math.abs(a - b) <= 1.5
-        const is = r.left === 0 && r.top === 0 && near(r.width, innerWidth) && near(r.height, innerHeight) && near(c.width, innerWidth * k) && near(c.height, innerHeight * k) && near(this.camera.width, innerWidth) && near(this.camera.height, innerHeight)
-        return is ? '' : `page ${innerWidth}x${innerHeight} at ${devicePixelRatio}, canvas ${r.width}x${r.height} with ${c.width}x${c.height} pixels at ${resolution}, camera ${this.camera.width}x${this.camera.height}`
+        const { canvas: c, resolution } = this.#app.renderer, r = this.#app.canvas.getBoundingClientRect(), h = this.#host.getBoundingClientRect(), k = Math.min(devicePixelRatio, this.#finest), near = (a: number, b: number) => Math.abs(a - b) <= 1.5
+        const is = near(r.left, h.left) && near(r.top, h.top) && near(r.width, h.width) && near(r.height, h.height) && near(c.width, h.width * k) && near(c.height, h.height * k) && near(this.camera.width, h.width) && near(this.camera.height, h.height)
+        return is ? '' : `place ${h.width}x${h.height} at ${devicePixelRatio}, canvas ${r.width}x${r.height} with ${c.width}x${c.height} pixels at ${resolution}, camera ${this.camera.width}x${this.camera.height}`
     }
     #move(change: () => void): void { change(); this.#settled() }
     #settled(): void {
