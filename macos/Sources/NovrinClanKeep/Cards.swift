@@ -56,13 +56,13 @@ struct GroupTitle: View {
 
 /// What a card of the build list says below its name.
 enum BuildState: Equatable {
-    case ready, short, full
+    case ready, short, built, full
     static func of(_ k: Kind, _ r: Realm) -> Self {
-        switch r.whyNotBuild(k) { case nil: .ready; case .count, .full: .full; default: .short }
+        switch r.whyNotBuild(k) { case nil: .ready; case .count: .built; case .full, .army: .full; default: .short }
     }
     /// Nil where the price stands.
     var tag: String? {
-        self == .full ? "Built" : nil
+        self == .built ? "Built" : self == .full ? "Full" : nil
     }
     /// What the Keep provides for, and what one beyond that costs.
     static func words(_ k: Kind, _ r: Realm) -> String {
@@ -102,7 +102,7 @@ struct BuildShelf: View {
     private func card(_ k: Kind, _ width: Double) -> some View {
         let state = BuildState.of(k, r), have = r.base.count(k), n = AppModel.buildRows.firstIndex(of: k)!
         return Button { model.choose(k) } label: {
-            GameCard(image: picture(k), stuff: .of(k), badge: "\(have)", isReady: state == .ready, isQuiet: state == .full, isChosen: n == model.row(in: .build)) {
+            GameCard(image: picture(k), stuff: .of(k), badge: "\(have)", isReady: state == .ready, isQuiet: state == .built || state == .full, isChosen: n == model.row(in: .build)) {
                 VStack(spacing: 2) {
                     Text(k.name).font(Craft.font(12.5)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-2).minimumScaleFactor(0.85).frame(height: 32)
                     Group { if let t = state.tag { Text(t).font(Craft.font(11.5)).foregroundStyle(Craft.faded).lineLimit(1).minimumScaleFactor(0.8) } else { r.price(k).view(r, hasTimes: false, size: width < 104 ? 11 : 12.5) } }.frame(height: 20)

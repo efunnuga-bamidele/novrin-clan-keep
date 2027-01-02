@@ -16,7 +16,7 @@ import Testing
         #expect(r.level == level)
         for k in AppModel.buildRows {
             let s = BuildState.of(k, r), isThere = k.isSingle && r.base.count(k) > 0
-            #expect(s == (isThere ? .full : r.whyNotBuild(k) == nil ? .ready : .short), "\(k)")
+            #expect(s == (isThere ? .built : r.whyNotBuild(k) == nil ? .ready : .short), "\(k)")
             #expect((s.tag == nil) != isThere, "\(k)")
             #expect(BuildState.words(k, r).contains("% more") == (!isThere && r.price(k) != k.price(1)), "\(k)")
         }

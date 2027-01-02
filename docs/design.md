@@ -86,7 +86,7 @@ When a later version with other rules finds such a raid, it gives all its troops
 ## Building and selling
 
 Everything can be built from the start by whoever can pay for it. The numbers in brackets above say from which Keep level one is provided for. Each one beyond what the Keep provides for
-costs half of the plain price more than the one before. There is only one Keep, Drill Yard, Iron Works and Smithy. At most 200 buildings and 800 walls, so that battles stay quick.
+costs half of the plain price more than the one before. There is only one Keep, Drill Yard, Iron Works and Smithy. At most 200 buildings, 800 walls, and an army of 400 places and 40 helps, so that battles stay quick.
 
 Selling brings back half of the plain price of all levels, never the extra, so building and selling is never a gain; a wall brings its whole price. Not for sale: the Keep, the Drill Yard, the last quarry, hive
 and Muster Green, what is being raised, what the army needs for its room or its kinds of troop, and the Smithy while troops hold ranks from it. Nothing is sold during a raid. For a building the game asks first; a wall goes at once.

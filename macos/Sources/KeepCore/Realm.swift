@@ -92,8 +92,13 @@ public struct Realm: Codable, Equatable, Sendable {
     /// A minute.
     public var stoneFlow: Int { base.buildings.reduce(0) { $0 + ($1.kind == .quarry ? Kind.brings($1.level) : 0) } }
     public var honeyFlow: Int { base.buildings.reduce(0) { $0 + ($1.kind == .hive ? Kind.brings($1.level) : 0) } }
-    public var troopRoom: Int { base.buildings.reduce(0) { $0 + ($1.kind == .green ? Kind.room($1.level) : 0) } }
-    public var helpRoom: Int { base.buildings.reduce(0) { $0 + ($1.kind == .hut ? Kind.helpRoom($1.level) : 0) } }
+    /// The most an army can be, however many greens and huts there are. `Setup.isSound` and the orders of a battle rely on it.
+    static let mostTroops = 400, mostHelps = 40
+    public var troopRoom: Int { min(Self.mostTroops, allRoom(.green)) }
+    public var helpRoom: Int { min(Self.mostHelps, allRoom(.hut)) }
+    private func allRoom(_ k: Kind, without id: Int? = nil) -> Int {
+        base.buildings.reduce(0) { $0 + ($1.kind == k && $1.id != id ? k == .green ? Kind.room($1.level) : Kind.helpRoom($1.level) : 0) }
+    }
     public func knows(_ t: Troop) -> Bool { level(t.school) >= t.yard }
     /// What is missing for a troop nobody can train yet.
     public static func missing(_ t: Troop) -> Refusal { t.school == .works ? .works(t.yard) : .yard(t.yard) }
@@ -110,7 +115,7 @@ public struct Realm: Codable, Equatable, Sendable {
     // MARK: Building
 
     public enum Refusal: Error, Equatable, Sendable {
-        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land
+        case stone(Int), honey(Int), stores, crews, smithy, keep(Int), yard(Int), works(Int), forge(Int), top, place, room, unknown, count, busy, full, hut, last, work, home, ranks, land, army, school, forging
         public var text: String {
             switch self {
             case .stone(let n): "You need \(n) more stone. Quarries and raids bring it."
@@ -135,6 +140,9 @@ public struct Realm: Codable, Equatable, Sendable {
             case .home: "Send some of your army home first. Without this there is no room for all of it."
             case .ranks: "Your troops owe their ranks to the Smithy."
             case .land: "All the land is yours already."
+            case .army: "An army cannot be larger than this."
+            case .school: "Some of your army comes from the Iron Works. Send those troops home first."
+            case .forging: "The Smithy is at work. Wait until that is done."
             }
         }
     }
@@ -156,6 +164,7 @@ public struct Realm: Codable, Equatable, Sendable {
     public func whyNotBuild(_ k: Kind) -> Refusal? {
         if k.isSingle, base.count(k) > 0 { return .count }
         if k == .wall ? base.walls.count >= Base.mostWalls : base.buildings.count >= Base.mostBuildings { return .full }
+        if (k == .green && troopRoom == Self.mostTroops) || (k == .hut && helpRoom == Self.mostHelps) { return .army }
         do throws(Refusal) { try check(price(k)); return nil } catch { return error }
     }
     /// How many more there would be than the Keep provides for, with a new one. Walls cost the same always.
@@ -191,12 +200,12 @@ public struct Realm: Codable, Equatable, Sendable {
         guard raid == nil else { return .busy }
         guard job(id) == nil else { return .work }
         switch b.kind {
-        case .green where army.room > troopRoom - Kind.room(b.level), .hut where army.helpRoom > helpRoom - Kind.helpRoom(b.level): return .home
+        case .green where army.room > allRoom(.green, without: id), .hut where army.helpRoom > allRoom(.hut, without: id): return .home
         case .works:
-            if let t = troopJob?.troop, t.school == .works { return .smithy }
-            if Troop.allCases.contains(where: { $0.school == .works && army[$0] > 0 }) { return .home }
+            if let t = troopJob?.troop, t.school == .works { return .forging }
+            if Troop.allCases.contains(where: { $0.school == .works && army[$0] > 0 }) { return .school }
         case .smithy:
-            if troopJob != nil { return .smithy }
+            if troopJob != nil { return .forging }
             if ranks.contains(where: { $0 > 1 }) { return .ranks }
         default: break
         }
@@ -276,13 +285,13 @@ public struct Realm: Codable, Equatable, Sendable {
     public func whyNotTrain(_ t: Troop) -> Refusal? {
         guard raid == nil else { return .busy }
         guard knows(t) else { return Self.missing(t) }
-        guard army.room + t.room <= troopRoom else { return .room }
+        guard army.room + t.room <= troopRoom else { return troopRoom == Self.mostTroops ? .army : .room }
         return honey < t.price ? .honey(t.price - honey) : nil
     }
     public func whyNotTrain(_ h: Help) -> Refusal? {
         guard raid == nil else { return .busy }
         guard helpRoom > 0 else { return .hut }
-        guard army.helpRoom < helpRoom else { return .room }
+        guard army.helpRoom < helpRoom else { return helpRoom == Self.mostHelps ? .army : .room }
         return honey < h.price ? .honey(h.price - honey) : nil
     }
     public mutating func train(_ t: Troop) throws(Refusal) { if let r = whyNotTrain(t) { throw r }; honey -= t.price; army[t] += 1 }
@@ -529,6 +538,9 @@ public struct Realm: Codable, Equatable, Sendable {
     public var advice: (what: Advice, text: String) {
         // Only what the Keep provides for: whoever wants more knows why
         func can(_ k: Kind) -> Bool { extra(k) == 0 && whyNotBuild(k) == nil }
+        if base.count(.nest) == 0, base.places(.nest).isEmpty {
+            return whyNotEnlarge == nil ? (.land, "There is no room for an Arrow Nest. Buy more land.") : (.wait, "There is no room for an Arrow Nest. Sell something, or save for more land.")
+        }
         if base.count(.nest) == 0 { return can(.nest) ? (.build(.nest), "Build an Arrow Nest, so that the village can defend itself.") : (.wait, "Save \(Kind.nest.price(1).stone) stone for an Arrow Nest.") }
         if army.canFight == false, honey >= Troop.spear.price { return (.train, "Train some troops at the Muster Green. A raid brings more than any quarry.") }
         for k in [Kind.stoneyard, .cellar, .smithy, .hut, .green, .works, .thrower, .quarry, .hive, .nest, .gunpost, .bramble, .sunglass, .kite, .rockets, .shock] where can(k) {

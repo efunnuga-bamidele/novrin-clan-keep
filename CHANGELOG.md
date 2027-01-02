@@ -5,6 +5,7 @@
 - Buildings, weapons and walls can be sold. Choose one and press Sell, or the Delete key. For a building the game asks first and says what comes back: half the plain price of all its levels. A wall goes at once and brings its whole price. What the village cannot do without stays, such as the Keep, the last quarry, or the room your army needs.
 - More land: the new Land button makes your field larger, up to four times, from 26 by 26 to 42 by 42 squares. Everything stays where it is.
 - Every building and weapon can be built as soon as you can pay for it, as many as you like, without waiting for a Keep level. What is beyond the number your Keep provides for costs more each time. Of Keep, Drill Yard, Iron Works and Smithy there is one. How high a building can be raised still depends on the Keep.
+- However many Muster Greens and Herb Huts there are, an army has at most 400 places and 40 helps.
 - Battles and replays from 0.4.0 stay as they were.
 - Once you have bought land, or built more than your Keep provides for, 0.4.0 cannot read your village any more. It would set the file aside and go on from an older copy.
 

@@ -92,11 +92,11 @@ import Testing
         let works = try r.build(.works, at: #require(r.base.places(.works).first)); rich(&r, &clock)
         let smithy = try r.build(.smithy, at: #require(r.base.places(.smithy).first)); rich(&r, &clock)
         try r.train(.gunner)
-        refused(.home) { try r.sell(works) }
+        refused(.school) { try r.sell(works) }
         r.dismiss(.gunner)
         try r.raise(.gunner)
-        refused(.smithy) { try r.sell(works) }
-        refused(.smithy) { try r.sell(smithy) }
+        refused(.forging) { try r.sell(works) }
+        refused(.forging) { try r.sell(smithy) }
         r.finishJobs()
         refused(.ranks) { try r.sell(smithy) }
         try r.sell(works)
@@ -190,5 +190,41 @@ import Testing
         if r.base.count(.nest) == 0 { let w = r.base.walls.filter { $0.x < 5 && $0.y < 5 }; w.forEach { r.removeWall($0) }; try r.build(.nest, at: Spot(3, 3)) }
         rich(&r, &clock)
         #expect(r.whyNotEnlarge == nil && r.advice.what == .land, "\(r.advice)")
+    }
+    /// A village as a file could hold it.
+    private func from(_ base: Base, stone: Int, honey: Int, army: Army = Army()) throws -> Realm {
+        func object(_ v: some Encodable) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(v)) }
+        var all = try #require(try object(Realm()) as? [String: Any])
+        all["base"] = try object(base); all["army"] = try object(army); all["stone"] = stone; all["honey"] = honey
+        return try JSONDecoder().decode(Realm.self, from: JSONSerialization.data(withJSONObject: all))
+    }
+    /// However many greens and huts there are, the army stays as large as a battle and its file can hold.
+    @Test func theLargestArmyCanBeSavedInARaid() throws {
+        var b = Realm().base
+        b.grown = Base.mostGrown
+        for n in 0..<60 { if let s = b.places(.green).first { b.buildings.append(Building(id: 1000 + n, n < 48 ? .green : .hut, n < 48 ? 1 : 8, at: s)) } }
+        var r = try from(b, stone: Realm.most, honey: Realm.most)
+        #expect(r.troopRoom == 400 && r.helpRoom == 40)
+        #expect(r.whyNotBuild(.green) == .army && r.whyNotBuild(.hut) == .army)
+        while r.whyNotTrain(.spear) == nil { try r.train(.spear) }
+        while r.whyNotTrain(.balm) == nil { try r.train(.balm) }
+        #expect(r.army.count == 400 && r.army.helpRoom == 40 && r.whyNotTrain(.spear) == .army && r.whyNotTrain(.balm) == .army)
+        // Greens beyond the limit can go; those the army needs cannot
+        while let g = r.base.buildings.last(where: { $0.kind == .green && r.whyNotSell($0.id) == nil }) { try r.sell(g.id) }
+        #expect(r.troopRoom == 400)
+        var battle = Battle(try #require(r.setup(.village(1))))
+        for _ in 0..<400 { battle.give(.land(.spear), x: 500, y: 500) }
+        #expect(battle.orders.count == 400 && Replay(battle).isSound)
+        let isBegun = r.begin(.village(1), battle)
+        #expect(isBegun && r.raid?.replay.isSound == true && r.army.isSound)
+    }
+    @Test func theElderNeverAsksForANestWithoutRoom() throws {
+        var b = Realm().base
+        b.buildings.removeAll { $0.kind == .nest }
+        while let s = b.places(.nest).first { b.walls.insert(s) }
+        #expect(try from(b, stone: 400, honey: 0).advice.what == .wait)
+        let keep = b.buildings.firstIndex { $0.kind == .keep }!
+        b.buildings[keep].level = 8
+        #expect(try from(b, stone: 1200, honey: 600).advice.what == .land)
     }
 }
