@@ -1,6 +1,6 @@
 // The village (`VillagePage.swift`): what its page puts into the slots of the frame.
 import type { ComponentChildren, FunctionComponent, VNode } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useRef, useState, useLayoutEffect } from 'preact/hooks'
 import { Spot, type Building } from '../core/Base.ts'
 import { Duty } from '../core/Living.ts'
 import { Job, Realm, Refusal } from '../core/Realm.ts'
@@ -60,7 +60,8 @@ function Actions() {
 }
 function Defence() {
     const m = useModel(), [isOpen, setOpen] = useState(false), place = useRef<HTMLDivElement>(null)
-    useEffect(() => {
+    // At once, not after the next picture: the keys must be let go in the moment the page goes
+    useLayoutEffect(() => {
         if (!isOpen) return
         const away = (e: Event) => { if (!place.current!.contains(e.target as Node)) setOpen(false) }, key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); place.current!.querySelector('button')!.focus() } }
         addEventListener('pointerdown', away, true); addEventListener('keydown', key, true); place.current!.querySelector<HTMLElement>('.choice')!.focus()

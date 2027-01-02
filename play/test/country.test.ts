@@ -42,7 +42,7 @@ async function open(isGrown = false) {
     pages.draw(pages.CountryPage, m, body)
     const button = (name: string) => { const b = body.all().find(e => e.localName === 'button' && (e.attributes['aria-label'] ?? e.text) === name); assert.ok(b, `no button ${name}`); return b }
     const isGrey = (name: string) => { const b = button(name) as Piece & { disabled?: boolean }; return (b.disabled ?? b.attributes['disabled'] ?? false) !== false }
-    const drawn = () => new Promise(go => setTimeout(go, 60))
+    const drawn = async () => { for (let n = 0; n < 15; n++) await new Promise(go => setTimeout(go, 3)) }
     const press = async (name: string) => { assert.ok(!isGrey(name), `${name} is grey`); button(name).dispatchEvent(new Event('click')); await drawn() }
     return { m, body, press, isGrey, drawn }
 }

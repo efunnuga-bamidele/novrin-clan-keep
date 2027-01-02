@@ -49,7 +49,8 @@ type Model = import('../src/ui/AppModel.ts').AppModel
 const ui = await import(join(out, 'pages.mjs')) as typeof import('../src/ui/AppModel.ts') & typeof import('../src/ui/Keys.ts') & Pick<typeof import('../src/core/Rules.ts'), 'Troop'> & { waysToPlay: typeof import('../src/ui/OtherPages.tsx').waysToPlay } & typeof import('../src/ui/Fight.ts') & typeof import('../src/core/Realm.ts') & typeof import('../src/core/Campaign.ts') & typeof import('../src/ui/Thumbs.tsx') & typeof import('../src/view/Art.ts') & { draw(model: unknown, into: Piece): void; close(into: Piece): void }
 ui.Thumbs.begin(new ui.ArtNames(Object.fromEntries(ui.artSets.map(s => [s, JSON.parse(readFileSync(join(root, `assets/art/${s}.json`), 'utf8'))])) as never), { postMessage() {} } as unknown as Worker, 'assets/art/')
 
-const drawn = () => new Promise(go => setTimeout(go, 40)), no = () => {}
+// Rounds, not one long wait: a picture, what follows from it and the next picture each need a turn of their own, however slow the computer is
+const drawn = async () => { for (let n = 0; n < 15; n++) await new Promise(go => setTimeout(go, 3)) }, no = () => {}
 /** Its clock runs and it hears keys until it is closed. */
 let end = no
 afterEach(() => end())
