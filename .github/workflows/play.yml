@@ -99,6 +99,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_7
+          # All processors of the machine: they do the work of the graphics card, too. With two, Android's own home screen stopped answering
+          cores: 4
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
