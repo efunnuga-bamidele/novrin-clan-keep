@@ -423,7 +423,8 @@ public struct Army: Codable, Equatable, Sendable {
         try c.encode(helps, forKey: .helps)
     }
     private enum CodingKeys: CodingKey { case troops, helps }
-    public subscript(_ t: Troop) -> Int { get { troops[t.number] } set { troops[t.number] = max(0, newValue) } }
+    /// Beasts and heroes are never in an army: there are none of them.
+    public subscript(_ t: Troop) -> Int { get { troops.indices.contains(t.number) ? troops[t.number] : 0 } set { troops[t.number] = max(0, newValue) } }
     public subscript(_ h: Help) -> Int { get { helps[h.number] } set { helps[h.number] = max(0, newValue) } }
     public var room: Int { Troop.allCases.reduce(0) { $0 + $1.room * self[$1] } }
     public var helpRoom: Int { helps.reduce(0, +) }

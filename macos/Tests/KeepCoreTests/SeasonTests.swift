@@ -161,6 +161,8 @@ import Testing
     @Test func whoeverChoseALightKeepsIt() throws {
         func read(_ s: String) throws -> Settings.Light { try JSONDecoder().decode(Settings.self, from: Data(s.utf8)).light }
         #expect(Settings().light == .cycle)
-        #expect(try read(#"{"light":"light"}"#) == .light && read(#"{"light":"dark"}"#) == .dark && read(#"{"light":"system"}"#) == .system)
+        #expect(try read(#"{"light":"light"}"#) == .light && read(#"{"light":"dark"}"#) == .dark && read(#"{"light":"system","raidHeroes":[]}"#) == .system)
+        // Before 1.3.0 this was what everybody had without choosing it
+        #expect(try read(#"{"light":"system"}"#) == .cycle)
     }
 }

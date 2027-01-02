@@ -1,5 +1,5 @@
 public struct Settings: Codable, Equatable, Sendable {
-    public enum Light: String, Codable, CaseIterable, Sendable { 
+    public enum Light: String, Codable, CaseIterable, Sendable {
         /// By itself: morning, noon, evening and night follow each other. `light` is always noon, and `dark` always evening, as before there were times of day.
         case cycle, system, morning, light, dark, night
     }
@@ -27,6 +27,8 @@ public struct Settings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self), u = Settings()
         func get<T: Decodable>(_ k: CodingKeys, _ usual: T) -> T { (try? c.decode(T.self, forKey: k)) ?? usual }
         light = get(.light, u.light); hasSound = get(.hasSound, u.hasSound); hasTimes = get(.hasTimes, u.hasTimes); hasRaiders = get(.hasRaiders, u.hasRaiders); hasLife = get(.hasLife, u.hasLife)
+        // Before there were times of day every village followed the Mac's look unless light or dark was chosen; such a file knows of no heroes either
+        if light == .system, !c.contains(.raidHeroes) { light = .cycle }
         showsReach = get(.showsReach, u.showsReach); showsElder = get(.showsElder, u.showsElder); hasSeenLesson = get(.hasSeenLesson, u.hasSeenLesson); hasHeardOfRoads = get(.hasHeardOfRoads, u.hasHeardOfRoads)
         turn = (try? c.decode(Int.self, forKey: .turn)).flatMap { (1...3).contains($0) ? $0 : nil }
         raidHeroes = Array(get(.raidHeroes, u.raidHeroes).filter(\.isHero).prefix(Rules.mostCalled))

@@ -15,6 +15,10 @@ private func run(_ b: inout Battle, _ steps: Int, until: (Battle) -> Bool = { _ 
 private let ring = (10...21).flatMap { n in [Spot(n, 10), Spot(n, 21), Spot(10, n), Spot(21, n)] }
 
 @Suite struct BeastTests {
+    @Test func anArmyHasNoBeastsOrHeroes() {
+        var a = Army(); a[.spear] = 3
+        #expect((Troop.beasts + Troop.heroes).allSatisfy { a[$0] == 0 } && a[.spear] == 3)
+    }
     @Test func wolvesGoForPens() {
         var b = Battle(setup(base([(.quarry, 1, 5, 5), (.henhouse, 1, 22, 22)]), .wolf))
         b.advance()
