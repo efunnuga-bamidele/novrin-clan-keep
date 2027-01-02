@@ -47,6 +47,8 @@ enum Waterways {
         }
         var name: String { "ground \(ground.rawValue) \(mask) \(x) \(y) \(tier)" }
     }
+    /// Finer than the rendered buildings beside it nobody sees it.
+    static let sharpest = 3.0
     /// A bridge is drawn as the water below it; the bridge itself is a model.
     static func picture(_ k: Key, scale: Double) -> Picture {
         // A little more than the square, so that no line shows between two of them

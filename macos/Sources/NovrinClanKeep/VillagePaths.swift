@@ -20,7 +20,7 @@ import SpriteKit
             return (0..<n).contains { i in [Spot(b.at.x + i, b.at.y - 1), Spot(b.at.x + i, b.at.y + n), Spot(b.at.x - 1, b.at.y + i), Spot(b.at.x + n, b.at.y + i)].contains(where: roads.contains) }
         }.map { CGPoint(x: Double($0.at.x) + Double($0.kind.size) / 2, y: Double($0.at.y) + Double($0.kind.size) / 2) }
     }
-    struct Link: Equatable { let from: CGPoint, control: CGPoint, to: CGPoint, length: Double }
+    struct Link: Equatable, Sendable { let from: CGPoint, control: CGPoint, to: CGPoint, length: Double }
     /// Each building is joined to the nearest one that is joined already. Every step looks at each place once.
     static func links(_ centers: [CGPoint]) -> [Link] {
         guard let keep = centers.first else { return [] }
@@ -36,16 +36,26 @@ import SpriteKit
         }
         return out
     }
-    static func draw(_ centers: [CGPoint], served: [CGPoint] = [], land: Land, grown: Int = 0, light: Bool) -> SKNode {
-        let group = SKNode()
-        group.zPosition = -1000
-        guard !centers.isEmpty else { return group }
+    /// The links somebody treads: between two buildings on a street there is no path.
+    static func trodden(_ centers: [CGPoint], served: [CGPoint]) -> [Link] {
+        let on = Set(served.map { [$0.x, $0.y] })
+        return links(centers).filter { !(on.contains([$0.from.x, $0.from.y]) && on.contains([$0.to.x, $0.to.y])) }
+    }
+    /// May be drawn beside the main thread.
+    nonisolated static func picture(_ links: [Link], land: Land, grown: Int, light: Bool) -> CGImage? {
+        guard !links.isEmpty else { return nil }
         func screen(_ p: CGPoint) -> CGPoint { Iso.point(p.x, p.y) }
         let path = CGMutablePath()
-        for link in links(centers) where !(served.contains(link.from) && served.contains(link.to)) {
+        for link in links {
             path.move(to: screen(link.from)); path.addQuadCurve(to: screen(link.to), control: screen(link.control))
         }
-        let node = SKSpriteNode(texture: SKTexture(cgImage: ValeGround.paths(path, land, grown: grown, isNight: !light)), size: ValeGround.pathBox(grown).size)
+        return ValeGround.paths(path, land, grown: grown, isNight: !light)
+    }
+    static func node(_ picture: CGImage?, grown: Int) -> SKNode {
+        let group = SKNode()
+        group.zPosition = -1000
+        guard let picture else { return group }
+        let node = SKSpriteNode(texture: SKTexture(cgImage: picture), size: ValeGround.pathBox(grown).size)
         node.anchorPoint = .zero; node.position = ValeGround.pathBox(grown).origin
         group.addChild(node)
         return group

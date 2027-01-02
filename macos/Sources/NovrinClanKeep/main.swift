@@ -25,7 +25,7 @@ import SwiftUI
         }
         // The village needs these at once
         let isNight = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        Art.prepare(["defences", "economy", "lands", "modern"], isNight: isNight)
+        Art.prepare(["defences", "economy", "lands", "modern", "folk", "traffic", "ways"], isNight: isNight)
         model = AppModel(folder: folder, isReal: isReal)
         Art.prepare(pictures: Set(model.realm.base.buildings.compactMap { Art.building($0.kind, level: $0.level, isFoe: false) }), isNight: isNight)
         window = AppWindow.make(title: "Novrin Clan Keep", minimum: NSSize(width: 1040, height: 660), content: RootView(model: model))
@@ -37,6 +37,7 @@ import SwiftUI
         #if DEBUG
         if Snapshot.runIfAsked(self) || Measure.runIfAsked(self) || SelfTest.runIfAsked(self) { return }
         #endif
+        model.field.field.isPatient = true
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }

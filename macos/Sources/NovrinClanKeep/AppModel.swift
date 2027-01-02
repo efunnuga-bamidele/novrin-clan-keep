@@ -754,6 +754,7 @@ typealias Settings = KeepCore.Settings
     private func wire() {
         field.field.onFrame = { [weak self] in self?.frame($0) }
         field.field.onDressed = { [weak self] in if let self, let f = self.shownBattle { self.field.field.draw(f.battle, before: f.before, part: f.part) } }
+        field.onCalm = { [weak self] in self?.refresh() }
         field.onSight = { [weak self] s in if let self, self.sight != s { DispatchQueue.main.async { self.sight = s } } }
         field.onPress = { [weak self] in self?.press($0, $1) ?? .pan }
         field.onDrag = { [weak self] in self?.drag($0, $1) }
