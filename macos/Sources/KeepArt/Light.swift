@@ -67,7 +67,7 @@ enum Light {
             let q = s.normal(b, o + d * b.t)
             day += c * k * (0.28 + 0.8 * max(0, simd_dot(q, sun))) * min(1, b.t * 3); open = min(1, b.t / 3)
         } else { day += c * (d.z > 0 ? sky(d) : V(0.42, 0.44, 0.2)) }
-        let edge = pow(1 - max(0, simd_dot(n, toEye)), 2.6) * max(0, simd_dot(n, rim))
+        let edge = pow(1 - min(1, max(0, simd_dot(n, toEye))), 2.6) * max(0, simd_dot(n, rim))
         day += (c * 0.6 + 0.25) * V(0.85, 1.0, 1.15) * edge * 1.5 * (0.3 + 0.7 * open)
         for lamp in s.lamps {
             let to = lamp.at + (V(u.z, u.w, u.x) - 0.5) * 0.08 - o, far = simd_length(to), t = to / far, f = simd_dot(n, t)

@@ -373,7 +373,7 @@ struct FieldLook: Equatable {
         fight = Drawn(pieces: b.pieces.map { ($0.kind, $0.level, $0.at, $0.isLive) }, landing: b.landing, grid: b.grid, up: b.pieces.map(\.isUp), health: b.pieces.map(\.most), isFoe: isFoe)
         shown.values.forEach { $0.node.removeFromParent() }; shown = [:]
         works.values.forEach { $0.0.removeFromParent() }; works = [:]
-        Art.prepare(["troops", "machines", "riders", "effects"], isNight: isNight)
+        Art.prepare(["troops", "machines", "riders", "crowd", "weapons", "effects"], isNight: isNight)
         build()
         crowd.hide(true)
         dressFight()
