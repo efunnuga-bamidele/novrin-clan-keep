@@ -2,15 +2,15 @@
 
 A world-building strategy game for the Mac. Raise a fortress into a village, a town, a city and a country of your own. Train troops and raid the villages of other clans.
 
-- **Your village:** a Keep with eight levels, quarries and hives, camps, walls, and defences from arrow nests to flak guns, missiles, lasers, radar and electric fences. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land when the field is full.
+- **Your village:** a Keep with twenty levels that looks grander as it grows, quarries and hives, camps, walls, and defences from arrow nests to flak guns, missiles, lasers, radar and electric fences. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land, up to twelve strips, when the field is full.
 - **People who live there:** houses, food, water, schools and parks bring villagers and joy. Animals, fields, mills and bakeries feed them, mines and workshops make what is needed, and wind, sun or coal bring power.
-- **Water and ways:** lay rivers, ponds, bridges, roads and railways square by square.
+- **Water and ways:** lay rivers, ponds, bridges, roads and railways square by square, or let one button join everything by roads.
 - **Trade and transport:** a market with prices that move, and carts, lorries, boats, ships, trains and aircraft that carry goods to the villages you have beaten.
 - **Five ages**, from fortress to country, laws of your choice, and six more settlements to found and join by road, rail, water or air.
 - **Sixteen troops and three helps**, from spears to helicopters, fighter jets, ambulances and engineers, each with a strength and a weakness.
 - **Thirty villages to raid** in five lands, each made by hand, and villages without end: the same number gives the same village on every Mac.
 - **See every battle again**, at one, two or four times the speed, from any moment.
-- **Raiders come to you**, now and then, only while you play. You may send them away.
+- **Raiders come to you**, now and then, only while you play. You may send them away. Your army, the aircraft of the Air Base, and the cars and tanks of the Motor Pool go out to meet them, and nobody is lost by it.
 - **Weekly festivals** offer three objectives for raids, new stars and successful defences. Collect each gift once before the next Monday UTC.
 - **Fair:** no advertising, no purchases, no account. Raising a building takes seconds or a few minutes, or no time at all if you like. Nothing is ever lost because you were away.
 - **For everybody:** mouse, trackpad or keyboard alone, VoiceOver, day and evening, and four short lessons.

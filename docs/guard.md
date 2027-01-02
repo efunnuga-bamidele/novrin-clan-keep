@@ -14,7 +14,7 @@ Rules that stay: nothing of an old village is lost; no waiting for days, no puni
 - Where something has reached its end, the game says so and says what else can be done.
 
 ## A guard at home (branch `guard`)
-- **Your army defends.** When raiders come, the troops at home fight beside the towers: walkers from the Muster Green, flyers in the air. They go for raiders near what they guard and come back. A switch in Defence turns it off. Fallen guards are back after the battle: defending costs no troops.
+- **Your army defends.** When raiders come, the troops at home fight beside the towers: walkers from the Muster Green, flyers in the air. They go out to meet raiders as soon as these land, wherever on the land that is, share them among them, and go home when none are left. Raiders come stronger against a strong guard (`Realm.might`), so that a village with everything holds about nine times in ten at strength 100. A switch in Defence turns it off. Fallen guards are back after the battle: defending costs no troops.
 - **Air Base:** sends its own Fighter Jets and Helicopters against raiders, more with each level, without troops of the player.
 - **Motor Pool** (new building): sends armed cars, and tanks from level 5. Cars drive faster on roads, so roads help in defence. Between battles its cars patrol the roads.
 - Raiders fight back at guards that are near them. Ambulances heal guards.

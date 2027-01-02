@@ -48,7 +48,7 @@ private extension Spot { var index: Int { Grid().index(self) } }
     }
     /// When this fails, battles go differently than before: raise `Rules.version`, or old replays show something that never happened.
     @Test func theRulesHaveNotChangedUnnoticed() {
-        #expect(Rules.version == 2)
+        #expect(Rules.version == 3)
         let prints = [2, 9, 17, 30].map { n in Captain.fight(Campaign.setup(Campaign.villages[n - 1], Force(keep: 8), mix: n % 7), .init(side: n % 16, width: 4)).print }
         #expect(prints == Known.prints, "\(prints)")
         #expect(Endless.base(4711, strength: 6).text.utf8.reduce(UInt64(0)) { $0 &* 31 &+ UInt64($1) } == Known.endless, "\(Endless.base(4711, strength: 6).text.utf8.reduce(UInt64(0)) { $0 &* 31 &+ UInt64($1) })")
@@ -270,7 +270,7 @@ private extension Spot { var index: Int { Grid().index(self) } }
     /// Raiders with everything new are stronger, but not by far, and bring all there is.
     @Test func raidersGoWithTheTimes() async {
         var seen = Set<Troop>()
-        for s in 1...8 { let f = Force(keep: s, isModern: true); for m in f.mixes.indices { let a = f.army(m); #expect(a.isSound && a.room <= f.room && a.room > 0); for t in Troop.allCases where a[t] > 0 { seen.insert(t); #expect(f.knows(t)) } } }
+        for s in 1...Rules.top { let f = Force(keep: s, isModern: true); for m in f.mixes.indices { let a = f.army(m); #expect(a.isSound && a.room <= f.room && a.room > 0); for t in Troop.allCases where a[t] > 0 { seen.insert(t); #expect(f.knows(t)) } } }
         #expect(seen.isSuperset(of: [.copter, .jet, .medic, .engineer]))
         let shares = await both(Array(0..<14), { m -> Int in
             let f = Force(keep: 8, isModern: true), all = Campaign.villages.suffix(4).map { v in Captain.fight(Setup(base: v.base, army: f.army(m + 1), ranks: f.ranks, helpLevel: f.helpLevel), .init(side: m, width: 4)).outcome.share }
@@ -280,13 +280,13 @@ private extension Spot { var index: Int { Grid().index(self) } }
         #expect(shares.suffix(4).allSatisfy { $0 > old / 2 && $0 < old * 2 }, "\(shares)")
     }
     @Test func villagesWithoutEndAreSoundAndCanBeWon() async {
-        let all = (1...8).flatMap { s in [1, 7, 500_000, 999_999].map { (s, $0) } }
+        let all = (1...Rules.top).flatMap { s in [1, 7, 500_000, 999_999].map { (s, $0) } }
         for r in await both(all, { (s, n) -> String? in
             let b = Endless.base(n, strength: s), f = Force(keep: s)
             // Its walls may be longer than a player's
             if !b.isSound || b != Endless.base(n, strength: s) || !isFair(b, s) { return "\(n) at \(s) is not sound" }
             return Captain.plans.count { m, p in Captain.fight(Setup(base: b, army: f.army(m), ranks: f.ranks, helpLevel: f.helpLevel), p).outcome.isWin } >= 8 ? nil : "\(n) at \(s) is too hard"
-        }) { #expect(r == nil) }
+        }) { #expect(r == nil, "\(r ?? "")") }
         for n in 1...3000 { let b = Endless.base(n, strength: n % 8 + 1); #expect(b.isSound && b.buildings.count >= 7) }
     }
     @Test func lessonsCanBeWonAndTheThirdNotInOneHeap() {

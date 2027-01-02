@@ -20,6 +20,8 @@ struct FieldLook: Equatable {
     var work: [Int: Double] = [:]
     var hasGrid = false, showsReach = false
     var ghost: Ghost?
+    /// Where roads would lie.
+    var plan: [Spot] = []
     var cursor: Spot?
 }
 
@@ -318,7 +320,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
         build()
-        if fight == nil { crowd.show(look.base, people: look.people, busy: look.busy, isNew: isWhole); ripen() }
+        if fight == nil { crowd.show(look.base, people: look.people, busy: look.busy, roads: look.roads, isNew: isWhole); ripen() }
         crowd.hide(!isAlive || fight != nil)
         mark()
     }
@@ -406,7 +408,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     /// Below whoever is on it.
     static func bridge(_ at: Spot) -> Double { Double(at.x + at.y) * 10 + 5 }
     private func house(_ k: Kind, _ level: Int) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe, land = look.land; return sprite("\(k) \(level)\(foe ? " foe" : "")", old: stride(from: level - 1, to: 0, by: -1).map { "\(k) \($0)\(foe ? " foe" : "")" } + ["scaffold \(k.size)"]) { BuildingArt.picture(k, level: level, isFoe: foe, land: land, scale: s, isNight: night) } }
-    private func wall(_ level: Int, _ mask: Int, isLive: Bool) -> SKSpriteNode { let s = sharpness, night = isNight; return sprite("\(isLive ? "fence" : "wall") \(level) \(mask)") { BuildingArt.wall(level, mask, isLive: isLive, scale: s, isNight: night) } }
+    private func wall(_ level: Int, _ mask: Int, isLive: Bool) -> SKSpriteNode { let s = sharpness, night = isNight, foe = look.isFoe; return sprite("\(isLive ? "fence" : "wall") \(level) \(mask)\(foe ? " foe" : "")") { BuildingArt.wall(level, mask, isLive: isLive, isFoe: foe, scale: s, isNight: night) } }
     /// Fields are sown, grow and are ripe, each in its own time. While nobody moves they are ripe.
     private func ripen() {
         guard fight == nil else { return }
@@ -470,7 +472,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             if g.isRoad { lay(.road, \.isRoad) } else if g.isRail { lay(.rail, \.isRail) }
         }
         for isRail in [false, true] { for isAlong in [false, true] { if let name = Art.bridge(l.roads, isRail: isRail, isAlong: isAlong), laid.values.contains(where: { $0.isWater && (isRail ? $0.isRail : $0.isRoad) }) { need(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } } } }
-        if fight == nil { let walls = l.base.walls; for w in walls { let m = turn.four(Self.mask(w, walls.contains)), isLive = l.base.live.contains(w); need("\(isLive ? "fence" : "wall") \(level) \(m)") { BuildingArt.wall(level, m, isLive: isLive, scale: s, isNight: night) } } }
+        if fight == nil { let walls = l.base.walls; for w in walls { let m = turn.four(Self.mask(w, walls.contains)), isLive = l.base.live.contains(w); need("\(isLive ? "fence" : "wall") \(level) \(m)\(l.isFoe ? " foe" : "")") { BuildingArt.wall(level, m, isLive: isLive, isFoe: l.isFoe, scale: s, isNight: night) } } }
         return all.map { ($0.key, $0.value) }
     }
     static func mask(_ s: Spot, _ isWall: (Spot) -> Bool) -> Int { (isWall(Spot(s.x - 1, s.y)) ? 1 : 0) | (isWall(Spot(s.x + 1, s.y)) ? 2 : 0) | (isWall(Spot(s.x, s.y - 1)) ? 4 : 0) | (isWall(Spot(s.x, s.y + 1)) ? 8 : 0) }
@@ -580,6 +582,11 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         case .wall(let s): marks.addChild(outline(diamond(Double(s.x), Double(s.y), 1, 1), .white, 3, fill: NSColor(white: 1, alpha: 0.25), z: 6001))
         case nil: break
         }
+        if !look.plan.isEmpty {
+            let all = CGMutablePath()
+            for s in look.plan { all.addPath(diamond(Double(s.x) + 0.06, Double(s.y) + 0.06, 0.88, 0.88)) }
+            marks.addChild(outline(all, NSColor(srgbRed: 1, green: 0.93, blue: 0.55, alpha: 1), 2, fill: NSColor(srgbRed: 1, green: 0.85, blue: 0.35, alpha: 0.6), z: 4))
+        }
         if let g = look.ghost {
             let k = g.isGood ? NSColor(srgbRed: 0.45, green: 0.95, blue: 0.6, alpha: 1) : NSColor(srgbRed: 1, green: 0.4, blue: 0.35, alpha: 1), size = Double(g.kind.size)
             marks.addChild(outline(diamond(Double(g.at.x), Double(g.at.y), size, size), k, 3, fill: k.withAlphaComponent(0.35), z: 6990))
@@ -629,9 +636,10 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         guard isPatient, let f = fight else { return }
         let s = sharpness, night = isNight
         func want(_ key: String, _ make: @escaping @Sendable () -> Picture) { if textures[key] == nil { ask(key, make) } }
-        for t in Troop.allCases where b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains(where: { $0.troop == t }) {
+        let sides = Troop.allCases.filter { t in b.setup.army[t] > 0 || b.left[t] > 0 || b.fighters.contains { $0.troop == t } }.map { ($0, f.isFoe) } + (Troop.allCases + [.car]).filter { t in b.guards.contains { $0.troop == t } }.map { ($0, !f.isFoe) }
+        for (t, foe) in sides {
             let isRendered = Art.troops.contains(t), blows = isRendered ? Set((0..<max(1, TroopArt.beat(t) + 8)).compactMap { TroopArt.strikeFrame(since: $0, beat: TroopArt.beat(t)) } + [2]).sorted() : [0]
-            for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, f.isFoe); want(p.key, p.make) } } }
+            for isAway in isRendered ? [false, true] : [false] { for (pose, frames) in [(TroopArt.Pose.stand, [0]), (.step, isRendered ? Array(0..<8) : [0]), (.strike, blows)] { for frame in frames { let p = posture(t, pose, frame, isAway, foe); want(p.key, p.make) } } }
         }
         for size in Set(f.pieces.map(\.kind.size)).sorted() { want("rubble \(size)") { BuildingArt.rubble(size, scale: s, isNight: night) } }
         for k in [Battle.Shot.Kind.arrow, .boulder, .lance, .stone, .storm, .bullet, .rocket, .spark, .shell, .flak, .missile, .bomb, .ray, .mine] { want("shot \(k)") { Self.shot(k, scale: s, isNight: night) } }
@@ -706,11 +714,12 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             }
             fight!.bars[n]!.children[0].xScale = max(0.02, Double(p.health) / Double(p.most))
         }
-        let s = sharpness, night = isNight, foe = fight!.isFoe, isStill = isCalm(), turn = look.turn
-        for n in b.fighters.indices {
-            let f = b.fighters[n]
+        let s = sharpness, night = isNight, isStill = isCalm(), turn = look.turn, posts = b.guards.count
+        // The guard first, as its number never changes, then whoever landed
+        for n in 0..<(posts + b.fighters.count) {
+            let isGuard = n < posts, f = isGuard ? b.guards[n] : b.fighters[n - posts], foe = fight!.isFoe != isGuard
             if n >= fight!.fighters.count {
-                let node = SKSpriteNode(), back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.85), size: CGSize(width: 24, height: 5)), bar = SKSpriteNode(color: NSColor(srgbRed: 0.5, green: 0.95, blue: 0.6, alpha: 1), size: CGSize(width: 22, height: 3))
+                let node = SKSpriteNode(), back = SKSpriteNode(color: NSColor(white: 0.05, alpha: 0.85), size: CGSize(width: 24, height: 5)), bar = SKSpriteNode(color: foe ? NSColor(srgbRed: 1, green: 0.45, blue: 0.36, alpha: 1) : NSColor(srgbRed: 0.5, green: 0.95, blue: 0.6, alpha: 1), size: CGSize(width: 22, height: 3))
                 bar.anchorPoint = CGPoint(x: 0, y: 0.5); bar.position = CGPoint(x: -11, y: 0); bar.zPosition = 1; back.addChild(bar); back.isHidden = true
                 action.addChild(node); action.addChild(back)
                 fight!.fighters.append(Fighter(node: node, bar: bar, back: back))
@@ -743,9 +752,9 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         for n in b.shots.indices {
             if n >= fight!.shots.count { let node = SKSpriteNode(); action.addChild(node); fight!.shots.append(node) }
             let h = b.shots[n], node = fight!.shots[n], t = min(1, max(0, (Double(b.step - h.start) + part) / Double(max(1, h.end - h.start))))
-            let from = seen(Double(h.fromX) / 1000, Double(h.fromY) / 1000, h.isAttack ? 0.7 : Self.mouth(h.kind)), ground = seen(Double(h.toX) / 1000, Double(h.toY) / 1000, h.kind == .lance || h.kind == .stone || h.kind == .storm ? 0.9 : 0.3)
+            let from = seen(Double(h.fromX) / 1000, Double(h.fromY) / 1000, h.isAttack || h.isFight ? 0.7 : Self.mouth(h.kind)), ground = seen(Double(h.toX) / 1000, Double(h.toY) / 1000, h.kind == .lance || h.kind == .stone || h.kind == .storm ? 0.9 : 0.3)
             // What is made for flyers meets them where they are seen
-            let to = (h.kind == .flak || h.kind == .missile) && !h.isAttack && h.target >= 0 ? fight!.fighters[h.target].node.position : ground
+            let to = h.target >= 0 && (h.isFight || (h.kind == .flak || h.kind == .missile) && !h.isAttack) ? fight!.fighters[h.isAttack ? h.target : posts + h.target].node.position : ground
             let high = Self.arc(h.kind), flat = CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t), at = CGPoint(x: flat.x, y: flat.y + sin(t * .pi) * high)
             dress(node, "shot \(h.kind)") { Self.shot(h.kind, scale: s, isNight: night) }
             node.isHidden = false; node.xScale = 1; node.alpha = 1
@@ -766,7 +775,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             let p = b.pieces[n]
             guard p.isUp, let t = p.aims, b.fighters[t].isUp else { fight!.rays[n]?.isHidden = true; continue }
             if fight!.rays[n] == nil { let r = SKSpriteNode(color: NSColor(srgbRed: 1, green: 0.9, blue: 0.5, alpha: 1), size: CGSize(width: 1, height: 1)); r.anchorPoint = CGPoint(x: 0, y: 0.5); r.zPosition = 5250; action.addChild(r); fight!.rays[n] = r }
-            let r = fight!.rays[n]!, a = seen(Double(p.at.x) + 1, Double(p.at.y) + 1, 1.86), at = fight!.fighters[t].node.position, to = CGPoint(x: at.x, y: at.y + 14)
+            let r = fight!.rays[n]!, a = seen(Double(p.at.x) + 1, Double(p.at.y) + 1, 1.86), at = fight!.fighters[posts + t].node.position, to = CGPoint(x: at.x, y: at.y + 14)
             r.isHidden = false; r.position = a; r.zRotation = atan2(to.y - a.y, to.x - a.x); r.size = CGSize(width: hypot(to.x - a.x, to.y - a.y), height: 1.5 + p.glow * 6); r.alpha = 0.55 + p.glow * 0.4
         }
         // Helps on the ground
@@ -866,7 +875,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     /// The whole field of a battle, or a village without the meadow round it.
     var isWide = true { didSet { if isWide != oldValue { fit() } } }
     var fitZoom: Double { fitZoom(isWide: isWide, grown: field.look.base.grown) }
-    private func fitZoom(isWide: Bool, grown: Int) -> Double { let w = 256 * Double(grown), h = 128 * Double(grown); return max(0.2, isWide ? min(bounds.width / (2120 + w), bounds.height / (1130 + h)) : min(bounds.width / (1780 + w), bounds.height / (980 + h))) }
+    private func fitZoom(isWide: Bool, grown: Int) -> Double { let w = 256 * Double(grown), h = 128 * Double(grown); return max(0.1, isWide ? min(bounds.width / (2120 + w), bounds.height / (1130 + h)) : min(bounds.width / (1780 + w), bounds.height / (980 + h))) }
     /// The look with another turn whose pictures are still being drawn.
     private var awaited: FieldLook?
     /// The old turn already lies over the field as a picture.
@@ -899,7 +908,7 @@ struct FieldPlace: Equatable { let id: String, words: String, x: Double, y: Doub
     }
     func tell() { NSAccessibility.post(element: self, notification: .layoutChanged) }
     /// Far enough out to see the country round the village.
-    private var leastZoom: Double { fitZoom * 0.4 }
+    private var leastZoom: Double { fitZoom * (0.4 + 0.02 * Double(max(0, field.look.base.grown - 4))) }
     var onSight: ((CGRect) -> Void)?
     /// What can be seen, in the scene.
     private var sight: CGRect { let w = bounds.width / field.zoom, h = bounds.height / field.zoom; return CGRect(x: field.middle.x - w / 2, y: field.middle.y - h / 2, width: w, height: h) }

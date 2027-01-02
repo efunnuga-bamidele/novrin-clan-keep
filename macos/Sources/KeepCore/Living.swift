@@ -40,19 +40,19 @@ public enum Law: Int, Codable, CaseIterable, Sendable {
 extension Kind {
     private static func at(_ a: [Int], _ level: Int) -> Int { a[min(max(level, 1), a.count) - 1] }
     /// Of each kind of goods in a minute, with everybody at work and nothing else to help.
-    public static func makes(_ level: Int) -> Int { at([4, 6, 8, 11, 14, 18, 23, 30], level) }
+    public static func makes(_ level: Int) -> Int { at([4, 6, 8, 11, 14, 18, 23, 30, 36, 43, 50, 58, 66, 75, 84, 94, 104, 115, 126, 138], level) }
     /// How many people live here.
-    public static func homes(_ k: Kind, _ level: Int) -> Int { k == .house ? at([5, 9, 14, 22, 32, 45, 60, 80], level) : k == .keep ? 6 : 0 }
+    public static func homes(_ k: Kind, _ level: Int) -> Int { k == .house ? at([5, 9, 14, 22, 32, 45, 60, 80, 96, 114, 134, 156, 180, 206, 234, 264, 296, 330, 366, 404], level) : k == .keep ? 6 : 0 }
     /// How many people have work here.
     public func places(_ level: Int) -> Int {
         if recipe != nil { return 2 + level / 2 }
-        return switch self { case .market, .depot, .harbour, .station, .airfield, .school, .hospital, .powerhouse: 2 + level; case .firehouse, .townhall, .warehouse: 1 + level / 2; default: 0 }
+        return switch self { case .market, .depot, .harbour, .station, .airfield, .school, .hospital, .powerhouse, .motorpool: 2 + level; case .firehouse, .townhall, .warehouse: 1 + level / 2; default: 0 }
     }
     /// How many people it is enough for.
     public func serves(_ level: Int) -> Int { switch self { case .well: 30 * level; case .park: 30 * level; case .school: 60 * level; case .hospital: 90 * level; default: 0 } }
     public func power(_ level: Int) -> Int { switch self { case .turbine: 6 * level; case .solar: 9 * level; case .powerhouse: 30 * level; default: 0 } }
     /// Power that would be used well here.
-    public func draws(_ level: Int) -> Int { recipe != nil ? 2 + level : [.hospital, .school, .market, .station, .airfield].contains(self) ? 3 + level : 0 }
+    public func draws(_ level: Int) -> Int { recipe != nil ? 2 + level : [.hospital, .school, .market, .station, .airfield, .motorpool].contains(self) ? 3 + level : 0 }
 }
 
 /// Everything of a village that only changes when something is built, added up once.

@@ -217,7 +217,7 @@ struct ResourceBar: View {
                 Text(have.formatted()).font(Craft.font(16))
                 Text("/\(room.formatted())").font(Craft.font(10.5, .bold))
             }
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).inked(1.1).padding(.leading, 28).padding(.trailing, 7).frame(maxWidth: .infinity)
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.45).inked(1.1).padding(.leading, 28).padding(.trailing, 7).frame(maxWidth: .infinity)
             Coin(token: token).frame(width: 44, height: 44).offset(x: -18).scaleEffect(isBig ? 1.18 : 1, anchor: UnitPoint(x: 0.03, y: 0.5))
         }
         .padding(.leading, 18).frame(height: 44)
@@ -268,7 +268,7 @@ struct LevelShield: View {
             ShieldShape().fill(Craft.ink)
             ShieldShape().fill(Craft.gold).padding(2)
             ShieldShape().fill(LinearGradient(colors: [Color(hex: tones.0), Color(hex: tones.1)], startPoint: .top, endPoint: .bottom)).padding(5.5)
-            Text("\(level)").font(Craft.font(27)).inked(1.5).offset(y: -2)
+            Text("\(level)").font(Craft.font(level > 9 ? 24 : 27)).monospacedDigit().lineLimit(1).fixedSize().inked(1.5).offset(y: -2)
         }
         .frame(width: 58, height: 68).compositingGroup().shadow(color: .black.opacity(0.35), radius: 4, y: 3)
     }

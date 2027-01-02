@@ -127,3 +127,19 @@ All fixes together.
    31 ms   1 x  again: a building in the hand  |  
 stalls: 72 blocks over 30 ms, 52 over 50 ms, worst 260 ms, most memory 1539 MB
 ```
+
+## The largest village, raiders at home
+
+`NOVRIN_SCENE=largest` (land of twelve strips) and `largest4`, `NOVRIN_MEASURE=10`, longest gap between frames in three runs, load of the computer 24 to 53.
+
+| | land 12 before | land 12 after | land 4 after |
+|---|---|---|---|
+| opened | 175, 209, 187 ms | 116, 103, 107 ms | 49, 51, 50 ms |
+| battle entered | 687, 934, 939 ms | 91, 89, 96 ms | 45, 43, 46 ms |
+| battle closed | 745, 1052, 844 ms | 115, 70, 56 ms | 38, 35, 39 ms |
+
+- Closing worked the rest of the battle out, and then the whole battle from its start once more (`Realm.settleAttack`). The end is known from the beginning and is kept now.
+- Entering worked the whole battle out twice on the main thread (`beginAttack`, then `Fight.init`). It is done once, beside the main thread, while the card asks.
+- The measure itself did the work of most steps with every frame, not once: the numbers before for selling (one building a frame) and opening are too high. The numbers before are from that measure.
+- Gaps of 9 and 34 seconds at closing were seen once each and did not come again in four runs before the change or three after it. No work of the game was found in them: the thread that looks at the main thread noted no place for the 9 seconds and no block for the 34. The cause is not known.
+- What is left of opening is the village being built anew (`FieldScene.build`, 900 buildings in one frame).
