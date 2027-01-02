@@ -18,6 +18,16 @@ import KeepCore
     /// Only ever the folder made above.
     static func cleanUp() { if let root, root.lastPathComponent.hasPrefix("novrin-clan-keep-demo-") { try? FileManager.default.removeItem(at: root) } }
 
+    /// A village with a Guild Hall of that level and all a hero costs, with nobody called yet.
+    static func guild(_ level: Int) -> Realm {
+        var r = realm(8, army: 1)
+        r.paint { b in
+            let all = (0...30).flatMap { y in (0...30).map { Spot($0, y) } }, id = (b.buildings.map(\.id).max() ?? 0) + 1
+            if let s = all.first(where: { b.fits(.guildhall, at: $0) }) { b.buildings.append(Building(id: id, .guildhall, level, at: s)) }
+        }
+        r.grant(coins: 5000, stone: 90_000, honey: 90_000)
+        return r
+    }
     /// A village as it may look at a Keep level, built by the game's own steps.
     static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true, hasWorks: Bool = false) -> Realm {
         var r = Realm(), t = 0.0
@@ -419,6 +429,9 @@ import KeepCore
         case "army2": m.set(Demo.realm(2, army: 0)); m.panel = .army; for _ in 0..<10 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "army8": m.set(Demo.realm(8, army: 1)); m.panel = .army; _ = m.field.onKey?(.arrow(1, 0))
         case "smithy8": m.set(Demo.realm(8)); m.panel = .smithy
+        case "guildhall":
+            m.set(Demo.guild(5)); for t in [Troop.knight, .mage, .hunter, .tamer, .witch] { m.teach(t) }; m.teach(.knight); m.teach(.mage); m.closeNotice()
+            m.panel = .guild; _ = m.field.onKey?(.arrow(1, 0))
         case "smithy": m.set(Demo.realm(5, isFull: false)); m.panel = .smithy
         case "army9": m.set(Demo.modern()); m.panel = .army
         case "smithy9": m.set(Demo.modern()); m.panel = .smithy

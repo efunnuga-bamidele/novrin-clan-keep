@@ -12,7 +12,7 @@ typealias Settings = KeepCore.Settings
         /// In the order of the sidebar.
         static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Trade", .trade, "2"), ("Country", .country, "3"), ("Raids", .raids, "4"), ("Battles", .battles, "5"), ("How to Play", .learn, "6"), ("Festival", .festivals, "7"), ("Settings", .settings, ",")]
     }
-    enum Panel: Equatable { case build, army, smithy, life }
+    enum Panel: Equatable { case build, army, smithy, life, guild }
     enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?), roads }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
@@ -522,6 +522,8 @@ typealias Settings = KeepCore.Settings
     func dismiss(_ t: Troop) { realm.dismiss(t); sound(.tap); saveSoon() }
     func dismiss(_ h: Help) { realm.dismiss(h); sound(.tap); saveSoon() }
     func trainAgain() { let n = realm.trainAgain(); if n > 0 { sound(.train); saveSoon() } else { say("Nothing more fits, or there is not enough honey.", .no) } }
+    /// Calls a hero, or teaches one who is here.
+    func teach(_ t: Troop) { if attempt(.done, { try realm.teach(t) }) { say(realm.hero(t)?.level == 1 ? "\(t.ownName) has come to your Guild Hall." : "\(t.ownName) is now level \(realm.hero(t)?.level ?? 1).") } }
     func raise(_ t: Troop) {
         guard attempt(.build, { try realm.raise(t) }) else { return }
         if !settings.hasTimes { done(realm.finishJobs()); saveSoon() }
@@ -855,13 +857,14 @@ typealias Settings = KeepCore.Settings
     /// To the card beside, or with `isDown` to the one above or below: the same column, or the last of a shorter row.
     private func moveRow(_ d: Int, isDown: Bool = false) {
         guard let panel, panel != .life else { return }
-        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .smithy: Troop.allCases.count; case .life: 0 }
+        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .guild: Troop.heroes.count; case .smithy: Troop.allCases.count; case .life: 0 }
         let wide = panel == .build ? Self.buildColumns : TroopRows.columns, lines = (most + wide - 1) / wide
         let n = row.map { isDown ? min(most - 1, ($0 / wide + d + lines) % lines * wide + $0 % wide) : ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
         row = n
         switch panel {
         case .build: let i = buildItems[n]; if case .kind(let k) = i { announce("\(k.name), \(realm.base.count(k)) built. \(realm.whyNotBuild(k)?.text ?? "")") } else { announce("\(i.name). \(i.about)") }
         case .army: if n < Troop.allCases.count { let t = TroopRows.all[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
+        case .guild: announce(GuildShelf.spoken(Troop.heroes[n], realm))
         case .smithy: let t = TroopRows.all[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
         case .life: break
         }
@@ -875,6 +878,7 @@ typealias Settings = KeepCore.Settings
         switch panel {
         case .build: take(buildItems[n])
         case .army: if n < Troop.allCases.count { train(TroopRows.all[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
+        case .guild: teach(Troop.heroes[n])
         case .smithy: raise(TroopRows.all[n])
         case .life, nil: break
         }

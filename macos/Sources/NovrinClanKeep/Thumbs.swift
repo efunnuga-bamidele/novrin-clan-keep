@@ -137,6 +137,7 @@ enum Thumbs {
         }.image }
     }
     static func troop(_ t: Troop) -> Wish { art("t \(t)", Art.troop(t, "stand", isAway: false, isFoe: false), 3, in: CGSize(width: 320, height: 320)) }
+    static func hero(_ t: Troop) -> Wish { art("p \(t)", HeroArt.portrait(t), 3, in: CGSize(width: 440, height: 440)) }
     static func help(_ h: Help) -> Wish { art("h \(h)", "help.\(h)", 3, in: CGSize(width: 320, height: 320)) }
     /// What the Build, Troops and Smithy lists show.
     @MainActor static func lists(_ r: Realm) -> [Wish] {

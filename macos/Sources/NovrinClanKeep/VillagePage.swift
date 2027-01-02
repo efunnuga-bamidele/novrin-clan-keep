@@ -13,7 +13,7 @@ struct VillagePage: View {
             Group { if model.plan != nil { planBar } else { bar } }.frame(height: 72).zIndex(1)
             ZStack {
                 FieldHolder(field: model.field)
-                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
+                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model); case .guild: GuildShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.areBeastsNear, let p = model.prowl { beasts(p) }
                 if model.showsWelcome { welcome }
@@ -229,6 +229,7 @@ struct PickedCard: View {
                     if b.kind == .green || b.kind == .drill || b.kind == .hut { Button("Troops") { model.panel = .army }.buttonStyle(GameButton()) }
                     if b.kind.way != nil || b.kind == .market { Button("Trade") { model.page = .trade }.buttonStyle(GameButton()) }
                     if [.house, .townhall, .hospital, .school, .well, .park].contains(b.kind) { Button("Village life") { model.panel = .life }.buttonStyle(GameButton()) }
+                    if b.kind == .guildhall { Button("Heroes") { model.panel = .guild }.buttonStyle(GameButton()) }
                     if b.kind == .smithy { Button("Make troops better") { model.panel = .smithy }.buttonStyle(GameButton()) }
                     Button("Move") { model.startMoving(b.id) }.buttonStyle(GameButton()).help("Another place (M)")
                     if b.kind != .keep { Button("Sell") { model.askSell(b.id) }.buttonStyle(GameButton(rank: .danger)).help("Sell it for \(AppModel.words(Realm.worth(b))) (Delete)") }
