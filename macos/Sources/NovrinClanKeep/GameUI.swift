@@ -126,23 +126,37 @@ struct RoundButton: ButtonStyle {
 }
 /// Plain signs for round buttons.
 struct Glyph: View {
-    enum Kind { case plus, minus, cross, wide }
+    enum Kind { case plus, minus, cross, wide, left, right }
     let kind: Kind
     var size = 14.0
+    private var isTurn: Bool { kind == .left || kind == .right }
     var body: some View {
         Canvas { c, s in
             let w = s.width, m = w / 2, e = w * 0.12
             var p = Path()
+            if isTurn {
+                // Round clockwise to a filled head, with lines as strong as those of the plus; the other way is its mirror picture
+                if kind == .left { c.translateBy(x: w, y: 0); c.scaleBy(x: -1, y: 1) }
+                let r = w * 0.34, end = Angle.degrees(-20), tip = Angle.degrees(44)
+                func at(_ a: Angle, _ r: Double) -> CGPoint { CGPoint(x: m + cos(a.radians) * r, y: m + sin(a.radians) * r) }
+                p.addArc(center: CGPoint(x: m, y: m), radius: r, startAngle: .degrees(100), endAngle: end, clockwise: false)
+                c.stroke(p, with: .foreground, style: StrokeStyle(lineWidth: w * 0.18, lineCap: .round))
+                var head = Path()
+                head.move(to: at(end, r - w * 0.25)); head.addLine(to: at(end, r + w * 0.25)); head.addLine(to: at(tip, r * 1.06)); head.closeSubpath()
+                c.fill(head, with: .foreground); c.stroke(head, with: .foreground, style: StrokeStyle(lineWidth: w * 0.06, lineJoin: .round))
+                return
+            }
             func line(_ a: Double, _ b: Double, _ x: Double, _ y: Double) { p.move(to: CGPoint(x: a, y: b)); p.addLine(to: CGPoint(x: x, y: y)) }
             switch kind {
             case .plus: line(e, m, w - e, m); line(m, e, m, w - e)
             case .minus: line(e, m, w - e, m)
             case .cross: line(e * 1.4, e * 1.4, w - e * 1.4, w - e * 1.4); line(w - e * 1.4, e * 1.4, e * 1.4, w - e * 1.4)
+            case .left, .right: break
             case .wide: for (x, y) in [(e, e), (w - e, e), (e, w - e), (w - e, w - e)] { let k = w * 0.27, dx = x < m ? k : -k, dy = y < m ? k : -k; p.move(to: CGPoint(x: x + dx, y: y)); p.addLine(to: CGPoint(x: x, y: y)); p.addLine(to: CGPoint(x: x, y: y + dy)) }
             }
             c.stroke(p, with: .foreground, style: StrokeStyle(lineWidth: w * 0.22, lineCap: .round, lineJoin: .round))
         }
-        .frame(width: size, height: size)
+        .frame(width: isTurn ? size * 1.25 : size, height: isTurn ? size * 1.25 : size)
     }
 }
 
