@@ -113,7 +113,7 @@ enum Powers {
             let breath = 0.85 + 0.15 * sin(clock * 0.16)
             disc(reach, 0.3 * soft, 0x9FDCFF); ring(reach, soft * breath, 0xFFF2C0); ring(reach * 0.94, 0.7 * soft, 0x7CC8FF)
             for n in 0..<10 { let (q, z) = round(Double(n) / 10 * 2 * .pi + clock * 0.012, reach); put("pw.shield", q.x, q.y + 12, z + 6, isCalm ? 0.9 : 0.9 * (0.6 + 0.4 * soft), soft * 0.95) }
-            for (n, f) in c.friends.enumerated() { let q = ground(f), u = cycle(n, 34); put("fx.spark", q.x + (isCalm ? 0 : (u - 0.5) * 16), q.y + 22 + (isCalm ? 0 : u * 20), 5345, 0.34, sin(u * .pi) * soft, 0xE6F6FF) }
+            for (n, f) in c.friends.enumerated() { let q = ground(f), u = cycle(n, 34); put("pw.spark", q.x + (isCalm ? 0 : (u - 0.5) * 16), q.y + 22 + (isCalm ? 0 : u * 20), 5345, 0.34, sin(u * .pi) * soft, 0xE6F6FF) }
         case .mage:
             disc(reach, 0.75 * min(1, age / 5) * (1 - t), 0xFF7A2A); ring(reach, 0.8 * (1 - t), 0xFFB04A)
             if isCalm { for n in 0..<7 { let (q, _) = round(Double(n) * 0.9, n == 0 ? 0 : reach * 0.65); put("pw.flame", q.x, q.y, 5350, 0.9, 0.9 * (1 - t)) }; break }
@@ -176,9 +176,9 @@ enum Powers {
             for (n, f) in c.friends.enumerated() {
                 let q = ground(f)
                 if hypot(q.x - p.x, q.y - p.y) > 20 { put("pw.beam", q.x, q.y, 5329, 0.62, fade * 0.75) }
-                for k in 0..<2 { let u = isCalm ? 0.5 : min(1, max(0, (age - Double(k * 7)) / 26)); put("fx.spark", q.x + (luck(c, n * 2 + k) - 0.5) * 26, q.y + 10 + 62 * u, 5346, 0.3, sin(u * .pi) * 1.2, 0xFFE58A) }
+                for k in 0..<2 { let u = isCalm ? 0.5 : min(1, max(0, (age - Double(k * 7)) / 26)); put("pw.spark", q.x + (luck(c, n * 2 + k) - 0.5) * 26, q.y + 10 + 62 * u, 5346, 0.3, sin(u * .pi) * 1.2, 0xFFE58A) }
             }
-            for n in 0..<14 { let (q, _) = round(Double(n) * 2.4, reach * (0.25 + 0.6 * luck(c, n + 50))), u = isCalm ? 0.5 : min(1, max(0, (age - luck(c, n + 80) * 14) / 28)); put("fx.spark", q.x, q.y + 70 * u, 5344, 0.24, sin(u * .pi), 0xFFDF73) }
+            for n in 0..<14 { let (q, _) = round(Double(n) * 2.4, reach * (0.25 + 0.6 * luck(c, n + 50))), u = isCalm ? 0.5 : min(1, max(0, (age - luck(c, n + 80) * 14) / 28)); put("pw.spark", q.x, q.y + 70 * u, 5344, 0.24, sin(u * .pi), 0xFFDF73) }
         case .frost:
             put("pw.frost", p.x, p.y, -811, reach / 5, 0.95 * soft); disc(reach, 0.55 * soft, 0x8FD6FF); ring(reach, 0.8 * soft, 0xE4F7FF)
             for n in 0..<16 { let (q, _) = round(luck(c, n) * 2 * .pi, luck(c, n + 20).squareRoot() * reach), u = cycle(n, 46); put("pw.flake", q.x + sin(u * 5 + Double(n)) * 8, q.y + 78 * (1 - u), 5346, 0.75 + 0.4 * luck(c, n + 40), sin(u * .pi) * soft * 1.3, turn: clock * 0.03 + Double(n)) }
@@ -192,13 +192,13 @@ enum Powers {
                 for (n, f) in c.foes.enumerated() {
                     let q = ground(f), swing = isCalm ? 0.3 : beat < 0.7 ? 0.9 * beat / 0.7 : 0.9 - 1.4 * (beat - 0.7) / 0.3, y = q.y + 58
                     put("pw.hammer", q.x + 16, y, 5420, 1, soft, turn: swing)
-                    if !isCalm, beat < 0.35 { for k in 0..<3 { let a = 0.5 + Double(k) * 1.05, u = beat / 0.35; put("fx.spark", q.x - 8 + cos(a) * 24 * u, y + 4 + sin(a) * 20 * u - 14 * u * u, 5421, 0.2, (1 - u) * 1.5, n % 2 == 0 ? 0xFFD27A : warm) } }
+                    if !isCalm, beat < 0.35 { for k in 0..<3 { let a = 0.5 + Double(k) * 1.05, u = beat / 0.35; put("pw.spark", q.x - 8 + cos(a) * 24 * u, y + 4 + sin(a) * 20 * u - 14 * u * u, 5421, 0.2, (1 - u) * 1.5, n % 2 == 0 ? 0xFFD27A : warm) } }
                 }
             } else {
                 let fall = isCalm ? 1 : min(1, age / 6), after = max(0, (age - 6) / (c.lasts - 6)), fade = 1 - after
                 if fall >= 1 { disc(reach, 0.65 * fade, warm); ring(reach * (isCalm ? 1 : 0.25 + 0.75 * (1 - pow(1 - after, 3))), fade, 0xFFC878); ring(reach * (isCalm ? 0.7 : 0.15 + 0.5 * after), fade * 0.8, 0xFF8A3A) }
                 put("pw.hammer", p.x + 30, p.y + 46, 5422, 2.3, min(1, age / 3) * min(1, fade * 2), turn: isCalm ? 0.2 : 1.1 - 1.5 * fall * fall)
-                for (n, f) in c.foes.enumerated() where fall >= 1 { let q = ground(f); for k in 0..<(isCalm ? 1 : 4) { let a = Double(k) * 1.57 + Double(n), u = isCalm ? 0 : after; put(k % 2 == 0 ? "fx.stone" : "fx.spark", q.x + cos(a) * 30 * u, q.y + 22 + sin(a) * 15 * u + sin(u * .pi) * 30, 5361, k % 2 == 0 ? 0.9 : 0.35, fade * 1.4, k % 2 == 0 ? nil : 0xFFC45A, turn: u * 5) } }
+                for (n, f) in c.foes.enumerated() where fall >= 1 { let q = ground(f); for k in 0..<(isCalm ? 1 : 4) { let a = Double(k) * 1.57 + Double(n), u = isCalm ? 0 : after; put(k % 2 == 0 ? "fx.stone" : "pw.spark", q.x + cos(a) * 30 * u, q.y + 22 + sin(a) * 15 * u + sin(u * .pi) * 30, 5361, k % 2 == 0 ? 0.9 : 0.35, fade * 1.4, k % 2 == 0 ? nil : 0xFFC45A, turn: u * 5) } }
             }
         case .bard:
             disc(reach, 0.25 * soft, 0xFF8AC2); ring(reach, 0.55 * soft, 0xFFC2E0)
@@ -217,7 +217,7 @@ enum Powers {
 
     // MARK: Pictures
 
-    static let names = ["ring", "disc", "glow", "beam", "shield", "fire", "flame", "mark", "paw", "hex", "bubble", "root0", "root1", "leaf", "key", "slash", "flake", "frost", "ice", "hammer", "note0", "note1", "shadow"].map { "pw." + $0 }
+    static let names = ["ring", "disc", "glow", "beam", "shield", "fire", "flame", "mark", "paw", "hex", "spark", "bubble", "root0", "root1", "leaf", "key", "slash", "flake", "frost", "ice", "hammer", "note0", "note1", "shadow"].map { "pw." + $0 }
     private static func box(_ name: String) -> CGRect {
         switch name {
         case "ring", "frost": CGRect(x: -232, y: -118, width: 464, height: 236)
@@ -241,7 +241,7 @@ enum Powers {
             case "ring": let w = Iso.point(5, -5).x / 2.0.squareRoot(), h = w / 2; for (width, alpha) in [(11.0, 0.12), (7, 0.22), (3.4, 1)] { loop(w, h, width, alpha) }
             case "disc": for n in 0..<24 { let s = 1 - Double(n) / 26; g.oval(at(0, 0), 90 * s, 45 * s, white, 0.075) }
             case "glow": for n in 0..<16 { let s = 1 - Double(n) / 17; g.oval(at(0, 0), 19 * s, 25 * s, white, 0.085) }
-            case "beam": for n in 0..<9 { let w = 30.0 - Double(n) * 3; for k in 0..<8 { let high = 150 - Double(k) * 17; g.fill([at(-w * 0.62, 0), at(-w, high), at(w, high), at(w * 0.62, 0)], rgb(0xFFE48A), 0.018) }; g.oval(at(0, 0), w, w / 2.2, rgb(0xFFF3C4), 0.07) }
+            case "beam": for n in 0..<9 { let w = 30.0 - Double(n) * 3; for k in 0..<8 { let high = 150 - Double(k) * 17; g.fill([at(-w * 0.62, 0), at(-w, high), at(w, high), at(w * 0.62, 0)], rgb(0xFFE48A), 0.034) }; g.oval(at(0, 0), w, w / 2.2, rgb(0xFFF3C4), 0.07) }
             case "shield":
                 let edge = [at(-11, 13), at(0, 16), at(11, 13), at(10, -2), at(0, -15), at(-10, -2)]
                 g.fill(edge, rgb(0xFFF0B8)); g.fill(edge.map { at($0.x * 0.78, $0.y * 0.78) }, rgb(0x4E9FE0)); g.fill([at(-8.5, 10), at(0, 12.5), at(0, -11.5), at(-7.8, -1.5)], rgb(0x8CCBFA)); g.line([at(0, 9), at(0, -7)], white, 2.2); g.line([at(-5, 3.5), at(5, 3.5)], white, 2.2)
@@ -258,6 +258,8 @@ enum Powers {
                 // An eye that weeps green
                 g.fill([at(-17, 2), at(-8, 11), at(8, 11), at(17, 2), at(8, -6), at(-8, -6)], ink); g.fill([at(-13, 2), at(-6, 8), at(6, 8), at(13, 2), at(6, -3), at(-6, -3)], rgb(0xC6F58A)); g.oval(at(0, 2.5), 4.6, 5, rgb(0x7B3FA8)); g.oval(at(0, 2.5), 1.6, 4, ink)
                 for (x, y) in [(-6.0, -11.0), (0, -15), (6, -11)] { g.oval(at(x, y), 2.4, 3.6, rgb(0x7ED957)) }
+            // The blue one of the lightning would turn gold into green
+            case "spark": for (r, a) in [(24.0, 0.35), (19, 1)] { g.fill((0..<8).map { let b = Double($0) * .pi / 4, q = $0 % 2 == 0 ? r : r * 0.3; return at(cos(b) * q, sin(b) * q) }, white, a) }
             case "bubble": g.oval(at(0, 0), 7, 7, rgb(0x3E8F34)); g.oval(at(0, 0), 5.6, 5.6, rgb(0xA6F06A)); g.oval(at(-2, 2.2), 1.7, 1.4, white)
             case "root0", "root1":
                 let s = name == "root0" ? 1.0 : -1, path = [(0.0, -4.0), (5, 8), (1, 20), (-7, 29), (-6, 40), (3, 43), (8, 37), (4, 33)].map { at($0.0 * s, $0.1) }, side = [(2.0, 15.0), (11, 22), (15, 31), (10, 34)].map { at($0.0 * s, $0.1) }

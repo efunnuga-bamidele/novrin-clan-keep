@@ -34,7 +34,7 @@ import KeepCore
         m.settings.raidHeroes = [.knight, .mage, .paladin]
     }
     /// The power of that hero in the middle of a raid; with "-home" at the end, as it defends.
-    static func power(_ m: AppModel, _ text: String) {
+    static func power(_ m: AppModel, _ text: String, wait own: Double? = nil) {
         let parts = text.split(separator: "-"), isHome = parts.contains("home")
         guard let t = Troop.heroes.first(where: { "\($0)" == parts.first ?? "" }) else { print("no \(text)"); return }
         m.set(guild(10)); m.teach(t); m.closeNotice(); m.settings.raidHeroes = [t]
@@ -46,7 +46,7 @@ import KeepCore
             m.choose(.hero(t)); m.order(Double(p.0) / 1000, Double(p.1) / 1000)
             run(m, seconds: 6); m.choose(.hero(t)); m.frame(1.0 / 20)
         }
-        run(m, seconds: wait); m.closeNotice()
+        run(m, seconds: own ?? wait); m.closeNotice()
         let f = m.fight, who = f.flatMap { f in (isHome ? f.battle.guards : f.battle.fighters).first { $0.troop == t } }
         if let who { m.field.zoom(by: 1.5 / m.field.field.zoom); m.field.field.middle = m.turn.screen(Double(who.x) / 1000, Double(who.y) / 1000, 1) }
     }
@@ -237,6 +237,7 @@ import KeepCore
                 if one.hasPrefix("lands") { lands(to: path, isNight: one.hasSuffix(":dark")); continue }
                 if bits.count > 1, let n = Int(bits[1]), one.hasPrefix("blasts") || one.hasPrefix("shots") { m.turnView(n) }
                 if one.hasPrefix("blasts") { await blasts(one, m, to: path); continue }
+                if one == "powers" { powers(m, to: path); continue }
                 if one.hasPrefix("shots") { await shots(one, m, to: path); continue }
                 // Scenes and pictures are made on the main thread, which cannot watch itself
                 let limit = DispatchWorkItem { print("\(one) is not done after five minutes"); exit(1) }
@@ -332,6 +333,17 @@ import KeepCore
                 v.field.draw(f.battle, before: f.before, part: f.part)
                 if let t = v.texture(from: v.field) { try? NSBitmapImageRep(cgImage: t.cgImage()).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/blast-\(name)-\(age).png")) }
             }
+        }
+    }
+    /// All twelve powers of heroes on a raid, each at its best moment, as pictures of the field alone.
+    private static func powers(_ m: AppModel, to path: String) {
+        for t in Troop.heroes {
+            Demo.power(m, "\(t)", wait: [.mage, .paladin, .rogue, .smith].contains(t) ? 0.6 : 0.9)
+            guard let f = m.fight else { continue }
+            let v = m.field, b = f.battle
+            if let c = v.field.blasts.casts.last ?? Powers.lasting(b, before: [], part: 0).first { let p = [.hunter, .rogue].contains(t) ? c.foes.first ?? c.at : c.at; v.field.middle = m.turn.screen(p.x, p.y, 1) }
+            v.field.draw(b, before: f.before, part: f.part)
+            if let t = v.texture(from: v.field) { try? NSBitmapImageRep(cgImage: t.cgImage()).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(path)/heropower=\(b.setup.heroes!.first!.troop).png")) }
         }
     }
     static func hide(_ w: NSWindow, size: String?) {
