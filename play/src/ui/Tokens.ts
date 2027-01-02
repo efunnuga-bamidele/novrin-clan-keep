@@ -1,5 +1,5 @@
 // The drawings of `TokenArt` (`GameUI.swift`) as paths, a hundred units wide and high, and the measures of letters. No page is needed, so tests can read them.
-export const tokens = ['stone', 'honey', 'crews', 'time', 'build', 'troops', 'smithy', 'land', 'plan', 'defence', 'village', 'raids', 'battles', 'learn', 'festival', 'settings', 'star', 'trade', 'country', 'people', 'joy', 'speed', 'power', 'coin'] as const
+export const tokens = ['stone', 'honey', 'crews', 'time', 'build', 'troops', 'smithy', 'land', 'plan', 'defence', 'village', 'raids', 'battles', 'learn', 'festival', 'settings', 'star', 'trade', 'country', 'people', 'joy', 'speed', 'power', 'coin', 'more'] as const
 export type Token = typeof tokens[number]
 /** The emblem of a page. */
 export const tokenOf = (page: string): Token => page === 'festivals' ? 'festival' : (['trade', 'country', 'raids', 'battles', 'learn', 'settings'] as const).find(t => t === page) ?? 'village'
@@ -103,6 +103,7 @@ class TokenPen {
             case 'speed': put(ring(32, n => n % 4 < 2 ? 46 : 35, -0.5), [0xB7E3DC, 0x4F8F88]); put(disc(50, 50, 21), [0xFFF8E8, 0xD3BF96]); flat(poly([[46, 50], [50, 30], [54, 50]]), 0xC7452A); break
             case 'power': put(poly([[58, 2], [16, 56], [44, 56], [36, 98], [84, 38], [54, 38]]), [0xFFF08A, 0xF0A01C]); break
             case 'coin': put(disc(50, 50, 45), [0xFFE58A, 0xD98A17]); put(disc(50, 50, 31), [0xFFD04F, 0xE8A42A]); flat(round(45, 32, 10, 36, 4), 0x9A5A0C); break
+            case 'more': for (const x of [18, 50, 82]) put(disc(x, 52, 14), gold); break
             case 'star': put(star(50, 53, 47), [0xFFE58A, 0xE8911A]); flat(star(50, 50, 22), 0xFFFFFF, 0.35); break
             case 'stone': this.block(29, 50, 22, 23); this.block(71, 50, 22, 23); this.block(50, 25, 22, 21); break
             case 'honey':
