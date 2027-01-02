@@ -7,7 +7,7 @@ import { strikeFrame, type Pose } from './Art.ts'
 import { Blasts } from './Blasts.ts'
 import type { Crowd } from './Crowd.ts'
 import { Doll, bar, pieceId, type Pictures, type Stage } from './Stage.ts'
-import { Iso } from './View.ts'
+import { Iso, dashedRing } from './View.ts'
 
 const poses: readonly Pose[] = ['stand', 'step', 'strike'], shotKinds: readonly ShotKind[] = ['arrow', 'boulder', 'lance', 'stone', 'storm', 'bullet', 'rocket', 'spark', 'shell', 'flak', 'missile', 'bomb', 'mine']
 const shotName = (k: ShotKind): string => k === 'flak' || k === 'bomb' || k === 'mine' ? 'shot.shell' : k === 'missile' ? 'shot.rocket' : `shot.${k}`
@@ -224,11 +224,11 @@ export class Action {
             if (!d) { d = { node: this.#stage.action.addChild(new Graphics()), of: null }; d.node.zIndex = -815; this.#circles.push(d) }
             if (d.of === c) continue
             d.of = c
-            const g = d.node.clear(), a = Iso.round(Help.radius(c.help)), color = helpTones[c.help], dashes = Math.round(a / 8)
+            const g = d.node.clear(), a = Iso.round(Help.radius(c.help)), color = helpTones[c.help]
             d.node.position.copyFrom(this.#stage.look.turn.screen(c.x / 1000, c.y / 1000))
             g.ellipse(0, 0, a, a / 2).fill({ color, alpha: 0.22 })
             if (c.help !== 'ward') { g.ellipse(0, 0, a, a / 2).stroke({ color, width: 3 }); continue }
-            for (let k = 0; k < dashes; k++) for (let m = 0; m < 4; m++) { const u = (k + m / 5) / dashes * 2 * Math.PI, x = Math.cos(u) * a, y = Math.sin(u) * a / 2; if (m === 0) g.moveTo(x, y); else g.lineTo(x, y) }
+            dashedRing(a, (x, y) => void g.moveTo(x, y), (x, y) => void g.lineTo(x, y))
             g.stroke({ color, width: 3 })
         }
     }
