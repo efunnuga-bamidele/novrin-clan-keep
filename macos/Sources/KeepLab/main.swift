@@ -52,13 +52,13 @@ case "tune":
     for r in await both(all, { report($0) }) { print(r) }
 case "need": for r in await both(villages, { (v: Village) -> String in "\(v.id)\tL\(v.level)\t\(Captain.need(v.base))\t\(v.name)" }) { print(r) }
 case "endless":
-    let all = (1...8).flatMap { s in (1...24).map { (s, $0 * 37) } }
+    let all = (1...Rules.top).flatMap { s in (1...24).map { (s, $0 * 37) } }
     let r = await both(all, { (s, n) -> (Int, Int, Int) in
         let b = Endless.base(n, strength: s), f = Force(keep: s)
         let wins = plans.count { m, p in Captain.fight(Setup(base: b, army: f.army(m), ranks: f.ranks, helpLevel: f.helpLevel), p).outcome.isWin }
         return (s, wins, b.buildings.count)
     })
-    for s in 1...8 { let one = r.filter { $0.0 == s }; print("strength \(s): wins of \(plans.count)", one.map(\.1).sorted(), "buildings", one.map(\.2).min()!, one.map(\.2).max()!) }
+    for s in 1...Rules.top { let one = r.filter { $0.0 == s }; print("strength \(s): wins of \(plans.count)", one.map(\.1).sorted(), "buildings", one.map(\.2).min()!, one.map(\.2).max()!) }
     print(Endless.base(37, strength: 4).text); print(); print(Endless.base(74, strength: 8).text)
 case "world":
     // Endless villages as they are, and with one of each new defence and four mines as near to the Keep as there is room

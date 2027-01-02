@@ -12,8 +12,10 @@ public enum Site: Int, Codable, CaseIterable, Sendable {
     /// Where it lies on the map of the country, from 0 to 1, home being in the middle.
     public var place: (x: Double, y: Double) { switch self { case .woodham: (0.2, 0.25); case .millbrook: (0.3, 0.76); case .saltmere: (0.87, 0.7); case .irondale: (0.53, 0.14); case .kilnford: (0.83, 0.28); case .goldacre: (0.62, 0.84) } }
     /// For founding it, and for each level beyond.
+    /// As `Kind.steps`, but slower just after 8, so that the stores of a Keep of the same level always hold enough.
+    static let steps = Array(Kind.steps.prefix(8)) + [350, 430, 560, 700, 860] + Kind.steps.dropFirst(13)
     public func price(_ level: Int) -> (price: Kind.Price, coins: Int) {
-        let n = Kind.steps[min(max(level, 1), Rules.top) - 1], far = rawValue + 2
+        let n = Self.steps[min(max(level, 1), Rules.top) - 1], far = rawValue + 2
         return (Kind.Price(stone: n * 20 * far, honey: n * 8 * far, goods: [.wood: n * 2, .bricks: n]), n * 5 * far)
     }
 }

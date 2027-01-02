@@ -270,7 +270,7 @@ private extension Spot { var index: Int { Grid().index(self) } }
     /// Raiders with everything new are stronger, but not by far, and bring all there is.
     @Test func raidersGoWithTheTimes() async {
         var seen = Set<Troop>()
-        for s in 1...8 { let f = Force(keep: s, isModern: true); for m in f.mixes.indices { let a = f.army(m); #expect(a.isSound && a.room <= f.room && a.room > 0); for t in Troop.allCases where a[t] > 0 { seen.insert(t); #expect(f.knows(t)) } } }
+        for s in 1...Rules.top { let f = Force(keep: s, isModern: true); for m in f.mixes.indices { let a = f.army(m); #expect(a.isSound && a.room <= f.room && a.room > 0); for t in Troop.allCases where a[t] > 0 { seen.insert(t); #expect(f.knows(t)) } } }
         #expect(seen.isSuperset(of: [.copter, .jet, .medic, .engineer]))
         let shares = await both(Array(0..<14), { m -> Int in
             let f = Force(keep: 8, isModern: true), all = Campaign.villages.suffix(4).map { v in Captain.fight(Setup(base: v.base, army: f.army(m + 1), ranks: f.ranks, helpLevel: f.helpLevel), .init(side: m, width: 4)).outcome.share }
@@ -280,7 +280,7 @@ private extension Spot { var index: Int { Grid().index(self) } }
         #expect(shares.suffix(4).allSatisfy { $0 > old / 2 && $0 < old * 2 }, "\(shares)")
     }
     @Test func villagesWithoutEndAreSoundAndCanBeWon() async {
-        let all = (1...8).flatMap { s in [1, 7, 500_000, 999_999].map { (s, $0) } }
+        let all = (1...Rules.top).flatMap { s in [1, 7, 500_000, 999_999].map { (s, $0) } }
         for r in await both(all, { (s, n) -> String? in
             let b = Endless.base(n, strength: s), f = Force(keep: s)
             // Its walls may be longer than a player's

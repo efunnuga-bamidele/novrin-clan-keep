@@ -9,7 +9,7 @@ public struct Village: Sendable, Identifiable {
     public var land: Land { Land.allCases[min((id - 1) / 6, 4)] }
     public var loot: Purse { Village.loot(level) }
     static func loot(_ level: Int) -> Purse {
-        let n = [170, 380, 720, 1200, 1900, 2800, 3900, 5200][min(max(level, 1), Rules.top) - 1]
+        let n = [170, 380, 720, 1200, 1900, 2800, 3900, 5200, 6700, 8400, 10_300, 12_400, 14_700, 17_200, 19_900, 22_800, 25_900, 29_200, 32_700, 36_400][min(max(level, 1), Rules.top) - 1]
         return Purse(stone: n, honey: n * 3 / 4)
     }
     /// Once for each new star.

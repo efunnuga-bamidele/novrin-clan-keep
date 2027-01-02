@@ -40,9 +40,9 @@ public enum Law: Int, Codable, CaseIterable, Sendable {
 extension Kind {
     private static func at(_ a: [Int], _ level: Int) -> Int { a[min(max(level, 1), a.count) - 1] }
     /// Of each kind of goods in a minute, with everybody at work and nothing else to help.
-    public static func makes(_ level: Int) -> Int { at([4, 6, 8, 11, 14, 18, 23, 30], level) }
+    public static func makes(_ level: Int) -> Int { at([4, 6, 8, 11, 14, 18, 23, 30, 36, 43, 50, 58, 66, 75, 84, 94, 104, 115, 126, 138], level) }
     /// How many people live here.
-    public static func homes(_ k: Kind, _ level: Int) -> Int { k == .house ? at([5, 9, 14, 22, 32, 45, 60, 80], level) : k == .keep ? 6 : 0 }
+    public static func homes(_ k: Kind, _ level: Int) -> Int { k == .house ? at([5, 9, 14, 22, 32, 45, 60, 80, 96, 114, 134, 156, 180, 206, 234, 264, 296, 330, 366, 404], level) : k == .keep ? 6 : 0 }
     /// How many people have work here.
     public func places(_ level: Int) -> Int {
         if recipe != nil { return 2 + level / 2 }

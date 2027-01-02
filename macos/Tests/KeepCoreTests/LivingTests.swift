@@ -207,7 +207,7 @@ import Testing
         var r = village([.airfield, .market, .warehouse], level: 8)
         refused(.town) { try r.join(.woodham, .air) }
         for s in Site.allCases {
-            for l in 1...Rules.top { let p = s.price(l); #expect(p.price.goods.values.allSatisfy { $0 <= Kind.holdsGoods(.keep, l) + 1000 } && p.coins > 0) }
+            for l in 1...Rules.top { let p = s.price(l); #expect(p.price.goods.values.allSatisfy { $0 <= Kind.holdsGoods(.keep, l) + Kind.holdsGoods(.warehouse, l) } && p.coins > 0) }
             for w in Lane.allCases { #expect(r.wayPrice(s, w).coins > 0) }
         }
         for g in Goods.allCases { r.store(g, 400) }

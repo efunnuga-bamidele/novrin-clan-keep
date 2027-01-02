@@ -167,7 +167,7 @@ public struct Realm: Codable, Equatable, Sendable {
             case .works(let n): "This needs Iron Works of level \(n)."
             case .build(let k, let n): "This needs \("AEIOU".contains(k.name.first!) ? "an" : "a") \(k.name) of level \(n)."
             case .forge(let n): "This needs a Smithy of level \(n)."
-            case .top: "This is as good as it gets."
+            case .top: "This is as good as it gets. More land, more buildings and the towns of the country can still grow."
             case .place: "There is no room here."
             case .room: "There is no more room. Muster Greens hold troops, the Herb Hut holds helps."
             case .unknown: "This cannot be done."
@@ -285,7 +285,8 @@ public struct Realm: Codable, Equatable, Sendable {
 
     // MARK: More land
 
-    static let landPrices = [Kind.Price(stone: 1200, honey: 600), Kind.Price(stone: 3000, honey: 1500), Kind.Price(stone: 6000, honey: 3000), Kind.Price(stone: 10_000, honey: 5000)]
+    static let landPrices = [Kind.Price(stone: 1200, honey: 600), Kind.Price(stone: 3000, honey: 1500), Kind.Price(stone: 6000, honey: 3000)]
+        + [10_000, 14_000, 20_000, 28_000, 38_000, 50_000, 64_000, 80_000, 98_000].map { Kind.Price(stone: $0, honey: $0 / 2) }
     /// What the next strip of land costs. Nil when there is no more.
     public var landPrice: Kind.Price? { Self.landPrices.indices.contains(base.grown) ? Self.landPrices[base.grown] : nil }
     public var whyNotEnlarge: Refusal? {
@@ -555,7 +556,7 @@ public struct Realm: Codable, Equatable, Sendable {
         if o.keep {
             fell = min(Self.most, fell + 1)
             heat = max(25, heat - 12)
-            let saved = 100 - 8 * level(.firehouse)
+            let saved = 100 - 8 * min(8, level(.firehouse)) - 2 * max(0, level(.firehouse) - 8)
             report.lost = Purse(stone: min(stone, o.loot.stone * saved / 100), honey: min(honey, o.loot.honey * saved / 100))
             stone -= report.lost.stone
             honey -= report.lost.honey
