@@ -103,11 +103,13 @@ import Testing
         #expect(r.isSound && r.ranks[Troop.gunner.number] == 2)
     }
     @Test func landGrowsAndKeepsEverything() throws {
-        var (r, clock) = try village(8)
+        var (r, clock) = try village(Rules.top)
         refused(.stores) { var poor = Realm(); try poor.enlarge() }
         try r.build(.wall, at: Spot(3, 3)); try r.build(.wall, at: Spot(28, 28))
         for n in 1...Base.mostGrown {
-            while r.whyNotEnlarge == .stores { try r.build(.stoneyard, at: #require(r.base.places(.stoneyard).first)); rich(&r, &clock); try r.build(.cellar, at: #require(r.base.places(.cellar).first)); rich(&r, &clock) }
+            while r.whyNotEnlarge == .stores {
+                if let low = r.base.buildings.first(where: { [.stoneyard, .cellar].contains($0.kind) && $0.level < Rules.top }) { rich(&r, &clock); try r.raise(low.id); r.finishJobs(); continue }
+                try r.build(.stoneyard, at: #require(r.base.places(.stoneyard).first)); rich(&r, &clock); try r.build(.cellar, at: #require(r.base.places(.cellar).first)); rich(&r, &clock) }
             rich(&r, &clock)
             let old = r.base, price = try #require(r.landPrice), had = r.stone
             refused(.place) { try r.build(.wall, at: Spot(old.land.lowerBound - 1, 5)) }
@@ -124,7 +126,7 @@ import Testing
             plan.grown -= 1
             refused(.unknown) { try r.take(plan: plan) }
         }
-        #expect(r.landPrice == nil && r.whyNotEnlarge == .land && r.base.land == -5..<37)
+        #expect(r.landPrice == nil && r.whyNotEnlarge == .land && r.base.land == -21..<53)
         refused(.land) { try r.enlarge() }
     }
     /// A village that was never enlarged is written as 0.4.0 wrote it, so both can read it.
@@ -134,7 +136,7 @@ import Testing
         e.outputFormatting = .sortedKeys
         #expect(b.grown == 0 && b.walls == [Spot(4, 3), Spot(27, 28)] && b.isSound)
         #expect(try String(decoding: e.encode(b), as: UTF8.self) == old)
-        for n in [-1, 5, 99] { #expect(throws: DecodingError.self) { try JSONDecoder().decode(Base.self, from: Data(old.replacingOccurrences(of: #""wallLevel""#, with: #""grown":\#(n),"wallLevel""#).utf8)) } }
+        for n in [-1, Base.mostGrown + 1, 99] { #expect(throws: DecodingError.self) { try JSONDecoder().decode(Base.self, from: Data(old.replacingOccurrences(of: #""wallLevel""#, with: #""grown":\#(n),"wallLevel""#).utf8)) } }
     }
     @Test func placesAreThoseThatFit() {
         var b = full(Realm().base, [.nest, .green, .wall, .hut])

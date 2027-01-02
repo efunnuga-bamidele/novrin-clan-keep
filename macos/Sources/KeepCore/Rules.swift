@@ -4,7 +4,7 @@ public enum Rules {
     public static let version = 2
     public static let side = 32, rim = 3, square = 1000, second = 20
     public static let longest = 150 * second
-    public static let top = 8
+    public static let top = 20
     /// Level n of anything against level 1.
     public static func grown(_ n: Int, _ level: Int) -> Int { n * (100 + 22 * (max(1, level) - 1)) / 100 }
     /// How much a wall or a building in the way counts, in tenths of a square.
@@ -88,26 +88,26 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
     private var counts: [Int] {
         switch self {
         case .keep, .drill: [1, 1, 1, 1, 1, 1, 1, 1]
-        case .quarry, .hive: [1, 2, 2, 3, 3, 4, 4, 5]
-        case .stoneyard, .cellar: [1, 1, 1, 2, 2, 2, 3, 3]
-        case .green: [1, 2, 2, 3, 3, 4, 4, 4]
+        case .quarry, .hive: [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9]
+        case .stoneyard, .cellar: [1, 1, 1, 2, 2, 2, 3, 3, 5, 5, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8]
+        case .green: [1, 2, 2, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6]
         case .smithy: [0, 1, 1, 1, 1, 1, 1, 1]
         case .hut: [0, 0, 1, 1, 1, 1, 1, 1]
-        case .nest: [1, 2, 2, 3, 4, 4, 5, 6]
-        case .thrower: [0, 1, 1, 2, 2, 3, 3, 4]
-        case .bramble: [0, 0, 1, 1, 2, 2, 3, 3]
-        case .sunglass: [0, 0, 0, 1, 1, 1, 2, 2]
-        case .kite: [0, 0, 0, 0, 1, 2, 2, 3]
+        case .nest: [1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12]
+        case .thrower: [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8]
+        case .bramble: [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7]
+        case .sunglass: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6]
+        case .kite: [0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7]
         case .works: [0, 0, 0, 1, 1, 1, 1, 1]
-        case .gunpost: [0, 0, 1, 1, 2, 2, 3, 3]
-        case .rockets: [0, 0, 0, 0, 1, 1, 2, 2]
-        case .shock: [0, 0, 0, 0, 0, 1, 1, 2]
-        case .wall: [24, 44, 64, 84, 104, 124, 144, 164]
+        case .gunpost: [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8]
+        case .rockets: [0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6]
+        case .shock: [0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6]
+        case .wall: [24, 44, 64, 84, 104, 124, 144, 164, 184, 204, 224, 244, 264, 284, 304, 324, 344, 364, 384, 404]
         // The Keep has no say in these
         default: [0, 0, 0, 0, 0, 0, 0, 0]
         }
     }
-    public func count(keep level: Int) -> Int { counts[min(max(level, 1), Rules.top) - 1] }
+    public func count(keep level: Int) -> Int { counts[min(max(level, 1), counts.count) - 1] }
     /// A second one would be of no use.
     public var isSingle: Bool { switch self { case .keep, .drill, .works, .smithy: true; default: trait?.isSingle ?? false } }
     /// The Keep level that provides for the first one.
@@ -118,7 +118,8 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         case .drill: min(level, 7)
         case .works: min(max(1, level - first + 1), 4)
         case .smithy, .hut: max(1, level - first + 1)
-        case .mine, .well: min(level, 4)
+        // Up to a Keep of 8 as it always was, so that old villages without end stay as they are
+        case .mine, .well: level <= 8 ? min(level, 4) : level - 4
         case .hangar: min(max(1, level - 2), 4)
         default: level
         }
@@ -132,12 +133,13 @@ public enum Kind: String, Codable, CaseIterable, Sendable, CodingKeyRepresentabl
         public var time = 0
         public var goods: [Goods: Int] = [:]
     }
-    static let steps = [10, 22, 45, 80, 125, 180, 250, 330], times = [4, 8, 15, 25, 40, 60, 80, 100]
+    static let steps = [10, 22, 45, 80, 125, 180, 250, 330, 420, 520, 630, 750, 880, 1020, 1170, 1330, 1500, 1680, 1870, 2070],
+        times = [4, 8, 15, 25, 40, 60, 80, 100, 105, 110, 114, 118, 122, 126, 130, 134, 138, 142, 146, 150]
     /// The price of reaching this level.
     public func price(_ level: Int) -> Price {
         let n = min(max(level, 1), Rules.top) - 1, k = Self.steps[n], t = Self.times[n]
         return switch self {
-        case .keep: Price(stone: k * 14, honey: k * 9, time: t * 3 / 2)
+        case .keep: Price(stone: k * 14, honey: k * 9, time: min(150, t * 3 / 2))
         case .quarry: Price(honey: k * 5, time: t)
         case .hive: Price(stone: k * 5, time: t)
         case .stoneyard, .cellar: Price(stone: k * 7, time: t)
