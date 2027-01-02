@@ -578,7 +578,7 @@ typealias Settings = KeepCore.Settings
         guard r.setup.base.buildings.count > 60 else { show(e, r.battle(at: Rules.longest)); return }
         watching = Task { [weak self] in
             let end = await Task.detached(priority: .userInitiated) { r.battle(at: Rules.longest) }.value
-            guard !Task.isCancelled, let self, fight == nil, page == .battles else { return }
+            guard !Task.isCancelled, let self, fight == nil else { return }
             show(e, end)
         }
     }

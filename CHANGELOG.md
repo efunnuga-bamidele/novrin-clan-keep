@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+- **Your village defends itself for real.** When raiders land, your army, the helicopters and jets of the Air Base, and the cars and tanks of the new **Motor Pool** go out to meet them, and go home when none are left. Nobody is lost by it. The card that warns you says who would come out; the report says who came. A switch under Build, Defences keeps the army at home.
+- Raiders come stronger against a strong guard, but a guard always helps.
+- **Twenty levels** instead of eight, for the Keep, walls, troops, the Smithy and most buildings. They look grander from levels 9, 13 and 17. Towns and ages go on growing with them, and villages without end can be chosen up to strength 20.
+- **More land:** twelve strips instead of four, up to 74 by 74 squares.
+- **Roads by themselves:** one button under Build, Water and roads, joins your buildings by roads. You see the plan and its price first. Carts, and later wagons and lorries, drive there also without a Depot, and cars of your guard are quicker on roads.
+- Large villages stay smooth when raiders come, when they leave, and when a long battle is watched again.
+- Long prices and large stores fit on their cards also in a small window.
+- Battles fought before this version cannot be watched any more, as the rules have changed. Your village stays as it was. If raiders, or a raid of yours, were on the way at that moment, they are called off and your troops come home.
+- Once this version has saved your village, 1.1.0 cannot read it any more. It would set the file aside and go on from an older copy.
+
 ## 1.1.0
 
 - **The game no longer freezes** for a moment or for seconds: when you open Battles, Troops, Raids or How to Play, when a battle begins or ends, when a sound plays for the first time, and after a quiet minute. Pictures, sounds and saving are now done on the side.
