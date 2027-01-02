@@ -1,0 +1,591 @@
+{
+  "glows" : {
+    "boar-back-stand" : {
+      "ax" : -30,
+      "ay" : -21,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 158,
+      "y" : 0
+    },
+    "boar-back-strike0" : {
+      "ax" : -28,
+      "ay" : -16,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 28,
+      "y" : 0
+    },
+    "boar-back-strike1" : {
+      "ax" : -24,
+      "ay" : -7,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 32,
+      "y" : 0
+    },
+    "boar-back-strike2" : {
+      "ax" : -31,
+      "ay" : -38,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 3,
+      "x" : 36,
+      "y" : 0
+    },
+    "boar-back-strike3" : {
+      "ax" : -33,
+      "ay" : -27,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 41,
+      "y" : 0
+    },
+    "boar-back-strike4" : {
+      "ax" : -31,
+      "ay" : -21,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 45,
+      "y" : 0
+    },
+    "boar-back-walk0" : {
+      "ax" : -30,
+      "ay" : -17,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 49,
+      "y" : 0
+    },
+    "boar-back-walk1" : {
+      "ax" : -30,
+      "ay" : -19,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 53,
+      "y" : 0
+    },
+    "boar-back-walk2" : {
+      "ax" : -30,
+      "ay" : -22,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 57,
+      "y" : 0
+    },
+    "boar-back-walk3" : {
+      "ax" : -30,
+      "ay" : -22,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 61,
+      "y" : 0
+    },
+    "boar-back-walk4" : {
+      "ax" : -30,
+      "ay" : -21,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 65,
+      "y" : 0
+    },
+    "boar-back-walk5" : {
+      "ax" : -30,
+      "ay" : -22,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 69,
+      "y" : 0
+    },
+    "boar-back-walk6" : {
+      "ax" : -30,
+      "ay" : -22,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 73,
+      "y" : 0
+    },
+    "boar-back-walk7" : {
+      "ax" : -30,
+      "ay" : -19,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 2,
+      "x" : 77,
+      "y" : 0
+    },
+    "boar-front-stand" : {
+      "ax" : -18,
+      "ay" : -2,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 81,
+      "y" : 0
+    },
+    "boar-front-strike0" : {
+      "ax" : -17,
+      "ay" : 1,
+      "h" : 3,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 162,
+      "y" : 0
+    },
+    "boar-front-strike1" : {
+      "ax" : -13,
+      "ay" : 8,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 88,
+      "y" : 0
+    },
+    "boar-front-strike2" : {
+      "ax" : -20,
+      "ay" : -18,
+      "h" : 8,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 12,
+      "x" : 0,
+      "y" : 0
+    },
+    "boar-front-strike3" : {
+      "ax" : -22,
+      "ay" : -6,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 12,
+      "x" : 14,
+      "y" : 0
+    },
+    "boar-front-strike4" : {
+      "ax" : -20,
+      "ay" : -1,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 95,
+      "y" : 0
+    },
+    "boar-front-walk0" : {
+      "ax" : -19,
+      "ay" : 2,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 102,
+      "y" : 0
+    },
+    "boar-front-walk1" : {
+      "ax" : -19,
+      "ay" : 0,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 109,
+      "y" : 0
+    },
+    "boar-front-walk2" : {
+      "ax" : -19,
+      "ay" : -3,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 116,
+      "y" : 0
+    },
+    "boar-front-walk3" : {
+      "ax" : -19,
+      "ay" : -3,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 123,
+      "y" : 0
+    },
+    "boar-front-walk4" : {
+      "ax" : -19,
+      "ay" : -2,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 130,
+      "y" : 0
+    },
+    "boar-front-walk5" : {
+      "ax" : -19,
+      "ay" : -3,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 137,
+      "y" : 0
+    },
+    "boar-front-walk6" : {
+      "ax" : -19,
+      "ay" : -3,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 144,
+      "y" : 0
+    },
+    "boar-front-walk7" : {
+      "ax" : -19,
+      "ay" : 0,
+      "h" : 4,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 5,
+      "x" : 151,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "boar0.heic",
+    "boar-glow0.heic"
+  ],
+  "sprites" : {
+    "boar-back-fallen" : {
+      "ax" : 126,
+      "ay" : 55,
+      "h" : 151,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 308,
+      "x" : 0,
+      "y" : 725
+    },
+    "boar-back-stand" : {
+      "ax" : 114,
+      "ay" : 51,
+      "h" : 168,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 288,
+      "x" : 0,
+      "y" : 555
+    },
+    "boar-back-strike0" : {
+      "ax" : 118,
+      "ay" : 54,
+      "h" : 160,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 282,
+      "x" : 1424,
+      "y" : 555
+    },
+    "boar-back-strike1" : {
+      "ax" : 127,
+      "ay" : 57,
+      "h" : 144,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 262,
+      "x" : 310,
+      "y" : 725
+    },
+    "boar-back-strike2" : {
+      "ax" : 101,
+      "ay" : 45,
+      "h" : 202,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 252,
+      "x" : 0,
+      "y" : 0
+    },
+    "boar-back-strike3" : {
+      "ax" : 101,
+      "ay" : 47,
+      "h" : 170,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 277,
+      "x" : 854,
+      "y" : 382
+    },
+    "boar-back-strike4" : {
+      "ax" : 108,
+      "ay" : 49,
+      "h" : 161,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 284,
+      "x" : 1138,
+      "y" : 555
+    },
+    "boar-back-walk0" : {
+      "ax" : 112,
+      "ay" : 52,
+      "h" : 159,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 284,
+      "x" : 1708,
+      "y" : 555
+    },
+    "boar-back-walk1" : {
+      "ax" : 108,
+      "ay" : 50,
+      "h" : 163,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 280,
+      "x" : 856,
+      "y" : 555
+    },
+    "boar-back-walk2" : {
+      "ax" : 108,
+      "ay" : 50,
+      "h" : 171,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 280,
+      "x" : 0,
+      "y" : 382
+    },
+    "boar-back-walk3" : {
+      "ax" : 112,
+      "ay" : 52,
+      "h" : 173,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 283,
+      "x" : 830,
+      "y" : 204
+    },
+    "boar-back-walk4" : {
+      "ax" : 114,
+      "ay" : 52,
+      "h" : 171,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 286,
+      "x" : 282,
+      "y" : 382
+    },
+    "boar-back-walk5" : {
+      "ax" : 111,
+      "ay" : 50,
+      "h" : 171,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 282,
+      "x" : 570,
+      "y" : 382
+    },
+    "boar-back-walk6" : {
+      "ax" : 110,
+      "ay" : 51,
+      "h" : 172,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 282,
+      "x" : 1663,
+      "y" : 204
+    },
+    "boar-back-walk7" : {
+      "ax" : 112,
+      "ay" : 51,
+      "h" : 164,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 284,
+      "x" : 570,
+      "y" : 555
+    },
+    "boar-front-fallen" : {
+      "ax" : 118,
+      "ay" : 82,
+      "h" : 166,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 278,
+      "x" : 290,
+      "y" : 555
+    },
+    "boar-front-stand" : {
+      "ax" : 108,
+      "ay" : 77,
+      "h" : 176,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 272,
+      "x" : 0,
+      "y" : 204
+    },
+    "boar-front-strike0" : {
+      "ax" : 111,
+      "ay" : 73,
+      "h" : 181,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 271,
+      "x" : 254,
+      "y" : 0
+    },
+    "boar-front-strike1" : {
+      "ax" : 119,
+      "ay" : 62,
+      "h" : 170,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 248,
+      "x" : 1133,
+      "y" : 382
+    },
+    "boar-front-strike2" : {
+      "ax" : 99,
+      "ay" : 66,
+      "h" : 178,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 244,
+      "x" : 1630,
+      "y" : 0
+    },
+    "boar-front-strike3" : {
+      "ax" : 104,
+      "ay" : 76,
+      "h" : 175,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 271,
+      "x" : 274,
+      "y" : 204
+    },
+    "boar-front-strike4" : {
+      "ax" : 106,
+      "ay" : 77,
+      "h" : 174,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 281,
+      "x" : 547,
+      "y" : 204
+    },
+    "boar-front-walk0" : {
+      "ax" : 110,
+      "ay" : 74,
+      "h" : 169,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 279,
+      "x" : 1383,
+      "y" : 382
+    },
+    "boar-front-walk1" : {
+      "ax" : 109,
+      "ay" : 76,
+      "h" : 180,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 274,
+      "x" : 527,
+      "y" : 0
+    },
+    "boar-front-walk2" : {
+      "ax" : 106,
+      "ay" : 73,
+      "h" : 180,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 274,
+      "x" : 803,
+      "y" : 0
+    },
+    "boar-front-walk3" : {
+      "ax" : 110,
+      "ay" : 74,
+      "h" : 173,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 273,
+      "x" : 1115,
+      "y" : 204
+    },
+    "boar-front-walk4" : {
+      "ax" : 113,
+      "ay" : 73,
+      "h" : 169,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 281,
+      "x" : 1664,
+      "y" : 382
+    },
+    "boar-front-walk5" : {
+      "ax" : 108,
+      "ay" : 74,
+      "h" : 173,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 271,
+      "x" : 1390,
+      "y" : 204
+    },
+    "boar-front-walk6" : {
+      "ax" : 106,
+      "ay" : 73,
+      "h" : 180,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 274,
+      "x" : 1079,
+      "y" : 0
+    },
+    "boar-front-walk7" : {
+      "ax" : 108,
+      "ay" : 76,
+      "h" : 180,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 273,
+      "x" : 1355,
+      "y" : 0
+    }
+  }
+}
