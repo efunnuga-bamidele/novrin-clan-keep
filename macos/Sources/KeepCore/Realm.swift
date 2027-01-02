@@ -19,6 +19,10 @@ public struct Realm: Codable, Equatable, Sendable {
     private struct Hands: Codable, Equatable, Sendable { var hired = 0, works = 0 }
     @Ranks public private(set) var ranks = Troop.allCases.map { _ in 1 }
     public private(set) var army = Army(), last = Army()
+    /// Written only when the army stays out of it.
+    private var armyRests: Bool?
+    /// The army fights beside the towers when raiders come. Nobody is lost by it.
+    public var doesArmyDefend: Bool { get { armyRests != true } set { armyRests = newValue ? nil : true } }
     /// For each village of the campaign: 1 the Keep, 2 all defences, 4 everything.
     public private(set) var stars: [Int] = []
     public private(set) var raid: Raid?
@@ -163,7 +167,7 @@ public struct Realm: Codable, Equatable, Sendable {
             case .works(let n): "This needs Iron Works of level \(n)."
             case .build(let k, let n): "This needs \("AEIOU".contains(k.name.first!) ? "an" : "a") \(k.name) of level \(n)."
             case .forge(let n): "This needs a Smithy of level \(n)."
-            case .top: "This is as good as it gets."
+            case .top: "This is as good as it gets. More land, more buildings and the towns of the country can still grow."
             case .place: "There is no room here."
             case .room: "There is no more room. Muster Greens hold troops, the Herb Hut holds helps."
             case .unknown: "This cannot be done."
@@ -281,7 +285,8 @@ public struct Realm: Codable, Equatable, Sendable {
 
     // MARK: More land
 
-    static let landPrices = [Kind.Price(stone: 1200, honey: 600), Kind.Price(stone: 3000, honey: 1500), Kind.Price(stone: 6000, honey: 3000), Kind.Price(stone: 10_000, honey: 5000)]
+    static let landPrices = [Kind.Price(stone: 1200, honey: 600), Kind.Price(stone: 3000, honey: 1500), Kind.Price(stone: 6000, honey: 3000)]
+        + [10_000, 14_000, 20_000, 28_000, 38_000, 50_000, 64_000, 80_000, 98_000].map { Kind.Price(stone: $0, honey: $0 / 2) }
     /// What the next strip of land costs. Nil when there is no more.
     public var landPrice: Kind.Price? { Self.landPrices.indices.contains(base.grown) ? Self.landPrices[base.grown] : nil }
     public var whyNotEnlarge: Refusal? {
@@ -450,10 +455,10 @@ public struct Realm: Codable, Equatable, Sendable {
         case .home: Purse()
         }
     }
-    /// A battle with the army as it stands. Against the own village it is practice.
+    /// A battle with the army as it stands. Against the own village it is practice, and only its machines guard it.
     public func setup(_ target: Target) -> Setup? {
         guard let b = base(of: target) else { return nil }
-        return Setup(base: b, army: army, ranks: ranks, helpLevel: max(1, level(.hut)), loot: Self.loot(target))
+        return Setup(base: b, army: army, ranks: ranks, helpLevel: max(1, level(.hut)), loot: Self.loot(target), guards: target == .home ? b.machines : [])
     }
     /// The first troop has landed: now the army is away. From here on the raid is saved.
     @discardableResult public mutating func begin(_ target: Target, _ battle: Battle) -> Bool {
@@ -519,15 +524,31 @@ public struct Realm: Codable, Equatable, Sendable {
     private mutating func planAttack(_ dice: inout Dice) { untilAttack = Double(480 + dice.below(300)) }
     public mutating func sendRaidersAway(_ start: UInt64) { var d = Dice(start); planAttack(&d) }
     /// The whole attack is worked out here; the player watches it.
-    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, _ start: UInt64) -> Battle {
+    public static func attack(on base: Base, stone: Int, honey: Int, heat: Int, guards: [Post] = [], share: Int = Rules.answer, _ start: UInt64) -> Battle {
         var d = Dice(start)
-        let f = Force(keep: base.keepLevel, isModern: true), mix = d.below(f.mixes.count)
-        let s = Setup(base: base, army: f.army(mix), ranks: f.ranks, helpLevel: f.helpLevel, loot: Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)), might: heat)
+        let s = attackers(on: base, loot: loot(stone, honey), heat: heat, guards: guards, share: share, &d)
         return Captain.fight(s, .init(side: d.below(16), width: 3 + d.below(4)))
     }
-    public mutating func beginAttack(_ start: UInt64) -> Replay? {
+    private static func loot(_ stone: Int, _ honey: Int) -> Purse { Purse(stone: min(stone / 10, 1_000_000), honey: min(honey / 10, 1_000_000)) }
+    private static func attackers(on base: Base, loot: Purse, heat: Int, guards: [Post], share: Int, _ d: inout Dice) -> Setup {
+        let f = Force(keep: base.keepLevel, isModern: true), army = f.army(d.below(f.mixes.count))
+        return Setup(base: base, army: army, ranks: f.ranks, helpLevel: f.helpLevel, loot: loot, might: might(heat, army, ranks: f.ranks, against: guards, share: share), guards: guards)
+    }
+    /// An attack worked out before it begins. That takes long in a large village, so it can be made beside the main thread.
+    public struct Coming: Sendable {
+        public let start: UInt64, battle: Battle
+        private let heat: Int
+        public init(_ r: Realm, _ start: UInt64) { self.start = start; heat = r.heat; battle = Realm.attack(on: r.base, stone: r.stone, honey: r.honey, heat: r.heat, guards: r.guards, start) }
+        /// The attack as it would be worked out now, or nil when the village is no longer the one it was made for.
+        public func battle(for r: Realm) -> Battle? {
+            guard battle.setup.base == r.base, heat == r.heat, battle.setup.guards ?? [] == r.guards else { return nil }
+            return battle.offering(Realm.loot(r.stone, r.honey))
+        }
+    }
+    public mutating func beginAttack(_ start: UInt64) -> Replay? { raid == nil ? beginAttack(Coming(self, start)) : nil }
+    public mutating func beginAttack(_ coming: Coming) -> Replay? {
         guard raid == nil else { return nil }
-        let b = Self.attack(on: base, stone: stone, honey: honey, heat: heat, start)
+        let start = coming.start, b = coming.battle(for: self) ?? Self.attack(on: base, stone: stone, honey: honey, heat: heat, guards: guards, start)
         var d = Dice(start &+ 1)
         planAttack(&d)
         battles = min(Self.most, battles + 1)
@@ -540,23 +561,26 @@ public struct Realm: Codable, Equatable, Sendable {
     }
     /// The whole attack that is going on, from its start.
     public var attack: Replay? { guard let r = raid, r.target == .home else { return nil }; var w = r.replay; w.step = Rules.longest; return w }
+    /// Raiders grow with every time a village holds, whoever held it. With a guard they grow half as fast, so that a guard pays for good.
     /// How strong raiders may become, in hundredths, when a village holds again and again.
     static let mostHeat = 220
-    public mutating func settleAttack() -> Report? {
+    /// `seen`: the battle at its end, when it is known. Otherwise it is worked out from its start, which takes long in a large village.
+    public mutating func settleAttack(_ seen: Battle? = nil) -> Report? {
         guard let r = raid, let whole = attack, r.replay.isCurrent else { return nil }
         raid = nil
-        let o = whole.battle(at: Rules.longest).outcome
+        let known = seen.flatMap { $0.isOver && $0.setup == whole.setup && $0.orders == whole.orders ? $0 : nil }
+        let o = (known ?? whole.battle(at: Rules.longest)).outcome
         var report = Report(id: r.id, target: .home, outcome: o)
         if o.keep {
             fell = min(Self.most, fell + 1)
             heat = max(25, heat - 12)
-            let saved = 100 - 8 * level(.firehouse)
+            let saved = 100 - 8 * min(8, level(.firehouse)) - 2 * max(0, level(.firehouse) - 8)
             report.lost = Purse(stone: min(stone, o.loot.stone * saved / 100), honey: min(honey, o.loot.honey * saved / 100))
             stone -= report.lost.stone
             honey -= report.lost.honey
         } else {
             held = min(Self.most, held + 1)
-            heat = min(Self.mostHeat, heat + 6)
+            heat = min(Self.mostHeat, heat + (r.replay.setup.guards == nil ? Rules.bolder : Rules.warier))
             let l = Village.loot(level)
             report.gift = Purse(stone: l.stone / 4, honey: l.honey / 4)
             giveBack(stone: report.gift.stone, honey: report.gift.honey)
@@ -586,7 +610,7 @@ public struct Realm: Codable, Equatable, Sendable {
             guard isTime(j.whole), j.left.isFinite, j.left <= j.whole else { return false }
             switch j.what {
             case .building(let id): guard let b = base.building(id), busy.insert(id).inserted, b.level < (b.kind == .keep ? Rules.top : b.kind.top(keep: level)) else { return false }
-            case .troop(let t): troops += 1; guard knows(t), ranks[t.number] < topRank else { return false }
+            case .troop(let t): troops += 1; guard t.isTrained, knows(t), ranks[t.number] < topRank else { return false }
             }
         }
         guard (0...Self.mostCrews - 2).contains(hands?.hired ?? 0), (0...Self.most).contains(worksDone), busy.count <= crews, troops <= 1 else { return false }
@@ -619,6 +643,7 @@ public struct Realm: Codable, Equatable, Sendable {
             if whyNotEnlarge == nil { return (.land, "There is no room for a new \(k.name). Buy more land.") }
         }
         if base.walls.count + 8 <= Kind.wall.count(keep: level), stone >= 40, !base.places(.wall).isEmpty { return (.build(.wall), "Set some walls. They keep walkers under your nests for longer.") }
+        if base.count(.hangar) + base.count(.motorpool) == 0, let k = [Kind.motorpool, .hangar].first(where: { can($0) && !base.places($0).isEmpty }) { return (.build(k), "Build \(k == .hangar ? "an" : "a") \(k.name). \(k.about)") }
         if level >= 2, let a = worldAdvice { return a }
         // The Drill Yard and greens first, then what is lowest; the Keep when most is done
         let raisable = base.buildings.filter { $0.kind != .keep && whyNotRaise($0.id) == nil }

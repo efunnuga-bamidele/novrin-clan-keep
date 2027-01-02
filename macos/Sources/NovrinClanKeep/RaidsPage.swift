@@ -91,7 +91,7 @@ private struct EndlessCard: View {
                 NumberField("Number of the village", value: $number, in: 1...999_999, width: 84)
                 Button("Any") { number = Double(model.start() % 999_999 + 1); show(s) }.buttonStyle(GameButton(size: 12)).help("Another number")
             }
-            HStack { Text("Strength").font(Craft.font(13, .semibold)); Spacer(); Stepper("\(s)", value: Binding { s } set: { strength = min(8, max(1, $0)); show(strength) }, in: 1...8).font(Craft.font(14)).accessibilityLabel("Strength").accessibilityValue("\(s)") }
+            HStack { Text("Strength").font(Craft.font(13, .semibold)); Spacer(); Stepper("\(s)", value: Binding { s } set: { strength = min(Rules.top, max(1, $0)); show(strength) }, in: 1...Rules.top).font(Craft.font(14)).accessibilityLabel("Strength").accessibilityValue("\(s)") }
             Button { show(s) } label: { Text("Show it").frame(width: 262) }.buttonStyle(GameButton(size: 13))
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -28,6 +28,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
             isMoving = false
             r.rest(&clock)
             for k in Kind.buildings where r.base.count(k) < k.count(keep: r.level) {
+                while placed(r, k) == nil, r.whyNotEnlarge != .land { try r.enlarge(); r.rest(&clock) }
                 guard let s = placed(r, k) else { continue }
                 try r.build(k, at: s)
                 isMoving = true; steps += 1
@@ -43,12 +44,13 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
             if r.level < Rules.top { try r.raise(r.base.buildings.first { $0.kind == .keep }!.id); r.rest(&clock); isMoving = true; steps += 1 }
             #expect(r.isSound)
         }
-        #expect(r.level == 8 && Troop.allCases.allSatisfy { r.ranks[$0.number] == 8 || !Kind.fortress.contains($0.school) } && r.level(.drill) == 7 && r.base.wallLevel == 8)
-        #expect(Kind.buildings.allSatisfy { r.base.count($0) == $0.count(keep: 8) })
+        #expect(r.level == Rules.top && Troop.allCases.allSatisfy { r.ranks[$0.number] == Rules.top || !Kind.fortress.contains($0.school) } && r.level(.drill) == 7 && r.base.wallLevel == Rules.top)
+        #expect(Kind.buildings.allSatisfy { r.base.count($0) == $0.count(keep: Rules.top) })
         // There is still room for all the walls
         var walls = 0
-        while r.base.count(.wall) < Kind.wall.count(keep: 8), let s = placed(r, .wall) { r.rest(&clock); try! r.build(.wall, at: s); walls += 1 }
-        #expect(walls == 164 && r.isSound)
+        while placed(r, .wall) == nil || r.base.places(.wall).count < Kind.wall.count(keep: Rules.top), r.whyNotEnlarge == nil { try r.enlarge(); r.rest(&clock) }
+        while r.base.count(.wall) < Kind.wall.count(keep: Rules.top), let s = placed(r, .wall) { r.rest(&clock); try! r.build(.wall, at: s); walls += 1 }
+        #expect(walls == 404 && r.isSound)
     }
     /// The Keep alone holds enough for every price of its level, whatever stores were built.
     @Test func noPriceIsHigherThanTheKeepHolds() {
@@ -324,7 +326,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
     @Test func theElderSaysOnlyWhatCanBeDone() throws {
         var r = Realm(), clock = 0.0, raids = 0, isDone = false
         r.pass(to: clock)
-        for _ in 0..<4000 {
+        for _ in 0..<12_000 {
             clock += 20
             r.pass(to: clock)
             switch r.advice.what {
@@ -343,7 +345,7 @@ private func refused(_ e: Realm.Refusal, at: SourceLocation = #_sourceLocation, 
                 clock += 60
             case .wait: break
             }
-            if r.level == 8 { isDone = true; break }
+            if r.level == Rules.top { isDone = true; break }
         }
         #expect(isDone && r.isSound, "Keep \(r.level)")
     }

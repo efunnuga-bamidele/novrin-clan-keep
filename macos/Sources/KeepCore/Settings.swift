@@ -11,6 +11,8 @@ public struct Settings: Codable, Equatable, Sendable {
     /// Circles that show how far defences reach, during a raid.
     public var showsReach = false
     public var showsElder = true, hasSeenLesson = false
+    /// The Elder spoke of roads once.
+    public var hasHeardOfRoads = false
     public var speed = 1
     /// Quarters by which the view is turned; nil is not turned.
     public var turn: Int?
@@ -20,7 +22,7 @@ public struct Settings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self), u = Settings()
         func get<T: Decodable>(_ k: CodingKeys, _ usual: T) -> T { (try? c.decode(T.self, forKey: k)) ?? usual }
         light = get(.light, u.light); hasSound = get(.hasSound, u.hasSound); hasTimes = get(.hasTimes, u.hasTimes); hasRaiders = get(.hasRaiders, u.hasRaiders); hasLife = get(.hasLife, u.hasLife)
-        showsReach = get(.showsReach, u.showsReach); showsElder = get(.showsElder, u.showsElder); hasSeenLesson = get(.hasSeenLesson, u.hasSeenLesson)
+        showsReach = get(.showsReach, u.showsReach); showsElder = get(.showsElder, u.showsElder); hasSeenLesson = get(.hasSeenLesson, u.hasSeenLesson); hasHeardOfRoads = get(.hasHeardOfRoads, u.hasHeardOfRoads)
         turn = (try? c.decode(Int.self, forKey: .turn)).flatMap { (1...3).contains($0) ? $0 : nil }
         let v = get(.volume, u.volume)
         volume = v.isFinite ? min(1, max(0, v)) : u.volume

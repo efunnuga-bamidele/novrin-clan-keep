@@ -95,6 +95,40 @@ import KeepCore
         for t in [Troop.spear, .gunner, .slinger] { for _ in 0..<12 { try? r.train(t) } }
         return r
     }
+    /// The largest village there may be: Keep 20, all land, as many buildings and walls as allowed, roads, rails, a river and some of everything.
+    static func grand(buildings: Int = Base.mostBuildings, walls: Int = Base.mostWalls) -> Realm {
+        var b = Base(buildings: [Building(id: 1, .keep, Rules.top, at: Spot(14, 14))], wallLevel: Rules.top, grown: Base.mostGrown)
+        func put(_ g: Ground, _ x: Int, _ y: Int) {
+            let s = Spot(x, y)
+            guard b.isLand(s), b.building(at: s) == nil else { return }
+            b.ground[s] = b.ground[s] == .water ? (g == .road ? .bridge : g == .rail ? .railBridge : .water) : g
+        }
+        let all = Array(b.land)
+        for x in all { let y = 33 + Int((sin(Double(x) * 0.35) * 0.9).rounded()); put(.water, x, y); put(.water, x, y + 1) }
+        for v in [-12, 12, 40] { for a in all { put(.road, v, a); if v < 33 { put(.road, a, v) } } }
+        for y in all { put(.rail, 27, y) }
+        var taken = Set(b.ground.keys).union(b.buildings[0].spots), count = b.buildings.count, n = 0
+        // What the Keep provides for in turns of one each, then more of what there may be several of
+        let wanted = Kind.buildings.filter { $0 != .keep }
+        var full: Set<Kind> = []
+        func far(_ s: Spot) -> Int { let x = s.x - 14, y = s.y - 14; return x * x + y * y }
+        func isLane(_ v: Int) -> Bool { v % 9 == 4 || v % 9 == -5 }
+        var order: [Spot] = []
+        for y in all { for x in all { order.append(Spot(x, y)) } }
+        order.sort { far($0) < far($1) }
+        // Two rings and the lanes of a net, until there are enough
+        for s in order where b.walls.count < walls && !taken.contains(s) && (isLane(s.x) || isLane(s.y)) { b.walls.insert(s); taken.insert(s) }
+        while count < buildings, full.count < wanted.count {
+            let k = wanted[n % wanted.count], turn = n / wanted.count; n += 1
+            if full.contains(k) || (k.isSingle && turn > 0) { full.insert(k); continue }
+            guard let at = order.first(where: { s in Building.spots(k, s).allSatisfy { b.isLand($0) && !taken.contains($0) } && (!k.needsWater || b.fits(k, at: s)) }) else { full.insert(k); continue }
+            count += 1; taken.formUnion(Building.spots(k, at))
+            b.buildings.append(Building(id: 1000 + count, k, k.top(keep: Rules.top), at: at))
+        }
+        var r = modern()
+        r.paint { $0 = b }
+        return r
+    }
     /// Keep level 8 with land bought `n` times, and more weapons than the Keep provides for.
     static func grown(_ n: Int) -> Realm {
         var r = realm(8), t = 1e7
@@ -171,7 +205,7 @@ import KeepCore
                 try? await Task.sleep(for: .seconds(0.9))
                 if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card
-                if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
+                if one.hasPrefix("modern") || one.hasPrefix("guard"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 for _ in 0..<100 where m.field.field.isCovered { try? await Task.sleep(for: .milliseconds(30)) }
                 if isPatient { for _ in 0..<300 where !m.field.field.isFinished { try? await Task.sleep(for: .milliseconds(30)) }; try? await Task.sleep(for: .seconds(0.5)) }
                 if m.field.field.isCovered { print("\(asked) is still covered by the old turn") }
@@ -328,6 +362,9 @@ import KeepCore
             }
         case "far": m.set(Demo.realm(6)); m.field.zoom(by: 0.01)
         case "farmost": m.set(Demo.grown(4)); m.field.zoom(by: 0.01)
+        case "grand": m.set(Demo.grand())
+        case "grandfar": m.set(Demo.grand()); m.field.zoom(by: 0.01)
+        case "grandraid": m.set(Demo.grand()); m.meetRaiders(); Demo.run(m, seconds: 12)
         case "corner": m.set(Demo.realm(6)); m.field.zoom(by: 1.6); m.field.look(at: 29, 3)
         case "hire": m.set(Demo.realm(5)); m.askHire()
         case "several": m.set(Demo.realm(6)); m.placesMany = true; m.choose(.gunpost)
@@ -346,9 +383,45 @@ import KeepCore
         case "smithy9": m.set(Demo.modern()); m.panel = .smithy
         case "smithywork": m.set(Demo.forge()); m.raise(.magpie); m.panel = .smithy; _ = m.field.onKey?(.arrow(1, 0))
         case "bar15": m.set(Demo.modern()); m.scout(.village(16)); Demo.run(m, seconds: 1); _ = m.field.onKey?(.number(3))
+        case "roads", "roadsplan", "roadscard", "roadselder", "roadsdone", "roadsnear", "roadsevening":
+            var r = Demo.grown(4)
+            // A gate to the south
+            r.paint { b in let low = b.walls.map(\.y).max() ?? 0; for s in b.walls where s.y == low && (15...16).contains(s.x) { b.walls.remove(s) }
+                // A hundred buildings, with a square between them
+                let kinds: [Kind] = [.house, .farm, .house, .bakery, .house, .mill, .market]
+                for n in 0..<(100 - b.buildings.count) {
+                    let k = kinds[n % kinds.count]
+                    if let s = b.places(k).first(where: { s in s.x % 2 == 0 && !b.buildings.contains { $0.at.x <= s.x + k.size && $0.at.y <= s.y + k.size && $0.at.x + $0.kind.size >= s.x && $0.at.y + $0.kind.size >= s.y } && abs(s.x - 16) < 17 && abs(s.y - 16) < 17 }) { b.buildings.append(Building(id: 500 + n, k, 3, at: s)) }
+                }
+            }
+            r.grant(coins: 0, stone: 20_000, honey: 0)
+            r.pass(to: m.now() - 28_000); r.pass(to: m.now())
+            m.set(r); m.refresh(); m.field.zoom(by: 0.9)
+            switch parts[0] {
+            case "roadsplan": m.take(.roads)
+            case "roadscard": m.showRoads()
+            case "roadselder", "roads": break
+            default:
+                m.take(.roads); m.layRoads(); m.closeNotice(); m.settings.hasHeardOfRoads = true
+                if parts[0] == "roadsevening" { m.settings.light = .dark }
+                m.field.field.isAlive = true
+                for _ in 0..<240 { m.field.field.crowd.move(1 / 30) }
+                print("on the way: \(m.field.field.crowd.traffic.map { "\($0.vehicle) \($0.nodes[0].isHidden ? "away" : "seen")" })")
+                if parts[0] == "roadsnear" { 
+                    // Where the first cart is
+                    let o = Iso.point(0, 0), a = Iso.point(1, 0), b = Iso.point(0, 1), n = m.field.field.crowd.traffic.first { !$0.nodes[0].isHidden && $0.nodes[0].alpha > 0.9 }?.nodes[0]
+                    if let n {
+                        let p = CGPoint(x: n.position.x - o.x, y: n.position.y - o.y), u = CGPoint(x: a.x - o.x, y: a.y - o.y), v = CGPoint(x: b.x - o.x, y: b.y - o.y), det = u.x * v.y - u.y * v.x
+                        m.field.zoom(by: 3); m.field.look(at: (p.x * v.y - p.y * v.x) / det, (u.x * p.y - u.y * p.x) / det)
+                    }
+                }
+            }
+            print("\(r.base.buildings.count) buildings, \(r.base.walls.count) walls, missed \(r.base.plannedRoads.missed.count), out \(r.base.plannedRoads.leadsOut)")
         case "placing": m.set(Realm()); m.choose(.nest)
         case "wall": m.set(Demo.realm(4)); m.pick(.wall(m.realm.base.walls.min()!))
         case "plan": m.set(Demo.realm(5)); m.startPlan(); m.planTakeAllWalls(); m.planUndo(); m.planWalls(false)
+        case "guard", "guarddark": m.settings.light = text.hasSuffix("dark") ? .dark : .light; m.set(Demo.guarded()); m.meetRaiders(); Demo.meet(m)
+        case "defence", "defencedark": m.settings.light = text.hasSuffix("dark") ? .dark : .light; m.set(Demo.guarded()); m.panel = .build; m.openTab(AppModel.buildGroups.firstIndex { $0.name == KeepCore.Group.defence.name }!)
         case "raiders": m.set(Demo.realm(3)); m.callRaiders()
         case "raids": var r = Demo.realm(4, army: 0); for n in 1...9 { r = won(r, n) }; m.set(r); m.page = .raids
         case "endless": m.set(Demo.realm(6, army: 1)); m.page = .raids; m.target = .endless(number: 4711, strength: 6)
@@ -442,6 +515,7 @@ import KeepCore
             Snapshot.hide(w, size: e["NOVRIN_SIZE"] ?? "1500x900")
             m.hidesWelcome = true
             if scene == "stalls" { m.isWatched = true; await Stalls.play(m, seconds: seconds); Demo.cleanUp(); exit(0) }
+            if scene == "largest" || scene == "largest4" { await Stalls.largest(m, scene == "largest" ? Demo.grand() : Demo.grown(4), seconds: seconds); Demo.cleanUp(); exit(0) }
             m.set(Demo.realm(8, army: 3))
             m.isWatched = true
             if scene == "turn" { await turn(m); Demo.cleanUp(); exit(0) }

@@ -23,7 +23,7 @@ import Testing
     private func apart(_ a: [Bool], _ b: [Bool]) -> Double { Double(zip(a, b).count { $0 != $1 }) / Double(max(1, zip(a, b).count { $0 || $1 })) }
 
     /// Every troop has its own rendered art; none stands in for another. `shapesDiffer` in ArtTests tells all of them apart.
-    @Test func everyTroopHasItsOwnArt() { #expect(Art.troops == Set(Troop.allCases)) }
+    @Test func everyTroopHasItsOwnArt() { #expect(Art.troops == Set(Troop.allCases + [.car])) }
     @Test func aBlowIsSeen() {
         // Legs and sleeves alone give less. The herbalist strikes nobody; a glow shows the healing
         for (t, least) in [(Troop.spear, 0.25), (.slinger, 0.25), (.storm, 0.22), (.magpie, 0.2), (.bull, 0.15)] { let d = apart(shape(t, .stand), shape(t, .strike)); #expect(d > least, "\(t): \(d)") }

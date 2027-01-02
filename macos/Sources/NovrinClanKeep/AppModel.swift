@@ -13,7 +13,7 @@ typealias Settings = KeepCore.Settings
         static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Trade", .trade, "2"), ("Country", .country, "3"), ("Raids", .raids, "4"), ("Battles", .battles, "5"), ("How to Play", .learn, "6"), ("Festival", .festivals, "7"), ("Settings", .settings, ",")]
     }
     enum Panel: Equatable { case build, army, smithy, life }
-    enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?) }
+    enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?), roads }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
         private(set) var start: Base
@@ -37,6 +37,7 @@ typealias Settings = KeepCore.Settings
     /// The marked card of the open list: whichever moved last, the keys or the pointer.
     private(set) var row: Int?
     private(set) var buildTab = 0
+    @ObservationIgnored private var planned: (base: Base, plan: RoadPlan)?
     /// The last square that was drawn.
     @ObservationIgnored private var drawn: Spot?
     private(set) var picked: FieldLook.Pick?
@@ -44,7 +45,13 @@ typealias Settings = KeepCore.Settings
     private(set) var plan: Plan?
     private(set) var fight: Fight?
     /// Raiders stand at the border and wait for an answer. Whoever opens a list or chooses a building instead is asked again afterwards.
-    private(set) var areRaidersNear = false
+    private(set) var areRaidersNear = false { didSet { if areRaidersNear != oldValue { if areRaidersNear { planRaid() } else if !areRaidersAwaited { forgetRaid() } } } }
+    /// They may come, but their attack is still being worked out.
+    private(set) var areRaidersAwaited = false
+    /// The attack of the raiders who are near, and the work on it.
+    @ObservationIgnored private var coming: Realm.Coming?
+    @ObservationIgnored private var planning: Task<Void, Never>?
+    @ObservationIgnored private var raidStart: UInt64?
     /// The village the raid page shows.
     var target = Realm.Target.village(1) { didSet { if page == .raids { field.drawAhead(Self.land(target)) } } }
     private(set) var notice: String?
@@ -165,6 +172,7 @@ typealias Settings = KeepCore.Settings
             l.showsReach = plan != nil && settings.showsReach
             l.cursor = cursor
             if let g = ghost { l.ghost = g }
+            if hand == .roads { l.plan = Array(roadPlan.squares.prefix(realm.pays(for: roadPlan))) }
             l.roads = realm.roads; l.people = realm.people
             l.busy = Set(realm.base.buildings.filter { b in b.kind.way.map { w in realm.routes.contains { $0.from == b.id } || realm.towns.contains { $0.way == w } } ?? false }.map(\.id))
             field.show(l)
@@ -178,7 +186,7 @@ typealias Settings = KeepCore.Settings
         switch hand {
         case .placing(let k): return .init(kind: k, level: k.isWall ? realm.base.wallLevel : 1, at: s, isGood: canStand(k, s) && realm.whyNotBuild(k) == nil, id: nil)
         case .moving(let id): return base.building(id).map { .init(kind: $0.kind, level: $0.level, at: s, isGood: base.fits($0.kind, at: s, without: id), id: id) }
-        case .laying, nil: return nil
+        case .laying, .roads, nil: return nil
         }
     }
 
@@ -267,7 +275,7 @@ typealias Settings = KeepCore.Settings
         field.check()
         passTime()
         // Raiders come only while nothing else is going on
-        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
+        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !areRaidersAwaited, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
         // Not in the middle of a list or a choice: the next Return would let them in
         if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
     }
@@ -379,18 +387,34 @@ typealias Settings = KeepCore.Settings
             } else if !attempt(.build, { try realm.move(id, to: s) }) { return }
             hand = nil; spot = nil
             refresh()
-        case .laying, nil: break
+        case .laying, .roads, nil: break
         }
     }
     /// Takes a card of the build list in hand.
     func take(_ i: BuildItem) {
         switch i {
         case .kind(let k): choose(k)
+        case .roads:
+            if let r = i.refusal(realm) { say(roadPlan.squares.isEmpty ? Self.roadWords(roadPlan, realm) : r.text, .no); return }
+            panel = nil; picked = nil; spot = nil; cursor = nil; hand = .roads; sound(.tap); field.fit(); refresh(); takeKeys()
+            announce("A plan for roads. \(Self.roadWords(roadPlan, realm)) Return lays them, Esc leaves it.")
         case .ground(let g):
             if let r = i.refusal(realm) { say(r.text, .no); return }
             panel = nil; picked = nil; spot = nil; hand = .laying(g); sound(.tap); refresh(); takeKeys()
             say(g == nil ? "Click or draw over what shall go. Esc ends it." : "Click or draw where it shall lie. Esc ends it.")
         }
+    }
+    /// The plan for the village as it stands. It is made once for each village.
+    var roadPlan: RoadPlan {
+        if planned?.base != realm.base { planned = (realm.base, realm.base.plannedRoads) }
+        return planned!.plan
+    }
+    func layRoads() {
+        let p = roadPlan
+        var n = 0
+        guard attempt(.build, { n = try realm.lay(p) }) else { return }
+        hand = nil; spot = nil; saveSoon(); refresh()
+        say(n < p.squares.count ? "\(n) squares of road are laid. Ask again for the rest when there is more stone." : "The roads are laid. Look, somebody is on the way already.", .done)
     }
     /// Lays or takes up every square from the last one to this, so that a quick hand leaves no gaps.
     private func draw(_ g: Ground?, to s: Spot) {
@@ -521,7 +545,7 @@ typealias Settings = KeepCore.Settings
     /// The land a village lies in; the player's own lies in the vale.
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
     private func open(_ f: Fight) {
-        fight = f
+        fight = f; isGuardOut = false
         closeNotice()
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; question = nil
         page = f.page
@@ -548,20 +572,61 @@ typealias Settings = KeepCore.Settings
     func watch(_ e: Chronicle.Entry) {
         guard isFree() else { return }
         guard e.replay.isCurrent else { say("This battle was fought by older rules and cannot be shown any more.", .no); return }
-        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target), replay: e.replay)
+        watching?.cancel()
+        // How it ends is worked out first. For a large village that takes longer than a frame may
+        let r = e.replay
+        guard r.setup.base.buildings.count > 60 else { show(e, r.battle(at: Rules.longest)); return }
+        watching = Task { [weak self] in
+            let end = await Task.detached(priority: .userInitiated) { r.battle(at: Rules.longest) }.value
+            guard !Task.isCancelled, let self, fight == nil else { return }
+            show(e, end)
+        }
+    }
+    @ObservationIgnored private var watching: Task<Void, Never>?
+    private func show(_ e: Chronicle.Entry, _ end: Battle) {
+        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target), replay: e.replay, end: end)
         f.speed = settings.speed
         open(f)
     }
+    /// Already told of in this battle.
+    @ObservationIgnored private var isGuardOut = false
+    /// Whether the troops at home fight beside the towers.
+    func defend(_ on: Bool) { realm.doesArmyDefend = on; saveSoon(); refresh(); announce(on ? "Your army defends the village." : "Your army stays out of it.") }
     func meetRaiders() {
         guard isFree(), plan == nil else { return }
-        areRaidersNear = false
         passTime()
-        guard let r = realm.beginAttack(start()) else { return }
+        // Worked out here only when nobody did it before, or the village has changed since
+        let c = coming.flatMap { $0.battle(for: realm) == nil ? nil : $0 } ?? Realm.Coming(realm, raidStart ?? start()), whole = c.battle(for: realm)
+        areRaidersAwaited = false; areRaidersNear = false; forgetRaid()
+        guard let r = realm.beginAttack(c) else { return }
         isUnsaved = true; save()
-        open(Fight(.defence, page: .village, title: "Raiders at home", replay: r))
+        open(Fight(.defence, page: .village, title: "Raiders at home", replay: r, end: whole))
         sound(.horn)
     }
-    func sendRaidersAway() { areRaidersNear = false; realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }
+    /// The player lets them come: at once when their attack is ready, else as soon as it is worked out. The main thread never waits for it.
+    func letRaidersCome() {
+        guard isFree(), plan == nil else { areRaidersAwaited = false; forgetRaid(); if plan != nil { say("The raiders wait for another time, as you are planning.") }; return }
+        passTime()
+        if coming?.battle(for: realm) != nil { meetRaiders(); return }
+        areRaidersAwaited = true; areRaidersNear = false
+        coming = nil
+        if planning == nil { planRaid() }
+    }
+    private func planRaid() {
+        planning?.cancel()
+        let s = raidStart ?? start(), r = realm
+        raidStart = s
+        planning = Task { [weak self] in
+            let c = await Task.detached(priority: .userInitiated) { Realm.Coming(r, s) }.value
+            guard !Task.isCancelled, let self else { return }
+            coming = c; planning = nil
+            guard areRaidersAwaited else { return }
+            // Something else has begun meanwhile: they wait for another time
+            if fight != nil { areRaidersAwaited = false; forgetRaid() } else { letRaidersCome() }
+        }
+    }
+    private func forgetRaid() { planning?.cancel(); planning = nil; coming = nil; raidStart = nil }
+    func sendRaidersAway() { areRaidersAwaited = false; areRaidersNear = false; forgetRaid(); realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }
     /// A raid that was going on when the app ended.
     private func resume() {
         guard let r = realm.raid else { return }
@@ -621,7 +686,7 @@ typealias Settings = KeepCore.Settings
     func callHome(isSure: Bool = false) {
         guard let f = shownBattle, !f.isDone else { return }
         if !f.isBegun { close(); return }
-        if !f.isLive { if f.kind == .defence { f.go(to: Rules.longest); finish() } else { close() }; return }
+        if !f.isLive { if f.kind == .defence { f.goToEnd(); finish() } else { close() }; return }
         if !isSure, case .raid = f.kind { question = .callHome; f.isPaused = true; noteRaid(); refresh(); return }
         question = nil
         _ = f.give(.home)
@@ -649,6 +714,8 @@ typealias Settings = KeepCore.Settings
             case .shot(.nest, _): sound(.shot)
             case .shot(.thrower, _), .shot(.kite, _), .shot(.mortar, _), .shot(.missiles, _): sound(.stone)
             case .burst(let k, _, _) where k != .shell && k != .storm: sound(.thud)
+            case .guardOut: if !isGuardOut { isGuardOut = true; sound(.land); announce("Your guard goes out to meet the raiders.") }
+            case .guardBlow(let n) where [.slinger, .gunner, .car].contains(b.guards[n].troop): sound(.shot)
             default: break
             }
         }
@@ -667,7 +734,7 @@ typealias Settings = KeepCore.Settings
             }
             isUnsaved = true; save()
         case .defence:
-            if let whole = f.whole, let r = realm.settleAttack() {
+            if let whole = f.whole, let r = realm.settleAttack(f.battle) {
                 f.report = r
                 var seen = whole; seen.step = f.battle.step
                 chronicle.add(r, seen, date: now())
@@ -707,11 +774,12 @@ typealias Settings = KeepCore.Settings
 
     /// What can be taken in hand out of the build list. `ground(nil)` takes up what lies there.
     enum BuildItem: Hashable, Sendable {
-        case kind(Kind), ground(Ground?)
-        var name: String { switch self { case .kind(let k): k.name; case .ground(.water?): "Water"; case .ground(.road?): "Road"; case .ground(.rail?): "Rails"; case .ground: "Take up" } }
+        case kind(Kind), ground(Ground?), roads
+        var name: String { switch self { case .roads: "Roads by themselves"; case .kind(let k): k.name; case .ground(.water?): "Water"; case .ground(.road?): "Road"; case .ground(.rail?): "Rails"; case .ground: "Take up" } }
         var about: String {
             switch self {
             case .kind(let k): k.about
+            case .roads: "Joins every building by roads. First you see the plan; nothing is laid until you say so."
             case .ground(.water?): "Draw a river, a canal or a pond. Raiders on foot wade through it slowly. Fishing Huts and Harbours stand beside it."
             case .ground(.road?): "Draw a road. Over water it becomes a bridge. Carts and lorries need a road from the Depot to the edge of the land."
             case .ground(.rail?): "Draw a railway from the Station to the edge of the land. Over water it becomes a bridge."
@@ -719,7 +787,7 @@ typealias Settings = KeepCore.Settings
             }
         }
         /// Nil when it can be taken in hand.
-        func refusal(_ r: Realm) -> Realm.Refusal? { switch self { case .kind(let k): r.whyNotBuild(k); case .ground(let g): g.flatMap { r.whyNotPay($0.price) } } }
+        func refusal(_ r: Realm) -> Realm.Refusal? { switch self { case .roads: r.whyNotLay(r.base.plannedRoads); case .kind(let k): r.whyNotBuild(k); case .ground(let g): g.flatMap { r.whyNotPay($0.price) } } }
     }
     struct BuildGroup: Sendable {
         let name: String, items: [BuildItem]
@@ -727,7 +795,7 @@ typealias Settings = KeepCore.Settings
         init(name: String, items: [BuildItem]) { self.name = name; self.items = items }
     }
     /// One tab each. No more than two rows, so that every card is seen at once.
-    static let buildGroups = Group.allCases.map { BuildGroup($0) } + [BuildGroup(name: "Water and roads", items: [.ground(.water), .ground(.road), .ground(.rail), .ground(nil)])]
+    static let buildGroups = Group.allCases.map { BuildGroup($0) } + [BuildGroup(name: "Water and roads", items: [.roads, .ground(.water), .ground(.road), .ground(.rail), .ground(nil)])]
     static let buildColumns = 9
     var buildItems: [BuildItem] { Self.buildGroups[buildTab].items }
     func turnTab(_ d: Int) { buildTab = (buildTab + d + Self.buildGroups.count) % Self.buildGroups.count; row = nil; announce(Self.buildGroups[buildTab].name) }
@@ -795,7 +863,7 @@ typealias Settings = KeepCore.Settings
     private static func spot(_ x: Double, _ y: Double) -> Spot { Spot(Int(x.rounded(.down)), Int(y.rounded(.down))) }
     /// The upper corner of something whose middle is under the pointer.
     private static func corner(_ k: Kind, _ x: Double, _ y: Double) -> Spot { spot(x - Double(k.size - 1) / 2, y - Double(k.size - 1) / 2) }
-    private func handKind() -> Kind? { switch hand { case .placing(let k): k; case .moving(let id): (plan?.base ?? realm.base).building(id)?.kind; case .laying, nil: nil } }
+    private func handKind() -> Kind? { switch hand { case .placing(let k): k; case .moving(let id): (plan?.base ?? realm.base).building(id)?.kind; case .laying, .roads, nil: nil } }
 
     private func press(_ x: Double, _ y: Double) -> FieldView.Press {
         cursor = nil
@@ -814,6 +882,7 @@ typealias Settings = KeepCore.Settings
             if let b = plan!.base.building(at: s) { hand = .moving(b.id); spot = b.at; isDragging = true; refresh(); return .hold }
             return .pan
         }
+        if hand == .roads { return .pan }
         if case .laying(let g)? = hand { isLaying = true; drawn = nil; draw(g, to: s); return .hold }
         if let k = wallInHand { isLaying = true; isTaking = false; if canStand(k, s) { put(at: s) } else { say(Realm.Refusal.place.text, .no) }; return .hold }
         if hand == nil, case .building(let id)? = picked, realm.base.building(id)?.covers(s) == true { isDragging = true; return .hold }
@@ -885,6 +954,7 @@ typealias Settings = KeepCore.Settings
             if let b = base.building(at: n) { announce("\(b.kind.name), level \(b.level)") } else if case .laying(let g)? = hand { announce(base.walls.contains(n) ? "Wall" : (base.ground[n]?.name ?? "Free") + ((g.map { realm.whyNotLay($0, at: n) == nil } ?? (realm.whyNotClear(at: n) == nil)) ? "" : ", not here")) }
         case .enter:
             if let f { if f.isDone { return false }; guard let c = cursor else { cursor = Spot(2, 16); refresh(); return true }; order(Double(c.x) + 0.5, Double(c.y) + 0.5); return true }
+            if hand == .roads { layRoads(); return true }
             if case .laying(let g)? = hand { if let c = cursor { drawn = nil; draw(g, to: c) }; return true }
             if hand != nil { if let s = spot { put(at: s) }; return true }
             guard let c = cursor else { return false }
@@ -920,7 +990,7 @@ typealias Settings = KeepCore.Settings
         return ["right", "upper right", "top", "upper left", "left", "lower left", "bottom", "lower right"][n]
     }
     private var fieldTitle: String {
-        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) troops on the field, \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
+        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) \(f.battle.guards.isEmpty ? "troops on the field" : "raiders and \(f.battle.guards.count { $0.isUp }) of your guard on the field"), \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
         return plan != nil ? "Plan of your village" : "Your village, Keep level \(realm.level)"
     }
     private var places: [FieldPlace] {
@@ -982,6 +1052,7 @@ typealias Settings = KeepCore.Settings
     func set(_ r: Realm) { realm = r; target = .village(r.nextVillage ?? 30); refresh() }
     func set(_ c: Chronicle) { chronicle = c }
     func callRaiders() { areRaidersNear = true }
+    var isAttackReady: Bool { coming != nil }
     func addTrouble(_ t: String) { troubles.append(t) }
     #endif
 }

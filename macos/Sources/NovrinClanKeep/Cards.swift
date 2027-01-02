@@ -80,7 +80,7 @@ struct BuildShelf: View {
     nonisolated static let gap = 7.0, margin = 12.0
     var body: some View {
         GeometryReader { g in
-            let width = min(1240, g.size.width), columns = Double(AppModel.buildColumns), card = (width - 10 - Self.margin * 2 - Self.gap * (columns - 1)) / columns, high = min(184, max(128, (g.size.height - 200) / 2))
+            let width = min(1240, g.size.width), columns = Double(AppModel.buildColumns), card = (width - 10 - Self.margin * 2 - Self.gap * (columns - 1)) / columns, high = min(184, max(showsGuard ? 110 : 128, (g.size.height - (showsGuard ? 251 : 200)) / 2))
             let items = model.buildItems, rows = stride(from: 0, to: items.count, by: AppModel.buildColumns).map { Array(items[$0..<min(items.count, $0 + AppModel.buildColumns)]) }
             GamePanel(title: "Build", close: { model.panel = nil }) {
                 VStack(spacing: 9) {
@@ -89,6 +89,7 @@ struct BuildShelf: View {
                         ForEach(rows, id: \.self) { row in HStack(spacing: Self.gap) { ForEach(row, id: \.self) { self.card($0, items.firstIndex(of: $0)!, card).frame(width: card, height: high) } } }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .contain).accessibilityLabel(AppModel.buildGroups[model.buildTab].name)
+                    if showsGuard { GuardCard(model: model) }
                     detail
                 }
                 .padding(.horizontal, Self.margin).padding(.top, 4).padding(.bottom, 10)
@@ -96,6 +97,7 @@ struct BuildShelf: View {
             .frame(width: width).frame(maxWidth: .infinity)
         }
     }
+    private var showsGuard: Bool { AppModel.buildGroups[model.buildTab].name == KeepCore.Group.defence.name }
     private var tabs: some View {
         HStack(spacing: 5) {
             ForEach(Array(AppModel.buildGroups.enumerated()), id: \.offset) { n, g in
@@ -111,6 +113,17 @@ struct BuildShelf: View {
     private func picture(_ i: AppModel.BuildItem) -> Wish { Thumbs.item(i, r) }
     @ViewBuilder private func card(_ i: AppModel.BuildItem, _ n: Int, _ width: Double) -> some View {
         switch i {
+        case .roads:
+            let p = model.roadPlan
+            Button { model.take(i) } label: {
+                GameCard(image: picture(i), stuff: .sea, isReady: r.whyNotLay(p) == nil, isQuiet: p.squares.isEmpty, isChosen: n == model.row(in: .build)) {
+                    VStack(spacing: 1) {
+                        Text(i.name).font(Craft.font(12)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-2).minimumScaleFactor(0.8).frame(height: 30)
+                        if p.squares.isEmpty { Text("All joined").font(Craft.font(11.5)).foregroundStyle(Craft.faded).frame(height: 18) } else { p.price.view(r, hasTimes: false, size: 11).frame(height: 18) }
+                    }
+                }
+            }
+            .buttonStyle(CardStyle()).onHover { if $0 { model.point(at: n, in: .build) } }.help(i.about).accessibilityLabel("\(i.name). \(AppModel.roadWords(p, r)) \(i.about)")
         case .ground:
             Button { model.take(i) } label: {
                 GameCard(image: picture(i), stuff: .sea, isReady: i.refusal(r) == nil, isChosen: n == model.row(in: .build)) {

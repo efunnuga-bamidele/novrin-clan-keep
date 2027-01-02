@@ -247,6 +247,70 @@ import Testing
         m.letGo(); m.tick()
         #expect(m.areRaidersNear && m.realm.raid == nil)
     }
+    /// Work of this thread alone, so that a busy computer changes nothing.
+    private func work(_ what: () -> Void) -> Double { func t() -> Double { var s = timespec(); clock_gettime(CLOCK_THREAD_CPUTIME_ID, &s); return Double(s.tv_sec) + Double(s.tv_nsec) / 1e9 }; let a = t(); what(); return t() - a }
+    private func wait(_ until: () -> Bool) async { for _ in 0..<6000 where !until() { try? await Task.sleep(for: .milliseconds(10)) } }
+    /// The end of an attack is known from its beginning. It was worked out twice more on the main thread when the player closed it.
+    @Test func closingAnAttackWorksNothingOutAgain() throws {
+        let m = Place().model(), home = Demo.grown(4)
+        m.start = { 7 }
+        m.set(home)
+        let planned = work { _ = Realm.Coming(m.realm, 7) }
+        m.meetRaiders()
+        var other = m.realm
+        let closed = work { m.callHome() }
+        #expect(closed < planned / 2, "closed in \(closed) s, the whole battle takes \(planned) s")
+        let report = try #require(m.fight?.report), settled = other.settleAttack(), again = try #require(settled)
+        #expect(report == again && m.realm == other && m.fight!.isDone && m.fight!.battle.isOver)
+        m.close()
+        #expect(m.fight == nil && m.realm.raid == nil)
+    }
+    /// The attack is worked out beside the main thread while the card asks, and it is the same one.
+    @Test func raidersAreWorkedOutBeforeTheyCome() async throws {
+        let p = Place(), m = p.model()
+        m.start = { 7 }
+        m.set(Demo.grown(4))
+        m.callRaiders()
+        await wait { m.isAttackReady }
+        #expect(m.areRaidersNear && m.fight == nil && m.realm.raid == nil)
+        // Time goes by while the player thinks: there is more to take
+        p.time += 50
+        // The same village without a warning: everything is worked out when they come
+        let q = Place(), other = q.model()
+        q.time = p.time; other.start = { 7 }
+        other.set(m.realm); other.meetRaiders()
+        let planned = work { _ = Realm.Coming(m.realm, 7) }
+        #expect(work { m.letRaidersCome() } < planned / 2)
+        #expect(m.fight?.whole == other.fight!.whole && m.realm == other.realm && !m.areRaidersNear)
+        m.callHome(); other.callHome()
+        #expect(m.fight!.battle.print == other.fight!.battle.print && m.fight!.report == other.fight!.report && m.realm == other.realm)
+        #expect(m.fight!.battle.print == m.fight!.whole!.battle(at: Rules.longest).print)
+    }
+    /// The village changes, or the player answers, before the attack is ready.
+    @Test func raidersComeToTheVillageAsItIsNow() async throws {
+        let m = Place().model()
+        m.start = { 7 }
+        m.set(Demo.grown(4))
+        m.callRaiders()
+        await wait { m.isAttackReady }
+        m.sell(try #require(m.realm.base.buildings.last).id)
+        var other = m.realm
+        m.letRaidersCome()
+        #expect(m.fight == nil && m.areRaidersAwaited && !m.areRaidersNear)
+        await wait { m.fight != nil }
+        let whole = other.beginAttack(7)
+        #expect(m.fight?.whole == whole && m.fight!.battle.setup.base == m.realm.base && !m.areRaidersAwaited)
+    }
+    @Test func raidersSentAwayDoNotComeLater() async {
+        let m = Place().model()
+        m.set(Demo.realm(3))
+        m.letRaidersCome()
+        #expect(m.areRaidersAwaited)
+        m.sendRaidersAway()
+        m.callRaiders(); m.sendRaidersAway()
+        try? await Task.sleep(for: .seconds(1))
+        #expect(!m.areRaidersAwaited && !m.isAttackReady && m.fight == nil && m.realm.raid == nil)
+    }
     /// Raiders, too: whoever quits because it goes badly finds the same attack again.
     @Test func anAttackSurvivesTheEndOfTheApp() {
         let p = Place()

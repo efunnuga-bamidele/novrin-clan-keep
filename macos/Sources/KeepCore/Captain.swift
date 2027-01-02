@@ -77,9 +77,11 @@ public struct Captain: Sendable {
                 if let p = Self.edge(battle, side, across) { waiting.append((start + n * gap, t, p)) }
             }
         }
-        row(.robot, army[.robot], from: 0, every: 5, width: w)
-        row(.tank, army[.tank], from: 0, every: 8, width: w)
-        row(.bull, army[.bull], from: 0, every: 4, width: w)
+        // Where a guard waits the front lands twice as fast, so that it is not beaten one by one
+        let hurry = battle.guards.isEmpty ? 1 : 2
+        row(.robot, army[.robot], from: 0, every: 5 / hurry, width: w)
+        row(.tank, army[.tank], from: 0, every: 8 / hurry, width: w)
+        row(.bull, army[.bull], from: 0, every: 4 / hurry, width: w)
         let scouts = min(army[.spear], max(2, army[.spear] / 4))
         row(.spear, scouts, from: 6, every: 3, width: w)
         row(.ram, (army[.ram] + 1) / 2, from: 36, every: 10, width: max(1, w / 2))
@@ -123,7 +125,7 @@ public struct Captain: Sendable {
         nextLook = b.step + 10
         let walkers = b.fighters.filter { $0.isUp && !$0.troop.flies }, all = b.fighters.filter(\.isUp)
         func near(_ f: Battle.Fighter, _ list: [Battle.Fighter], _ r: Int) -> [Battle.Fighter] { list.filter { ($0.x - f.x) * ($0.x - f.x) + ($0.y - f.y) * ($0.y - f.y) <= r * r } }
-        if b.left[.roots] > 0, let f = walkers.first(where: { f in !f.isMoving && near(f, walkers, 2500).count >= min(4, max(1, walkers.count / 2)) }) {
+        if b.left[.roots] > 0, let f = walkers.first(where: { f in !f.isMoving && f.foe < 0 && near(f, walkers, 2500).count >= min(4, max(1, walkers.count / 2)) }) {
             // A wall right beside them, on the way to the middle
             let wall = b.pieces.filter { $0.kind == .wall && $0.isUp && abs($0.midX - f.x) + abs($0.midY - f.y) < 3000 }.min { abs($0.midX - 16_000) + abs($0.midY - 16_000) < abs($1.midX - 16_000) + abs($1.midY - 16_000) }
             if let wall { b.give(.help(.roots), x: wall.midX, y: wall.midY); return }

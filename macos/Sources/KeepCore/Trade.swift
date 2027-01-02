@@ -126,7 +126,7 @@ extension Realm {
     /// Seconds there and back.
     public func journey(from id: Int, to village: Int) -> Int {
         guard let v = vehicle(id) else { return 0 }
-        let stable = [Vehicle.cart, .wagon].contains(v) ? 100 - 5 * level(.stable) : 100
+        let stable = [Vehicle.cart, .wagon].contains(v) ? 100 - 5 * min(8, level(.stable)) - 2 * max(0, level(.stable) - 8) : 100
         return max(10, (120 + 10 * village) * 100 / v.speed * stable / 100 / 10 * 10)
     }
     /// What a full load of it brings there: so many of what is wanted, or coins.
