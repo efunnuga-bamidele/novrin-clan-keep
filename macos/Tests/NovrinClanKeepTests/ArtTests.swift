@@ -144,7 +144,7 @@ struct ArtTests {
 /// The rendered people: every moment is there, stands on its ground point and has a shape of its own.
 struct TroopArtTests {
     /// Where a picture is solid, in points round its ground point, 3 to a point; its shadow is not.
-    private func solid(_ name: String) throws -> Set<SIMD2<Int>> {
+    fileprivate func solid(_ name: String) throws -> Set<SIMD2<Int>> {
         let p = try #require(Art.picture(name, scale: 3, isNight: false), "\(name)"), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
         let ax = Int((p.anchor.x * Double(w)).rounded()), ay = Int((p.anchor.y * Double(h)).rounded())
         var all = Set<SIMD2<Int>>()
@@ -217,6 +217,35 @@ struct TroopArtTests {
             } }
         } }
     }
+    /// The colours of `solid`, by place.
+    private func painted(_ name: String) throws -> [SIMD2<Int>: SIMD3<Int>] {
+        let p = try #require(Art.picture(name, scale: 3, isNight: false), "\(name)"), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
+        let ax = Int((p.anchor.x * Double(w)).rounded()), ay = Int((p.anchor.y * Double(h)).rounded())
+        var all: [SIMD2<Int>: SIMD3<Int>] = [:]
+        for y in 0..<h { for x in 0..<w { let i = y * p.image.bytesPerRow + x * 4; if px[i + 3] > 235 { all[SIMD2(x - ax, h - 1 - y - ay)] = SIMD3(Int(px[i]), Int(px[i + 1]), Int(px[i + 2])) } } }
+        return all
+    }
+    /// Heroes are told apart by outline and colour together: a place counts as the same only if its colour is too. Their outlines alone
+    /// share more than those of the troops (up to 0.73 upright, 0.78 fallen), as all six are tall people.
+    /// The heroes: every moment and the card are there, each stands on its ground point, and none looks like another.
+    @Test func heroesAreWholeAndDiffer() throws {
+        let all = Heroes.first, moments = Frame.all.map(\.name) + ["fallen"]
+        #expect(all.map(\.folk.name) == ["knight", "mage", "frost", "witch", "hunter", "tamer"] && all.filter(\.hasFoe).map(\.folk.name) == ["knight", "mage", "witch"])
+        let names = all.flatMap { h in (h.hasFoe ? ["", "-foe"] : [""]).flatMap { foe in ["\(h.folk.name)-portrait\(foe)"] + Side.allCases.flatMap { side in moments.map { "\(h.folk.name)-\(side.rawValue)-\($0)\(foe)" } } } }
+        #expect(Set(try #require(Art.indexes["heroes1"]).sprites.keys) == Set(names))
+        for side in Side.allCases { for moment in moments {
+            let shapes = try all.map { try painted("\($0.folk.name)-\(side.rawValue)-\(moment)") }
+            for a in all.indices { for b in all.indices where a < b {
+                let both = shapes[a].filter { shapes[b][$0.key] != nil }, alike = both.filter { { let d = $0 &- $1; return max(abs(d.x), abs(d.y), abs(d.z)) < 48 }($0.value, shapes[b][$0.key]!) }
+                let same = Double(alike.count) / Double(shapes[a].count + shapes[b].count - both.count)
+                #expect(same < 0.6, "\(all[a].folk.name) and \(all[b].folk.name), \(side) \(moment): \(same)")
+            } }
+        } }
+        for h in all { for side in Side.allCases { for frame in Frame.all {
+            let feet = Troops.feet(h.folk, side, frame).map(\.at)
+            #expect(hypot(feet[0].x + feet[1].x, feet[0].y + feet[1].y) <= 2, "\(h.folk.name) \(side) \(frame.name): its feet are not round the ground point")
+        } } }
+    }
 }
 
 /// In the evening only light is added: where there is neither building nor light, the field shows through.
@@ -243,4 +272,56 @@ struct TroopArtTests {
         if top >= 12 { for l in 10...12 { #expect(try data(l, isFoe, isNight) == steps[1]) } }
     }
     #expect(top < 9 || k.isWall || Art.building(k, level: 9, isFoe: true) != Art.building(k, level: 9, isFoe: false))
+}
+
+/// The beasts wear one colouring each, and some are far longer than people: where they stand is told by their shadow.
+struct BeastArtTests {
+    private static let names = ["wolf", "boar", "bear", "bat", "spider", "troll", "wyrm", "dragon"], flyers = ["bat", "wyrm", "dragon"]
+    private func moments(_ beast: String) -> [String] { Moment.all.map(\.name) + (beast == "troll" ? ["stone"] : []) }
+    private func solid(_ name: String) throws -> Set<SIMD2<Int>> { try TroopArtTests().solid(name) }
+
+    /// The middle of what is seen of its shadow, in points from its ground point.
+    private func shadow(_ name: String) throws -> CGPoint {
+        let p = try #require(Art.picture(name, scale: 3, isNight: false), "\(name)"), px = try #require(p.image.dataProvider?.data) as Data, w = p.image.width, h = p.image.height
+        var all = 0.0, x0 = 0.0, y0 = 0.0
+        for y in 0..<h { for x in 0..<w { let a = Double(px[y * p.image.bytesPerRow + x * 4 + 3]); if a > 20, a < 200 { all += a; x0 += a * Double(x); y0 += a * Double(h - 1 - y) } } }
+        return CGPoint(x: (x0 / all - p.anchor.x * Double(w)) / 3, y: (y0 / all - p.anchor.y * Double(h)) / 3)
+    }
+
+    @Test func everyMomentIsThere() {
+        #expect(Set(Beasts.sets.keys) == Set(Self.names) && Moment.all.count == 15)
+        for beast in Self.names {
+            let all = Side.allCases.flatMap { side in moments(beast).map { "\(beast)-\(side.rawValue)-\($0)" } }
+            #expect(Set(Art.indexes[beast]?.sprites.keys.map { $0 } ?? []) == Set(all), "\(beast)")
+        }
+    }
+    @Test func theyStandOnTheirSquare() throws {
+        for beast in Self.names { for side in Side.allCases { for moment in moments(beast) {
+            let n = "\(beast)-\(side.rawValue)-\(moment)", flies = Self.flyers.contains(beast), shade = try shadow(n)
+            // The field lifts a flyer, so its ground lies as much lower, asleep too
+            let lift = flies ? Double(Iso.point(0, 0, -0.7).y) : 0, at = Iso.ground(CGPoint(x: shade.x, y: shade.y - lift))
+            // A blow reaches out, and a dragon lies along more than one square
+            let far = moment.hasPrefix("strike") || (moment == "fallen" && beast != "bat" && flies) ? 1 : 0.5
+            #expect(max(abs(at.x), abs(at.y)) < far, "\(n): its shadow is round \(at)")
+            if flies, moment != "fallen" {
+                let all = try solid(n), middle = Double(all.map(\.y).reduce(0, +)) / Double(all.count) / 3
+                #expect(middle > shade.y + 20, "\(n) is at \(middle), its shadow at \(shade.y)")
+            }
+        } } }
+    }
+    /// Neither two beasts in the same moment, nor two moments of a beast.
+    @Test func noTwoLookTheSame() throws {
+        for side in Side.allCases {
+            let all = try Self.names.map { beast in try moments(beast).map { try solid("\(beast)-\(side.rawValue)-\($0)").filter { $0.x % 2 == 0 && $0.y % 2 == 0 } } }
+            func same(_ a: Set<SIMD2<Int>>, _ b: Set<SIMD2<Int>>) -> Double { Double(a.intersection(b).count) / Double(a.union(b).count) }
+            for a in all.indices { for b in all.indices where a < b { for k in Moment.all.indices {
+                let s = same(all[a][k], all[b][k])
+                #expect(s < 0.7, "\(Self.names[a]) and \(Self.names[b]), \(side) \(Moment.all[k].name): \(s)")
+            } } }
+            for (a, beast) in all.enumerated() { for i in beast.indices { for j in beast.indices where i < j {
+                let s = same(beast[i], beast[j])
+                #expect(s < 0.98, "\(Self.names[a]) \(side) \(moments(Self.names[a])[i]) and \(moments(Self.names[a])[j]): \(s)")
+            } } }
+        }
+    }
 }

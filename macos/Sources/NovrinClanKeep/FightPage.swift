@@ -139,7 +139,7 @@ struct EndCard: View {
         GamePanel(title: title, stuff: isLost ? .brick : .sea) {
             VStack(spacing: 12) {
                 if isHome {
-                    HStack(spacing: 14) { Coin(token: .defence).frame(width: 56, height: 56).accessibilityHidden(true); Text("The raiders brought down \(o.share) percent.").font(Craft.font(15, .bold)) }
+                    HStack(spacing: 14) { if let f = BeastFaces(fight.battle.setup.beasts) { f } else { Coin(token: .defence).frame(width: 56, height: 56).accessibilityHidden(true) }; Text("The \(fight.battle.setup.beasts == nil ? "raiders" : "beasts") brought down \(o.share) percent.").font(Craft.font(15, .bold)) }
                 } else {
                     BigStars(count: o.stars)
                     HStack(spacing: 8) { fact("Keep", o.keep); fact("All defences", o.defences); chip { Text("\(o.share) %").monospacedDigit() } }
@@ -163,8 +163,12 @@ struct EndCard: View {
     @ViewBuilder private func report(_ r: Realm.Report) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             if r.isDefence {
-                if !r.lost.isEmpty { row("They took") { GoodsLine(stone: r.lost.stone, honey: r.lost.honey, size: 14) } }
+                if !r.lost.isEmpty { row(r.spoils == nil ? "They took" : "They ate") { GoodsLine(stone: r.lost.stone, honey: r.lost.honey, size: 14) } }
                 if !r.gift.isEmpty { row("The clan gives you") { GoodsLine(stone: r.gift.stone, honey: r.gift.honey, size: 14) } }
+                if let s = r.spoils, s.coins > 0 {
+                    row("Left behind") { Text("\(s.hides) \(s.hides == 1 ? "hide" : "hides"), \(s.horns) \(s.horns == 1 ? "horn" : "horns")").font(Craft.font(14)).monospacedDigit() }
+                    row("Coins for them") { Text(s.coins.formatted()).font(Craft.font(14)).monospacedDigit() }
+                }
                 Text("All buildings stand again.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
             } else {
                 row("Loot") { GoodsLine(stone: r.won.stone, honey: r.won.honey, size: 14) }

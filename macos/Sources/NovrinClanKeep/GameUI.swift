@@ -396,13 +396,13 @@ extension View {
 /// A question in the middle of the field.
 struct GameDialog<Buttons: View>: View {
     let title: String, text: String
-    var width = 460.0, token: Token?
+    var width = 460.0, token: Token?, faces: BeastFaces?
     @ViewBuilder let buttons: Buttons
     var body: some View {
         GamePanel(title: title) {
             VStack(spacing: 18) {
                 HStack(spacing: 16) {
-                    if let token { Coin(token: token).frame(width: 64, height: 64).accessibilityHidden(true) }
+                    if let faces { faces } else if let token { Coin(token: token).frame(width: 64, height: 64).accessibilityHidden(true) }
                     Text(text).font(Craft.font(14, .semibold)).foregroundStyle(Craft.paper).multilineTextAlignment(token == nil ? .center : .leading).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 12) { buttons }

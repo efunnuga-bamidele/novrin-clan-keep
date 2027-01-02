@@ -1,0 +1,471 @@
+{
+  "glows" : {
+    "troll-front-stand" : {
+      "ax" : -8,
+      "ay" : -23,
+      "h" : 6,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 159,
+      "y" : 0
+    },
+    "troll-front-strike0" : {
+      "ax" : -16,
+      "ay" : -26,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 13,
+      "x" : 79,
+      "y" : 0
+    },
+    "troll-front-strike1" : {
+      "ax" : -9,
+      "ay" : -36,
+      "h" : 8,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 13,
+      "x" : 0,
+      "y" : 0
+    },
+    "troll-front-strike2" : {
+      "ax" : -4,
+      "ay" : -7,
+      "h" : 8,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 15,
+      "y" : 0
+    },
+    "troll-front-strike3" : {
+      "ax" : -6,
+      "ay" : -11,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 15,
+      "x" : 94,
+      "y" : 0
+    },
+    "troll-front-strike4" : {
+      "ax" : -9,
+      "ay" : -19,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 111,
+      "y" : 0
+    },
+    "troll-front-walk0" : {
+      "ax" : -16,
+      "ay" : -24,
+      "h" : 5,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 205,
+      "y" : 0
+    },
+    "troll-front-walk1" : {
+      "ax" : -15,
+      "ay" : -23,
+      "h" : 6,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 13,
+      "x" : 175,
+      "y" : 0
+    },
+    "troll-front-walk2" : {
+      "ax" : -10,
+      "ay" : -21,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 127,
+      "y" : 0
+    },
+    "troll-front-walk3" : {
+      "ax" : -5,
+      "ay" : -19,
+      "h" : 8,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 31,
+      "y" : 0
+    },
+    "troll-front-walk4" : {
+      "ax" : -2,
+      "ay" : -19,
+      "h" : 8,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 47,
+      "y" : 0
+    },
+    "troll-front-walk5" : {
+      "ax" : -5,
+      "ay" : -19,
+      "h" : 8,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 63,
+      "y" : 0
+    },
+    "troll-front-walk6" : {
+      "ax" : -10,
+      "ay" : -21,
+      "h" : 7,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 14,
+      "x" : 143,
+      "y" : 0
+    },
+    "troll-front-walk7" : {
+      "ax" : -15,
+      "ay" : -23,
+      "h" : 6,
+      "sheet" : 1,
+      "size" : 0,
+      "w" : 13,
+      "x" : 190,
+      "y" : 0
+    }
+  },
+  "scale" : 3,
+  "sheets" : [
+    "troll0.heic",
+    "troll-glow0.heic"
+  ],
+  "sprites" : {
+    "troll-back-fallen" : {
+      "ax" : 148,
+      "ay" : 72,
+      "h" : 246,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 300,
+      "x" : 1411,
+      "y" : 1021
+    },
+    "troll-back-stand" : {
+      "ax" : 126,
+      "ay" : 56,
+      "h" : 301,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 286,
+      "x" : 584,
+      "y" : 422
+    },
+    "troll-back-stone" : {
+      "ax" : 150,
+      "ay" : 61,
+      "h" : 256,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 281,
+      "x" : 1261,
+      "y" : 732
+    },
+    "troll-back-strike0" : {
+      "ax" : 201,
+      "ay" : 57,
+      "h" : 317,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 350,
+      "x" : 513,
+      "y" : 0
+    },
+    "troll-back-strike1" : {
+      "ax" : 215,
+      "ay" : 81,
+      "h" : 311,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 356,
+      "x" : 1162,
+      "y" : 0
+    },
+    "troll-back-strike2" : {
+      "ax" : 125,
+      "ay" : 55,
+      "h" : 239,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 365,
+      "x" : 1045,
+      "y" : 1273
+    },
+    "troll-back-strike3" : {
+      "ax" : 118,
+      "ay" : 56,
+      "h" : 246,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 308,
+      "x" : 1713,
+      "y" : 1021
+    },
+    "troll-back-strike4" : {
+      "ax" : 120,
+      "ay" : 56,
+      "h" : 283,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 280,
+      "x" : 293,
+      "y" : 732
+    },
+    "troll-back-walk0" : {
+      "ax" : 145,
+      "ay" : 57,
+      "h" : 287,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 291,
+      "x" : 0,
+      "y" : 732
+    },
+    "troll-back-walk1" : {
+      "ax" : 139,
+      "ay" : 57,
+      "h" : 291,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 285,
+      "x" : 1477,
+      "y" : 422
+    },
+    "troll-back-walk2" : {
+      "ax" : 125,
+      "ay" : 58,
+      "h" : 302,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 285,
+      "x" : 297,
+      "y" : 422
+    },
+    "troll-back-walk3" : {
+      "ax" : 120,
+      "ay" : 60,
+      "h" : 309,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 295,
+      "x" : 1520,
+      "y" : 0
+    },
+    "troll-back-walk4" : {
+      "ax" : 118,
+      "ay" : 64,
+      "h" : 314,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 295,
+      "x" : 865,
+      "y" : 0
+    },
+    "troll-back-walk5" : {
+      "ax" : 120,
+      "ay" : 59,
+      "h" : 308,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 295,
+      "x" : 0,
+      "y" : 422
+    },
+    "troll-back-walk6" : {
+      "ax" : 125,
+      "ay" : 55,
+      "h" : 299,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 285,
+      "x" : 872,
+      "y" : 422
+    },
+    "troll-back-walk7" : {
+      "ax" : 136,
+      "ay" : 57,
+      "h" : 291,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 284,
+      "x" : 1764,
+      "y" : 422
+    },
+    "troll-front-fallen" : {
+      "ax" : 143,
+      "ay" : 80,
+      "h" : 224,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 367,
+      "x" : 345,
+      "y" : 1521
+    },
+    "troll-front-stand" : {
+      "ax" : 133,
+      "ay" : 74,
+      "h" : 246,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 343,
+      "x" : 0,
+      "y" : 1273
+    },
+    "troll-front-stone" : {
+      "ax" : 124,
+      "ay" : 70,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 376,
+      "x" : 0,
+      "y" : 1021
+    },
+    "troll-front-strike0" : {
+      "ax" : 116,
+      "ay" : 77,
+      "h" : 372,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 269,
+      "x" : 242,
+      "y" : 0
+    },
+    "troll-front-strike1" : {
+      "ax" : 119,
+      "ay" : 66,
+      "h" : 420,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 240,
+      "x" : 0,
+      "y" : 0
+    },
+    "troll-front-strike2" : {
+      "ax" : 131,
+      "ay" : 150,
+      "h" : 294,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 316,
+      "x" : 1159,
+      "y" : 422
+    },
+    "troll-front-strike3" : {
+      "ax" : 137,
+      "ay" : 133,
+      "h" : 283,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 346,
+      "x" : 575,
+      "y" : 732
+    },
+    "troll-front-strike4" : {
+      "ax" : 138,
+      "ay" : 74,
+      "h" : 244,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 353,
+      "x" : 345,
+      "y" : 1273
+    },
+    "troll-front-walk0" : {
+      "ax" : 129,
+      "ay" : 69,
+      "h" : 238,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 345,
+      "x" : 1412,
+      "y" : 1273
+    },
+    "troll-front-walk1" : {
+      "ax" : 130,
+      "ay" : 67,
+      "h" : 238,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 343,
+      "x" : 0,
+      "y" : 1521
+    },
+    "troll-front-walk2" : {
+      "ax" : 133,
+      "ay" : 75,
+      "h" : 248,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 343,
+      "x" : 721,
+      "y" : 1021
+    },
+    "troll-front-walk3" : {
+      "ax" : 134,
+      "ay" : 81,
+      "h" : 250,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 341,
+      "x" : 378,
+      "y" : 1021
+    },
+    "troll-front-walk4" : {
+      "ax" : 131,
+      "ay" : 87,
+      "h" : 258,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 336,
+      "x" : 923,
+      "y" : 732
+    },
+    "troll-front-walk5" : {
+      "ax" : 134,
+      "ay" : 82,
+      "h" : 251,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 341,
+      "x" : 1544,
+      "y" : 732
+    },
+    "troll-front-walk6" : {
+      "ax" : 133,
+      "ay" : 75,
+      "h" : 248,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 343,
+      "x" : 1066,
+      "y" : 1021
+    },
+    "troll-front-walk7" : {
+      "ax" : 130,
+      "ay" : 70,
+      "h" : 241,
+      "sheet" : 0,
+      "size" : 0,
+      "w" : 343,
+      "x" : 700,
+      "y" : 1273
+    }
+  }
+}

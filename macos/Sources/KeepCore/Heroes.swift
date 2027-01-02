@@ -12,7 +12,7 @@ public struct Called: Codable, Equatable, Sendable {
 }
 
 extension Rules {
-    static let mostCalled = 3
+    public static let mostCalled = 3
     /// Seconds of play that one who fell rests.
     static let heroRest = 300.0
     /// In hundredths: the harm left under a shield, the strength left under a curse, the harm a marked one takes, and that of the Hunter to beasts.

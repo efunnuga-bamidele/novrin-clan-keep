@@ -18,6 +18,21 @@ import KeepCore
     /// Only ever the folder made above.
     static func cleanUp() { if let root, root.lastPathComponent.hasPrefix("novrin-clan-keep-demo-") { try? FileManager.default.removeItem(at: root) } }
 
+    /// A village with a Guild Hall of that level and all a hero costs, with nobody called yet.
+    static func guild(_ level: Int) -> Realm {
+        var r = realm(8, army: 1)
+        r.paint { b in
+            let all = (0...30).flatMap { y in (0...30).map { Spot($0, y) } }, id = (b.buildings.map(\.id).max() ?? 0) + 1
+            if let s = all.first(where: { b.fits(.guildhall, at: $0) }) { b.buildings.append(Building(id: id, .guildhall, level, at: s)) }
+        }
+        r.grant(coins: 5000, stone: 90_000, honey: 90_000)
+        return r
+    }
+    /// The same with heroes at home, and three of them chosen for raids. One of the three has no pictures of its own yet.
+    static func heroes(_ m: AppModel) {
+        m.set(guild(8)); for t in [Troop.knight, .mage, .witch, .frost, .hunter, .tamer, .paladin] { m.teach(t) }; m.closeNotice()
+        m.settings.raidHeroes = [.knight, .mage, .paladin]
+    }
     /// A village as it may look at a Keep level, built by the game's own steps.
     static func realm(_ level: Int, army mix: Int? = nil, isFull: Bool = true, hasWorks: Bool = false) -> Realm {
         var r = Realm(), t = 0.0
@@ -131,6 +146,12 @@ import KeepCore
     }
     /// Keep level 8 with land bought `n` times, and more weapons than the Keep provides for.
     /// The city with its clock some seconds into a time of day, seen last at `now`.
+    /// A village with animals.
+    static func pens() -> Realm {
+        var r = realm(8)
+        r.paint { b in for (n, k) in [Kind.henhouse, .cowshed].enumerated() { if let s = b.places(k).first { b.buildings.append(Building(id: 900 + n, k, 1, at: s)) } } }
+        return r
+    }
     static func city(at t: DayTime, _ seconds: Double, now: Double) -> Realm {
         var r = city()
         // Going back in time changes nothing but the last sight
@@ -214,10 +235,11 @@ import KeepCore
                 try? await Task.sleep(for: .seconds(0.9))
                 if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card
-                if one.hasPrefix("modern") || one.hasPrefix("guard"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
+                if one.hasPrefix("modern") || one.hasPrefix("guard") || one.hasPrefix("beasts"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 for _ in 0..<100 where m.field.field.isCovered { try? await Task.sleep(for: .milliseconds(30)) }
                 if isPatient { for _ in 0..<300 where !m.field.field.isFinished { try? await Task.sleep(for: .milliseconds(30)) }; try? await Task.sleep(for: .seconds(0.5)) }
                 if m.field.field.isCovered { print("\(asked) is still covered by the old turn") }
+                if one == "learnbeasts" { scroll(w.contentView, to: 0.5); try? await Task.sleep(for: .seconds(1)) }
                 m.field.display()
                 write(w, m, to: path + "/" + asked.replacingOccurrences(of: ":", with: "-") + ".png")
             }
@@ -303,6 +325,28 @@ import KeepCore
         w.ignoresMouseEvents = true
         w.orderFrontRegardless()
     }
+    private static func scroll(_ v: NSView?, to part: Double) {
+        if let s = v as? NSScrollView, let d = s.documentView, d.frame.height > s.contentSize.height + 200 { s.contentView.scroll(to: NSPoint(x: 0, y: (d.frame.height - s.contentSize.height) * part)); s.reflectScrolledClipView(s.contentView) }
+        v?.subviews.forEach { scroll($0, to: part) }
+    }
+    /// `beasts` by day, `beastsnight`, `beastswarn` before the attack, `beastsreport` after it.
+    private static func beasts(_ scene: String, _ m: AppModel) {
+        let bits = scene.split(separator: "=").map(String.init), isNight = bits[0] == "beastsnight"
+        let kind = bits.count > 1 ? Troop(rawValue: bits[1]) ?? .wolf : isNight ? .bat : .troll, season = kind == .wyrm ? 3 : kind == .dragon ? 1 : 2
+        if isNight { m.settings.light = .dark }
+        m.set(bits[0] == "beastshide" ? Demo.pens() : Demo.realm(8, army: 1))
+        let start = (0..<4000 as Range<UInt64>).first { var d = Dice($0); return Beasts.come(keep: 8, season: season, isNight: isNight, &d).packs.contains { $0.troop == kind } }
+        guard let start else { print("no \(kind) comes \(isNight ? "at night" : "by day")"); return }
+        m.call(Realm.Prowl(m.realm, start, season: season, isNight: isNight))
+        guard bits[0] != "beastswarn" else { return }
+        m.letBeastsCome()
+        guard bits[0] != "beastsreport" else { m.callHome(); return }
+        if bits[0] == "beastshide" { m.callHome(); m.close(); return }
+        // Until the first of them lie there and others still fight
+        for _ in 0..<60 { guard let b = m.fight?.battle, !b.isOver, b.fighters.count > 1 ? b.fighters.count(where: { !$0.isUp }) < 3 : b.fighters[0].health * 10 > b.fighters[0].most * 7 else { break }; Demo.run(m, seconds: 0.5) }
+        guard let b = m.fight?.battle, let f = b.fighters.first(where: { $0.troop == kind && $0.isUp }) ?? b.fighters.first(where: \.isUp) else { return }
+        m.field.zoom(by: 2.4); m.field.look(at: Double(f.x) / 1000, Double(f.y) / 1000)
+    }
     private static func clear(_ m: AppModel) {
         while m.plan != nil { m.endPlan(uses: false, isSure: true) }
         if let f = m.fight { if m.isRaidOn { if f.isPaused { m.pause() }; m.page = f.page; m.callHome(isSure: true) }; m.close() }
@@ -325,6 +369,8 @@ import KeepCore
         case "work": m.set(Demo.realm(3)); for b in m.realm.base.buildings.suffix(2) { m.raise(b.id) }; m.raise(1)
         case "buildfood", "buildland": m.set(Demo.realm(5)); m.panel = .build; m.openTab(parts[0] == "buildfood" ? 3 : 7)
         case "build": m.set(Demo.realm(2, isFull: false)); m.panel = .build
+        // `beasts=bear`: an attack with this kind in it
+        case let s where s.hasPrefix("beasts"): beasts(s, m)
         case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
         case "grown1", "grown2", "grown4": m.set(Demo.grown(Int(parts[0].dropFirst(5))!))
@@ -388,6 +434,21 @@ import KeepCore
         case "army2": m.set(Demo.realm(2, army: 0)); m.panel = .army; for _ in 0..<10 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "army8": m.set(Demo.realm(8, army: 1)); m.panel = .army; _ = m.field.onKey?(.arrow(1, 0))
         case "smithy8": m.set(Demo.realm(8)); m.panel = .smithy
+        case "heroraid":
+            Demo.heroes(m); m.scout(.village(16)); Demo.lead(m, side: 2, seconds: 2)
+            if let f = m.fight, let p = Captain.spot(f.battle.setup.base, 2) {
+                for t in [Troop.knight, .mage] where f.status.heroes[t] == .waiting { m.choose(.hero(t)); m.order(Double(p.0) / 1000, Double(p.1) / 1000) }
+                Demo.run(m, seconds: 7)
+                if f.status.heroes[.knight] != .waiting { m.choose(.hero(.knight)) }
+                Demo.run(m, seconds: 1); m.closeNotice()
+            }
+        case "heroparty": Demo.heroes(m); m.page = .raids
+        case "herohome":
+            // The raid is over after thirteen seconds
+            Demo.heroes(m); m.meetRaiders(); Demo.run(m, seconds: 10); m.closeNotice()
+        case "guildhall":
+            m.set(Demo.guild(5)); for t in [Troop.knight, .mage, .hunter, .tamer, .witch] { m.teach(t) }; m.teach(.knight); m.teach(.mage); m.closeNotice()
+            m.panel = .guild; _ = m.field.onKey?(.arrow(1, 0))
         case "smithy": m.set(Demo.realm(5, isFull: false)); m.panel = .smithy
         case "army9": m.set(Demo.modern()); m.panel = .army
         case "smithy9": m.set(Demo.modern()); m.panel = .smithy
@@ -459,7 +520,7 @@ import KeepCore
         case "nobattles": m.set(Chronicle()); m.page = .battles
         // One gift collected, one ready, one still to earn
         case "festival": var r = Demo.realm(4, army: 0); r.syncFestival(at: m.now()); for n in 1...3 { r = won(r, n) }; r.claimFestival(1); m.set(r); m.page = .festivals
-        case "learn": m.page = .learn
+        case "learn", "learnbeasts": m.page = .learn
         case "lesson1", "lesson3": m.startLesson(parts[0] == "lesson1" ? 1 : 3)
         case "settings": m.page = .settings
         case "calling": m.set(Demo.realm(5, army: 0)); m.scout(.village(9)); Demo.lead(m, side: 6, seconds: 6); m.callHome()

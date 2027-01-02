@@ -72,11 +72,39 @@ private struct TargetCard: View {
                 HStack { Text("Loot").font(Craft.font(13, .semibold)); Spacer(); GoodsLine(stone: Realm.loot(t).stone, honey: Realm.loot(t).honey) }
                 if let v { HStack { Text("Can be won with").font(Craft.font(13, .semibold)); Spacer(); Text("Keep level \(v.level)").font(Craft.font(13)).foregroundStyle(r.level < v.level ? Tone.warning : .white) } }
                 if !isOpen { Text("Win a star at \(Campaign.villages[max(0, v!.id - 2)].name) first.").font(Craft.font(13, .semibold)).foregroundStyle(Tone.warning) }
+                if r.heroes != nil { RaidHeroes(model: model) }
                 Button { model.scout(t) } label: { Text("Go there").frame(width: 262) }.buttonStyle(GameButton(rank: .primary, size: 15)).disabled(!isOpen).keyboardShortcut(.defaultAction)
                 HStack { Text("Your army: \(r.army.count) troops, room \(r.army.room) of \(r.troopRoom)").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded); Spacer(); Button("Train") { model.page = .village; model.panel = .army }.buttonStyle(GameButton(size: 12)) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+/// Up to three heroes for the next raid. Nobody has to come along.
+private struct RaidHeroes: View {
+    let model: AppModel
+    var body: some View {
+        let all = Troop.heroes.compactMap(model.realm.hero), going = model.raidHeroes, one = 41.0
+        VStack(alignment: .leading, spacing: 6) {
+            HStack { Text("Heroes").font(Craft.font(13, .semibold)); Spacer(); Text("\(going.count) of \(Rules.mostCalled) go along").font(Craft.font(13)).monospacedDigit() }
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(one), spacing: 5), count: 6), alignment: .leading, spacing: 5) {
+                ForEach(all, id: \.troop) { h in
+                    let isOn = model.settings.raidHeroes.contains(h.troop), rests = GuildShelf.rests(h)
+                    Button { model.takeAlong(h.troop) } label: {
+                        ZStack {
+                            LinearGradient(colors: (isOn ? [0x1A8A7E, 0x07504B] : [0x55483D, 0x2E241C]).map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom)
+                            Thumb(image: Thumbs.hero(h.troop)).scaleEffect(1.2).padding(.top, 4).saturation(rests == nil ? 1 : 0).opacity(rests == nil ? 1 : 0.55)
+                            if rests != nil { Image(systemName: "zzz").font(.system(size: 12, weight: .black)).foregroundStyle(.white) }
+                        }
+                        .frame(width: one, height: 46).clipShape(.rect(cornerRadius: 9, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(isOn ? AnyShapeStyle(Craft.gold) : AnyShapeStyle(Craft.ink), lineWidth: isOn ? 2.5 : 1.5) }
+                        .overlay(alignment: .bottomTrailing) { if isOn { Image(systemName: "checkmark.circle.fill").font(.system(size: 14, weight: .black)).symbolRenderingMode(.palette).foregroundStyle(Craft.ink, Color(hex: 0xFFE08A)).padding(2) } }
+                    }
+                    .buttonStyle(CardStyle()).help("\(h.troop.ownName), \(h.troop.name), level \(h.level)\(rests.map { ". \($0)" } ?? ""). \(h.troop.power.name): \(h.troop.power.about)")
+                    .accessibilityLabel("\(h.troop.name) \(h.troop.ownName), level \(h.level)\(rests.map { ", \($0)" } ?? "")").accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+        }
     }
 }
 private struct EndlessCard: View {

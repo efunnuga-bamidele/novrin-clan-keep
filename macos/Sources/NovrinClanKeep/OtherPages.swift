@@ -29,13 +29,13 @@ struct BattlesPage: View {
         return HStack(spacing: 16) {
             Thumb(image: Thumbs.village(e.replay.setup.base, land, isLight: model.isLight, width: 236)).frame(width: 118, height: 68).clipShape(.rect(cornerRadius: 8)).padding(4).padding(.bottom, 3).background(Carved(stuff: .timber, corner: 11, lip: 3, isGilded: true))
             VStack(alignment: .leading, spacing: 4) {
-                Text(AppModel.title(e.target)).font(Craft.font(17)).inked()
-                Text("\(Date(timeIntervalSince1970: e.date).formatted(date: .abbreviated, time: .shortened)) · \(e.replay.setup.army.count) troops").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
+                Text(AppModel.title(e.target, e.replay)).font(Craft.font(17)).inked()
+                Text("\(Date(timeIntervalSince1970: e.date).formatted(date: .abbreviated, time: .shortened)) · \(e.replay.setup.beasts.map { WildWords.who($0) } ?? "\(e.replay.setup.army.count) troops")").font(Craft.font(12.5, .semibold)).foregroundStyle(Craft.faded)
             }
             Spacer()
             if isHome { HStack(spacing: 6) { TokenArt(token: .defence).frame(width: 24, height: 24).accessibilityHidden(true); Text(e.outcome.keep ? "The Keep fell" : "Held").font(Craft.font(14)) } } else { Stars(count: e.outcome.stars, size: 19) }
             ShareBar(share: e.outcome.share).frame(width: 84)
-            Button("Watch") { model.watch(e) }.buttonStyle(GameButton()).disabled(!e.replay.isCurrent).accessibilityLabel("Watch \(AppModel.title(e.target))").help(e.replay.isCurrent ? "See it again" : "Fought by older rules")
+            Button("Watch") { model.watch(e) }.buttonStyle(GameButton()).disabled(!e.replay.isCurrent).accessibilityLabel("Watch \(AppModel.title(e.target, e.replay))").help(e.replay.isCurrent ? "See it again" : "Fought by older rules")
         }
         .padding(.leading, 9).padding(.trailing, 14).padding(.vertical, 8).hollow()
         .accessibilityElement(children: .contain)
@@ -66,6 +66,10 @@ struct LearnPage: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     Niche(title: "Troops") { pairs(Troop.allCases) { t in fact(Thumbs.troop(t), .of(t), t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)", zoom: 1.4) } }
+                    Niche(title: "Wild beasts") {
+                        ForEach(WildWords.rules, id: \.self) { line($0) }
+                        pairs(Troop.beasts.filter(Art.beasts.contains)) { t in fact(Thumbs.troop(t), .of(t), t.name, "Goes for: \(t.goesFor). \(t.strong)", "Weak: \(t.weak)", zoom: 1.4) }
+                    }
                     Niche(title: "Helps") { pairs(Help.allCases) { h in fact(Thumbs.help(h), .honey, h.name, h.about, nil) } }
                     Niche(title: "Defences") { pairs(Kind.allCases.filter(\.isDefence) + [.wall, .fence, .mine].filter { !$0.isDefence }) { k in fact(Thumbs.building(k, 3), .of(k), k.name, k.about, nil) } }
                     Niche(title: "Keys") { ForEach(Self.keys, id: \.0) { key($0.0, $0.1) } }
@@ -127,6 +131,7 @@ struct SettingsPage: View {
                     Niche(title: "Game") {
                         SettingRow("Building takes time", note: "Some seconds, two and a half minutes at most. Off: everything is ready at once.") { toggle($model.settings.hasTimes, "Building takes time") }
                         SettingRow("Raiders come by themselves", note: "Now and then, only while you play. You may always send them away.") { toggle($model.settings.hasRaiders, "Raiders come by themselves") }
+                        SettingRow("Wild beasts", note: "From Keep 3 on they come out of the woods now and then. You may always send them away.") { toggle($model.doBeastsCome, "Wild beasts") }
                         SettingRow("The Elder’s advice", note: "One sensible next step, below the village.") { toggle($model.settings.showsElder, "The Elder’s advice") }
                         SettingRow("Life in the streets", note: "People, animals and carts go about. Off: the village stands still and the Mac rests.") { toggle($model.settings.hasLife, "Life in the streets") }
                         SettingRow("Show how far defences reach", note: "During the whole battle, not only before it.") { toggle($model.settings.showsReach, "Show how far defences reach") }

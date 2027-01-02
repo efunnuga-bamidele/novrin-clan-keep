@@ -17,6 +17,8 @@ public struct Settings: Codable, Equatable, Sendable {
     /// The Elder spoke of roads once.
     public var hasHeardOfRoads = false
     public var speed = 1
+    /// Heroes chosen for raids, also while one of them rests.
+    public var raidHeroes: [Troop] = []
     /// Quarters by which the view is turned; nil is not turned.
     public var turn: Int?
     public init() {}
@@ -27,6 +29,7 @@ public struct Settings: Codable, Equatable, Sendable {
         light = get(.light, u.light); hasSound = get(.hasSound, u.hasSound); hasTimes = get(.hasTimes, u.hasTimes); hasRaiders = get(.hasRaiders, u.hasRaiders); hasLife = get(.hasLife, u.hasLife)
         showsReach = get(.showsReach, u.showsReach); showsElder = get(.showsElder, u.showsElder); hasSeenLesson = get(.hasSeenLesson, u.hasSeenLesson); hasHeardOfRoads = get(.hasHeardOfRoads, u.hasHeardOfRoads)
         turn = (try? c.decode(Int.self, forKey: .turn)).flatMap { (1...3).contains($0) ? $0 : nil }
+        raidHeroes = Array(get(.raidHeroes, u.raidHeroes).filter(\.isHero).prefix(Rules.mostCalled))
         let v = get(.volume, u.volume)
         volume = v.isFinite ? min(1, max(0, v)) : u.volume
         speed = [1, 2, 4].contains(get(.speed, 1)) ? get(.speed, 1) : 1

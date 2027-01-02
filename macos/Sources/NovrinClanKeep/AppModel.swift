@@ -12,7 +12,7 @@ typealias Settings = KeepCore.Settings
         /// In the order of the sidebar.
         static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Trade", .trade, "2"), ("Country", .country, "3"), ("Raids", .raids, "4"), ("Battles", .battles, "5"), ("How to Play", .learn, "6"), ("Festival", .festivals, "7"), ("Settings", .settings, ",")]
     }
-    enum Panel: Equatable { case build, army, smithy, life }
+    enum Panel: Equatable { case build, army, smithy, life, guild }
     enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?), roads }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
@@ -33,7 +33,7 @@ typealias Settings = KeepCore.Settings
     private(set) var realm = Realm()
     private(set) var chronicle = Chronicle()
     var settings = Settings() { didSet { if settings != oldValue { settingsChanged(oldValue) } } }
-    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; question = nil; hidesWelcome = true; areRaidersNear = false }; if panel != oldValue { row = nil }; refresh() } }
+    var panel: Panel? { didSet { if panel != nil { picked = nil; hand = nil; question = nil; hidesWelcome = true; areRaidersNear = false; areBeastsNear = false }; if panel != oldValue { row = nil }; refresh() } }
     /// The marked card of the open list: whichever moved last, the keys or the pointer.
     private(set) var row: Int?
     private(set) var buildTab = 0
@@ -52,6 +52,15 @@ typealias Settings = KeepCore.Settings
     @ObservationIgnored private var coming: Realm.Coming?
     @ObservationIgnored private var planning: Task<Void, Never>?
     @ObservationIgnored private var raidStart: UInt64?
+    /// Beasts at the edge of the woods wait for an answer, as raiders do. Never both.
+    private(set) var areBeastsNear = false
+    /// They may come, but their attack has to be worked out again, as the village has changed.
+    private(set) var areBeastsAwaited = false
+    /// The attack of the beasts who are near. It is kept while a list is open, until it was fought or they were sent away.
+    private(set) var prowl: Realm.Prowl?
+    @ObservationIgnored private var prowling: Task<Void, Never>?
+    /// Somebody stands at the border, and the village waits for an answer.
+    var isWarned: Bool { areRaidersNear || areBeastsNear }
     /// The village the raid page shows.
     var target = Realm.Target.village(1) { didSet { if page == .raids { field.drawAhead(Self.land(target)) } } }
     private(set) var notice: String?
@@ -279,9 +288,12 @@ typealias Settings = KeepCore.Settings
         field.check()
         passTime()
         // Raiders come only while nothing else is going on
-        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !areRaidersNear, !areRaidersAwaited, !showsWelcome, settings.hasRaiders, realm.raid == nil else { return }
+        guard isVillageShown, fight == nil, plan == nil, hand == nil, question == nil, !isWarned, !areRaidersAwaited, !areBeastsAwaited, !showsWelcome, realm.raid == nil else { return }
         // Not in the middle of a list or a choice: the next Return would let them in
-        if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border.") }
+        if settings.hasRaiders {
+            if realm.play(1), panel == nil, picked == nil { areRaidersNear = true; panel = nil; sound(.horn); announce("Raiders are at the border."); return }
+        } else if realm.untilAttack < 120 { realm.sendRaidersAway(start()) } // Else beasts would wait for ever for raiders who never come
+        roam()
     }
     private func passTime() {
         if realm.syncFestival(at: now()) { saveSoon() }
@@ -452,13 +464,13 @@ typealias Settings = KeepCore.Settings
         if attempt(.tap, { try realm.sell(id) }) { if picked == .building(id) { picked = nil; refresh() }; say("\(b.kind.name) sold for \(Self.words(Realm.worth(b))).") }
     }
     func askLand() {
-        guard plan == nil, !areRaidersNear else { return }
+        guard plan == nil, !isWarned else { return }
         panel = nil; picked = nil; hand = nil; spot = nil
         question = .land
         sound(.tap); refresh()
     }
     func askHire() {
-        guard fight == nil, plan == nil, page == .village, !areRaidersNear else { return }
+        guard fight == nil, plan == nil, page == .village, !isWarned else { return }
         letGo()
         question = .hire
         announce("Building crews. \(realm.whyNotHire?.text ?? "You can hire another one.")")
@@ -479,7 +491,7 @@ typealias Settings = KeepCore.Settings
     }
     func pick(_ p: FieldLook.Pick?) {
         guard plan == nil else { return }
-        if p != nil { panel = nil; hand = nil; spot = nil; areRaidersNear = false }
+        if p != nil { panel = nil; hand = nil; spot = nil; areRaidersNear = false; areBeastsNear = false }
         picked = p
         if p != nil { sound(.tap) }
         refresh()
@@ -510,6 +522,8 @@ typealias Settings = KeepCore.Settings
     func dismiss(_ t: Troop) { realm.dismiss(t); sound(.tap); saveSoon() }
     func dismiss(_ h: Help) { realm.dismiss(h); sound(.tap); saveSoon() }
     func trainAgain() { let n = realm.trainAgain(); if n > 0 { sound(.train); saveSoon() } else { say("Nothing more fits, or there is not enough honey.", .no) } }
+    /// Calls a hero, or teaches one who is here.
+    func teach(_ t: Troop) { if attempt(.done, { try realm.teach(t) }) { say(realm.hero(t)?.level == 1 ? "\(t.ownName) has come to your Guild Hall." : "\(t.ownName) is now level \(realm.hero(t)?.level ?? 1).") } }
     func raise(_ t: Troop) {
         guard attempt(.build, { try realm.raise(t) }) else { return }
         if !settings.hasTimes { done(realm.finishJobs()); saveSoon() }
@@ -518,7 +532,7 @@ typealias Settings = KeepCore.Settings
     // MARK: Planning
 
     func startPlan() {
-        guard !areRaidersNear, plan == nil else { return }
+        guard !isWarned, plan == nil else { return }
         question = nil
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil
         plan = Plan(realm.base)
@@ -547,19 +561,33 @@ typealias Settings = KeepCore.Settings
         return false
     }
     static func title(_ t: Realm.Target) -> String { switch t { case .village(let n): Campaign.villages.indices.contains(n - 1) ? Campaign.villages[n - 1].name : "Raid"; case .endless(let n, let s): "Village \(n), strength \(s)"; case .home: "Raiders at home" } }
+    static func title(_ t: Realm.Target, _ r: Replay) -> String { r.setup.beasts == nil ? title(t) : WildWords.title }
     /// The land a village lies in; the player's own lies in the vale.
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
     private func open(_ f: Fight) {
         fight = f; isGuardOut = false
         closeNotice()
-        panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; question = nil
+        panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; areBeastsNear = false; areBeastsAwaited = false; question = nil
         page = f.page
         refresh()
         field.fit()
         takeKeys()
     }
+    /// Who goes along on the next raid: the chosen ones who are not resting.
+    var raidHeroes: [Troop] { settings.raidHeroes.filter { t in realm.freshHeroes.contains { $0.troop == t } } }
+    /// Chooses a hero for raids, or leaves it at home. The choice stays for the next raids.
+    func takeAlong(_ t: Troop) {
+        guard let h = realm.hero(t) else { return }
+        if let n = settings.raidHeroes.firstIndex(of: t) { settings.raidHeroes.remove(at: n); sound(.tap); return }
+        if h.rests != nil { say("\(h.troop.ownName) is still resting.", .no); return }
+        guard raidHeroes.count < Rules.mostCalled else { say("No more than three heroes go along. Leave one at home first.", .no); return }
+        // One who rests gives its place to one who can go
+        if settings.raidHeroes.count >= Rules.mostCalled, let n = settings.raidHeroes.firstIndex(where: { !raidHeroes.contains($0) }) { settings.raidHeroes.remove(at: n) }
+        settings.raidHeroes.append(t)
+        sound(.tap)
+    }
     func scout(_ t: Realm.Target) {
-        guard isFree(), let s = realm.setup(t) else { return }
+        guard isFree(), let s = realm.setup(t, heroes: realm.army.isEmpty ? [] : raidHeroes) else { return }
         open(Fight(.raid(t), page: .raids, title: Self.title(t), battle: Battle(s)))
         sound(.tap)
         if !s.army.canFight { say("You have no troops yet. You can look round; train some in your village first.") }
@@ -589,7 +617,7 @@ typealias Settings = KeepCore.Settings
     }
     @ObservationIgnored private var watching: Task<Void, Never>?
     private func show(_ e: Chronicle.Entry, _ end: Battle) {
-        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target), replay: e.replay, end: end)
+        let f = Fight(.replay(e), page: .battles, title: Self.title(e.target, e.replay), replay: e.replay, end: end)
         f.speed = settings.speed
         open(f)
     }
@@ -630,6 +658,40 @@ typealias Settings = KeepCore.Settings
             if fight != nil { areRaidersAwaited = false; forgetRaid() } else { letRaidersCome() }
         }
     }
+    /// Who comes is known only when the attack is worked out, so that is done before the warning.
+    private func roam() {
+        let sky = realm.sky ?? Sky(), season = Season.allCases.firstIndex(of: sky.season) ?? 0
+        guard realm.roam(1, season: season, isNight: sky.time == .night), panel == nil, picked == nil else { return }
+        guard let p = prowl, p.battle(for: realm) != nil else { planProwl(); return }
+        areBeastsNear = true
+        sound(.horn); announce(WildWords.near(p) + ".")
+    }
+    private func planProwl() {
+        guard prowling == nil else { return }
+        let old = prowl, sky = realm.sky ?? Sky(), r = realm, s = old?.start ?? start()
+        let season = old?.season ?? Season.allCases.firstIndex(of: sky.season) ?? 0, isNight = old?.isNight ?? (sky.time == .night)
+        prowling = Task { [weak self] in
+            let p = await Task.detached(priority: .userInitiated) { Realm.Prowl(r, s, season: season, isNight: isNight) }.value
+            guard !Task.isCancelled, let self else { return }
+            prowl = p; prowling = nil
+            if areBeastsAwaited { letBeastsCome() }
+        }
+    }
+    private func forgetProwl() { prowling?.cancel(); prowling = nil; prowl = nil; areBeastsNear = false; areBeastsAwaited = false }
+    /// The player defends the village: at once when the attack fits the village, else as soon as it is worked out again.
+    func letBeastsCome() {
+        guard fight == nil, isFree(), plan == nil else { areBeastsNear = false; areBeastsAwaited = false; return }
+        passTime()
+        guard let p = prowl, let whole = p.battle(for: realm) else { areBeastsAwaited = true; areBeastsNear = false; planProwl(); return }
+        forgetProwl()
+        guard let r = realm.beginBeasts(p) else { return }
+        isUnsaved = true; save()
+        open(Fight(.defence, page: .village, title: WildWords.title, replay: r, end: whole))
+        sound(.horn)
+    }
+    /// Kept with the village, not with the settings. Turned off, those who are near go as well.
+    var doBeastsCome: Bool { get { realm.doBeastsCome } set { realm.doBeastsCome = newValue; if !newValue { forgetProwl() }; saveSoon() } }
+    func sendBeastsAway() { forgetProwl(); realm.sendBeastsAway(start()); saveSoon(); say("The beasts go back into the woods. Nothing is lost.") }
     private func forgetRaid() { planning?.cancel(); planning = nil; coming = nil; raidStart = nil }
     func sendRaidersAway() { areRaidersAwaited = false; areRaidersNear = false; forgetRaid(); realm.sendRaidersAway(start()); saveSoon(); say("The raiders turn back. Nothing is lost.") }
     /// A raid that was going on when the app ended.
@@ -638,7 +700,7 @@ typealias Settings = KeepCore.Settings
         let f: Fight
         if r.target == .home {
             guard let whole = realm.attack else { return }
-            f = Fight(.defence, page: .village, title: "Raiders at home", replay: whole, from: r.replay.step)
+            f = Fight(.defence, page: .village, title: Self.title(.home, whole), replay: whole, from: r.replay.step)
         } else { f = Fight(.raid(r.target), page: .raids, title: Self.title(r.target), battle: r.replay.battle(at: r.replay.step)); f.isBegun = true }
         f.isPaused = true
         open(f)
@@ -654,7 +716,7 @@ typealias Settings = KeepCore.Settings
         let px = Int(x * 1000), py = Int(y * 1000), isFirst = !f.isBegun
         // Helps make sense only once somebody is there
         if isFirst, case .help = c { say("Land some troops first.", .no); return }
-        let r: Battle.Refusal? = switch c { case .troop(let t): f.give(.land(t), x: px, y: py); case .help(let h): f.give(.help(h), x: px, y: py) }
+        let r: Battle.Refusal? = switch c { case .troop(let t): f.give(.land(t), x: px, y: py); case .help(let h): f.give(.help(h), x: px, y: py); case .hero(let t): f.give(.land(t), x: px, y: py) }
         switch r {
         case nil:
             if case .raid(let t) = f.kind {
@@ -662,6 +724,7 @@ typealias Settings = KeepCore.Settings
             }
             switch c {
             case .troop(let t): sound(.land); if f.battle.left[t] == 0 { nextChoice(f) }
+            case .hero(let t): sound(.land); announce("\(t.ownName) is on the field. The same card starts \(t.power.name)."); nextChoice(f)
             case .help(let h): sound(.help); happen(f.battle.events.filter { if case .fell = $0 { true } else { false } }, f.battle); if f.battle.left[h] == 0 { nextChoice(f) }
             }
         case .place?: say(isHelp(c) ? "Outside the field." : "Too near to the village. Land outside the white line.", .no); isHolding = false
@@ -673,15 +736,33 @@ typealias Settings = KeepCore.Settings
     private func isHelp(_ c: Fight.Choice) -> Bool { if case .help = c { true } else { false } }
     private func nextChoice(_ f: Fight) {
         isHolding = false
-        f.choice = Troop.allCases.first { f.battle.left[$0] > 0 }.map { .troop($0) } ?? Help.allCases.first { f.battle.left[$0] > 0 }.map { .help($0) }
+        f.choice = Fight.next(f.battle)
         refresh()
     }
     func choose(_ c: Fight.Choice) {
         guard let f = shownBattle, f.isLive else { return }
-        let n = switch c { case .troop(let t): f.battle.left[t]; case .help(let h): f.battle.left[h] }
+        if case .hero(let t) = c, f.status.heroes[t] != .waiting { power(t, f); return }
+        let n = switch c { case .troop(let t): f.battle.left[t]; case .help(let h): f.battle.left[h]; case .hero: 1 }
         guard n > 0 else { say("None of these are left.", .no); return }
         f.choice = c
         sound(.tap)
+        refresh()
+        takeKeys()
+    }
+    /// Starts what a hero on the field can do.
+    private func power(_ t: Troop, _ f: Fight) {
+        guard !f.isDone, question == nil else { return }
+        // As with a click on the field: it only goes on
+        if f.isPaused { pause(); return }
+        guard f.status.heroes[t] != .beaten else { say("\(t.ownName) is beaten.", .no); return }
+        guard f.battle.ready(t) != nil else { say("\(t.power.name) is used up.", .no); return }
+        guard !f.battle.spells.contains(where: { $0.troop == t && !$0.isGuard }) else { say("\(t.power.name) is still at work.", .no); return }
+        let old = f.battle.events.count
+        guard f.give(.power(t)) == nil else { return }
+        if case .raid = f.kind { realm.note(f.battle); saveSoon() }
+        sound(.help)
+        happen(Array(f.battle.events.dropFirst(old)), f.battle)
+        announce("\(t.ownName): \(t.power.name)")
         refresh()
         takeKeys()
     }
@@ -719,7 +800,7 @@ typealias Settings = KeepCore.Settings
             case .shot(.nest, _): sound(.shot)
             case .shot(.thrower, _), .shot(.kite, _), .shot(.mortar, _), .shot(.missiles, _): sound(.stone)
             case .burst(let k, _, _) where k != .shell && k != .storm: sound(.thud)
-            case .guardOut: if !isGuardOut { isGuardOut = true; sound(.land); announce("Your guard goes out to meet the raiders.") }
+            case .guardOut: if !isGuardOut { isGuardOut = true; sound(.land); announce("Your guard goes out to meet the \(b.setup.beasts == nil ? "raiders" : "beasts").") }
             case .guardBlow(let n) where [.slinger, .gunner, .car].contains(b.guards[n].troop): sound(.shot)
             default: break
             }
@@ -808,13 +889,14 @@ typealias Settings = KeepCore.Settings
     /// To the card beside, or with `isDown` to the one above or below: the same column, or the last of a shorter row.
     private func moveRow(_ d: Int, isDown: Bool = false) {
         guard let panel, panel != .life else { return }
-        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .smithy: Troop.allCases.count; case .life: 0 }
+        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .guild: Troop.heroes.count; case .smithy: Troop.allCases.count; case .life: 0 }
         let wide = panel == .build ? Self.buildColumns : TroopRows.columns, lines = (most + wide - 1) / wide
         let n = row.map { isDown ? min(most - 1, ($0 / wide + d + lines) % lines * wide + $0 % wide) : ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
         row = n
         switch panel {
         case .build: let i = buildItems[n]; if case .kind(let k) = i { announce("\(k.name), \(realm.base.count(k)) built. \(realm.whyNotBuild(k)?.text ?? "")") } else { announce("\(i.name). \(i.about)") }
         case .army: if n < Troop.allCases.count { let t = TroopRows.all[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
+        case .guild: announce(GuildShelf.spoken(Troop.heroes[n], realm))
         case .smithy: let t = TroopRows.all[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
         case .life: break
         }
@@ -828,6 +910,7 @@ typealias Settings = KeepCore.Settings
         switch panel {
         case .build: take(buildItems[n])
         case .army: if n < Troop.allCases.count { train(TroopRows.all[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
+        case .guild: teach(Troop.heroes[n])
         case .smithy: raise(TroopRows.all[n])
         case .life, nil: break
         }
@@ -995,7 +1078,7 @@ typealias Settings = KeepCore.Settings
         return ["right", "upper right", "top", "upper left", "left", "lower left", "bottom", "lower right"][n]
     }
     private var fieldTitle: String {
-        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) \(f.battle.guards.isEmpty ? "troops on the field" : "raiders and \(f.battle.guards.count { $0.isUp }) of your guard on the field"), \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
+        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) \(f.battle.guards.isEmpty ? "troops on the field" : "\(f.battle.setup.beasts == nil ? "raiders" : "beasts") and \(f.battle.guards.count { $0.isUp }) of your guard on the field"), \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
         return plan != nil ? "Plan of your village" : "Your village, Keep level \(realm.level)"
     }
     private var places: [FieldPlace] {
@@ -1005,7 +1088,7 @@ typealias Settings = KeepCore.Settings
                 guard let m = crowd(f.battle) else { return [] }
                 return [FieldPlace(id: "help", words: "Use \(h.name) on the largest group, \(side(m.0, m.1))", x: m.0, y: m.1, size: 2)]
             }
-            guard case .troop(let t) = c else { return [] }
+            let t: Troop = switch c { case .troop(let t), .hero(let t): t; case .help: .spear }
             return stride(from: 0, to: 16, by: 2).compactMap { d in Captain.spot(f.battle.setup.base, d).map { let x = Double($0.0) / 1000, y = Double($0.1) / 1000; return FieldPlace(id: "land \(d)", words: "Land \(t.name), \(side(x, y))", x: x, y: y, size: 1.5) } }
         }
         let base = plan?.base ?? realm.base
@@ -1057,6 +1140,8 @@ typealias Settings = KeepCore.Settings
     func set(_ r: Realm) { realm = r; target = .village(r.nextVillage ?? 30); refresh() }
     func set(_ c: Chronicle) { chronicle = c }
     func callRaiders() { areRaidersNear = true }
+    /// Beasts at the edge of the woods, worked out already.
+    func call(_ p: Realm.Prowl) { forgetProwl(); prowl = p; areBeastsNear = true }
     var isAttackReady: Bool { coming != nil }
     func addTrouble(_ t: String) { troubles.append(t) }
     #endif
