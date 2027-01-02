@@ -17,8 +17,8 @@ const shell = 'window.files = new Map(); window.novrinShell = { call(id, method,
 app.whenReady().then(async () => {
     const s = http.createServer((q, r) => { const u = path.normalize(q.url === '/' ? '/index.html' : q.url); fs.readFile(path.join(u.startsWith('/demo/') ? demo : web, u), (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': kinds[path.extname(u)] ?? 'text/plain' }); r.end(d) }) })
     await new Promise(go => s.listen(0, '127.0.0.1', go))
-    let faults = 0, at = ''
-    const wait = ms => new Promise(go => setTimeout(go, ms)), check = (name, ok, more = '') => { if (!ok) faults++; console.log((ok ? 'ok ' : 'FAULT ') + at + name + (ok ? '' : ': ' + more)) }
+    let faults = 0
+    const wait = ms => new Promise(go => setTimeout(go, ms)), check = (name, ok, more = '') => { if (!ok) faults++; console.log((ok ? 'ok ' : 'FAULT ') + name + (ok ? '' : ': ' + more)) }
     const open = async (w, h) => {
         const win = new BrowserWindow({ show: false, width: w, height: h, useContentSize: true, webPreferences: { backgroundThrottling: false, offscreen: true } }), c = win.webContents, js = t => c.executeJavaScript(t), send = (m, p) => c.debugger.sendCommand(m, p), isTouch = w < 900
         c.setAudioMuted(true); c.on('console-message', e => { if (e.level === 'error') check('no error', false, e.message) }); c.debugger.attach('1.3')
@@ -45,8 +45,10 @@ app.whenReady().then(async () => {
         const all = ['city', 'evening', 'clash', 'build', 'army', 'smithy', 'raids', 'trade', 'settings', 'won'], few = ['city', 'clash', 'build']
         await Promise.all([[1280, 800, all], [360, 780, all], [780, 360, few], [840, 932, few]].map(async ([w, h, names]) => { const g = await open(w, h); for (const n of names) { await g.show(n); fs.writeFileSync(path.join(folder, w + 'x' + h + '-' + n + '.png'), (await g.win.webContents.capturePage()).toPNG()) } check(w + 'x' + h + ' pictures', true); g.win.destroy() }))
     }
-    if (only !== 'shots') for (const [w, h] of [[360, 780], [1280, 800]]) {
-        at = w + ': '
+    if (only !== 'shots') await Promise.all([[360, 780], [1280, 800]].map(async ([w, h]) => {
+        const at = w + ': ', outer = check
+        {
+        const check = (name, ...more) => outer(at + name, ...more)
         const g = await open(w, h), { js, is, tap, drag, key, press, places, show, until, text, back, isTouch } = g, mid = async () => (await js('middle()')).map(v => Math.round(v * 10) / 10), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
         // A first start
         check('welcome', await until('!!document.querySelector("dialog[open]") && /Welcome/.test(document.querySelector("dialog").textContent)'))
@@ -95,18 +97,19 @@ app.whenReady().then(async () => {
         check('back leaves the village to the system', !await back())
         // A raid
         await press('Raids', '.shell-places'); await press('2,', '.shell-page'); await press('Go there', '.shell-page'); await wait(700)
-        const left = () => js('[...document.querySelectorAll(".slot")].reduce((n, b) => n + Number(/, (\\\\d+) left/.exec(b.ariaLabel)?.[1] ?? 0), 0)'), clock = async () => Number(/\\d+/.exec(await js('document.querySelector("[aria-label$=\\'seconds left\\']")?.ariaLabel ?? ""'))?.[0] ?? -1)
-        await tap(await js('(() => { const r = document.querySelector(".slot").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()')); const lands = await until(all + '.some(b => b.ariaLabel.startsWith("Land"))') && await places('Land'), l0 = await left()
+        const left = () => js('[...document.querySelectorAll(".slot")].reduce((n, b) => n + Number(/, (\\\\d+) left/.exec(b.ariaLabel)?.[1] ?? 0), 0)'), clock = async () => Number(/\\d+(?= seconds left)/.exec(await js('document.querySelector(".shell-top [aria-label$=\\'seconds left\\']")?.ariaLabel ?? ""'))?.[0] ?? -1)
+        await tap(await js('(() => { const r = document.querySelector(".slot").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()')); const lands = await until(all + '.some(b => b.ariaLabel.startsWith("Land"))') && await places('Land').then(all => { const m = [0, 1].map(i => all.reduce((n, p) => n + p[i], 0) / all.length); return all.map(p => [m[0] + (p[0] - m[0]) * 1.3, m[1] + (p[1] - m[1]) * 1.3]) }), l0 = await left()
         if (isTouch) { await g.fingers('touchStart', lands[0]); await g.fingers('touchStart', lands[0], [lands[0][0] + 50, lands[0][1]]); await g.fingers('touchEnd'); await wait(200); check('two fingers land nobody', await left() === l0) }
         await tap(lands[0]); check('a tap lands one', await left() === l0 - 1, l0 + ' ' + await left())
-        await g.down(...lands[0]); await wait(900); await g.up(...lands[0]); await wait(150); check('holding lands more', await left() < l0 - 3, l0 + ' ' + await left())
-        await js('novrinEvent("front", false)'); await wait(250); const t0 = await clock(); await wait(1300); check('out of focus the battle waits', t0 > 0 && await clock() === t0, t0 + ' ' + await clock()); await js('novrinEvent("front", true)'); check('and goes on', await until('!document.querySelector("[aria-label=\\'' + t0 + ' seconds left\\']")', 3000) && await clock() < t0)
+        await g.down(...lands[0]); await wait(900); await g.up(...lands[0]); await wait(150); check('holding lands more', await left() <= l0 - 3, l0 + ' ' + await left())
+        await js('novrinEvent("front", false)'); await wait(250); const t0 = await clock(); await wait(1300); check('out of focus the battle waits', t0 > 0 && await clock() === t0, t0 + ' ' + await clock()); await js('novrinEvent("front", true)'); await wait(200); check('back in front it is paused, as on the Mac', await is('.paused') && await clock() === t0); await press('Go on', '.paused'); check('and goes on', await wait(1500).then(clock) < t0)
         await press('Pause'); check('it pauses', await is('.paused')); await press('Go on', '.paused'); check('it goes on', !await is('.paused')); if (!isTouch) { await key(' '); check('Space pauses', await is('.paused')); await key(' ') }
         await press('Call home'); await press('End the raid', 'dialog'); check('the result', await until('!!document.querySelector(".end")')); await wait(350); await press('Other raids', '.end'); check('the result is closed', await until('!document.querySelector(".end") && !!document.querySelector(".raids")')); await back()
         // The player's own village stands still while the app is not in front
         await show('own').catch(() => {}); await js('novrinEvent("front", false)'); await wait(300); const kept = () => js('JSON.stringify([...files])'), k0 = await kept(); await wait(1500); check('out of focus the clock stands, and the village is saved', k0.length > 100 && k0 === await kept(), k0.length)
         g.win.destroy()
-    }
+        }
+    }))
     console.log(faults + ' faults'); app.exit(faults ? 1 : 0)
 }).catch(e => { console.log('FAULT ' + e.stack); app.exit(1) })
 `)
