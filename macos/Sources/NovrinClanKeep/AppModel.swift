@@ -241,7 +241,10 @@ typealias Settings = KeepCore.Settings
         passTime()
         isUnsaved = true
         save()
-        if isLast { finishSaving() }
+        guard isLast else { return }
+        finishSaving()
+        // What could not be written gets a second chance: there is no next step
+        if isUnsaved || isChronicleUnsaved { save(); finishSaving() }
     }
     private func noteRaid() {
         guard let f = fight, realm.raid != nil else { return }
@@ -953,7 +956,7 @@ typealias Settings = KeepCore.Settings
         var all: [FieldPlace] = c.map { c in [(0, 0, "here"), (1, 0, "next to it, lower right"), (0, 1, "next to it, lower left"), (-1, 0, "next to it, upper left"), (0, -1, "next to it, upper right")].map { let d = turn.back.direction($0.0, $0.1); return (d.0, d.1, $0.2) }.compactMap { (dx, dy, w) -> FieldPlace? in let s = Spot(c.x + dx, c.y + dy); return can(s) ? place(s, w) : nil } } ?? []
         var seen = Set<String>()
         for y in realm.base.land { for x in realm.base.land where seen.count < 9 {
-            let s = Spot(x, y), w = Self.side(Double(x) + 0.5, Double(y) + 0.5)
+            let s = Spot(x, y), w = side(Double(x) + 0.5, Double(y) + 0.5)
             if !seen.contains(w), can(s) { seen.insert(w); if !all.contains(where: { $0.id == "ground \(x) \(y)" }) { all.append(place(s, w)) } }
         } }
         return all

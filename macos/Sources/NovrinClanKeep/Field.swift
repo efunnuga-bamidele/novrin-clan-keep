@@ -133,6 +133,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
     private var paved: [CGPoint] = [], streets: [CGPoint] = []
     private var shown: [String: (key: String, node: SKSpriteNode)] = [:]
     /// The pictures of the buildings that stand, without walls and paths.
+    var wallWidths: [Double] { shown.filter { $0.key.hasPrefix("w") }.values.map { Double($0.node.size.width) } }
     var houseTextures: [SKTexture] { look.base.buildings.filter { $0.kind != .wall }.compactMap { shown["b\($0.id)"]?.node.texture } }
     private var works: [Int: (SKSpriteNode, SKSpriteNode)] = [:]
     private(set) lazy var crowd = Crowd(isReady: { [unowned self] name in let s = sharpness, night = isNight; return isReady(name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }) { [unowned self] node, name in let s = sharpness, night = isNight; dress(node, name) { Art.picture(name, scale: s, isNight: night) ?? .missing } }
@@ -239,11 +240,19 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         // A late one never takes the place of a newer one
         guard dress == worn else { return }
         drawn.beside += made.count
+        pending.subtract(made.keys)
+        put(made)
+        if pending.isEmpty { textures = textures.filter { $0.value.dress == worn } }
+        // Who had no picture yet gets it now, also while the battle rests
+        if fight != nil { onDressed?() }
+        onGround?()
+    }
+    /// From now on these are the pictures, also for whoever shows an older one.
+    private func put(_ made: [String: Shape]) {
         var new: [ObjectIdentifier: (old: Shape, new: Shape)] = [:]
         for (key, t) in made {
-            pending.remove(key)
             if let old = textures[key] { new[ObjectIdentifier(old.shape.0)] = (old.shape, t) }
-            textures[key] = (t, dress)
+            textures[key] = (t, worn)
         }
         func change(_ n: SKNode) {
             if let n = n as? SKSpriteNode, let t = n.texture, let (old, new) = new[ObjectIdentifier(t)] {
@@ -252,11 +261,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             }
             for c in n.children { change(c) }
         }
-        for n in [plants, houses, marks, action, crowd.layer, blasts.layer] { change(n) }
-        if pending.isEmpty { textures = textures.filter { $0.value.dress == worn } }
-        // Who had no picture yet gets it now, also while the battle rests
-        if fight != nil { onDressed?() }
-        onGround?()
+        if !new.isEmpty { for n in [plants, houses, marks, action, crowd.layer, blasts.layer] { change(n) } }
     }
     private func sprite(_ key: String, old: [String] = [], _ make: @escaping @Sendable () -> Picture) -> SKSpriteNode { let n = SKSpriteNode(); dress(n, key, old: old, make); return n }
     private func dress(_ n: SKSpriteNode, _ key: String, old: [String] = [], _ make: @escaping @Sendable () -> Picture) {
@@ -288,9 +293,10 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         sharpness = s
         paved = route; streets = served; trails = links
         if pathsChanged {
-            if let p = ahead, p.way == way(new) { pathTurn += 1; lay(paths: p.picture) } else { if isTurned { put(nil) }; pave() }
+            if let p = ahead, p.way == way(new) { pathTurn += 1; lay(paths: p.picture); ahead = nil } else { if isTurned { put(nil) }; pave() }
         }
-        ahead = nil
+        // Those for a turn that is still to come are kept as long as they fit
+        if let w = ahead?.way, w.links != links || w.land != new.land || w.grown != new.base.grown || w.isLight != new.isLight { ahead = nil }
         if isWhole {
             worn = Dress(land: new.land, isLight: new.isLight, sharpness: s)
             newest.withLock { [worn] in $0 = worn }
@@ -308,7 +314,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
         if isTurned {
             crowd.turn = new.turn; blasts.turn = new.turn
             if !isWhole { plant(); dressFight(); if fight != nil { onDressed?() } }
-            if !isPatient { let all = missing(new); keep(Self.drawn(all)); drawn.here += all.count }
+            if !isPatient { let all = missing(new); put(Self.drawn(all)); drawn.here += all.count }
         }
         if wasFoe != new.isFoe { shown.values.forEach { $0.node.removeFromParent() }; shown = [:] }
         build()
@@ -439,13 +445,12 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
                 self.isTurning = false
                 self.ahead = (way, paths); self.pathsDrawn.beside += 1
                 // Another light or sharpness came meanwhile
-                if dress == self.worn { self.keep(made); self.drawn.beside += made.count }
+                if dress == self.worn { self.put(made); self.drawn.beside += made.count }
                 self.onTurnable?()
             }
         }
         return false
     }
-    private func keep(_ made: [String: Shape]) { for (name, p) in made { textures[name] = (p, worn) } }
     private nonisolated static func drawn(_ all: [(name: String, make: @Sendable () -> Picture)]) -> [String: Shape] {
         let done = OSAllocatedUnfairLock(uncheckedState: [String: Shape]())
         DispatchQueue.concurrentPerform(iterations: all.count) { i in let p = autoreleasepool { shape(all[i].make()) }; done.withLockUnchecked { $0[all[i].name] = p } }

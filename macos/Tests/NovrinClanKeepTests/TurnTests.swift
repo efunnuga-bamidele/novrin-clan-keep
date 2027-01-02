@@ -291,4 +291,36 @@ import Testing
         l.turn = Turn(2); v.show(l)
         #expect(v.field.look.turn == Turn(2) && !v.field.isCovered && v.field.old === cover)
     }
+    /// The paths of a turn are drawn once, also when the picture of the old turn is laid over the field first.
+    @Test func aTurnDrawsItsPathsOnce() async throws {
+        var (v, l) = Self.view(Turn(), Demo.realm(4).base)
+        let w = NSWindow(contentRect: v.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+        w.isReleasedWhenClosed = false; w.contentView?.addSubview(v)
+        func wait(_ isDone: () -> Bool) async { let end = Date().addingTimeInterval(90); while !isDone(), Date() < end { try? await Task.sleep(for: .milliseconds(10)) } }
+        await wait { v.field.isGrounded && v.field.isFinished }
+        v.field.isCalm = { false }; v.field.isPatient = true
+        for n in 1...3 {
+            let before = v.field.pathsDrawn
+            l.turn = Turn(n); v.show(l)
+            await wait { v.field.look.turn == Turn(n) }
+            #expect(v.field.isCovered, "the old turn lies over it and goes")
+            await wait { !v.field.isCovered && v.field.isFinished }
+            #expect(v.field.pathsDrawn.beside == before.beside + 1 && v.field.pathsDrawn.here == before.here)
+        }
+    }
+    /// A wall that is laid while its picture is drawn for a turn gets that picture.
+    @Test func whatIsLaidMeanwhileIsSeen() async throws {
+        var (v, l) = Self.view(Turn(), Demo.realm(4).base)
+        func wait(_ isDone: () -> Bool) async { let end = Date().addingTimeInterval(90); while !isDone(), Date() < end { try? await Task.sleep(for: .milliseconds(10)) } }
+        await wait { v.field.isGrounded && v.field.isFinished }
+        v.field.isPatient = true
+        // One wall alone looks the same from every side
+        let all = l.base.buildings.map(\.at), free = try #require((2..<30).lazy.flatMap { x in (2..<30).map { Spot(x, $0) } }.first { s in !all.contains { abs($0.x - s.x) < 5 && abs($0.y - s.y) < 5 } && l.base.ground[s] == nil && !l.base.walls.contains { abs($0.x - s.x) < 2 && abs($0.y - s.y) < 2 } })
+        l.base.walls.insert(free); l.turn = Turn(1)
+        #expect(!v.field.canTurn(l, sharpness: v.field.sharpness))
+        l.turn = Turn(); v.field.show(l, sharpness: v.field.sharpness)
+        l.turn = Turn(1)
+        await wait { v.field.canTurn(l, sharpness: v.field.sharpness) && v.field.isFinished }
+        #expect(v.field.wallWidths.count == l.base.walls.count && v.field.wallWidths.allSatisfy { $0 > 10 }, "none is an empty place")
+    }
 }

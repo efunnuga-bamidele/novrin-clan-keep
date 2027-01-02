@@ -65,7 +65,8 @@ struct Wish: Sendable {
         guard let s = slots[key] else { return }
         s.askers = max(0, s.askers - 1)
         guard s.askers == 0 else { return }
-        if s.image == nil, !s.isBegun { waiting[key] = nil; slots[key] = nil } else { tidy() }
+        // The place itself stays: a view that comes back may still be looking at it
+        if s.image == nil, !s.isBegun { waiting[key] = nil } else { tidy() }
     }
     /// Draws these when there is nothing else to do, one after the other.
     func prepare(_ all: [Wish]) {

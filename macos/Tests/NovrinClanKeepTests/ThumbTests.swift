@@ -43,6 +43,13 @@ import Testing
         await rest(s)
         #expect(s.drawn == (0, 2) && s.slot(all[2]).image == nil)
     }
+    /// A view that was scrolled away and comes back still looks at the same place.
+    @Test func whoComesBackSeesThePicture() async {
+        let s = patient(), w = Thumbs.troop(.bull), seen = s.slot(w)
+        s.want(w); s.drop(w.key); s.want(w)
+        await rest(s)
+        #expect(seen.image != nil)
+    }
     @Test func theStoreStaysWithinItsBounds() async {
         let few = patient(most: 5)
         for t in Troop.allCases { let w = Thumbs.troop(t); few.want(w); await rest(few); few.drop(w.key) }
