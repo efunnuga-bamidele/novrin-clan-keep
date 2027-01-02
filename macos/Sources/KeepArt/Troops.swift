@@ -161,7 +161,7 @@ struct Folk: Sendable {
 enum Troops {
     static let people = [Spearfolk.folk, Bullhide.folk, Slinger.folk, Magpie.folk, Herbalist.folk, Gunner.folk, Robot.folk]
     /// The machines and the riders are sets of their own, so that they can be rendered alone.
-    static let folk = people + Machines.folk + Riders.folk
+    static let folk = people + Machines.folk + Riders.folk + Crowd2.folk
     static var all: [Look] { looks(people) }
     static func looks(_ these: [Folk]) -> [Look] {
         these.flatMap { f in [false, true].flatMap { isFoe in Side.allCases.flatMap { side in Frame.all.map { look(f, side, $0, isFoe: isFoe) } } } }

@@ -4,8 +4,8 @@ import simd
 /// What a battle leaves and sends: rubble, what flies through the air, and the three helps.
 enum Effects {
     static var all: [Look] {
-        [2, 3, 4].map { n in Look("rubble\(n)", size: 0, box: CGRect(x: -n * 32 - 4, y: -n * 32 - 4, width: n * 64 + 8, height: n * 32 + 44)) { rubble(n) } }
-            + [2, 3, 4].map { n in Look("scaffold\(n)", size: 0, box: CGRect(x: -n * 32 - 20, y: -n * 32 - 20, width: n * 64 + 40, height: n * 32 + 84)) { scaffold(n) } }
+        [1, 2, 3, 4].map { n in Look("rubble\(n)", size: 0, box: CGRect(x: -n * 32 - 4, y: -n * 32 - 4, width: n * 64 + 8, height: n * 32 + 44)) { rubble(n) } }
+            + [1, 2, 3, 4].map { n in Look("scaffold\(n)", size: 0, box: CGRect(x: -n * 32 - 20, y: -n * 32 - 20, width: n * 64 + 40, height: n * 32 + 84)) { scaffold(n) } }
             + bits.map { one in Look("fx.\(one.0)", size: 0, box: CGRect(x: -one.1, y: -one.1, width: one.1 * 2, height: one.1 * 2)) { air(one.2) } }
             + [Look("fx.ring", size: 0, box: CGRect(x: -38, y: -21, width: 76, height: 42)) { let m = Model(); m.ring(Light.toEye * 8, 0.7, 0.045, Defences.fire(0xFFE9B0)); return m }]
             + shots.map { one in Look("shot.\(one.0)", size: 0, box: CGRect(x: -34, y: -16, width: 68, height: 32)) { air(one.1) } }
@@ -23,7 +23,7 @@ enum Effects {
         // Burnt ground with a torn edge
         m.melt(0.12, rough: 0.03) {
             // The smallest plot has the least room at its edge, so it is filled further out
-            let wide: Float = n == 2 ? 1.14 : 1
+            let wide: Float = n < 3 ? 1.14 : 1
             m.ball(mid, V(f * 0.36 * wide, f * 0.36 * wide, 0.05), ash)
             for k in 0..<(n * 5) { let a = Float(k) * 2 * .pi / Float(n * 5), r = f * m.luck.any(0.28, 0.35) * wide, s = f * m.luck.any(0.06, 0.1); m.ball(mid + V(cos(a) * r, sin(a) * r, 0), V(s, s, 0.035), Kit.tone(ash, m.luck.any(0.8, 1.15))) }
         }
@@ -58,7 +58,7 @@ enum Effects {
         for turned in [false, true] {
             func at(_ u: Float, _ v: Float, _ z: Float) -> V { turned ? V(v, u, z) : V(u, v, z) }
             func half(_ u: Float, _ v: Float, _ z: Float) -> V { turned ? V(v, u, z) : V(u, v, z) }
-            let gaps = n == 2 ? 2 : 3, step = (f - 0.04) / Float(gaps)
+            let gaps = n < 3 ? n : 3, step = (f - 0.04) / Float(gaps)
             for k in 0...gaps {
                 if turned, k == gaps { continue }
                 let u = 0.04 + Float(k) * step, top = high + m.luck.any(0.06, 0.24)
