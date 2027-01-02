@@ -73,7 +73,7 @@ class Place {
     saved() { return Realm.from(JSON.parse(this.files.get("village.json")!).content) }
 }
 type App = Awaited<ReturnType<Place["model"]>>
-const rich = (r: Realm) => { r.base.buildings.find(b => b.kind === "keep")!.level = 4; r.stone = r.stoneRoom; r.honey = r.honeyRoom; r.battles = 1 }
+const rich = (r: Realm) => { r.base.buildings.find(b => b.kind === "keep")!.level = 4; r.stone = r.stoneRoom; r.honey = r.honeyRoom; r.battles = 1; r.build("nest", r.base.places("nest").at(-1)!) }
 const armed = (r: Realm) => { rich(r); while (!r.whyNotTrain("spear")) r.train("spear") }
 const settle = async () => { for (let n = 0; n < 12; n++) await new Promise(r => setImmediate(r)) }
 const wait = async (ms: number) => { mock.timers.tick(ms); await settle() }
@@ -153,7 +153,7 @@ test("selling is asked first", async () => {
 test("a plan has undo and redo, is asked about before it is dropped, and outlives the end of a raise", async () => {
     const p = new Place(), { m, field } = await p.model(rich), b = m.realm.base.buildings.find(b => b.kind === "quarry")!, from = b.at, level = b.level
     const move = () => { const to = m.plan!.base.places("quarry", b.id).at(-1)!; field.onPlace!(`building ${b.id}`); field.onPlace!(`put ${to.x} ${to.y}`); return to }
-    m.raise(b.id); m.startPlan()
+    m.tick(); m.raise(b.id); m.startPlan()
     const to = move()
     assert.deepEqual([m.plan!.base.building(b.id)!.at, m.realm.base.building(b.id)!.at], [to, from])
     m.planUndo(); assert.deepEqual(m.plan!.base.building(b.id)!.at, from)
@@ -259,7 +259,7 @@ test("back closes one thing after the other and then leaves", async () => {
     m.startPlan(); on.back!(); assert.equal(m.plan, undefined)
     m.scout({ is: "village", n: 1 }); land(a)
     assert.ok(on.back!()); assert.ok(m.fight!.isPaused && m.page === "raids")
-    assert.ok(on.back!()); assert.ok(m.page === "village" && m.fight && m.isRaidOn)
+    assert.ok(on.back!()); assert.ok((m.page as Page) === "village" && m.fight && m.isRaidOn)
     assert.equal(on.back!(), false)
 })
 test("in the background everything is saved at once, the battle waits, and nothing is heard", async () => {
