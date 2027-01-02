@@ -236,6 +236,10 @@ enum Powers {
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
             func loop(_ rx: Double, _ ry: Double, _ width: Double, _ alpha: Double) { g.line((0...96).map { let a = Double($0) / 96 * 2 * .pi; return at(cos(a) * rx, sin(a) * ry) }, white, width, alpha) }
             func star(_ r: Double, _ k: RGB, _ width: Double) { for n in 0..<6 { let a = Double(n) * .pi / 3; g.line([at(0, 0), at(cos(a) * r, sin(a) * r)], k, width); for s in [-0.5, 0.5] { g.line([at(cos(a) * r * 0.55, sin(a) * r * 0.55), at(cos(a) * r * 0.55 + cos(a + s * 1.7) * r * 0.32, sin(a) * r * 0.55 + sin(a + s * 1.7) * r * 0.32)], k, width * 0.8) } } }
+            // Round things under the warm light from above left: the shade first, then lighter and smaller towards the light
+            func mix(_ a: RGB, _ b: RGB, _ u: Double) -> RGB { a + (b - a) * max(0, min(1, u)) }
+            func ball(_ c: CGPoint, _ w: Double, _ h: Double, _ dark: RGB, _ light: RGB) { for n in 0..<7 { let u = Double(n) / 6, s = 1 - u * 0.78; g.oval(at(c.x - w * 0.34 * u, c.y + h * 0.36 * u), w * s, h * s, mix(dark, light, u)) } }
+            func tube(_ path: [CGPoint], _ wide: Double) { for n in 0..<7 { let u = Double(n) / 6; g.line(path.map { at($0.x - wide * 0.24 * u, $0.y + wide * 0.16 * u) }, mix(rgb(0x4A2C18), rgb(0xE9BE86), u), wide * (1 - u * 0.84)) } }
             switch name {
             // Five squares wide in the slanted view
             case "ring": let w = Iso.point(5, -5).x / 2.0.squareRoot(), h = w / 2; for (width, alpha) in [(11.0, 0.12), (7, 0.22), (3.4, 1)] { loop(w, h, width, alpha) }
@@ -263,9 +267,9 @@ enum Powers {
             case "bubble": g.oval(at(0, 0), 7, 7, rgb(0x3E8F34)); g.oval(at(0, 0), 5.6, 5.6, rgb(0xA6F06A)); g.oval(at(-2, 2.2), 1.7, 1.4, white)
             case "root0", "root1":
                 let s = name == "root0" ? 1.0 : -1, path = [(0.0, -4.0), (5, 8), (1, 20), (-7, 29), (-6, 40), (3, 43), (8, 37), (4, 33)].map { at($0.0 * s, $0.1) }, side = [(2.0, 15.0), (11, 22), (15, 31), (10, 34)].map { at($0.0 * s, $0.1) }
-                for (k, w) in [(ink, 9.0), (rgb(0x7A4E2A), 6), (rgb(0xB98550), 2)] { g.line(path, k, w); g.line(side, k, w * 0.66) }
-                for (x, y) in [(-9.0, 34.0), (15, 35), (9, 42)] { g.oval(at(x * s, y), 4.6, 3, rgb(0x3F7E2C)); g.oval(at(x * s - 0.6, y + 0.8), 3.2, 1.8, rgb(0x8FD65A)) }
-                g.oval(at(0, -4), 12, 4, rgb(0x5B3C22))
+                tube(side, 5.4); tube(path, 8)
+                for (x, y) in [(-9.0, 34.0), (15, 35), (9, 42)] { ball(at(x * s, y), 4.8, 3.2, rgb(0x2F6B28), rgb(0xB4EE78)) }
+                ball(at(0, -4), 12, 4, rgb(0x4A2F1A), rgb(0x9A6E44))
             case "leaf": g.fill([at(-8, 0), at(-2, 5), at(8, 0), at(-2, -5)], rgb(0x8FE05A)); g.line([at(-10, 0), at(6, 0)], rgb(0x3F7E2C), 1.4)
             case "key":
                 for (k, w) in [(ink, 7.0), (rgb(0xFFD75E), 3.8)] { g.line((0...24).map { let a = Double($0) / 24 * 2 * .pi; return at(cos(a) * 7, 12 + sin(a) * 7) }, k, w); g.line([at(0, 5), at(0, -18)], k, w); g.line([at(0, -16), at(8, -16)], k, w); g.line([at(0, -9), at(6, -9)], k, w) }
@@ -281,15 +285,24 @@ enum Powers {
                 }
             case "ice": for (x, h, w) in [(-10.0, 17.0, 5.0), (9, 20, 5.5), (0, 13, 6)] { g.fill([at(x - w, 0), at(x - w * 0.3, h), at(x + w, 0), at(x, -4)], rgb(0x5AAFE6)); g.fill([at(x - w, 0), at(x - w * 0.3, h), at(x, -4)], rgb(0xDDF5FF)) }
             case "hammer":
-                g.line([at(0, -22), at(0, 10)], ink, 7); g.line([at(0, -21), at(0, 10)], rgb(0xA8703C), 4.2)
-                g.fill([at(-17, 3), at(-17, 20), at(14, 20), at(19, 14), at(19, 9), at(14, 3)], ink); g.fill([at(-15, 5), at(-15, 18), at(13, 18), at(17, 13), at(17, 10), at(13, 5)], rgb(0x9AA6B4)); g.fill([at(-15, 13), at(-15, 18), at(13, 18), at(16, 14)], rgb(0xE3EAF2)); g.fill([at(-15, 5), at(-15, 18), at(-10, 18), at(-10, 5)], rgb(0xFF9A3C))
+                tube([at(0, -22), at(0, 6)], 6)
+                // The head from a little above: its top in the light, its front round, its far end in the shade
+                let steel = rgb(0x4E5A6B), light = rgb(0xF2F4F6)
+                g.fill([at(-17, 3), at(-17, 15), at(-12, 20), at(17, 20), at(21, 15), at(21, 7), at(15, 3)], rgb(0x3C4656))
+                for n in 0..<8 { let u = Double(n) / 7, y = 3 + u * 10.5; g.fill([at(-17, y), at(-17, y + 1.8), at(15, y + 1.8), at(15, y)], mix(steel, light, 0.12 + 0.6 * sin(u * 2.2))) }
+                g.fill([at(-17, 15), at(-12, 20), at(18, 20), at(15, 15)], mix(steel, light, 0.92))
+                g.fill([at(15, 3), at(15, 15), at(18, 20), at(21, 15), at(21, 7)], mix(steel, light, 0.14))
+                g.line([at(-16, 14.6), at(14, 14.6)], rgb(0xFFF6DE), 1.1, 0.9)
             case "note0", "note1":
                 let two = name == "note1"
                 for (k, d) in [(ink, 2.2), (white, 0)] { g.oval(at(-6, -9), 5.4 + d, 4.2 + d, k); g.line([at(-1.6, -9), at(-1.6, 13)], k, 2.4 + d * 1.6); if two { g.oval(at(9, -6), 5.4 + d, 4.2 + d, k); g.line([at(13.4, -6), at(13.4, 16)], k, 2.4 + d * 1.6); g.line([at(-1.6, 12), at(13.4, 15)], k, 5 + d * 1.6) } else { g.line([at(-1.6, 13), at(5, 9), at(7, 2)], k, 3.2 + d * 1.6) } }
             case "shadow":
-                // Somebody in a hood, without feet
-                for (s, k, a) in [(1.0, 0x9C6BFF, 0.35), (0.86, 0x2A1546, 0.92)] as [(Double, UInt32, Double)] { g.fill([at(-13, 2), at(-15, 22), at(-9, 38), at(0, 50), at(9, 38), at(15, 22), at(13, 2), at(8, 8), at(4, -2), at(0, 7), at(-5, -3), at(-8, 7)].map { at($0.x * s, 22 + ($0.y - 22) * s) }, rgb(k), a) }
-                g.oval(at(-3.6, 33), 1.9, 2.4, rgb(0xE3C8FF)); g.oval(at(3.6, 33), 1.9, 2.4, rgb(0xE3C8FF))
+                // Somebody in a hood, without feet: round, with the light on its left shoulder and a pale glow about it
+                let hood = [at(-13, 2), at(-15, 22), at(-9, 38), at(0, 50), at(9, 38), at(15, 22), at(13, 2), at(8, 8), at(4, -2), at(0, 7), at(-5, -3), at(-8, 7)]
+                for n in 0..<4 { let s = 1.08 - Double(n) * 0.05; g.fill(hood.map { at($0.x * s, 22 + ($0.y - 22) * s) }, rgb(0x9C6BFF), 0.13) }
+                for n in 0..<9 { let u = Double(n) / 8, s = 0.9 - u * 0.62; g.fill(hood.map { at($0.x * s - 4.2 * u, 22 + ($0.y - 22) * s + 5 * u) }, mix(rgb(0x2C1A4A), rgb(0x9A80CC), u * 0.8), 0.9) }
+                ball(at(0.5, 33), 7.2, 8, rgb(0x150A26), rgb(0x2E1C4C))
+                for x in [-2.6, 3.6] { g.oval(at(x, 33), 2.6, 3.2, rgb(0xB98CFF), 0.45); g.oval(at(x, 33), 1.7, 2.2, rgb(0xF3E4FF)) }
             default: break
             }
         }

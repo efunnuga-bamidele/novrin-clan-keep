@@ -92,6 +92,9 @@ import SpriteKit
     private static func luck(_ e: Effect, _ n: Int) -> Double { let v = sin(e.x * 12.99 + e.y * 78.23 + e.born * 3.7 + Double(n) * 37.72) * 43758.55; return v - v.rounded(.down) }
     static func size(_ k: Battle.Shot.Kind?) -> Double { switch k { case .boulder: 1.2; case .bomb: 1.25; case .shell: 1; case .rocket, .missile: 0.9; case .storm, .flak: 0.8; case .lance: 0.65; default: 1 } }
 
+    /// The flash of a small shot is nearly as large as that of a great one, or nobody sees it in the crowd.
+    static func flash(_ k: Battle.Shot.Kind?) -> Double { 0.5 + size(k) / 2 }
+
     /// The bits of an effect, `age` steps after it began. With `isCalm` nothing moves: a still flash and a puff that fades.
     static func bits(_ e: Effect, age: Double, isCalm: Bool) -> [Bit] {
         guard age >= 0, age < e.lasts else { return [] }
@@ -112,7 +115,7 @@ import SpriteKit
         case .beaten: for n in 0..<(isCalm ? 1 : 3) { puff(n, isCalm ? 0 : Double(n - 1) * (5 + 9 * t), isCalm ? 6 : 4 + Double(n % 2) * 6 + 12 * t, isCalm ? 0.6 : 0.34 + 0.3 * t, 0.95 * (1 - t), 0xFFFFFF, 5330) }
         case .blast(let k):
             let s = size(k), isStorm = k == .storm
-            if e.flashes, age < 5 { all.append(Bit(name: "fx.flash", at: CGPoint(x: p.x, y: p.y + 8 * s), z: 5380, size: isCalm ? s * 0.8 : s * (0.6 + age * 0.12), turn: luck(e, 3), alpha: isCalm ? 1 : min(1, (5 - age) / 2), tint: nil)) }
+            if e.flashes, age < 5 { all.append(Bit(name: "fx.flash", at: CGPoint(x: p.x, y: p.y + 8 * s), z: 5380, size: flash(k) * (isCalm ? 1 : 0.76 + age * 0.12), turn: luck(e, 3), alpha: isCalm ? 1 : min(1, (5 - age) / 2), tint: nil)) }
             if isCalm { puff(0, 0, 10 * s, s * 1.1, 0.85 * (1 - t), isStorm ? 0xF2EDDD : 0xB9AC9C, 5350); break }
             if k != .lance, k != .flak, age < 10 { all.append(Bit(name: "fx.ring", at: p, z: 5345, size: s * (0.5 + age * 0.14), alpha: (1 - age / 10) * 0.9, tint: nil)) }
             // Warm at first, then smoke
