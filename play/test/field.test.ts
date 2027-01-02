@@ -102,3 +102,45 @@ test('a wheel zooms, a trackpad moves, and with Ctrl it zooms', () => {
     assert.deepEqual(wheel({ ...e, deltaX: 3, deltaY: 7.5 }), { pan: { x: -3, y: -7.5 } })
     assert.ok(zoom(wheel({ ...e, deltaY: -5, ctrlKey: true })) > 1)
 })
+
+// The scene without a screen: pictures and grounds come from nowhere
+const scene = async () => {
+    const { Field, fieldLook } = await import('../src/view/Field.ts'), { ArtNames } = await import('../src/view/Art.ts'), { Base, Building, Spot } = await import('../src/core/Base.ts')
+    const { Texture } = await import('pixi.js')
+    const sprite = { sheet: 0, x: 0, y: 0, w: 8, h: 8, ax: 4, ay: 0, size: 1 }, held: string[][] = [], named = Object.fromEntries(['keep0', 'nest0', 'scaffold2', 'troop-front-stand', ...Array.from({ length: 16 }, (_, m) => `wall0.${m}`)].map(n => [n, sprite]))
+    const art = Object.assign(new ArtNames({ all: { scale: 1, sheets: ['a'], sprites: named, glows: {} } }), { picture: async (n: string) => n.startsWith('wall') && n !== 'wall0.2' ? { texture: Texture.EMPTY, box: { x: 0, y: 0, width: 8, height: 8 } } : null, hold: (names: Iterable<string>) => { held.push([...names]) } })
+    const grounds = { ground: async () => null, paths: async () => null, water: async () => null }
+    const base = new Base([new Building(1, 'keep', 1, Spot.at(14, 14)), new Building(2, 'nest', 1, Spot.at(8, 8))], new Set([Spot.keyAt(5, 6), Spot.keyAt(6, 6), Spot.keyAt(7, 6)]))
+    const field = new Field(art as never, grounds as never)
+    field.show(fieldLook({ base }), 1)
+    await new Promise(r => setTimeout(r, 20))
+    return { field, held, Spot, Field, look: fieldLook({ base }) }
+}
+test('whoever moves stands in one order with the buildings, and stays when the village changes', async () => {
+    const { field, look } = await scene(), { Container } = await import('pixi.js'), mine = new Container()
+    assert.equal(field.action, field.crowd)
+    mine.zIndex = 5; field.action.addChild(mine)
+    field.show({ ...look, land: 'moor', hasGrid: true, turn: new Turn(1) }, 2); field.show(look, 1)
+    assert.equal(mine.parent, field.action); assert.ok(field.action.children.length > 3)
+})
+test('a hidden piece is shown again by setPiece, and everything is as before after the battle', async () => {
+    const { field, Spot, Field } = await scene(), at = (x: number, y: number) => field.action.children.find(n => n.position.x === (x - y) * 32 && n.position.y === (x + y) * 16 && n.zIndex > 0)!, wall = at(5, 6), id = `w${Spot.keyAt(5, 6)}`
+    assert.equal(wall.zIndex, Field.z('wall', { x: 5, y: 6 }))
+    field.setBattle(true); field.hidePiece(id); assert.equal(wall.visible, false)
+    field.setPiece(id, { alpha: 0.5 }); assert.equal(wall.visible, true); assert.equal(wall.alpha, 0.5)
+    field.hidePiece(id); field.setBattle(false); assert.equal(wall.visible, true); assert.equal(wall.alpha, 1)
+})
+test('the sheets of battle and crowd are held together with those of the village', async () => {
+    const { field, held, look } = await scene()
+    field.holdAlso('battle', ['troop-front-stand']); field.show(look, 1); await new Promise(r => setTimeout(r, 20))
+    for (const n of ['troop-front-stand', 'keep0', 'nest0', 'wall0.3']) assert.ok(held.at(-1)!.includes(n), n)
+    field.holdAlso('battle', []); assert.ok(!held.at(-1)!.includes('troop-front-stand'))
+})
+test('a turn is ready after its pictures came, and one that cannot be drawn does not hold it up', async () => {
+    const { field, look } = await scene(), next = { ...look, turn: new Turn(1) }
+    let asked = 0, isReady = false
+    field.onTurnable = () => { if (++asked < 50 && !isReady) { isReady = field.canTurn(next, 1); if (!isReady) field.show(look, 1) } }
+    assert.equal(field.canTurn(next, 1), false); field.show(look, 1)
+    await new Promise(r => setTimeout(r, 50))
+    assert.ok(isReady); assert.ok(asked < 6, `asked ${asked} times`)
+})
