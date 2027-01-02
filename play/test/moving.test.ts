@@ -119,6 +119,80 @@ test('a battle on the field: every fallen house is hidden, nodes are used again,
     assert.ok(action.children.every(n => !n.visible))
 })
 
+test('a battle from another side: everybody, every bar and shot at its place in the next frame, what is behind a house behind it, and the village as before at the end', async () => {
+    let isFlakSeen = 0, isBehindSeen = 0, barsSeen = 0, shotsSeen = 0
+    for (const n of [0, 5, book.fights.length - 1]) {
+        const { setup } = golden(n), action = new Container(), over = new Map<string, { isHidden: boolean }>()
+        let turn = new Turn()
+        const art = Object.assign(names, { picture: async () => picture }) as unknown as Art
+        const stage: Stage = { action, crowd: action, art, onFrame() {}, get look() { return { base: setup.base, land: 'vale' as const, isLight: true, isFoe: false, turn } }, setPiece(id) { over.set(id, { isHidden: false }) }, hidePiece(id) { over.set(id, { isHidden: true }) } }
+        const a = new Action(stage, new Pictures(art), () => false)
+        a.begin(new Battle(setup), false); await new Promise(go => setImmediate(go))
+        const near = (z: number, p: { x: number; y: number }): boolean => action.children.some(c => c.visible && c.zIndex === z && Math.abs(c.x - p.x) < 1e-6 && Math.abs(c.y - p.y) < 1e-6)
+        let frames = 0
+        const f = play(n, (e, b) => a.happen(e, b), ({ battle: b, before, part }) => {
+            if (++frames % 40 === 0) turn = new Turn((turn.n + 1) % 4)
+            a.draw(b, before, part)
+            if (frames % 40 !== 0) return
+            for (const [k, t] of b.fighters.entries()) {
+                if (!t.isUp) continue
+                const ox = before[k * 2] ?? t.x / 1000, oy = before[k * 2 + 1] ?? t.y / 1000, x = ox + (t.x / 1000 - ox) * part, y = oy + (t.y / 1000 - oy) * part
+                const g = turn.screen(x, y, t.flies ? 0.7 : 0), wide = 5 + k % 5 * 3.5, at = { x: g.x + Math.cos(k * 2.4) * wide, y: g.y - Math.sin(k * 2.4) * wide / 2 }
+                const node = action.children.find(c => c.zIndex < 5250 && Math.abs(c.x - at.x) < 1e-6 && Math.abs(c.y - at.y) < 1e-6)
+                assert.ok(node?.visible, `fight ${n}, frame ${frames}: troop ${k}`)
+                if (t.health < t.most) { barsSeen++; assert.ok(near(5400, { x: at.x, y: at.y - (t.troop === 'bull' ? 72 : 52) }), `bar of troop ${k}`) }
+                // `Field.z` of a house whose front corner is farther down than the troop hides it
+                if (!t.flies) for (const p of b.pieces) {
+                    const size = Kind.size(p.kind), [cx, cy] = turn.corner(p.at.x, p.at.y, size), [sx, sy] = turn.point(x, y)
+                    if (p.isUp && p.kind !== 'wall' && sx < cx && sy < cy) { isBehindSeen++; assert.ok(node.zIndex < (cx + cy + size) * 10) }
+                }
+            }
+            for (const p of b.pieces) if (p.isUp && p.health < p.most) { barsSeen++; const half = Kind.size(p.kind) / 2; assert.ok(near(5500, turn.screen(p.at.x + half, p.at.y + half, p.kind === 'wall' ? 0.9 : p.kind === 'keep' ? 4 : 2.3)), `bar of ${p.kind}`) }
+            shotsSeen += b.shots.length
+            assert.ok(action.children.filter(c => c.visible && (c.zIndex === 5300 || c.zIndex === 5250)).length >= b.shots.length)
+            isFlakSeen += b.shots.filter(h => h.kind === 'flak' || h.kind === 'missile').length
+        })
+        assert.ok(f.battle.isOver)
+        a.end()
+        assert.ok([...over.values()].every(o => !o.isHidden))
+        assert.ok(action.children.every(c => !c.visible), 'something is left over')
+        assert.equal(a.isFighting, false)
+    }
+    assert.ok(isBehindSeen > 0 && barsSeen > 0 && shotsSeen > 0, `${isBehindSeen} ${barsSeen} ${shotsSeen} ${isFlakSeen}`)
+})
+
+/** One troop and one shot in the hands of the test. */
+async function alone(fighter: object, shot: object | null, turn0: Turn): Promise<{ a: Action; b: Battle; action: Container; turnTo(t: Turn): void; f: Record<string, unknown>; worn: string[] }> {
+    const { setup } = golden(0), real = new Battle(setup), action = new Container(), worn: string[] = []
+    let turn = turn0
+    const made = new Map<string, Picture>(), art = Object.assign(names, { picture: async (n: string) => { const p = { ...picture, name: n } as Picture; made.set(n, p); return p } }) as unknown as Art
+    const stage: Stage = { action, crowd: action, art, onFrame() {}, get look() { return { base: setup.base, land: 'vale' as const, isLight: true, isFoe: false, turn } }, setPiece() {}, hidePiece() {} }
+    const pictures = new Pictures(art), get = pictures.get.bind(pictures)
+    pictures.get = n => { if (n.includes('spear') || n.includes('troop')) worn.push(n); return get(n) }
+    const a = new Action(stage, pictures, () => false), f = { troop: 'spear', x: 16000, y: 16000, lookX: 16000, lookY: 16000, isUp: true, flies: false, isMoving: false, struck: -1000, health: 10, most: 10, ...fighter }
+    const b = Object.assign(Object.create(Object.getPrototypeOf(real)) as Battle, real, { pieces: [], fighters: [f], shots: shot ? [shot] : [], circles: [] }) as Battle
+    a.begin(b, false); await new Promise(go => setImmediate(go))
+    return { a, b, action, turnTo(t) { turn = t }, f, worn }
+}
+
+test('what flies at somebody who fell meets him where he was seen last', async () => {
+    const shot = { kind: 'flak', fromX: 10000, fromY: 10000, toX: 16000, toY: 16000, start: -5, end: 0, isAttack: false, target: 0 }
+    const { a, b, action, f } = await alone({ flies: true }, shot, new Turn())
+    a.draw(b, [], 1)
+    const at = { x: 5, y: 16 * 32 - 0.7 * 32 }, ends = (): boolean => action.children.some(c => c.visible && c.zIndex === 5300 && Math.abs(c.x - at.x) < 1e-6 && Math.abs(c.y - at.y) < 1e-6)
+    assert.ok(ends()); f['isUp'] = false; a.draw(b, [], 1); assert.ok(ends())
+})
+
+test('from another side a troop that looks along the picture shows its front, as one drawn anew', async () => {
+    // Up in the first picture; exactly to the side in the next
+    const { a, b, turnTo, worn } = await alone({ lookX: 15000, lookY: 15000 }, null, new Turn())
+    await new Promise(go => setImmediate(go))
+    a.draw(b, [], 1); const back = worn.at(-1)!
+    turnTo(new Turn(1)); a.draw(b, [], 1)
+    const front = worn.at(-1)!
+    assert.notEqual(front, back); assert.match(back, /back/); assert.doesNotMatch(front, /back/)
+})
+
 test('dust and stones go up, and with Reduce Motion nothing moves', () => {
     const e: Effect = { what: { is: 'blast', kind: 'boulder' }, x: 10, y: 10, z: 0, toX: 10, toY: 10, toZ: 0, born: 0, lasts: 30, flashes: true }, at = (age: number, isCalm: boolean): number[] => { const all: number[] = []; bits(e, age, isCalm, (_, x, y) => all.push(x, y)); return all }
     const high = at(6, false).filter((_, i) => i % 2 === 1)

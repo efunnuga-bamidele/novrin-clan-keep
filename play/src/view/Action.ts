@@ -112,6 +112,13 @@ export class Action {
             if (p.kind === 'wall') for (const [m, o] of b.pieces.entries()) if (o.kind === 'wall' && o.isUp && Math.abs(o.at.x - p.at.x) + Math.abs(o.at.y - p.at.y) === 1) this.#setPiece(m)
         }
     }
+    /** From another side everybody is looked at anew, as the Mac does, which makes them anew. */
+    #face(): void { for (const f of this.#fighters) { f.isAway = false; f.walked = 0; f.isSeen = false; if (!f.isGone) f.node.stretch(1, 1) } }
+    /** Where a fighter is drawn. Many stand on the same spot in the rules; drawn a little apart, each can be seen. */
+    #standing(n: number, x: number, y: number, flies: boolean): { x: number; y: number; z: number } {
+        const seen = this.#stage.look.turn.point(x, y), around = n * 2.4, wide = 5 + n % 5 * 3.5, aside = Math.sin(around) * wide
+        return { x: (seen[0] - seen[1]) * Iso.half + Math.cos(around) * wide, y: (seen[0] + seen[1]) * Iso.quarter - (flies ? 0.7 * Iso.half : 0) - aside / 2, z: (flies ? 4000 : 5) + (seen[0] + seen[1]) * 10 - aside / 32 * 10 }
+    }
     #placeBar(n: number): void {
         const p = this.#battle!.pieces[n]!, half = Kind.size(p.kind) / 2
         this.#bars[n]?.back.position.copyFrom(this.#stage.look.turn.screen(p.at.x + half, p.at.y + half, p.kind === 'wall' ? 0.9 : p.kind === 'keep' ? 4 : 2.3))
@@ -129,7 +136,7 @@ export class Action {
         const { look, art, action } = this.#stage, turn = look.turn, isStill = this.isCalm()
         // A turn or another light in the middle of a battle
         if (this.#pictures.dress(look.land, !look.isLight)) { this.#pictures.ahead(this.names(b, this.#isFoe)); for (const f of this.#fighters) f.pose = -1; for (const r of this.#rubble.values()) r.destroy({ children: true }); this.#rubble.clear(); this.#turn = -1 }
-        if (this.#turn !== turn.n) { this.#turn = turn.n; this.blasts.turn = turn; for (let n = 0; n < b.pieces.length; n++) { this.#setPiece(n); this.#placeBar(n) }; for (const c of this.#circles) c.of = null }
+        if (this.#turn !== turn.n) { this.#turn = turn.n; this.blasts.turn = turn; for (let n = 0; n < b.pieces.length; n++) { this.#setPiece(n); this.#placeBar(n) }; for (const c of this.#circles) c.of = null; this.#face() }
         for (let n = 0; n < b.pieces.length; n++) {
             const p = b.pieces[n]!
             if (!p.isUp && p.kind !== 'wall' && p.kind !== 'mine' && !this.#rubble.has(n)) this.#setPiece(n)
@@ -146,9 +153,7 @@ export class Action {
             if (!d) { const h = this.#plank(22, 5, 2, 3, 0x80F299, 5400); h.back.visible = false; d = { node: action.addChild(new Doll()), back: h.back, bar: h.bar, pose: -1, isGone: false, isAway: false, walked: 0, x: 0, y: 0, isSeen: false }; this.#fighters.push(d) }
             if (!f.isUp) { if (!d.isGone) { d.isGone = true; d.node.destroy({ children: true }); d.back.destroy({ children: true }) }; continue }
             const nowX = f.x / 1000, nowY = f.y / 1000, has = n * 2 < before.length, oldX = has ? before[n * 2]! : nowX, oldY = has ? before[n * 2 + 1]! : nowY, x = oldX + (nowX - oldX) * part, y = oldY + (nowY - oldY) * part
-            // Many stand on the same spot in the rules; drawn a little apart, each can be seen
-            const seen = turn.point(x, y), around = n * 2.4, wide = 5 + n % 5 * 3.5, aside = Math.sin(around) * wide
-            const atX = (seen[0] - seen[1]) * Iso.half + Math.cos(around) * wide, atY = (seen[0] + seen[1]) * Iso.quarter - (f.flies ? 0.7 * Iso.half : 0) - aside / 2
+            const at = this.#standing(n, x, y, f.flies)
             const way = turn.direction(f.lookX - f.x, f.lookY - f.y), right = way[0] - way[1], down = way[0] + way[1]
             if (Math.abs(down) > 60) d.isAway = down < 0
             if (d.isSeen) d.walked += Math.hypot(x - d.x, y - d.y)
@@ -157,11 +162,11 @@ export class Action {
             // Two steps of the feet for 0.72 squares, so that they do not slide
             const frame = pose === 0 ? 0 : pose === 2 ? blow ?? 2 : (Math.trunc(d.walked / 0.72 * 8) + n) % 8, key = (pose * 8 + frame) * 2 + (d.isAway ? 1 : 0)
             if (d.pose !== key) { const name = art.troop(f.troop, poses[pose]!, frame, d.isAway, this.#isFoe), p = name && this.#pictures.get(name); if (p) { d.node.wear(p); d.node.visible = true; d.pose = key } }
-            d.node.position.set(atX, atY)
-            d.node.zIndex = (f.flies ? 4000 : 5) + (seen[0] + seen[1]) * 10 - aside / 32 * 10
+            d.node.position.set(at.x, at.y)
+            d.node.zIndex = at.z
             if (Math.abs(right) > 60) d.node.stretch(right < 0 ? -1 : 1, 1)
             d.back.visible = f.health !== f.most && d.node.visible
-            if (d.back.visible) { d.back.position.set(atX, atY - (f.troop === 'bull' ? 72 : 52)); d.bar.width = 22 * Math.max(0.02, f.health / f.most) }
+            if (d.back.visible) { d.back.position.set(at.x, at.y - (f.troop === 'bull' ? 72 : 52)); d.bar.width = 22 * Math.max(0.02, f.health / f.most) }
         }
         this.blasts.draw(b, part, isStill)
         this.#fly(b, part)
@@ -176,8 +181,8 @@ export class Action {
             if (!s) { s = { node: this.#stage.action.addChild(new Doll()), ray: null }; s.node.zIndex = 5300; this.#shots.push(s) }
             const h = b.shots[n]!, t = Math.min(1, Math.max(0, (b.step - h.start + part) / Math.max(1, h.end - h.start)))
             const from = turn.screen(h.fromX / 1000, h.fromY / 1000, h.isAttack ? 0.7 : mouths[h.kind] ?? 0.7), target = (h.kind === 'flak' || h.kind === 'missile') && !h.isAttack && h.target >= 0 ? this.#fighters[h.target] : undefined
-            // What is made for flyers meets them where they are seen
-            const to = target && !target.isGone ? target.node.position : turn.screen(h.toX / 1000, h.toY / 1000, h.kind === 'lance' || h.kind === 'stone' || h.kind === 'storm' ? 0.9 : 0.3), dx = to.x - from.x, dy = to.y - from.y
+            // What is made for flyers meets them where they are seen, or were seen last
+            const to = target ? target.isGone ? this.#standing(h.target, target.x, target.y, b.fighters[h.target]!.flies) : target.node.position : turn.screen(h.toX / 1000, h.toY / 1000, h.kind === 'lance' || h.kind === 'stone' || h.kind === 'storm' ? 0.9 : 0.3), dx = to.x - from.x, dy = to.y - from.y
             if (s.ray) s.ray.visible = h.kind === 'ray'
             if (h.kind === 'ray') {
                 // All of it at once, and gone in a moment
