@@ -6,7 +6,7 @@ enum Industry {
     static var all: [Look] {
         func four(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int) -> Model) -> [Look] { (0..<4).map { t in Look("\(kind)\(t)", squares: n, up: up) { work(t) } } }
         return four("woodcutter", 2, up: 110, woodcutter) + four("claypit", 2, up: 120, claypit) + four("ironmine", 2, up: 130, ironmine) + four("coalmine", 2, up: 140, coalmine)
-            + four("brickworks", 3, up: 170, brickworks) + four("foundry", 3, up: 180, foundry)
+            + four("brickworks", 3, up: 170, brickworks) + four("foundry", 3, up: 180, foundry) + second
     }
 
     static let steel = Mat(color: rgb(0xB9C4CE), stuff: .metal, shine: 0.7), hole = Mat(color: rgb(0x1F1714), stuff: .plain, shine: 0), coal = Mat(color: rgb(0x2B2E36), stuff: .gloss, shine: 0.55), rust = Mat(color: rgb(0xA9482B), stuff: .stone, shine: 0.05), ore = Mat(color: rgb(0xC4552F), stuff: .metal, shine: 0.4)
