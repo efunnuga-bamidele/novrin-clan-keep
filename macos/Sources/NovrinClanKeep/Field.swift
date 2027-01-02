@@ -837,7 +837,7 @@ private func bring(_ all: [SKTexture], _ preload: Preload, _ then: @escaping @Ma
             fight!.fighters[n] = d
         }
         let crowned = fight!.fighters.compactMap { d in d.isGone ? nil : d.node.childNode(withName: "crown").map { (d.node.position, $0) } }
-        for ((_, top), lift) in zip(crowned, Self.lifts(crowned.map(\.0))) { top.position.y += (Self.crownHigh + lift - top.position.y) * (isStill ? 1 : 0.2) }
+        for ((_, top), lift) in zip(crowned, Self.lifts(crowned.map(\.0))) { top.position.y += (Self.crownHigh + lift - top.position.y) * (isStill ? 1 : 0.5) }
         blasts.draw(b, before: before, part: part, isCalm: isStill)
         // What flies through the air
         for n in b.shots.indices {
