@@ -146,7 +146,7 @@ struct VillagePage: View {
         .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true).board().accessibilityElement(children: .contain).accessibilityLabel("The Elder’s advice")
     }
     private var raiders: some View {
-        GameDialog(title: "Raiders are at the border", text: "Your village defends itself; you watch. If the Keep holds, the clan gets a gift. If it falls, they take at most a tenth of your stores. Buildings stand again at once.\n\nYour guard: \(GuardWords.now(r))\(r.guards.isEmpty ? "" : " They go out to meet the raiders, and nobody is lost by it.")", token: .defence) {
+        GameDialog(title: "Raiders are at the border", text: "\(HeroWords.with(model.raiderHeroes).map { "They come \($0). " } ?? "")Your village defends itself; you watch. If the Keep holds, the clan gets a gift. If it falls, they take at most a tenth of your stores. Buildings stand again at once.\n\nYour guard: \(GuardWords.now(r))\(r.guards.isEmpty ? "" : " They go out to meet the raiders, and nobody is lost by it.")", token: .defence) {
             Button("Send them away") { model.sendRaidersAway() }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             Button("Let them come") { model.letRaidersCome() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
         }
