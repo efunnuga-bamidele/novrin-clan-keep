@@ -241,9 +241,8 @@ struct FieldLook: Equatable {
         }
         func change(_ n: SKNode) {
             if let n = n as? SKSpriteNode, let t = n.texture, let (old, new) = new[ObjectIdentifier(t)] {
-                n.texture = new.0
                 // What is drawn out to another length keeps it
-                if n.size == old.1 { n.size = new.1; n.anchorPoint = new.2 }
+                Self.unscaled(n) { n.texture = new.0; if abs(n.size.width - old.1.width) < 0.01, abs(n.size.height - old.1.height) < 0.01 { n.size = new.1; n.anchorPoint = new.2 } }
             }
             for c in n.children { change(c) }
         }
@@ -256,7 +255,15 @@ struct FieldLook: Equatable {
     private func sprite(_ key: String, old: [String] = [], _ make: @escaping @Sendable () -> Picture) -> SKSpriteNode { let n = SKSpriteNode(); dress(n, key, old: old, make); return n }
     private func dress(_ n: SKSpriteNode, _ key: String, old: [String] = [], _ make: @escaping @Sendable () -> Picture) {
         let t = texture(key, old: old, make)
-        n.texture = t.0; n.size = t.1; n.anchorPoint = t.2
+        Self.unscaled(n) { n.texture = t.0; n.size = t.1; n.anchorPoint = t.2 }
+    }
+    /// The size of a sprite goes with its scale: what is set while it is scaled would be made smaller by as much.
+    private static func unscaled(_ n: SKSpriteNode, _ change: () -> Void) {
+        let x = n.xScale, y = n.yScale
+        if x == 1, y == 1 { change(); return }
+        n.xScale = 1; n.yScale = 1
+        change()
+        n.xScale = x; n.yScale = y
     }
     private var isNight: Bool { !look.isLight }
 
@@ -349,18 +356,28 @@ struct FieldLook: Equatable {
             ground.addChild(n)
         }
     }
+    /// What stands on the land now: for another sharpness or light it only gets other pictures.
+    private struct Planted: Equatable { let land: Land, grown: Int, turn: Turn }
+    private var planted: (way: Planted, keys: [(SKSpriteNode, String, GroundArt.Thing, Int)])?
+    /// For tests.
+    var plantNodes: [SKSpriteNode] { plants.children.compactMap { $0 as? SKSpriteNode } }
     private func plant() {
         backgroundColor = plain(GroundArt.look(look.land).around)
         lay()
+        let land = look.land, night = isNight, s = sharpness, way = Planted(land: land, grown: look.base.grown, turn: look.turn)
+        if let p = planted, p.way == way {
+            for (n, key, thing, kind) in p.keys { dress(n, key) { GroundArt.picture(thing, kind, in: land, scale: s, isNight: night) } }
+            return
+        }
         plants.removeAllChildren()
-        let land = look.land, night = isNight, s = sharpness
+        var keys: [(SKSpriteNode, String, GroundArt.Thing, Int)] = []
         let all = GroundArt.places(land, 1, grown: look.base.grown), field = look.base.grid.squares, low = Double(field.lowerBound), high = Double(field.upperBound)
         let more = Double(2 * look.base.grown)
         let far = land == .vale ? GroundArt.country.map { p in GroundArt.Place(thing: p.thing, kind: p.kind, x: p.x < 0 ? p.x - more : p.x > 32 ? p.x + more : p.x, y: p.y < 0 ? p.y - more : p.y > 32 ? p.y + more : p.y, size: p.size) } : []
         let turn = GroundArt.turn(land, look.turn)
         for p in all.inside + all.outside + far {
             let (x, y) = turn.point(p.x, p.y)
-            let n = sprite("thing \(p.thing) \(p.kind)") { GroundArt.picture(p.thing, p.kind, in: land, scale: s, isNight: night) }
+            let key = "thing \(p.thing) \(p.kind)", n = sprite(key) { GroundArt.picture(p.thing, p.kind, in: land, scale: s, isNight: night) }
             n.position = Iso.point(x, y)
             let isInside = x > low && y > low && x < high && y < high
             n.setScale(p.size)
@@ -368,7 +385,9 @@ struct FieldLook: Equatable {
                 n.zPosition = (x + y) * 10
             }
             plants.addChild(n)
+            keys.append((n, key, p.thing, p.kind))
         }
+        planted = (way, keys)
     }
     /// `at`: as the view is turned, here and for bridges.
     static func z(_ kind: Kind, _ at: Spot) -> Double { Double(at.x + at.y + kind.size) * 10 }

@@ -81,4 +81,20 @@ import Testing
         let m = model(f); m.field.isBusy = true; m.field.isPaused = true; m.tick()
         #expect(!m.field.isPaused)
     }
+    /// Trees are scaled, and their size goes with it: pictures that come late may not change how large they stand.
+    @Test func lateTreesStandAsLargeAsOthers() async throws {
+        func scene() -> FieldScene { FieldScene(grounds: Grounds { _ in .draw(CGRect(x: -2, y: -2, width: 4, height: 4), scale: 1, isNight: false) { _ in } }) }
+        func sizes(_ s: FieldScene) -> [[Int]] { s.plantNodes.map { [Int(($0.frame.width * 10).rounded()), Int(($0.frame.height * 10).rounded()), Int(($0.frame.minY * 10).rounded())] } }
+        let now = scene(), late = scene()
+        late.isPatient = true
+        for s in [now, late] { s.show(FieldLook(), sharpness: 1) }
+        try await wait { late.isFinished }
+        let first = late.plantNodes
+        #expect(first.count > 50 && sizes(late) == sizes(now))
+        for s in [now, late] { s.show(FieldLook(), sharpness: 2) }
+        try await wait { late.isFinished }
+        #expect(sizes(late) == sizes(now))
+        #expect(zip(first, late.plantNodes).allSatisfy { $0 === $1 }, "the trees stay, only their pictures change")
+        #expect(late.plantNodes.allSatisfy { ($0.texture?.size().width ?? 0) > $0.frame.width / $0.xScale }, "they are sharper")
+    }
 }
