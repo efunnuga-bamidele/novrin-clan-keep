@@ -85,7 +85,13 @@ case "lesson":
     for l in Lesson.all { print(l.id, l.setup.base.isSound, plans.filter { $0.mix == 0 }.map { Captain.fight(l.setup, $0.plan).outcome.stars }, (0..<16).map { d in Captain.spot(l.setup.base, d).map { Captain.drop(l.setup, x: $0.0, y: $0.1).outcome.stars } ?? -1 }) }
 case "overlap":
     for v in villages { for a in v.base.buildings { for b in v.base.buildings where a.id < b.id && a.spots.contains(where: b.covers) { print(v.id, a, b) } } }
-default: print("show | speed | crowd | win | drops | need | endless | world [villages]")
+case "golden":
+    let folder = words.dropFirst().first ?? "."
+    try Golden.write(to: folder)
+    try Villages.write(to: folder)
+case "check": try Villages.check(words.dropFirst().first ?? "realms.json")
+case "told" where words.count == 4: try Villages.tell(words[1], Int(words[2]) ?? -1, in: words[3])
+default: print("golden <folder> | check <file> | told <village> <action> <folder> | show | speed | crowd | win | drops | need | endless | world [villages]")
 }
 // guard [Keep] [fights a cell] [share]: how often villages hold against raiders at home, without and with a guard, at the same strength and when raiders learn.
 // guard time: the time of a step

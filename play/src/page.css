@@ -1,0 +1,5 @@
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #14707a; color: #fff; font: 16px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.place, .field { position: absolute; inset: 0; } .field { overflow: hidden; }
+.spoken { position: fixed; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.fault { padding: calc(var(--inset-top, 0px) + 32px) 32px; max-width: 40em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

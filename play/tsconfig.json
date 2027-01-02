@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
+    "strict": true, "noUncheckedIndexedAccess": false, "noImplicitOverride": true,
+    "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, "allowImportingTsExtensions": true, "noEmit": true,
+    "jsx": "react-jsx", "jsxImportSource": "preact", "skipLibCheck": true, "types": ["node"]
+  },
+  "include": ["src", "test", "tools"]
+}

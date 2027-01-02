@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the villages; nothing that the WebView keeps for itself. -->
+<data-extraction-rules>
+    <cloud-backup><include domain="file" path="keep/" /></cloud-backup>
+    <device-transfer><include domain="file" path="keep/" /></device-transfer>
+</data-extraction-rules>

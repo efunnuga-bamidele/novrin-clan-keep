@@ -1,0 +1,3 @@
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
+.card { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 6px 6px 8px; border-radius: 14px; border: 1px solid rgb(237 178 60 / .45); background: rgb(36 20 11 / .6); font-size: calc(12px * var(--letters)); }
+.card .plate { width: 100%; height: 86px; } .hint { display: flex; align-items: center; gap: 12px; font-weight: 600; }
