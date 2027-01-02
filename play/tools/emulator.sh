@@ -26,6 +26,9 @@ screen() { local line=$1; shift; "$@"; await "$line" 30 || code=1; note; }
 adb logcat -c
 ./gradlew --no-daemon connectedDebugAndroidTest || code=1
 adb logcat -d -s SelfTest:V Fit:V AndroidRuntime:E chromium:W | tee selftest/log.txt | tail -60
+# Why a process ended, if one did: a crash, or the system that needed its memory
+{ adb logcat -d -b crash; adb logcat -d -b events | grep -E 'am_(crash|kill|proc_died|anr|low_memory)'; adb logcat -d | grep -E 'lowmemorykiller|onRenderProcessGone|Fatal signal|DEBUG  *:'; } > selftest/ends.txt 2>&1
+grep -E 'clankeep|Fatal|sandboxed|webview' selftest/ends.txt | tail -30
 adb install -r app/build/outputs/apk/debug/app-debug.apk || code=1
 adb logcat -c
 for name in city clash build raids; do picture $name upright; done
