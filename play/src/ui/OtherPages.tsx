@@ -1,5 +1,6 @@
 // Battles to see again, How to Play, and the settings (`OtherPages.swift`).
 import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
 import { Lesson } from '../core/Lesson.ts'
 import { Help, Kind, Troop } from '../core/Rules.ts'
 import type { Entry, Settings } from '../core/Settings.ts'
@@ -81,6 +82,13 @@ export function SettingsPage() {
             <Setting name="Carry it to another device" note="Export writes your village, its battles and these settings into a file. Import reads such a file, and asks before it takes the place of your village here."><div class="pg-buttons"><GameButton isDisabled={m.isCarrying} work={() => { void m.exportVillage() }}>Export village</GameButton><GameButton isDisabled={m.isCarrying} work={() => { void m.importVillage() }}>Import village</GameButton></div></Setting>
             <p class="pg-small pg-mac">From a Mac: close the game there first. In the Finder choose Go, Go to Folder, and open “~/Library/Application Support/Novrin Clan Keep”. Copy the file “village.json” to this device, never move it, and import it here as it is.</p>
         </Niche>
+        <About />
     </div></SteadyScroll></GamePage>
+}
+function About() {
+    const m = useModel(), [text, setText] = useState('')
+    const show = async () => { if (text) { setText(''); return } const r = await fetch('/licences.txt'); setText(r.ok ? await r.text() : 'The list could not be read.') }
+    return <Niche title="About"><Setting name={`Novrin Clan Keep ${m.shell.version}`} note="Everything stays on this device. The drawing and the pages use open-source parts of others."><GameButton work={() => void show()}>{text ? 'Close the list' : 'Show their licences'}</GameButton></Setting>
+        {text && <pre class="pg-licences" tabIndex={0}>{text}</pre>}</Niche>
 }
 const Setting = ({ name, note, children }: { name: string; note?: string; children: ComponentChildren }) => <div class="pg-setting"><div class="pg-grow"><strong style={Craft.font(14)}>{name}</strong>{note && <p class="pg-small">{note}</p>}</div>{children}</div>
