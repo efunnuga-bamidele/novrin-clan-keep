@@ -205,7 +205,7 @@ import KeepCore
                 try? await Task.sleep(for: .seconds(0.9))
                 if await !isGrounded(m) { print("\(one) has no finished ground") }
                 // Hidden windows pause a raid; these scenes show it without the card
-                if one.hasPrefix("modern"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
+                if one.hasPrefix("modern") || one.hasPrefix("guard"), m.fight?.isPaused == true { m.pause(); try? await Task.sleep(for: .seconds(0.1)) }
                 for _ in 0..<100 where m.field.field.isCovered { try? await Task.sleep(for: .milliseconds(30)) }
                 if isPatient { for _ in 0..<300 where !m.field.field.isFinished { try? await Task.sleep(for: .milliseconds(30)) }; try? await Task.sleep(for: .seconds(0.5)) }
                 if m.field.field.isCovered { print("\(asked) is still covered by the old turn") }
@@ -420,6 +420,8 @@ import KeepCore
         case "placing": m.set(Realm()); m.choose(.nest)
         case "wall": m.set(Demo.realm(4)); m.pick(.wall(m.realm.base.walls.min()!))
         case "plan": m.set(Demo.realm(5)); m.startPlan(); m.planTakeAllWalls(); m.planUndo(); m.planWalls(false)
+        case "guard", "guarddark": m.settings.light = text.hasSuffix("dark") ? .dark : .light; m.set(Demo.guarded()); m.meetRaiders(); Demo.meet(m)
+        case "defence", "defencedark": m.settings.light = text.hasSuffix("dark") ? .dark : .light; m.set(Demo.guarded()); m.panel = .build; m.openTab(AppModel.buildGroups.firstIndex { $0.name == KeepCore.Group.defence.name }!)
         case "raiders": m.set(Demo.realm(3)); m.callRaiders()
         case "raids": var r = Demo.realm(4, army: 0); for n in 1...9 { r = won(r, n) }; m.set(r); m.page = .raids
         case "endless": m.set(Demo.realm(6, army: 1)); m.page = .raids; m.target = .endless(number: 4711, strength: 6)

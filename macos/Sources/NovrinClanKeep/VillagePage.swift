@@ -136,7 +136,7 @@ struct VillagePage: View {
         .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true).board().accessibilityElement(children: .contain).accessibilityLabel("The Elder’s advice")
     }
     private var raiders: some View {
-        GameDialog(title: "Raiders are at the border", text: "Your village defends itself; you watch. If the Keep holds, the clan gets a gift. If it falls, they take at most a tenth of your stores. Buildings stand again at once.", token: .defence) {
+        GameDialog(title: "Raiders are at the border", text: "Your village defends itself; you watch. If the Keep holds, the clan gets a gift. If it falls, they take at most a tenth of your stores. Buildings stand again at once.\n\nYour guard: \(GuardWords.now(r)) They go out to meet the raiders, and nobody is lost by it.", token: .defence) {
             Button("Send them away") { model.sendRaidersAway() }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             Button("Let them come") { model.letRaidersCome() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction)
         }
@@ -224,7 +224,7 @@ struct PickedCard: View {
     private func facts(_ b: Building, _ next: Int?) -> String {
         func to(_ f: (Int) -> Int) -> String { next.map { f($0) != f(b.level) ? "\(f(b.level).formatted()) → \(f($0).formatted())" : f(b.level).formatted() } ?? f(b.level).formatted() }
         let h = "Strength \(to(b.kind.health))"
-        if b.kind.isWorld, !b.kind.isDefence {
+        if b.kind.isWorld, !b.kind.isDefence, b.kind != .hangar, b.kind != .motorpool {
             let now = switch r.work(b) {
             case .makes(let g, let n): "Makes \(n) \(g.name.lowercased()) a minute. "
             case .lacks(let g): "Waits for \(g.name.lowercased()). \(g.from) "
@@ -248,6 +248,7 @@ struct PickedCard: View {
         case .green: "Room for \(to(Kind.room)) troops. \(h)"
         case .hut: "Room for \(to(Kind.helpRoom)) helps. \(h)"
         case .drill: next.flatMap { n in Troop.allCases.first { $0.yard == n } }.map { "Next: \($0.name). \($0.strong)" } ?? h
+        case .hangar, .motorpool: "Against raiders: \(GuardWords.sends(b, next)). \(h)"
         case .smithy: "Makes troops better up to rank \(to { min(Rules.top, $0 + 1) }). \(h)"
         default: "\(b.kind == .sunglass ? "Harm a second, at first" : "Harm a second") \(to(b.kind.harm)). \(h)"
         }

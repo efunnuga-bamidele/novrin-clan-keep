@@ -545,7 +545,7 @@ typealias Settings = KeepCore.Settings
     /// The land a village lies in; the player's own lies in the vale.
     static func land(_ t: Realm.Target) -> Land { switch t { case .village(let n): Campaign.villages[max(0, min(Campaign.villages.count, n) - 1)].land; case .endless(let n, _): Land.allCases[abs(n % 5)]; case .home: .vale } }
     private func open(_ f: Fight) {
-        fight = f
+        fight = f; isGuardOut = false
         closeNotice()
         panel = nil; picked = nil; hand = nil; spot = nil; cursor = nil; areRaidersNear = false; question = nil
         page = f.page
@@ -576,6 +576,10 @@ typealias Settings = KeepCore.Settings
         f.speed = settings.speed
         open(f)
     }
+    /// Already told of in this battle.
+    @ObservationIgnored private var isGuardOut = false
+    /// Whether the troops at home fight beside the towers.
+    func defend(_ on: Bool) { realm.doesArmyDefend = on; saveSoon(); refresh(); announce(on ? "Your army defends the village." : "Your army stays out of it.") }
     func meetRaiders() {
         guard isFree(), plan == nil else { return }
         passTime()
@@ -698,6 +702,8 @@ typealias Settings = KeepCore.Settings
             case .shot(.nest, _): sound(.shot)
             case .shot(.thrower, _), .shot(.kite, _), .shot(.mortar, _), .shot(.missiles, _): sound(.stone)
             case .burst(let k, _, _) where k != .shell && k != .storm: sound(.thud)
+            case .guardOut: if !isGuardOut { isGuardOut = true; sound(.land); announce("Your guard goes out to meet the raiders.") }
+            case .guardBlow(let n) where [.slinger, .gunner, .car].contains(b.guards[n].troop): sound(.shot)
             default: break
             }
         }
@@ -972,7 +978,7 @@ typealias Settings = KeepCore.Settings
         return ["right", "upper right", "top", "upper left", "left", "lower left", "bottom", "lower right"][n]
     }
     private var fieldTitle: String {
-        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) troops on the field, \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
+        if let f = shownBattle { let o = f.battle.outcome; return "\(f.title). \(f.battle.fighters.count { $0.isUp }) \(f.battle.guards.isEmpty ? "troops on the field" : "raiders and \(f.battle.guards.count { $0.isUp }) of your guard on the field"), \(f.battle.left.count) waiting, \(o.stars) stars, \(o.share) percent, \(Int(f.battle.secondsLeft)) seconds left" }
         return plan != nil ? "Plan of your village" : "Your village, Keep level \(realm.level)"
     }
     private var places: [FieldPlace] {
