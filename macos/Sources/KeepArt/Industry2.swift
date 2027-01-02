@@ -5,7 +5,7 @@ import simd
 extension Industry {
     static var second: [Look] {
         func four(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int) -> Model) -> [Look] { (0..<4).map { t in Look("\(kind)\(t)", squares: n, up: up) { work(t) } } }
-        return four("toolsmith", 2, up: 110, toolsmith) + four("weaver", 2, up: 110, weaver) + four("warehouse", 3, up: 110, warehouse)
+        return four("toolsmith", 2, up: 110, toolsmith) + four("weaver", 2, up: 110, weaver) + four("warehouse", 3, up: 110, warehouse) + four("solar", 3, up: 80, solar)
     }
 
     // MARK: Parts of the second row
@@ -264,6 +264,77 @@ extension Industry {
         if t < 3 { for (q, a) in [(V(0.36, 2.34, z), 84), (V(0.38, 2.74, z), 96), (V(0.72, 2.72, z), 88), (V(0.37, 2.54, z + 0.17), 90), (V(0.56, 2.73, z + 0.17), 8)].prefix(t == 0 ? 3 : 5) as ArraySlice<(V, Float)> { sack(m, q, turn: a, lies: true) }; sack(m, V(1.06, 2.72, z), turn: 20) }
         if t == 3 { forklift(m, V(1.5, 2.42, z), turn: 62, 1.08); crate(m, V(0.42, 2.62, z), turn: 8, V(0.17, 0.17, 0.15), People.yellow, People.white) }
         if t > 0 { People.street(m, V(0.2, 2.16, 0.03), t) }
+        return m
+    }
+
+    // MARK: Solar field
+
+    static let cell = Mat(color: rgb(0x003578), stuff: .plain, shine: 0.1), gap = Mat(color: rgb(0x4F86CC), stuff: .plain, shine: 0.05), glint = Mat(color: rgb(0x3F86DC), stuff: .plain, shine: 0.1)
+    /// A panel that leans toward +y; p lies under its middle on the ground, w and l are half its width and length.
+    static func panel(_ m: Model, _ p: V, _ w: Float, _ l: Float, _ t: Int, lean: Float = 38) {
+        let frame = [Kit.pale, Kit.wood, People.chrome, Kit.gold][t], leg = [Kit.wood, Kit.oak, People.black, People.white][t], a = lean * .pi / 180, low: Float = [0.16, 0.2, 0.2, 0.22][t], mid = low + l * sin(a), nx = max(2, Int((w / 0.085).rounded())), ny = max(3, Int((l / 0.085).rounded()))
+        for e: Float in [-1, 1] { let x = e * w * 0.72, yb = -l * cos(a) * 0.72, yf = l * cos(a) * 0.72
+            m.rod(p + V(x, yb, 0), p + V(x, yb, mid + l * sin(a) * 0.72), 0.03, nil, leg); m.rod(p + V(x, yf, 0), p + V(x, yf, mid - l * sin(a) * 0.72), 0.03, nil, leg); m.rod(p + V(x, yf, 0.06), p + V(x, yb, mid), 0.018, nil, leg)
+            if t == 1 { for y in [yb, yf] { m.box(p + V(x, y, 0.05), V(0.08, 0.08, 0.07), Kit.tone(Kit.stone, m.luck.any(0.9, 1.05)), r: 0.025, rough: 0.008) } } else if t > 1 { m.box(p + V(x, 0, 0.02), V(0.05, l * cos(a) * 0.9, 0.03), Kit.tone(Defences.white, 0.95), r: 0.015) }
+        }
+        m.put(p + V(0, 0, mid), x: -lean) {
+            m.box(.zero, V(w, l, 0.03), frame, r: 0.015); m.box(V(0, 0, 0.022), V(w - 0.03, l - 0.03, 0.02), gap, r: 0.004)
+            let cw = (w - 0.035) / Float(nx), cl = (l - 0.035) / Float(ny)
+            for i in 0..<nx { for j in 0..<ny {
+                let x = cw * Float(2 * i + 1 - nx), y = cl * Float(2 * j + 1 - ny)
+                m.box(V(x, y, 0.036), V(cw - 0.008, cl - 0.008, 0.012), Kit.tone(cell, m.luck.any(0.92, 1.08)), r: 0.006)
+            } }
+            m.put(V(0, 0, 0.05), x: -90) { let b = l - 0.04; for (x, d) in t == 3 ? [(-0.1, 0.06), (0.06, 0.02)] : [(-0.05, 0.05)] as [(Float, Float)] { m.slab(.zero, [SIMD2(x * w * 4 - d + b * 0.35, -b), SIMD2(x * w * 4 + d + b * 0.35, -b), SIMD2(x * w * 4 + d - b * 0.35, b), SIMD2(x * w * 4 - d - b * 0.35, b)], 0.003, glint, r: 0.001) } }
+            for e: Float in [-1, 1] { m.box(V(e * (w - 0.015), 0, 0.02), V(0.022, l, 0.04), frame, r: 0.012); m.box(V(0, e * (l - 0.015), 0.02), V(w, 0.022, 0.04), frame, r: 0.012) }
+        }
+    }
+    /// A sun with rays that looks toward +y.
+    static func sunny(_ m: Model, _ p: V, _ r: Float, _ k: Mat, _ rays: Mat) {
+        for i in 0..<10 { let a = Float(i) * .pi / 5, d = V(cos(a), 0, sin(a)); m.rod(p + d * r * 1.25, p + d * r * (i % 2 == 0 ? 1.85 : 1.65), r * 0.17, r * 0.06, rays) }
+        m.ball(p, V(r, r * 0.45, r), k)
+    }
+    static func sunflower(_ m: Model, _ p: V, _ h: Float) {
+        m.rod(p, p + V(0, 0, h), 0.02, nil, People.leaf); for (e, z) in [(-1, 0.4), (1, 0.55)] as [(Float, Float)] { m.ball(p + V(e * 0.07, 0.01, h * z), V(0.07, 0.03, 0.025), People.leaf) }
+        m.put(p + V(0, 0.02, h), z: -38, x: -20) { for i in 0..<10 { let a = Float(i) * .pi / 5; m.ball(V(cos(a) * 0.075, 0, sin(a) * 0.075), V(0.042, 0.018, 0.042), Mat(color: rgb(0xFFC21F), stuff: .leaf)) }; m.ball(V(0, 0.012, 0), V(0.06, 0.032, 0.06), Kit.tone(Kit.oak, 0.8)) }
+    }
+    static func battery(_ m: Model, _ p: V, _ h: Float, _ k: Mat, _ rim: Mat, _ full: Mat) {
+        m.lathe(p, [SIMD2(0, 0), SIMD2(0.11, 0), SIMD2(0.11, h), SIMD2(0, h)], k); m.lathe(p + V(0, 0, h * 0.16), [SIMD2(0, 0), SIMD2(0.128, 0), SIMD2(0.128, h * 0.55), SIMD2(0, h * 0.55)], full, r: 0.01); for z: Float in [0.03, 1] { m.ring(p + V(0, 0, h * z), 0.1, 0.022, rim) }; m.lathe(p + V(0, 0, h), [SIMD2(0, 0), SIMD2(0.045, 0), SIMD2(0.045, 0.06), SIMD2(0, 0.06)], rim)
+    }
+    static func solar(_ t: Int) -> Model {
+        let m = Model(); m.luck = Luck(560 + t); Kit.yard(m, 3); m.box(V(1.5, 1.5, 0.03), V(1.36, 1.36, 0.035), People.lawn, r: 0.03, rough: 0.015)
+        let z: Float = 0.055, green = Mat(color: rgb(0x58E07A), stuff: .glow)
+        // Mown stripes between the rows
+        for i in 0..<5 where t > 0 { m.box(V(1.5, 0.42 + Float(i) * 0.54, 0.045), V(1.3, 0.13, 0.026), Kit.tone(People.lawn, 1.1), r: 0.02, rough: 0.01) }
+        switch t {
+        case 0:
+            for (x, y) in [(0.7, 0.72), (1.72, 0.72), (0.8, 1.9)] as [(Float, Float)] { panel(m, V(x, y, z), 0.46, 0.42, 0) }
+            // A chest with the battery and a lamp on a post
+            crate(m, V(2.5, 1.0, z), turn: 0, V(0.2, 0.24, 0.17), Kit.pale, Kit.oak); m.box(V(2.5, 1.0, z + 0.37), V(0.23, 0.27, 0.035), Kit.wood); m.rod(V(2.46, 1.5, 0), V(2.46, 1.5, 0.95), 0.04, nil, Kit.wood); m.rod(V(2.46, 1.46, 0.9), V(2.46, 1.8, 0.9), 0.03, nil, Kit.wood); Kit.lantern(m, V(2.46, 1.76, 0.76), 1.2)
+            sunny(m, V(2.46, 1.5, 1.18), 0.13, Kit.pale, Kit.wood)
+            for (x, y, h) in [(1.8, 1.7, 0.5), (1.98, 1.86, 0.62), (1.76, 2.0, 0.44), (2.1, 2.1, 0.5)] as [(Float, Float, Float)] { sunflower(m, V(x, y, z), h) }; for (x, y, h) in [(2.3, 2.3, 0.56), (2.06, 2.36, 0.46), (1.72, 2.26, 0.56)] as [(Float, Float, Float)] { sunflower(m, V(x, y, z), h) }; People.bush(m, V(2.58, 2.5, z), 0.9, bloom: People.petals[0]); People.bush(m, V(0.5, 2.66, z), 0.7, bloom: People.petals[1]); People.bench(m, V(1.5, 2.66, z), turn: 0, 0)
+        case 1:
+            for y: Float in [0.68, 1.72] { for x: Float in [0.66, 1.56] { panel(m, V(x, y, z), 0.42, 0.4, 1) } }
+            Kit.block(m, V(2.5, 0.75, 0.03), 0.27, 0.5, rows: 3, across: 2); People.roof(m, V(2.5, 0.75, 0.53), 0.29, 0.29, 0.26, 1, Defences.tile, Kit.stone, alongY: true); People.door(m, V(2.5, 1.02, z), 0.11, 0.38, Kit.wood, Kit.pale); sunny(m, V(2.5, 1.0, 1.02), 0.12, People.yellow, People.yellow)
+            People.path(m, V(2.5, 1.2, z), V(2.5, 2.8, z), 1); People.street(m, V(2.76, 2.1, 0.03), 1)
+            for (x, h) in [(0.4, 0.42), (0.62, 0.5), (0.84, 0.4), (1.06, 0.48), (1.28, 0.42), (1.5, 0.5), (1.72, 0.4)] as [(Float, Float)] { sunflower(m, V(x, 2.55, z), h) }
+        case 2:
+            for y: Float in [0.6, 1.5, 2.4] { for x: Float in [0.6, 1.4] { panel(m, V(x, y, z), 0.37, 0.37, 2) } }
+            m.box(V(2.45, 0.85, 0.05), V(0.36, 0.5, 0.05), Kit.tone(Defences.white, 0.9)); m.box(V(2.42, 0.85, 0.45), V(0.27, 0.4, 0.36), People.white, r: 0.04); m.box(V(2.42, 0.85, 0.83), V(0.3, 0.43, 0.035), People.red)
+            People.side(m, V(2.42, 0.85, 0), 1) { for x: Float in [-0.2, 0.2] { m.box(V(x, 0.275, 0.45), V(0.17, 0.015, 0.29), Kit.tone(People.white, 0.9), r: 0.01); for i in 0..<4 { m.box(V(x, 0.29, 0.24 + Float(i) * 0.055), V(0.11, 0.01, 0.012), People.black, r: 0.004) }; for i in 0..<3 { m.box(V(x - 0.07 + Float(i) * 0.07, 0.29, 0.62), V(0.024, 0.014, 0.05), green, r: 0.006) } } }
+            People.side(m, V(2.42, 0.85, 0), 0) { sunny(m, V(0, 0.42, 0.5), 0.11, People.yellow, People.yellow) }
+            m.rod(V(1.82, 0.6, 0.12), V(2.2, 0.6, 0.12), 0.03, nil, People.rubber); for y: Float in [1.5, 2.4] { m.rod(V(1.8, y, 0.09), V(2.1, y, 0.09), 0.025, nil, People.rubber) }; m.rod(V(2.1, 0.7, 0.09), V(2.1, 2.4, 0.09), 0.025, nil, People.rubber)
+            People.path(m, V(2.5, 1.5, z), V(2.5, 2.8, z), 2); People.street(m, V(2.76, 2.2, 0.03), 2); People.bush(m, V(2.2, 2.68, z), 0.6, bloom: People.petals[0])
+        default:
+            for y: Float in [0.54, 1.42, 2.3] { for x: Float in [0.5, 1.14, 1.78] { panel(m, V(x, y, z), 0.305, 0.37, 3, lean: 36) } }
+            // The glass house with its batteries
+            let c = V(2.48, 0.72, 0), a: Float = 0.3, b: Float = 0.48, h: Float = 0.85
+            m.box(c + V(0, 0, 0.06), V(a + 0.07, b + 0.07, 0.06), People.white); m.box(c + V(-0.05, -0.05, h / 2 + 0.06), V(a - 0.06, b - 0.06, h / 2 - 0.06), People.glass, r: 0.01)
+            for y: Float in [-0.31, 0, 0.31] { battery(m, c + V(0.17, y, 0.12), 0.52, People.night, Kit.gold, green) }; battery(m, c + V(-0.13, 0.36, 0.12), 0.52, People.night, Kit.gold, green)
+            for (x, y) in [(-1, -1), (1, -1), (-1, 1), (1, 1), (1, 0.33), (1, -0.33)] as [(Float, Float)] { m.rod(c + V(x * a, y * b, 0.1), c + V(x * a, y * b, h), 0.024, nil, Kit.gold) }
+            m.box(c + V(0, 0, h + 0.03), V(a + 0.09, b + 0.09, 0.045), People.white); m.box(c + V(0, 0, h + 0.03), V(a + 0.102, b + 0.102, 0.014), Kit.gold, r: 0.01); m.put(c + V(0, 0, h + 0.1), z: -45) { m.lathe(.zero, [SIMD2(0, 0), SIMD2(0.15, 0), SIMD2(0.06, 0.1), SIMD2(0, 0.1)], Kit.gold); sunny(m, V(0, 0, 0.42), 0.19, Kit.gold, Kit.gold) }
+            m.lamps.append(Lamp(at: c + V(0.2, 0.2, 0.6), color: V(0.8, 2.4, 1.2), reach: 1))
+            People.path(m, V(2.5, 1.4, z), V(2.5, 2.8, z), 3); People.street(m, V(2.78, 1.9, 0.03), 3); People.street(m, V(2.2, 2.8, 0.03), 3); for (i, q) in [V(2.2, 1.9, z), V(2.24, 2.5, z), V(2.76, 2.4, z)].enumerated() { People.bush(m, q, 0.45, bloom: People.petals[i]) }
+        }
         return m
     }
 }
