@@ -1,4 +1,5 @@
 // Shows a village in the game's field, in a window that is never shown: `node tools/field.ts <file.png> <village.json> <turn> <day|night>`.
+// Or a scene of the Mac (its `base`, camera, and battle with orders and step), with the crowd or the battle in the field.
 // Needs an Electron; `NOVRIN_ELECTRON` names its folder in `node_modules`.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -8,6 +9,7 @@ import { build } from 'esbuild'
 
 const root = join(import.meta.dirname, '..'), out = join(root, '.build/look'), [file, village, turn, time] = process.argv.slice(2)
 if (!file || !village) throw new Error('node tools/field.ts <file.png> <village.json> <turn> <day|night>')
+const json = JSON.parse(readFileSync(village, 'utf8')) as object
 mkdirSync(out, { recursive: true })
 await build({ entryPoints: [join(root, 'tools/field.page.ts'), join(root, 'src/view/kitchen.worker.ts'), join(root, 'src/view/ground/ground.worker.ts')], outdir: out, entryNames: '[name]', bundle: true, format: 'esm', logLevel: 'error' })
 writeFileSync(join(out, 'main.cjs'), `
@@ -21,7 +23,7 @@ app.whenReady().then(async () => {
     const w = new BrowserWindow({ show: false, width: 1280, height: 800, useContentSize: true, webPreferences: { backgroundThrottling: false } })
     w.webContents.on('console-message', e => console.log(e.message))
     await w.loadURL('http://127.0.0.1:' + s.address().port + '/tools/field.html')
-    const a = await w.webContents.executeJavaScript('field(...' + ${JSON.stringify(JSON.stringify([JSON.parse(readFileSync(village, 'utf8')), Number(turn ?? 0), time === 'night']))} + ')')
+    const a = await w.webContents.executeJavaScript('${'base' in json ? 'scene' : 'field'}(...' + ${JSON.stringify(JSON.stringify([json, Number(turn ?? 0), time === 'night']))} + ')')
     fs.writeFileSync(${JSON.stringify(resolve(file))}, (await w.webContents.capturePage()).toPNG()); console.log(JSON.stringify(a)); app.exit(0)
 }).catch(e => { console.log(e); app.exit(1) })
 `)

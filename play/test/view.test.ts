@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { bytesOf, cutOf, shrinkFor, type Shrink } from '../src/view/Cut.ts'
 import { Art, artSets, strikeFrame, type Pose } from '../src/view/Art.ts'
-import { settle, turf, type Order } from '../src/view/Kitchen.ts'
+import { settle, turf, type Order, nextOrder } from '../src/view/Kitchen.ts'
 import { Iso, Turn } from '../src/view/View.ts'
 import type { ArtIndex } from '../src/view/types.ts'
 
@@ -26,16 +27,40 @@ test('names of buildings, walls and bridges, and how large they are', () => {
     assert.ok(Math.abs(b.y + (s.h - s.ay) / 3) < 1e-9 && Math.abs(b.x + s.ax / 3) < 1e-9 && Math.abs(b.y + b.height - s.ay / 3) < 1e-9)
     assert.deepEqual([0, 1, 2, 4, 6, 7, 8, 9].map(n => strikeFrame(n, 10)), [2, 2, 3, 4, 0, 0, 1, 1])
 })
-test('memory is given back beyond the bound, but never what the scene holds', async () => {
-    const kitchen = fake(), page = Math.round(2048 * 2048 * 4 * 4 / 3), art = new Art(lists(), '', kitchen, 2 * page)
+const sizeOf = (names: string[], shrink: Shrink) => names.reduce((n, name) => n + bytesOf(Object.values(lists()).map(l => l.sprites[name]).find(x => x)!, shrink), 0)
+test('a cut-out keeps the place in the blocks of its sheet, and its halves are whole pixels', () => {
+    for (const l of Object.values(lists())) for (const s of [...Object.values(l.sprites), ...Object.values(l.glows)]) for (const k of [1, 2, 4] as const) {
+        const c = cutOf(s, k)
+        assert.ok(Number.isInteger(c.width) && Number.isInteger(c.height) && (s.x - c.left) % 4 === 0 && (s.y - c.top) % 4 === 0)
+        assert.ok(c.frame.x + c.frame.width <= c.width && c.frame.y + c.frame.height <= c.height && c.width * k < s.w + 8 && c.height * k < s.h + 8)
+    }
+    assert.deepEqual([0.5, 0.75, 0.8, 1.5, 1.6, 6].map(shrinkFor), [4, 4, 2, 2, 1, 1])
+})
+test('what the scene does not hold is given back, what it holds never', async () => {
+    const kitchen = fake(), art = new Art(lists(), '', kitchen, 0)
     const names = ['troops', 'machines', 'riders', 'folk'].map(s => Object.keys(lists()[s]!.sprites)[0]!)
-    await art.prepare(names.slice(0, 3)); assert.equal(art.bytes, 3 * page)
-    art.hold([names[0]!, names[3]!]); assert.equal(art.bytes, 2 * page)
-    const before = kitchen.orders.length
-    await art.picture(names[0]!); assert.equal(kitchen.orders.length, before)
-    await art.picture(names[3]!); assert.equal(art.bytes, 2 * page)
+    const first = (await art.picture(names[0]!))!, second = (await art.picture(names[1]!))!
+    await art.prepare(names.slice(0, 3)); assert.equal(art.bytes, sizeOf(names.slice(0, 3), 2)); assert.equal(kitchen.orders.length, 3)
+    art.hold([names[0]!, names[3]!]); assert.equal(art.bytes, sizeOf(names.slice(0, 1), 2))
+    assert.ok(!art.isGone(first) && art.isGone(second))
+    await art.picture(names[0]!); assert.equal(kitchen.orders.length, 3)
+    art.hold([]); assert.equal(art.bytes, 0)
     const p = (await art.picture('nest0', 'moor', true))!
     assert.ok(p.glow && kitchen.orders.some(o => o.settled?.land === 'moor' && o.isNight) && kitchen.orders.some(o => o.sheet.includes('glow') && !o.isNight))
+})
+test('only what is in sight is sharp, within the bound, in the same texture; a lost context is made again', async () => {
+    const kitchen = fake(), all = lists().economy!, [a, b] = Object.keys(all.sprites) as [string, string], art = new Art(lists(), '', kitchen, sizeOf([a], 1) + sizeOf([b], 2)), settled = async () => { while (!art.isSettled) await new Promise(setImmediate) }
+    const p = (await art.picture(a))!; await art.picture(b)
+    const size = [p.texture.width, p.texture.height]
+    art.look(3, [p.texture]); await settled()
+    assert.equal(art.bytes, sizeOf([a], 1) + sizeOf([b], 2)); assert.deepEqual([p.texture.width, p.texture.height], size)
+    art.bound--; art.look(3, [p.texture]); await settled(); assert.equal(art.bytes, sizeOf([a, b], 2))
+    art.look(0.5, [p.texture]); await settled(); assert.equal(art.bytes, sizeOf([a, b], 4))
+    art.blank(); assert.equal(art.bytes, 0); art.restock(); await settled(); assert.equal(art.bytes, sizeOf([a, b], 4)); assert.ok(!art.isGone(p))
+})
+test('the kitchen first cuts what its open sheets have', () => {
+    const order = (sheet: string) => ({ order: { sheet } as Order }), all = [order('a'), order('b'), order('c')]
+    assert.equal(nextOrder(all, new Set(['b'])), all[1]); assert.equal(nextOrder(all, new Set()), all[0]); assert.equal(nextOrder([], new Set()), undefined)
 })
 test('grass takes the colour of the land, what is neither grass nor plot stays', () => {
     const w = 20, h = 20, c = new Uint8ClampedArray(w * h * 4), m = new Uint8ClampedArray(w * h * 4)
