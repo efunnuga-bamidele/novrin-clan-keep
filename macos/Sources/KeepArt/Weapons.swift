@@ -6,6 +6,8 @@ enum Weapons {
     static var all: [Look] {
         func both(_ kind: String, _ n: Int, up: Int, _ work: @escaping (Int, Bool) -> Model) -> [Look] { (0..<4).flatMap { t in [false, true].map { foe in Look("\(kind)\(t)\(foe ? ".foe" : "")", squares: n, up: up) { work(t, foe) } } } }
         return both("flak", 2, up: 120, flak) + both("missiles", 2, up: 110, missiles) + both("radar", 2, up: 130, radar)
+            + both("searchlight", 2, up: 120, searchlight) + both("mortar", 2, up: 110, mortar) + both("laser", 2, up: 130, laser) + both("hangar", 3, up: 130, hangar)
+            + (0..<4).map { t in Look("mine\(t)", squares: 1, up: 40) { mine(t) } }
     }
 
     static let steel = Modern.steel, cream = Modern.cream, soot = Modern.soot, brass = Modern.brass, scrap = Modern.scrap, rust = Modern.rust
