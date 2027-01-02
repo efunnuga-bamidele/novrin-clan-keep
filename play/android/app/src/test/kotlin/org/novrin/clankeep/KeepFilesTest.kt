@@ -1,0 +1,49 @@
+package org.novrin.clankeep
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+
+class KeepFilesTest {
+    @get:Rule val dir = TemporaryFolder()
+    private val files by lazy { KeepFiles(File(dir.root, "keep")) }
+    private fun names() = File(dir.root, "keep").list()!!.toList()
+
+    @Test fun aFileComesBackAndLeavesNothingBesideIt() {
+        assertEquals(emptyList<String>(), files.list())
+        files.write("village.json", "one")
+        files.write("village.json", "Ä 村 🏰")
+        assertEquals("Ä 村 🏰", files.read("village.json"))
+        assertEquals(listOf("village.json"), names())
+        assertNull(files.read("other.json"))
+    }
+
+    @Test fun theOldFileStaysWhenTheNewOneIsTooLarge() {
+        files.write("village.json", "old")
+        assertThrows(IOException::class.java) { files.write("village.json", "x".repeat(KeepFiles.LIMIT + 1)) }
+        assertEquals("old", files.read("village.json"))
+        assertEquals(listOf("village.json"), names())
+    }
+
+    @Test fun onlyPlainNames() {
+        for (bad in listOf("", ".", "..", "../x", "a/b", "a\\b", ".new-x", "c:x", "NUL", "com1.json", "x.", "x ", "a\nb", "ä", "x".repeat(101))) {
+            assertThrows(bad, IllegalArgumentException::class.java) { files.write(bad, "x") }
+        }
+    }
+
+    @Test fun aBrokenFileIsKeptAside() {
+        files.write("village.json", "old")
+        File(dir.root, "keep/village.json").writeBytes(byteArrayOf(-1, -2, 0))
+        assertThrows(IOException::class.java) { files.read("village.json") }
+        val kept = files.setAside("village.json")!!
+        assertTrue(kept, Regex("village-aside-\\d{17}\\.json").matches(kept))
+        assertEquals(listOf(kept), files.list())
+        assertNull(files.setAside("village.json"))
+    }
+}
