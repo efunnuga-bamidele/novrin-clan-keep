@@ -78,9 +78,14 @@ export const Goods = {
     /** The `rawValue` on the Mac. */
     number: (g: Goods): number => allGoods.indexOf(g),
     name: (g: Goods): string => goodsNames[g],
+    /** Coins for one, on a usual day. */
+    value: (g: Goods): number => values[allGoods.indexOf(g)],
     /** Can be eaten as it is. */
     isFood: (g: Goods): boolean => g === "bread" || g === "fruit" || g === "eggs" || g === "milk" || g === "meat" || g === "fish",
 }
+
+/** Coins for one, on a usual day, by the number of each. */
+const values = [2, 2, 3, 3, 5, 9, 14, 3, 8, 2, 4, 7, 3, 3, 3, 5, 4]
 
 /** What lies on the ground of a square instead of grass. New ones only at the end. */
 export type Ground = "water" | "road" | "rail" | "bridge" | "railBridge"
