@@ -268,7 +268,7 @@ struct LevelShield: View {
             ShieldShape().fill(Craft.ink)
             ShieldShape().fill(Craft.gold).padding(2)
             ShieldShape().fill(LinearGradient(colors: [Color(hex: tones.0), Color(hex: tones.1)], startPoint: .top, endPoint: .bottom)).padding(5.5)
-            Text("\(level)").font(Craft.font(27)).inked(1.5).offset(y: -2)
+            Text("\(level)").font(Craft.font(level > 9 ? 24 : 27)).monospacedDigit().lineLimit(1).fixedSize().inked(1.5).offset(y: -2)
         }
         .frame(width: 58, height: 68).compositingGroup().shadow(color: .black.opacity(0.35), radius: 4, y: 3)
     }

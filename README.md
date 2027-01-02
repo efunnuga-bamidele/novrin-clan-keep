@@ -2,7 +2,7 @@
 
 A world-building strategy game for the Mac. Raise a fortress into a village, a town, a city and a country of your own. Train troops and raid the villages of other clans.
 
-- **Your village:** a Keep with eight levels, quarries and hives, camps, walls, and defences from arrow nests to flak guns, missiles, lasers, radar and electric fences. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land when the field is full.
+- **Your village:** a Keep with twenty levels that looks grander as it grows, quarries and hives, camps, walls, and defences from arrow nests to flak guns, missiles, lasers, radar and electric fences. Move everything whenever you like, or try a whole layout in a plan first. Build whatever you can pay for, sell what you no longer want, and buy more land, up to twelve strips, when the field is full.
 - **People who live there:** houses, food, water, schools and parks bring villagers and joy. Animals, fields, mills and bakeries feed them, mines and workshops make what is needed, and wind, sun or coal bring power.
 - **Water and ways:** lay rivers, ponds, bridges, roads and railways square by square.
 - **Trade and transport:** a market with prices that move, and carts, lorries, boats, ships, trains and aircraft that carry goods to the villages you have beaten.

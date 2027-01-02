@@ -155,7 +155,7 @@ struct VillagePage: View {
     }
     private var land: some View {
         let now = r.base.land.count, why = r.whyNotEnlarge
-        return GameDialog(title: "More land", text: r.landPrice.map { "Your land is \(now) by \(now) squares. The next strip makes it \(now + 4) by \(now + 4), and costs \($0.stone.formatted()) stone and \($0.honey.formatted()) honey. Everything stays where it is.\(why.map { "\n\n" + $0.text } ?? "")" } ?? "Your land is \(now) by \(now) squares. That is all there is.", width: 480, token: .land) {
+        return GameDialog(title: "More land", text: r.landPrice.map { "Your land is \(now) by \(now) squares. The next strip makes it \(now + 4) by \(now + 4), and costs \($0.stone.formatted()) stone and \($0.honey.formatted()) honey. Everything stays where it is.\(why.map { "\n\n" + $0.text } ?? "")" } ?? "Your land is \(now) by \(now) squares. That is all the land there is. Buildings, walls, troops and the towns of the country can still grow.", width: 480, token: .land) {
             Button(why == nil ? "Not now" : "Close") { model.question = nil }.buttonStyle(GameButton(size: 14)).keyboardShortcut(.cancelAction)
             if why == nil { Button("Buy the land") { model.buyLand() }.buttonStyle(GameButton(rank: .primary, size: 14)).keyboardShortcut(.defaultAction) }
         }
@@ -203,7 +203,7 @@ struct PickedCard: View {
             }
             .frame(width: 312, alignment: .leading)
             VStack(alignment: .trailing, spacing: 7) {
-                if let job { WorkBar(part: job.part).frame(width: 160); Text("Ready in \(GoodsLine.time(max(1, Int(job.left.rounded(.up)))))").font(Craft.font(12.5, .bold)).monospacedDigit() } else if isTop { Text("As high as it goes").font(Craft.font(12, .bold)).foregroundStyle(Craft.faded) } else {
+                if let job { WorkBar(part: job.part).frame(width: 160); Text("Ready in \(GoodsLine.time(max(1, Int(job.left.rounded(.up)))))").font(Craft.font(12.5, .bold)).monospacedDigit() } else if isTop { Text("Level \(b.level) is the highest. \(b.kind.isSingle ? "Your other buildings, troops and land can still grow." : "You can still build more of these.")").font(Craft.font(12, .bold)).foregroundStyle(Craft.faded).multilineTextAlignment(.trailing).frame(width: 200, alignment: .trailing).fixedSize(horizontal: false, vertical: true) } else {
                     b.kind.price(b.level + 1).view(r, hasTimes: model.settings.hasTimes)
                     Button("Raise to level \(b.level + 1)") { model.raise(b.id) }.buttonStyle(GameButton(rank: .primary, size: 14)).help("Raise it (R)").disabled(why != nil)
                     if let why { Text(why.text).font(Craft.font(11, .semibold)).foregroundStyle(Tone.warning).multilineTextAlignment(.trailing).frame(width: 200, alignment: .trailing).fixedSize(horizontal: false, vertical: true) }
@@ -257,7 +257,7 @@ struct PickedCard: View {
             PicturePlate(image: Thumbs.building(kind, r.base.wallLevel), stuff: .stone).frame(width: 76, height: 72)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(kind.name), level \(r.base.wallLevel)").font(Craft.font(18)).inked(); Text("\(r.base.walls.count) pieces. All have the same level.").font(Craft.font(12, .semibold)).foregroundStyle(Craft.faded)
-                if let w = r.whyNotRaiseWalls { Text(w.text).font(Craft.font(11, .semibold)).foregroundStyle(Tone.warning) } else { r.wallPrice.view(r) }
+                if let w = r.whyNotRaiseWalls { Text(w == .top ? "Level \(r.base.wallLevel) is the highest. You can still set more." : w.text).font(Craft.font(11, .semibold)).foregroundStyle(w == .top ? Craft.faded : Tone.warning) } else { r.wallPrice.view(r) }
             }
             Button("Raise all walls") { model.raiseWalls() }.buttonStyle(GameButton(rank: .primary)).disabled(r.whyNotRaiseWalls != nil)
             Button("Set more") { model.choose(kind) }.buttonStyle(GameButton())
