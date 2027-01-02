@@ -226,6 +226,22 @@ import KeepCore
         case "build5": m.set(Demo.realm(5, isFull: false)); m.panel = .build; for _ in 0..<7 { _ = m.field.onKey?(.arrow(1, 0)) }
         case "build8": m.set(Demo.realm(8, isFull: false)); m.panel = .build
         case "grown1", "grown2", "grown4": m.set(Demo.grown(Int(parts[0].dropFirst(5))!))
+        case "life", "trade", "country", "strip", "pickedfarm":
+            var r = Demo.grown(4)
+            for n in 1...5 { r = won(r, n) }
+            r.paint { b in
+                b.walls = []
+                var id = 60
+                for k in [Kind.house, .house, .house, .house, .well, .park, .farm, .mill, .bakery, .orchard, .henhouse, .cowshed, .woodcutter, .claypit, .brickworks, .ironmine, .coalmine, .foundry, .toolsmith, .market, .school, .hospital, .townhall, .turbine, .solar, .depot, .airfield, .warehouse] { if let s = b.places(k).first { b.buildings.append(Building(id: id, k, 4, at: s)); id += 1 } }
+            }
+            var t = m.now(); r.pass(to: t); t += 28_000; r.pass(to: t)
+            try? r.toggle(.craft); try? r.toggle(.marketDays)
+            r.grant(coins: 20_000, stone: 60_000, honey: 60_000)
+            for s in [Site.woodham, .saltmere, .irondale] { try? r.found(s) }
+            try? r.join(.woodham, .air); try? r.join(.saltmere, .air); try? r.raise(.woodham)
+            if let a = r.base.buildings.first(where: { $0.kind == .airfield }) { _ = try? r.send(from: a.id, to: 2, .wood, for: nil); _ = try? r.send(from: a.id, to: 3, .tools, for: .eggs); r.pass(to: t + 20) }
+            m.set(r)
+            switch parts[0] { case "life": m.panel = .life; case "trade": m.page = .trade; case "country": m.site = .woodham; m.page = .country; case "pickedfarm": m.pick(.building(r.base.buildings.first { $0.kind == .foundry }!.id)); default: break }
         case "river", "town":
             var r = Demo.grown(2)
             r.paint { b in

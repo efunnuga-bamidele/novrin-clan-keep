@@ -57,7 +57,7 @@ import SwiftUI
     private static func command(_ h: Help) -> Command { switch h { case .balm: .balm; case .ward: .ward; case .roots: .roots } }
     private static func help(_ c: Command?) -> Help? { Help.allCases.first { command($0) == c } }
 
-    enum Command: Int { case build, army, land, hire, sell, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message, balm, ward, roots }
+    enum Command: Int { case build, army, land, hire, sell, plan, practise, raiders, pause, home, larger, smaller, fit, smithy, raise, move, again, walls, use, next, previous, newest, speed, lesson, takeWalls, advice, message, balm, ward, roots, life }
     func menu() -> NSMenu {
         func item(_ c: Command, _ title: String, _ key: String, _ flags: NSEvent.ModifierFlags = []) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: #selector(command(_:)), keyEquivalent: key)
@@ -65,9 +65,9 @@ import SwiftUI
             return i
         }
         let game = NSMenu(title: "Village"), fight = NSMenu(title: "Battle"), go = NSMenu(title: "Go"), view = NSMenu(title: "View")
-        for i in [item(.build, "Build", "b"), item(.army, "Troops", "t"), item(.again, "Same Army as Last Time", "a"), item(.smithy, "Smithy", "s"), .separator(), item(.raise, "Raise What Is Chosen", "r"), item(.move, "Move What Is Chosen", "m"), item(.sell, "Sell What Is Chosen…", ""), .separator(), item(.land, "More Land…", "n"), item(.hire, "Hire a Building Crew…", ""),
+        for i in [item(.build, "Build", "b"), item(.army, "Troops", "t"), item(.again, "Same Army as Last Time", "a"), item(.smithy, "Smithy", "s"), item(.life, "Village Life", "v"), .separator(), item(.raise, "Raise What Is Chosen", "r"), item(.move, "Move What Is Chosen", "m"), item(.sell, "Sell What Is Chosen…", ""), .separator(), item(.land, "More Land…", "n"), item(.hire, "Hire a Building Crew…", ""),
                   item(.plan, "Plan the Layout", "l"), item(.walls, "Plan: Buildings or Walls", "w"), item(.takeWalls, "Plan: Take Up All Walls", "k"), item(.use, "Plan: Use It", "u"), .separator(), item(.practise, "Practice with Your Own Troops", ""), item(.raiders, "Call Raiders Now", "")] { game.addItem(i) }
-        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator()] + Help.allCases.map({ item(Self.command($0), "Choose \($0.name)", $0.key.lowercased()) }) + [.separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", "v"), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
+        for i in [item(.pause, "Pause", "p"), item(.home, "Call Home", "h"), item(.speed, "Speed", "x"), .separator()] + Help.allCases.map({ item(Self.command($0), "Choose \($0.name)", $0.key.lowercased()) }) + [.separator(), item(.next, "Next Village", "\u{F703}", .command), item(.previous, "Previous Village", "\u{F702}", .command), .separator(), item(.newest, "Watch the Newest Battle", ""), item(.lesson, "Short Lesson", ""), item(.advice, "Follow the Elder’s Advice", "e"), item(.message, "Close the Message", "o")] { fight.addItem(i) }
         for (title, page, key) in AppModel.Page.menu {
             let i = NSMenuItem(title: title, action: #selector(goTo(_:)), keyEquivalent: key); i.representedObject = page.rawValue; i.target = self; go.addItem(i)
         }
@@ -100,6 +100,7 @@ import SwiftUI
         case .smaller: model.field.zoom(by: 1 / 1.3)
         case .fit: model.field.fit()
         case .smithy: model.panel = model.panel == .smithy ? nil : .smithy
+        case .life: model.panel = model.panel == .life ? nil : .life
         case .raise: model.raisePicked()
         case .move: model.movePicked()
         case .again: model.trainAgain()
@@ -127,7 +128,7 @@ import SwiftUI
         case #selector(redoStep(_:)): return model.plan?.redo.isEmpty == false && model.question == nil && model.page == .village
         case #selector(command(_:)):
             switch Command(rawValue: item.tag) {
-            case .build, .army, .plan, .land, .hire: return isHome
+            case .build, .army, .plan, .land, .hire, .life: return isHome
             case .smithy: return isHome && model.realm.level(.smithy) > 0
             case .raise, .sell: return isHome && model.picked != nil
             case .move: return isHome && model.pickedBuilding != nil

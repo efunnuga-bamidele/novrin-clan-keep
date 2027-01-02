@@ -401,7 +401,7 @@ struct GameDialog<Buttons: View>: View {
 // MARK: Emblems
 
 /// Own drawings for goods and actions. A hundred units wide and high.
-enum Token: CaseIterable { case stone, honey, crews, time, build, troops, smithy, land, plan, defence, village, raids, battles, learn, festival, settings, star }
+enum Token: CaseIterable { case stone, honey, crews, time, build, troops, smithy, land, plan, defence, village, raids, battles, learn, festival, settings, star, trade, country, people, joy, speed, power, coin }
 struct TokenArt: View {
     let token: Token
     var body: some View {
@@ -480,6 +480,27 @@ private struct TokenPen {
         case .settings:
             put(poly((0..<32).map { n in let a = (Double(n) - 0.5) * .pi / 16, r = n % 4 < 2 ? 46.0 : 34; return (50 + r * cos(a), 50 + r * sin(a)) }), 0xDCE6E8, 0x6F828B)
             put(disc(50, 50, 16), 0xFFDB73, 0xCB8418); flat(disc(50, 50, 7), 0x24140B)
+        case .trade:
+            put(poly([(6, 48), (40, 34), (74, 48), (74, 82), (40, 96), (6, 82)]), 0xD5924F, 0x8C5226); flat(poly([(6, 48), (40, 34), (74, 48), (40, 62)]), 0xF0C078); flat(round(37, 60, 6, 35, 1), 0x5E3417, 0.6)
+            put(disc(70, 30, 27), 0xFFE58A, 0xD98A17); put(disc(70, 30, 17), 0xFFD04F, 0xE8A42A); flat(round(67, 20, 6, 20, 3), 0x9A5A0C)
+        case .country:
+            put(poly([(4, 22), (34, 12), (66, 22), (96, 12), (96, 80), (66, 90), (34, 80), (4, 90)]), 0xC6E07C, 0x7FAE43)
+            flat(poly([(34, 12), (66, 22), (66, 90), (34, 80)]), 0x5E9431, 0.35)
+            c.stroke(Path { q in q.move(to: p(12, 74)); q.addCurve(to: p(88, 60), control1: p(34, 40), control2: p(58, 92)) }, with: .color(Color(hex: 0x2F93B5)), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+            put(Path { q in q.move(to: p(62, 62)); q.addCurve(to: p(62, 6), control1: p(28, 30), control2: p(38, 6)); q.addCurve(to: p(62, 62), control1: p(86, 6), control2: p(96, 30)) }, 0xFF9A72, 0xC7452A); flat(disc(62, 26, 9), 0xFFF8E8)
+        case .people:
+            for (x, y, k, a, b) in [(67.0, 30.0, 0.85, 0xFFB98A as UInt32, 0xC7452A as UInt32), (36, 36, 1.0, 0x3ED0BE, 0x0D7A70)] {
+                put(Path { q in q.move(to: p(x - 30 * k, 96)); q.addCurve(to: p(x + 30 * k, 96), control1: p(x - 30 * k, y + 14 * k), control2: p(x + 30 * k, y + 14 * k)); q.closeSubpath() }, a, b)
+                put(disc(x, y, 19 * k), 0xFFE0BD, 0xDFA070)
+            }
+        case .joy:
+            put(disc(50, 50, 45), 0xFFE58A, 0xF0A62A); flat(disc(35, 42, 6), 0x24140B); flat(disc(65, 42, 6), 0x24140B)
+            c.stroke(Path { q in q.move(to: p(27, 58)); q.addQuadCurve(to: p(73, 58), control: p(50, 88)) }, with: .color(Craft.ink), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+        case .speed:
+            put(poly((0..<32).map { n in let a = (Double(n) - 0.5) * .pi / 16, r = n % 4 < 2 ? 46.0 : 35; return (50 + r * cos(a), 50 + r * sin(a)) }), 0xB7E3DC, 0x4F8F88); put(disc(50, 50, 21), 0xFFF8E8, 0xD3BF96)
+            flat(poly([(46, 50), (50, 30), (54, 50)]), 0xC7452A)
+        case .power: put(poly([(58, 2), (16, 56), (44, 56), (36, 98), (84, 38), (54, 38)]), 0xFFF08A, 0xF0A01C)
+        case .coin: put(disc(50, 50, 45), 0xFFE58A, 0xD98A17); put(disc(50, 50, 31), 0xFFD04F, 0xE8A42A); flat(round(45, 32, 10, 36, 4), 0x9A5A0C)
         case .star: put(star(50, 53, 47), 0xFFE58A, 0xE8911A); flat(star(50, 50, 22), 0xFFFFFF, 0.35)
         case .stone: block(29, 50, 22, 23); block(71, 50, 22, 23); block(50, 25, 22, 21)
         case .honey:

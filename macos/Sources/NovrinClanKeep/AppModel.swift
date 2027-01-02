@@ -7,11 +7,11 @@ typealias Settings = KeepCore.Settings
 /// Everything the window shows and every step that can be taken in it.
 @MainActor @Observable final class AppModel {
     enum Page: String, CaseIterable {
-        case village, raids, battles, learn, festivals, settings
+        case village, trade, country, raids, battles, learn, festivals, settings
         /// In the order of the sidebar.
-        static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Raids", .raids, "2"), ("Battles", .battles, "3"), ("How to Play", .learn, "4"), ("Festival", .festivals, "5"), ("Settings", .settings, ",")]
+        static let menu: [(String, Page, String)] = [("Village", .village, "1"), ("Trade", .trade, "2"), ("Country", .country, "3"), ("Raids", .raids, "4"), ("Battles", .battles, "5"), ("How to Play", .learn, "6"), ("Festival", .festivals, "7"), ("Settings", .settings, ",")]
     }
-    enum Panel: Equatable { case build, army, smithy }
+    enum Panel: Equatable { case build, army, smithy, life }
     enum Hand: Equatable { case placing(Kind), moving(Int), laying(Ground?) }
     struct Plan: Equatable {
         var base: Base, undo: [Base] = [], redo: [Base] = [], isWalls = false
@@ -243,7 +243,8 @@ typealias Settings = KeepCore.Settings
         let p = realm.pass(to: now())
         if !p.done.isEmpty { done(p.done) }
         // What the quarries bring is worked out from the time anyway, so it need not be written every second
-        if p.stone + p.honey > 0 { isUnsaved = true }
+        if p.stone + p.honey + p.coins > 0 || !p.goods.isEmpty { isUnsaved = true }
+        if let a = p.age { say("Your home is a \(a.name) now! \(a.gift.formatted()) coins for everybody’s work.", .done); saveSoon(); refresh() }
         if !p.done.isEmpty { saveSoon() }
         if !realm.jobs.isEmpty || !p.done.isEmpty, isVillageShown { refresh() }
     }
@@ -292,6 +293,19 @@ typealias Settings = KeepCore.Settings
         refresh()
         return true
     }
+    // MARK: Life, trade and the country
+
+    /// The place the Country page shows first.
+    var site: Site?
+    func toggle(_ l: Law) { _ = attempt(.tap) { try realm.toggle(l) } }
+    func sell(_ g: Goods, _ n: Int) { _ = attempt(.tap) { try realm.sell(g, n) } }
+    func buy(_ g: Goods, _ n: Int) { _ = attempt(.tap) { try realm.buy(g, n) } }
+    func send(from id: Int, to village: Int, _ gives: Goods, for wants: Goods?) { _ = attempt(.done) { try realm.send(from: id, to: village, gives, for: wants) } }
+    func stop(_ r: Route) { realm.stop(route: r.id); sound(.tap); saveSoon() }
+    func found(_ s: Site) { if attempt(.build, { try realm.found(s) }) { say("\(s.name) is founded.") } }
+    func raise(_ s: Site) { _ = attempt(.build) { try realm.raise(s) } }
+    func join(_ s: Site, _ w: Lane) { if attempt(.build, { try realm.join(s, w) }) { say("\(s.name) is joined. What it makes comes home now.") } }
+
     func choose(_ k: Kind) {
         if let r = realm.whyNotBuild(k) { say(r.text, .no); return }
         guard let first = firstPlace(k) else { say(realm.landPrice == nil ? "There is no room left for this. Move or sell something first." : "There is no room left for this. Buy more land, or sell something first.", .no); return }
@@ -687,8 +701,8 @@ typealias Settings = KeepCore.Settings
     func openTab(_ n: Int) { buildTab = n; row = nil; sound(.tap) }
     /// To the card beside, or with `isDown` to the one above or below: the same column, or the last of a shorter row.
     private func moveRow(_ d: Int, isDown: Bool = false) {
-        guard let panel else { return }
-        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .smithy: Troop.allCases.count }
+        guard let panel, panel != .life else { return }
+        let most = switch panel { case .build: buildItems.count; case .army: Troop.allCases.count + Help.allCases.count; case .smithy: Troop.allCases.count; case .life: 0 }
         let wide = panel == .build ? Self.buildColumns : TroopRows.columns, lines = (most + wide - 1) / wide
         let n = row.map { isDown ? min(most - 1, ($0 / wide + d + lines) % lines * wide + $0 % wide) : ($0 + d + most) % most } ?? (d > 0 ? 0 : most - 1)
         row = n
@@ -696,6 +710,7 @@ typealias Settings = KeepCore.Settings
         case .build: let i = buildItems[n]; if case .kind(let k) = i { announce("\(k.name), \(realm.base.count(k)) built. \(realm.whyNotBuild(k)?.text ?? "")") } else { announce("\(i.name). \(i.about)") }
         case .army: if n < Troop.allCases.count { let t = Troop.allCases[n]; announce("\(t.name), \(realm.army[t]). \(realm.whyNotTrain(t)?.text ?? "")") } else { let h = Help.allCases[n - Troop.allCases.count]; announce("\(h.name), \(realm.army[h]). \(realm.whyNotTrain(h)?.text ?? "")") }
         case .smithy: let t = Troop.allCases[n]; announce("\(t.name), rank \(realm.ranks[t.number]). \(realm.whyNotRaise(t)?.text ?? "")")
+        case .life: break
         }
     }
     /// The pointer came over a card. A list that is just closing has no say.
@@ -708,7 +723,7 @@ typealias Settings = KeepCore.Settings
         case .build: take(buildItems[n])
         case .army: if n < Troop.allCases.count { train(Troop.allCases[n]) } else { train(Help.allCases[n - Troop.allCases.count]) }
         case .smithy: raise(Troop.allCases[n])
-        case nil: break
+        case .life, nil: break
         }
     }
     private func takeRow() { guard panel == .army, let n = row else { return }; if n < Troop.allCases.count { dismiss(Troop.allCases[n]) } else { dismiss(Help.allCases[n - Troop.allCases.count]) } }

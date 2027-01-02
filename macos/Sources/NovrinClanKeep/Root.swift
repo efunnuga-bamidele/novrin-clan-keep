@@ -5,7 +5,8 @@ import SwiftUI
 struct RootView: View {
     @Bindable var model: AppModel
     static let sections = [
-        AppSection("village", "Village", emblem: .keep, palette: .teal), AppSection("raids", "Raids", emblem: .raids, palette: .orange),
+        AppSection("village", "Village", emblem: .keep, palette: .teal), AppSection("trade", "Trade", emblem: .festival, palette: .orange), AppSection("country", "Country", emblem: .learn, palette: .teal),
+        AppSection("raids", "Raids", emblem: .raids, palette: .orange),
         AppSection("battles", "Battles", emblem: .battles, palette: .blue), AppSection("learn", "How to Play", emblem: .learn, palette: .pink),
         AppSection("festivals", "Festival", emblem: .festival, palette: .orange),
         AppSection("settings", "Settings", emblem: .settings, palette: .violet, atBottom: true),
@@ -15,6 +16,8 @@ struct RootView: View {
             if let f = model.shownBattle, f.page.rawValue == id { FightPage(model: model, fight: f) } else {
                 switch id {
                 case "raids": RaidsPage(model: model)
+                case "trade": TradePage(model: model)
+                case "country": CountryPage(model: model)
                 case "battles": BattlesPage(model: model)
                 case "festivals": FestivalPage(model: model)
                 case "learn": LearnPage(model: model)
@@ -63,7 +66,7 @@ struct GameShell<Page: View>: View {
 }
 extension Token {
     /// The emblem of a page.
-    static func of(_ page: String) -> Token { switch page { case "raids": .raids; case "battles": .battles; case "learn": .learn; case "festivals": .festival; case "settings": .settings; default: .village } }
+    static func of(_ page: String) -> Token { switch page { case "trade": .trade; case "country": .country; case "raids": .raids; case "battles": .battles; case "learn": .learn; case "festivals": .festival; case "settings": .settings; default: .village } }
 }
 
 /// Something about saved files that the user must know.

@@ -13,7 +13,7 @@ struct VillagePage: View {
             Group { if model.plan != nil { planBar } else { bar } }.frame(height: 72).zIndex(1)
             ZStack {
                 FieldHolder(field: model.field)
-                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
+                if let p = model.panel { Group { switch p { case .build: BuildShelf(model: model); case .army: TroopShelf(model: model); case .smithy: SmithyShelf(model: model); case .life: LifePanel(model: model) } }.padding(12).transition(calm ? .opacity : .move(edge: .top).combined(with: .opacity)) }
                 if model.areRaidersNear { raiders }
                 if model.showsWelcome { welcome }
                 switch model.question {
@@ -31,6 +31,7 @@ struct VillagePage: View {
                     NamePlaque(land: "HOME", name: "Birch Vale", line: model.hover ?? "Clan village · Keep level \(r.level)", level: r.level).padding(12).allowsHitTesting(false)
                 }
             }
+            .overlay(alignment: .top) { if model.panel == nil, !isAsked, model.plan == nil, LifeStrip.isNeeded(r) { LifeStrip(model: model).padding(12) } }
             .overlay(alignment: .topTrailing) {
                 if model.panel == nil && !isAsked {
                     GeometryReader { g in
@@ -209,6 +210,8 @@ struct PickedCard: View {
                 }
                 HStack(spacing: 8) {
                     if b.kind == .green || b.kind == .drill || b.kind == .hut { Button("Troops") { model.panel = .army }.buttonStyle(GameButton()) }
+                    if b.kind.way != nil || b.kind == .market { Button("Trade") { model.page = .trade }.buttonStyle(GameButton()) }
+                    if [.house, .townhall, .hospital, .school, .well, .park].contains(b.kind) { Button("Village life") { model.panel = .life }.buttonStyle(GameButton()) }
                     if b.kind == .smithy { Button("Make troops better") { model.panel = .smithy }.buttonStyle(GameButton()) }
                     Button("Move") { model.startMoving(b.id) }.buttonStyle(GameButton()).help("Another place (M)")
                     if b.kind != .keep { Button("Sell") { model.askSell(b.id) }.buttonStyle(GameButton(rank: .danger)).help("Sell it for \(AppModel.words(Realm.worth(b))) (Delete)") }
@@ -220,6 +223,22 @@ struct PickedCard: View {
     private func facts(_ b: Building, _ next: Int?) -> String {
         func to(_ f: (Int) -> Int) -> String { next.map { f($0) != f(b.level) ? "\(f(b.level).formatted()) → \(f($0).formatted())" : f(b.level).formatted() } ?? f(b.level).formatted() }
         let h = "Strength \(to(b.kind.health))"
+        if b.kind.isWorld, !b.kind.isDefence {
+            let now = switch r.work(b) {
+            case .makes(let g, let n): "Makes \(n) \(g.name.lowercased()) a minute. "
+            case .lacks(let g): "Waits for \(g.name.lowercased()). \(g.from) "
+            case .full(let g): "The stores are full of \(g.name.lowercased()). "
+            case .serves: "Enough for \(to(b.kind.serves)) people. "
+            case .power: "Gives \(to(b.kind.power)) power. "
+            case .noCoal: "Waits for coal. "
+            case .homes: "\(to { Kind.homes(.house, $0) }) people live here. "
+            case .cut(let w): w.missing + " "
+            case .ready: "\(Vehicle(b.kind, b.level)!.name)s on the way: \(r.routes.count { $0.from == b.id }) of \(r.vehicles(b.id)). "
+            case .none: switch b.kind { case .warehouse: "Room for \(to { Kind.holdsGoods(.warehouse, $0) }) more of each of the goods. "; case .firehouse: "Raiders take \(8 * b.level)% less. "; case .townhall: "Keeps \(to { 1 + $0 / 2 }) laws. "; default: "" }
+            }
+            let hands = b.kind.places(b.level)
+            return now + (hands > 0 ? "Work for \(to(b.kind.places)). " : "") + h
+        }
         return switch b.kind {
         case .quarry: "Brings \(to(Kind.brings)) stone a minute. \(h)"
         case .hive: "Brings \(to(Kind.brings)) honey a minute. \(h)"
