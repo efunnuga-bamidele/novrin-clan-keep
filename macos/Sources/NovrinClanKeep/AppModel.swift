@@ -815,7 +815,8 @@ typealias Settings = KeepCore.Settings
         }
     }
     /// The pointer came over a card. A list that is just closing has no say.
-    func point(at n: Int, in list: Panel) { if panel == list, row != n { row = n } }
+    /// Nor has a card of the build list that was open before: it can stand further on than the new list is long.
+    func point(at n: Int, in list: Panel) { if panel == list, list != .build || buildItems.indices.contains(n), row != n { row = n } }
     /// The marked card of this list; nil while it closes.
     func row(in list: Panel) -> Int? { panel == list ? row : nil }
     private func useRow() {
